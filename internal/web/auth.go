@@ -65,7 +65,7 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		return
 	}
 	email := auth.NormalizeEmail(request.FormValue("email"))
-	_, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
+	user, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
 	if errors.Is(err, auth.ErrInvalidCode) {
 		handlers.render(response, request, http.StatusUnprocessableEntity, pages.VerifyLogin(email, "That code is invalid or has expired."))
 		return
@@ -74,6 +74,9 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		handlers.logError(request, "verify login code", err)
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.VerifyLogin(email, "Sign-in is temporarily unavailable. Try again shortly."))
 		return
+	}
+	if err := handlers.rideService.AcceptInvites(request.Context(), user.ID, user.Email); err != nil {
+		handlers.logError(request, "accept ride invitations", err)
 	}
 
 	http.SetCookie(response, &http.Cookie{
@@ -151,10 +154,83 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.ManagedRide(pages.Summary{
+	summary := pages.Summary{
 		ID: ride.ID, Name: ride.Name, Slug: ride.Slug, City: ride.City,
 		Description: ride.Description, Visibility: string(ride.Visibility), Published: ride.Published, Owner: ride.Owner,
-	}))
+	}
+	if ride.Owner || user.PlatformRole == "admin" {
+		access, accessErr := handlers.rideService.AccessForUser(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
+		if accessErr != nil {
+			handlers.logError(request, "load ride access", accessErr)
+			http.Error(response, "Ride access could not be loaded.", http.StatusServiceUnavailable)
+			return
+		}
+		summary.Access = &access
+	}
+	handlers.render(response, request, http.StatusOK, pages.ManagedRide(summary, ""))
+}
+
+func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, request *http.Request) {
+	handlers.changeRideAccess(response, request, func(user *auth.User, rideID string) error {
+		request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+		if err := request.ParseForm(); err != nil {
+			return rides.ErrInvalidInput
+		}
+		return handlers.rideService.InviteManager(request.Context(), user.ID, rideID, request.FormValue("email"), user.PlatformRole == "admin")
+	})
+}
+
+func (handlers authHandlers) removeRideManager(response http.ResponseWriter, request *http.Request) {
+	handlers.changeRideAccess(response, request, func(user *auth.User, rideID string) error {
+		return handlers.rideService.RemoveManager(request.Context(), user.ID, rideID, chi.URLParam(request, "managerID"), user.PlatformRole == "admin")
+	})
+}
+
+func (handlers authHandlers) cancelRideInvite(response http.ResponseWriter, request *http.Request) {
+	handlers.changeRideAccess(response, request, func(user *auth.User, rideID string) error {
+		return handlers.rideService.CancelInvite(request.Context(), user.ID, rideID, chi.URLParam(request, "inviteID"), user.PlatformRole == "admin")
+	})
+}
+
+func (handlers authHandlers) changeRideAccess(response http.ResponseWriter, request *http.Request, change func(*auth.User, string) error) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	err := change(user, rideID)
+	if errors.Is(err, rides.ErrInvalidInput) {
+		handlers.renderManagedRideError(response, request, user, rideID, "Enter a valid email address that is not the owner's.")
+		return
+	}
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "change ride access", err)
+		handlers.renderManagedRideError(response, request, user, rideID, "Ride access could not be changed. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) renderManagedRideError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, message string) {
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	if err != nil {
+		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	access, err := handlers.rideService.AccessForUser(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
+	if err != nil {
+		http.Error(response, "Ride access could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.ManagedRide(pages.Summary{
+		ID: ride.ID, Name: ride.Name, Slug: ride.Slug, City: ride.City, Description: ride.Description,
+		Visibility: string(ride.Visibility), Published: ride.Published, Owner: ride.Owner, Access: &access,
+	}, message))
 }
 
 func (handlers authHandlers) renderManageError(response http.ResponseWriter, request *http.Request, user *auth.User, message string) {

@@ -67,6 +67,9 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/manage", authRoutes.managePage)
 		router.Post("/manage/rides", authRoutes.createRide)
 		router.Get("/manage/rides/{rideID}", authRoutes.managedRidePage)
+		router.Post("/manage/rides/{rideID}/managers", authRoutes.inviteRideManager)
+		router.Post("/manage/rides/{rideID}/managers/{managerID}/remove", authRoutes.removeRideManager)
+		router.Post("/manage/rides/{rideID}/invites/{inviteID}/cancel", authRoutes.cancelRideInvite)
 		router.Post("/logout", authRoutes.logout)
 	}
 

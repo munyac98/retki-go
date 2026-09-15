@@ -34,6 +34,22 @@ type Ride struct {
 	Owner       bool
 }
 
+type Manager struct {
+	UserID string
+	Email  string
+}
+
+type PendingInvite struct {
+	ID    string
+	Email string
+}
+
+type Access struct {
+	OwnerEmail     string
+	Managers       []Manager
+	PendingInvites []PendingInvite
+}
+
 type CreateInput struct {
 	Name        string
 	City        string
@@ -45,6 +61,11 @@ type Store interface {
 	ListForUser(context.Context, string) ([]Ride, error)
 	Create(context.Context, string, string, CreateInput) (Ride, error)
 	GetForUser(context.Context, string, string, bool) (Ride, error)
+	AccessForUser(context.Context, string, string, bool) (Access, error)
+	InviteManager(context.Context, string, string, string, bool) error
+	RemoveManager(context.Context, string, string, string, bool) error
+	CancelInvite(context.Context, string, string, string, bool) error
+	AcceptInvites(context.Context, string, string) error
 }
 
 type Service struct {
@@ -90,4 +111,34 @@ func (service *Service) Create(ctx context.Context, userID string, input CreateI
 
 func (service *Service) GetForUser(ctx context.Context, userID, rideID string, platformAdmin bool) (Ride, error) {
 	return service.store.GetForUser(ctx, userID, rideID, platformAdmin)
+}
+
+func (service *Service) AccessForUser(ctx context.Context, userID, rideID string, platformAdmin bool) (Access, error) {
+	return service.store.AccessForUser(ctx, userID, rideID, platformAdmin)
+}
+
+func (service *Service) InviteManager(ctx context.Context, requesterID, rideID, rawEmail string, platformAdmin bool) error {
+	email := strings.ToLower(strings.TrimSpace(rawEmail))
+	if email == "" || len(email) > 254 || !strings.Contains(email, "@") {
+		return ErrInvalidInput
+	}
+	return service.store.InviteManager(ctx, requesterID, rideID, email, platformAdmin)
+}
+
+func (service *Service) RemoveManager(ctx context.Context, requesterID, rideID, managerID string, platformAdmin bool) error {
+	if managerID == "" {
+		return ErrInvalidInput
+	}
+	return service.store.RemoveManager(ctx, requesterID, rideID, managerID, platformAdmin)
+}
+
+func (service *Service) CancelInvite(ctx context.Context, requesterID, rideID, inviteID string, platformAdmin bool) error {
+	if inviteID == "" {
+		return ErrInvalidInput
+	}
+	return service.store.CancelInvite(ctx, requesterID, rideID, inviteID, platformAdmin)
+}
+
+func (service *Service) AcceptInvites(ctx context.Context, userID, email string) error {
+	return service.store.AcceptInvites(ctx, userID, strings.ToLower(strings.TrimSpace(email)))
 }

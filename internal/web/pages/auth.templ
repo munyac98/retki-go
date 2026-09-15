@@ -81,9 +81,10 @@ type Summary struct {
 	Visibility string
 	Published bool
 	Owner bool
+	Access *rides.Access
 }
 
-templ ManagedRide(ride Summary) {
+templ ManagedRide(ride Summary, errorMessage string) {
 	@page(ride.Name) {
 		<a href="/manage">Back to your rides</a>
 		<h1>{ ride.Name }</h1>
@@ -103,7 +104,44 @@ templ ManagedRide(ride Summary) {
 				<dd>Manager</dd>
 			}
 		</dl>
-		<p>Calendar, managers, and routes are the next functional slices.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		if ride.Access != nil {
+			<h2>People with access</h2>
+			<p>Owner: { ride.Access.OwnerEmail }</p>
+			if len(ride.Access.Managers) > 0 {
+				<ul>
+					for _, manager := range ride.Access.Managers {
+						<li>
+							{ manager.Email }
+							<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/managers/" + manager.UserID + "/remove") }>
+								<button type="submit">Remove</button>
+							</form>
+						</li>
+					}
+				</ul>
+			}
+			if len(ride.Access.PendingInvites) > 0 {
+				<h3>Pending</h3>
+				<ul>
+					for _, invite := range ride.Access.PendingInvites {
+						<li>
+							{ invite.Email }
+							<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/invites/" + invite.ID + "/cancel") }>
+								<button type="submit">Cancel invite</button>
+							</form>
+						</li>
+					}
+				</ul>
+			}
+			<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/managers") }>
+				<label for="manager-email">Add a manager by email</label>
+				<input id="manager-email" name="email" type="email" autocomplete="email" maxlength="254" required/>
+				<button type="submit">Add manager</button>
+			</form>
+		}
+		<p>Calendar and routes are the next functional slices.</p>
 	}
 }
 
