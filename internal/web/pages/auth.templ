@@ -82,6 +82,7 @@ type Summary struct {
 	Published bool
 	Owner bool
 	Access *rides.Access
+	Dates []rides.RideDate
 }
 
 templ ManagedRide(ride Summary, errorMessage string) {
@@ -104,6 +105,35 @@ templ ManagedRide(ride Summary, errorMessage string) {
 				<dd>Manager</dd>
 			}
 		</dl>
+		<h2>Ride calendar</h2>
+		if len(ride.Dates) == 0 {
+			<p>No dates have been added yet.</p>
+		} else {
+			<ul>
+				for _, date := range ride.Dates {
+					<li>
+						<a href={ templ.URL("/manage/rides/" + ride.ID + "/dates/" + date.ID) }>
+							{ date.Date.Format("Mon, Jan 2, 2006") } · { date.StartTime } · { date.Name }
+						</a>
+						if date.Status == "cancelled" {
+							<strong>Cancelled</strong>
+						}
+					</li>
+				}
+			</ul>
+		}
+		<h3>Add a date</h3>
+		<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/dates") }>
+			<label for="date">Date</label>
+			<input id="date" name="date" type="date" required/>
+			<label for="date-name">Ride name</label>
+			<input id="date-name" name="name" maxlength="100" required/>
+			<label for="start-time">Start time</label>
+			<input id="start-time" name="start_time" type="time" required/>
+			<input name="timezone" type="hidden" value="America/Toronto"/>
+			<input name="status" type="hidden" value="scheduled"/>
+			<button type="submit">Add date</button>
+		</form>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
@@ -141,7 +171,39 @@ templ ManagedRide(ride Summary, errorMessage string) {
 				<button type="submit">Add manager</button>
 			</form>
 		}
-		<p>Calendar and routes are the next functional slices.</p>
+		<p>Routes are the next functional slice.</p>
+	}
+}
+
+templ RideDateEditor(rideName string, date rides.RideDate, errorMessage string) {
+	@page("Edit " + date.Name) {
+		<a href={ templ.URL("/manage/rides/" + date.RideID) }>Back to { rideName }</a>
+		<h1>Edit ride date</h1>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>
+			<label for="edit-date">Date</label>
+			<input id="edit-date" name="date" type="date" value={ date.Date.Format("2006-01-02") } required/>
+			<label for="edit-name">Ride name</label>
+			<input id="edit-name" name="name" value={ date.Name } maxlength="100" required/>
+			<label for="edit-start-time">Start time</label>
+			<input id="edit-start-time" name="start_time" type="time" value={ date.StartTime } required/>
+			<label for="edit-timezone">Timezone</label>
+			<input id="edit-timezone" name="timezone" value={ date.Timezone } maxlength="100" required/>
+			<label for="edit-status">Status</label>
+			<select id="edit-status" name="status">
+				<option value="scheduled" selected?={ date.Status == "scheduled" }>Scheduled</option>
+				<option value="cancelled" selected?={ date.Status == "cancelled" }>Cancelled</option>
+			</select>
+			<label for="meetup-name">Meetup name</label>
+			<input id="meetup-name" name="meetup_name" value={ date.MeetupName } maxlength="150"/>
+			<label for="meetup-address">Meetup address</label>
+			<input id="meetup-address" name="meetup_address" value={ date.MeetupAddress } maxlength="300"/>
+			<label for="notes">Notes</label>
+			<textarea id="notes" name="notes" maxlength="2000">{ date.Notes }</textarea>
+			<button type="submit">Save date</button>
+		</form>
 	}
 }
 

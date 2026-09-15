@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/gosimple/slug"
 )
@@ -50,6 +51,30 @@ type Access struct {
 	PendingInvites []PendingInvite
 }
 
+type RideDate struct {
+	ID            string
+	RideID        string
+	Date          time.Time
+	Name          string
+	StartTime     string
+	Timezone      string
+	Status        string
+	MeetupName    string
+	MeetupAddress string
+	Notes         string
+}
+
+type DateInput struct {
+	Date          string
+	Name          string
+	StartTime     string
+	Timezone      string
+	Status        string
+	MeetupName    string
+	MeetupAddress string
+	Notes         string
+}
+
 type CreateInput struct {
 	Name        string
 	City        string
@@ -66,6 +91,10 @@ type Store interface {
 	RemoveManager(context.Context, string, string, string, bool) error
 	CancelInvite(context.Context, string, string, string, bool) error
 	AcceptInvites(context.Context, string, string) error
+	ListDates(context.Context, string, string, bool) ([]RideDate, error)
+	CreateDate(context.Context, string, string, DateInput, bool) (RideDate, error)
+	GetDate(context.Context, string, string, string, bool) (RideDate, error)
+	UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error)
 }
 
 type Service struct {
@@ -141,4 +170,53 @@ func (service *Service) CancelInvite(ctx context.Context, requesterID, rideID, i
 
 func (service *Service) AcceptInvites(ctx context.Context, userID, email string) error {
 	return service.store.AcceptInvites(ctx, userID, strings.ToLower(strings.TrimSpace(email)))
+}
+
+func (service *Service) ListDates(ctx context.Context, userID, rideID string, platformAdmin bool) ([]RideDate, error) {
+	return service.store.ListDates(ctx, userID, rideID, platformAdmin)
+}
+
+func (service *Service) CreateDate(ctx context.Context, userID, rideID string, input DateInput, platformAdmin bool) (RideDate, error) {
+	normalized, err := normalizeDateInput(input)
+	if err != nil {
+		return RideDate{}, err
+	}
+	return service.store.CreateDate(ctx, userID, rideID, normalized, platformAdmin)
+}
+
+func (service *Service) GetDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) (RideDate, error) {
+	return service.store.GetDate(ctx, userID, rideID, dateID, platformAdmin)
+}
+
+func (service *Service) UpdateDate(ctx context.Context, userID, rideID, dateID string, input DateInput, platformAdmin bool) (RideDate, error) {
+	normalized, err := normalizeDateInput(input)
+	if err != nil {
+		return RideDate{}, err
+	}
+	return service.store.UpdateDate(ctx, userID, rideID, dateID, normalized, platformAdmin)
+}
+
+func normalizeDateInput(input DateInput) (DateInput, error) {
+	input.Name = strings.TrimSpace(input.Name)
+	input.Timezone = strings.TrimSpace(input.Timezone)
+	input.MeetupName = strings.TrimSpace(input.MeetupName)
+	input.MeetupAddress = strings.TrimSpace(input.MeetupAddress)
+	input.Notes = strings.TrimSpace(input.Notes)
+	if input.Name == "" || len(input.Name) > 100 || len(input.Timezone) > 100 || input.Timezone == "" ||
+		len(input.MeetupName) > 150 || len(input.MeetupAddress) > 300 || len(input.Notes) > 2000 {
+		return DateInput{}, ErrInvalidInput
+	}
+	if _, err := time.Parse("2006-01-02", input.Date); err != nil {
+		return DateInput{}, ErrInvalidInput
+	}
+	if _, err := time.Parse("15:04", input.StartTime); err != nil {
+		return DateInput{}, ErrInvalidInput
+	}
+	if _, err := time.LoadLocation(input.Timezone); err != nil {
+		return DateInput{}, ErrInvalidInput
+	}
+	if input.Status != "scheduled" && input.Status != "cancelled" {
+		return DateInput{}, ErrInvalidInput
+	}
+	return input, nil
 }

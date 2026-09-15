@@ -158,6 +158,13 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 		ID: ride.ID, Name: ride.Name, Slug: ride.Slug, City: ride.City,
 		Description: ride.Description, Visibility: string(ride.Visibility), Published: ride.Published, Owner: ride.Owner,
 	}
+	dates, datesErr := handlers.rideService.ListDates(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
+	if datesErr != nil {
+		handlers.logError(request, "load ride dates", datesErr)
+		http.Error(response, "Ride dates could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	summary.Dates = dates
 	if ride.Owner || user.PlatformRole == "admin" {
 		access, accessErr := handlers.rideService.AccessForUser(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 		if accessErr != nil {
@@ -168,6 +175,106 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 		summary.Access = &access
 	}
 	handlers.render(response, request, http.StatusOK, pages.ManagedRide(summary, ""))
+}
+
+func (handlers authHandlers) createRideDate(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	input, err := handlers.rideDateInput(response, request)
+	if err != nil {
+		handlers.renderManagedRideError(response, request, user, rideID, "Choose a date, start time, and ride name.")
+		return
+	}
+	date, err := handlers.rideService.CreateDate(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrInvalidInput) {
+		handlers.renderManagedRideError(response, request, user, rideID, "Choose a date, start time, and ride name.")
+		return
+	}
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "create ride date", err)
+		handlers.renderManagedRideError(response, request, user, rideID, "The ride date could not be saved. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID+"/dates/"+date.ID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	if err != nil {
+		http.NotFound(response, request)
+		return
+	}
+	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, chi.URLParam(request, "dateID"), user.PlatformRole == "admin")
+	if err != nil {
+		http.NotFound(response, request)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, ""))
+}
+
+func (handlers authHandlers) updateRideDate(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
+	input, parseErr := handlers.rideDateInput(response, request)
+	if parseErr != nil {
+		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a date, start time, and ride name.")
+		return
+	}
+	date, err := handlers.rideService.UpdateDate(request.Context(), user.ID, rideID, dateID, input, user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrInvalidInput) {
+		handlers.renderRideDateError(response, request, user, rideID, dateID, "Check the highlighted ride details.")
+		return
+	}
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "update ride date", err)
+		handlers.renderRideDateError(response, request, user, rideID, dateID, "The ride date could not be saved. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID+"/dates/"+date.ID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request *http.Request) (rides.DateInput, error) {
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+	if err := request.ParseForm(); err != nil {
+		return rides.DateInput{}, err
+	}
+	return rides.DateInput{
+		Date: request.FormValue("date"), Name: request.FormValue("name"), StartTime: request.FormValue("start_time"),
+		Timezone: request.FormValue("timezone"), Status: request.FormValue("status"), MeetupName: request.FormValue("meetup_name"),
+		MeetupAddress: request.FormValue("meetup_address"), Notes: request.FormValue("notes"),
+	}, nil
+}
+
+func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, dateID, message string) {
+	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	date, dateErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+	if rideErr != nil || dateErr != nil {
+		http.Error(response, "The ride date could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, message))
 }
 
 func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, request *http.Request) {
@@ -227,9 +334,14 @@ func (handlers authHandlers) renderManagedRideError(response http.ResponseWriter
 		http.Error(response, "Ride access could not be loaded.", http.StatusServiceUnavailable)
 		return
 	}
+	dates, datesErr := handlers.rideService.ListDates(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
+	if datesErr != nil {
+		http.Error(response, "Ride dates could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
 	handlers.render(response, request, http.StatusUnprocessableEntity, pages.ManagedRide(pages.Summary{
 		ID: ride.ID, Name: ride.Name, Slug: ride.Slug, City: ride.City, Description: ride.Description,
-		Visibility: string(ride.Visibility), Published: ride.Published, Owner: ride.Owner, Access: &access,
+		Visibility: string(ride.Visibility), Published: ride.Published, Owner: ride.Owner, Access: &access, Dates: dates,
 	}, message))
 }
 

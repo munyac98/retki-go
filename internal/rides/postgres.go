@@ -234,3 +234,100 @@ func (store *PostgresStore) AcceptInvites(ctx context.Context, userID, email str
 	`, userID, email)
 	return err
 }
+
+func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string, platformAdmin bool) ([]RideDate, error) {
+	rows, err := store.pool.Query(ctx, `
+		SELECT dates.id::text, dates.ride_id::text, dates.ride_date, dates.name,
+		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
+		       dates.meetup_name, dates.meetup_address, dates.notes
+		FROM ride_dates dates
+		JOIN rides ON rides.id = dates.ride_id
+		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
+		WHERE rides.id = $2 AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
+		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		ORDER BY dates.ride_date, dates.start_time, dates.id
+	`, userID, rideID, platformAdmin)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := make([]RideDate, 0)
+	for rows.Next() {
+		var date RideDate
+		if err := rows.Scan(&date.ID, &date.RideID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+			&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes); err != nil {
+			return nil, err
+		}
+		result = append(result, date)
+	}
+	return result, rows.Err()
+}
+
+func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID string, input DateInput, platformAdmin bool) (RideDate, error) {
+	var date RideDate
+	err := store.pool.QueryRow(ctx, `
+		INSERT INTO ride_dates (ride_id, ride_date, name, start_time, timezone, status, meetup_name, meetup_address, notes)
+		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11
+		FROM rides
+		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
+		WHERE rides.id = $2 AND rides.deleted_at IS NULL
+		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		RETURNING id::text, ride_id::text, ride_date, name, to_char(start_time, 'HH24:MI'),
+		          timezone, status, meetup_name, meetup_address, notes
+	`, userID, rideID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
+		input.Status, input.MeetupName, input.MeetupAddress, input.Notes).Scan(
+		&date.ID, &date.RideID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return RideDate{}, ErrForbidden
+	}
+	return date, err
+}
+
+func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) (RideDate, error) {
+	var date RideDate
+	err := store.pool.QueryRow(ctx, `
+		SELECT dates.id::text, dates.ride_id::text, dates.ride_date, dates.name,
+		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
+		       dates.meetup_name, dates.meetup_address, dates.notes
+		FROM ride_dates dates
+		JOIN rides ON rides.id = dates.ride_id
+		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
+		WHERE rides.id = $2 AND dates.id = $3 AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
+		  AND ($4 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+	`, userID, rideID, dateID, platformAdmin).Scan(
+		&date.ID, &date.RideID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return RideDate{}, ErrForbidden
+	}
+	return date, err
+}
+
+func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, dateID string, input DateInput, platformAdmin bool) (RideDate, error) {
+	var date RideDate
+	err := store.pool.QueryRow(ctx, `
+		UPDATE ride_dates dates
+		SET ride_date = $5::date, name = $6, start_time = $7::time, timezone = $8,
+		    status = $9, meetup_name = $10, meetup_address = $11, notes = $12, updated_at = now()
+		FROM rides
+		WHERE dates.id = $3 AND dates.ride_id = $2 AND rides.id = $2
+		  AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
+		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+		RETURNING dates.id::text, dates.ride_id::text, dates.ride_date, dates.name,
+		          to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
+		          dates.meetup_name, dates.meetup_address, dates.notes
+	`, userID, rideID, dateID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
+		input.Status, input.MeetupName, input.MeetupAddress, input.Notes).Scan(
+		&date.ID, &date.RideID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return RideDate{}, ErrForbidden
+	}
+	return date, err
+}
