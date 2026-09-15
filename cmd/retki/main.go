@@ -14,7 +14,9 @@ import (
 	"github.com/munyac98/retki/internal/config"
 	"github.com/munyac98/retki/internal/database"
 	"github.com/munyac98/retki/internal/featureflags"
+	"github.com/munyac98/retki/internal/observability"
 	"github.com/munyac98/retki/internal/web"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 func main() {
@@ -25,6 +27,27 @@ func main() {
 		logger.Error("configuration failed", "error", err)
 		os.Exit(1)
 	}
+	logger = logger.With("service", "retki", "environment", cfg.Environment, "release", cfg.Release)
+
+	shutdownTelemetry, err := observability.Setup(context.Background(), observability.Config{
+		Enabled:     cfg.OTLPEndpoint != "",
+		ServiceName: "retki-web",
+		Version:     cfg.Release,
+		Environment: cfg.Environment,
+		SampleRatio: cfg.TraceSampleRatio,
+		Logger:      logger,
+	})
+	if err != nil {
+		logger.Error("telemetry configuration failed", "error", err)
+		os.Exit(1)
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), cfg.TelemetryShutdown)
+		defer cancel()
+		if err := shutdownTelemetry(ctx); err != nil {
+			logger.Warn("telemetry shutdown failed", "error", err)
+		}
+	}()
 
 	var databasePool *pgxpool.Pool
 	if cfg.DatabaseURL != "" {
@@ -58,14 +81,19 @@ func main() {
 		}
 	}()
 
+	applicationHandler := web.NewHandler(web.Dependencies{
+		Logger:           logger,
+		Release:          cfg.Release,
+		Readiness:        databasePool,
+		ReadinessTimeout: cfg.DatabasePingLimit,
+	})
 	server := &http.Server{
 		Addr: cfg.HTTPAddress,
-		Handler: web.NewHandler(web.Dependencies{
-			Logger:           logger,
-			Release:          cfg.Release,
-			Readiness:        databasePool,
-			ReadinessTimeout: cfg.DatabasePingLimit,
-		}),
+		Handler: otelhttp.NewHandler(applicationHandler, "retki.http",
+			otelhttp.WithFilter(func(request *http.Request) bool {
+				return request.URL.Path != "/api/health" && request.URL.Path != "/api/ready"
+			}),
+		),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		ReadTimeout:       cfg.ReadTimeout,
 		WriteTimeout:      cfg.WriteTimeout,
