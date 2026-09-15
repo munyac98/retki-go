@@ -37,7 +37,9 @@ local `DATABASE_URL`; the application has safe defaults for everything else.
 
 For direct execution or deployment, use `.env.example` as a reference and
 provide `DATABASE_URL`. LaunchDarkly and OpenTelemetry are optional locally and
-use safe no-op behavior when their variables are absent.
+use safe no-op behavior when their variables are absent. Production telemetry
+is sent to Grafana Cloud through standard OTLP environment variables, keeping
+the application independent from that vendor.
 
 The service exposes `/api/health` for process health and `/api/ready` for
 dependency readiness.

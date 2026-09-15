@@ -11,7 +11,7 @@ service reaches parity for the approved scope.
 - user-owned rides and additional ride managers
 - route library and interactive route builder
 - simple user feedback
-- feature flags, audit events, health checks, and observability
+- feature flags, health checks, and observability
 - passwordless email sign-in with revocable sessions
 
 ## Remove
@@ -25,6 +25,7 @@ service reaches parity for the approved scope.
 ## Defer
 
 - passkeys
+- audit logs and administrative activity history
 - Instagram story generation
 - AI discovery and route assistance
 - external place providers and along-route discovery
@@ -43,7 +44,7 @@ service reaches parity for the approved scope.
 | Sessions | opaque rotating cookies backed by hashed database sessions |
 | Rate limiting | Redis with `go-redis` and `redis_rate` |
 | Feature flags | LaunchDarkly Go server SDK |
-| Observability | OpenTelemetry, `otelhttp`, and structured `slog` |
+| Observability | OpenTelemetry and structured `slog`, exported to Grafana Cloud |
 | Browser smoke tests | Playwright |
 
 Libraries stay behind application boundaries. Domain rules remain ordinary Go
