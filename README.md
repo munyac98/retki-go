@@ -68,3 +68,17 @@ request.
 
 The service exposes `/api/health` for process health and `/api/ready` for
 dependency readiness.
+
+## Container deployment
+
+Build one production image containing the web and migration binaries:
+
+```sh
+docker build -t retki-go .
+```
+
+Run `/app/retki-migrate up` as a release or pre-deploy command with
+`DATABASE_URL` configured, then start the normal image command. Migrations are
+not coupled to every application startup, so scaling the web process does not
+make several instances race to migrate the same database. The runtime runs as
+a non-root user and includes CA certificates and timezone data.
