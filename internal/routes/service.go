@@ -29,6 +29,19 @@ type Store interface {
 	ListForRide(context.Context, string, string, bool) ([]SavedRoute, error)
 	Create(context.Context, string, string, SavedRoute, bool) (SavedRoute, error)
 	AttachToDate(context.Context, string, string, string, string, bool) error
+	GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error)
+}
+
+func (service *Service) DownloadGPX(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool) (SavedRoute, []byte, error) {
+	if strings.TrimSpace(rideSlug) == "" || strings.TrimSpace(routeID) == "" {
+		return SavedRoute{}, nil, ErrInvalidInput
+	}
+	route, err := service.store.GetForDownload(ctx, viewerID, rideSlug, routeID, platformAdmin)
+	if err != nil {
+		return SavedRoute{}, nil, err
+	}
+	data, err := encodeGPX(route)
+	return route, data, err
 }
 
 type Service struct {

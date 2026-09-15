@@ -86,3 +86,29 @@ func (store *PostgresStore) AttachToDate(ctx context.Context, userID, rideID, da
 	}
 	return nil
 }
+
+func (store *PostgresStore) GetForDownload(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool) (SavedRoute, error) {
+	var route SavedRoute
+	err := store.pool.QueryRow(ctx, `
+		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
+		       routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
+		       COALESCE(routes.original_filename, '')
+		FROM saved_routes routes
+		JOIN rides ON rides.id = routes.ride_id
+		WHERE lower(rides.slug) = lower($2) AND routes.id = $3
+		  AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND (
+		    (rides.visibility IN ('public', 'unlisted') AND rides.published_at IS NOT NULL)
+		    OR $4
+		    OR rides.owner_id::text = $1
+		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id::text = $1)
+		  )
+	`, viewerID, rideSlug, routeID, platformAdmin).Scan(
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return SavedRoute{}, ErrForbidden
+	}
+	return route, err
+}

@@ -2,13 +2,40 @@ package web
 
 import (
 	"errors"
+	"mime"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/munyac98/retki-go/internal/rides"
+	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
+
+func (handlers authHandlers) downloadRoute(response http.ResponseWriter, request *http.Request) {
+	viewerID, platformAdmin := "", false
+	if user := handlers.currentUser(request); user != nil {
+		viewerID, platformAdmin = user.ID, user.PlatformRole == "admin"
+	}
+	route, data, err := handlers.routeService.DownloadGPX(request.Context(), viewerID, chi.URLParam(request, "slug"),
+		chi.URLParam(request, "routeID"), platformAdmin)
+	if err != nil {
+		if errors.Is(err, routelib.ErrForbidden) || errors.Is(err, routelib.ErrInvalidInput) {
+			http.NotFound(response, request)
+			return
+		}
+		handlers.logError(request, "download GPX route", err)
+		http.Error(response, "The route could not be downloaded.", http.StatusServiceUnavailable)
+		return
+	}
+	response.Header().Set("Content-Type", "application/gpx+xml")
+	response.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": route.Name + ".gpx"}))
+	response.Header().Set("Cache-Control", "private, max-age=300")
+	response.WriteHeader(http.StatusOK)
+	if _, err := response.Write(data); err != nil {
+		handlers.logError(request, "write GPX route", err)
+	}
+}
 
 func (handlers authHandlers) discoverPage(response http.ResponseWriter, request *http.Request) {
 	publicRides, err := handlers.rideService.ListPublic(request.Context(), 30)

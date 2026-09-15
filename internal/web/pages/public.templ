@@ -60,6 +60,9 @@ templ PublicRidePage(ride rides.PublicRide) {
 						if date.Notes != "" {
 							<p>{ date.Notes }</p>
 						}
+						if date.RouteID != "" {
+							<a href={ templ.URL("/group-rides/" + ride.Slug + "/routes/" + date.RouteID + ".gpx") }>Download GPX</a>
+						}
 					</li>
 				}
 			</ul>
