@@ -31,6 +31,11 @@ make migrate-status    # show applied database migrations
 make db-logs           # follow PostgreSQL logs
 ```
 
+Pull requests and changes merged to `main` run formatting, vet, race-enabled
+tests, and builds in one GitHub Actions job. The workflow does not start
+PostgreSQL or Redis because the focused unit suite uses service boundaries;
+deployment health checks cover connectivity to those managed dependencies.
+
 ## Configuration
 
 Development works without copying an environment file. `make dev` supplies the
