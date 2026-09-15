@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/config"
 	"github.com/munyac98/retki-go/internal/database"
 	"github.com/munyac98/retki-go/internal/featureflags"
@@ -65,6 +66,18 @@ func main() {
 		logger.Warn("database is not configured; readiness checks will fail")
 	}
 
+	var authService *auth.Service
+	if databasePool != nil {
+		var sender auth.Sender = auth.NewDevelopmentSender(logger)
+		if cfg.ResendAPIKey != "" {
+			sender = auth.NewResendSender(cfg.ResendAPIKey, cfg.EmailFrom)
+		}
+		authService = auth.NewService(auth.NewPostgresStore(databasePool), sender, auth.Config{
+			CodeTTL:    cfg.LoginCodeTTL,
+			SessionTTL: cfg.SessionTTL,
+		})
+	}
+
 	flags, flagError := featureflags.New(featureflags.Config{
 		SDKKey:      cfg.LaunchDarklySDKKey,
 		InitTimeout: cfg.FlagInitTimeout,
@@ -86,6 +99,9 @@ func main() {
 		Release:          cfg.Release,
 		Readiness:        databasePool,
 		ReadinessTimeout: cfg.DatabasePingLimit,
+		Auth:             authService,
+		SecureCookies:    cfg.SecureCookies,
+		SessionTTL:       cfg.SessionTTL,
 	})
 	server := &http.Server{
 		Addr: cfg.HTTPAddress,

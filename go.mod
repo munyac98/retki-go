@@ -10,6 +10,7 @@ require (
 	github.com/launchdarkly/go-sdk-common/v3 v3.5.1
 	github.com/launchdarkly/go-server-sdk/v7 v7.17.0
 	github.com/pressly/goose/v3 v3.28.0
+	github.com/resend/resend-go/v2 v2.28.0
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.71.0
 	go.opentelemetry.io/otel v1.46.0
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.46.0

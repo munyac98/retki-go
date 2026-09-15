@@ -10,6 +10,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
@@ -18,6 +19,9 @@ type Dependencies struct {
 	Release          string
 	Readiness        ReadinessChecker
 	ReadinessTimeout time.Duration
+	Auth             *auth.Service
+	SecureCookies    bool
+	SessionTTL       time.Duration
 }
 
 type ReadinessChecker interface {
@@ -44,6 +48,22 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(middleware.RequestID)
 	router.Use(middleware.Recoverer)
 	router.Use(noSniff)
+	router.Use(sameOrigin)
+
+	if dependencies.Auth != nil {
+		authRoutes := authHandlers{
+			service:       dependencies.Auth,
+			logger:        dependencies.Logger,
+			secureCookies: dependencies.SecureCookies,
+			sessionTTL:    dependencies.SessionTTL,
+		}
+		router.Use(authRoutes.loadUser)
+		router.Get("/login", authRoutes.loginPage)
+		router.Post("/login", authRoutes.requestCode)
+		router.Post("/login/verify", authRoutes.verifyCode)
+		router.Get("/manage", authRoutes.managePage)
+		router.Post("/logout", authRoutes.logout)
+	}
 
 	router.Get("/", templ.Handler(pages.Foundation(dependencies.Release)).ServeHTTP)
 	router.Get("/api/health", healthHandler(dependencies.Release))
@@ -102,6 +122,19 @@ func healthHandler(release string) http.HandlerFunc {
 func noSniff(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		response.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(response, request)
+	})
+}
+
+func sameOrigin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if request.Method != http.MethodGet && request.Method != http.MethodHead && request.Method != http.MethodOptions {
+			origin := request.Header.Get("Origin")
+			if origin != "" && origin != "http://"+request.Host && origin != "https://"+request.Host {
+				http.Error(response, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+				return
+			}
+		}
 		next.ServeHTTP(response, request)
 	})
 }

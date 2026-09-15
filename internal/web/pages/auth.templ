@@ -1,0 +1,61 @@
+package pages
+
+templ Login(errorMessage string) {
+	@page("Sign in") {
+		<h1>Sign in</h1>
+		<p>Use your email to manage rides. Browsing does not require an account.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action="/login">
+			<label for="email">Email</label>
+			<input id="email" name="email" type="email" autocomplete="email" maxlength="254" required/>
+			<button type="submit">Send code</button>
+		</form>
+	}
+}
+
+templ VerifyLogin(email string, errorMessage string) {
+	@page("Enter your code") {
+		<h1>Check your email</h1>
+		<p>Enter the six-digit code sent to { email }.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action="/login/verify">
+			<input name="email" type="hidden" value={ email }/>
+			<label for="code">Verification code</label>
+			<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus/>
+			<button type="submit">Sign in</button>
+		</form>
+		<a href="/login">Use a different email</a>
+	}
+}
+
+templ Manage(email string) {
+	@page("Manage") {
+		<h1>Your rides</h1>
+		<p>Signed in as { email }</p>
+		<p>Ride management will be added in the next delivery slice.</p>
+		<form method="post" action="/logout">
+			<button type="submit">Sign out</button>
+		</form>
+	}
+}
+
+templ page(title string) {
+	<!doctype html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="robots" content="noindex"/>
+			<title>{ title }</title>
+		</head>
+		<body>
+			<main>
+				{ children... }
+			</main>
+		</body>
+	</html>
+}

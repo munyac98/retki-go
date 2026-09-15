@@ -17,6 +17,11 @@ type Config struct {
 	DatabasePingLimit  time.Duration `env:"DATABASE_PING_TIMEOUT" envDefault:"2s"`
 	LaunchDarklySDKKey string        `env:"LAUNCHDARKLY_SDK_KEY"`
 	FlagInitTimeout    time.Duration `env:"FEATURE_FLAG_INIT_TIMEOUT" envDefault:"5s"`
+	ResendAPIKey       string        `env:"RESEND_API_KEY"`
+	EmailFrom          string        `env:"EMAIL_FROM" envDefault:"sign-in@send.retki.ca"`
+	LoginCodeTTL       time.Duration `env:"LOGIN_CODE_TTL" envDefault:"10m"`
+	SessionTTL         time.Duration `env:"SESSION_TTL" envDefault:"720h"`
+	SecureCookies      bool          `env:"SECURE_COOKIES" envDefault:"false"`
 	OTLPEndpoint       string        `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
 	TraceSampleRatio   float64       `env:"OTEL_TRACE_SAMPLE_RATIO" envDefault:"0.1"`
 	TelemetryShutdown  time.Duration `env:"OTEL_SHUTDOWN_TIMEOUT" envDefault:"5s"`
@@ -47,6 +52,12 @@ func Load() (Config, error) {
 	}
 	if cfg.FlagInitTimeout <= 0 {
 		return Config{}, fmt.Errorf("FEATURE_FLAG_INIT_TIMEOUT must be positive")
+	}
+	if cfg.LoginCodeTTL <= 0 || cfg.SessionTTL <= 0 {
+		return Config{}, fmt.Errorf("authentication lifetimes must be positive")
+	}
+	if cfg.Environment == "production" && cfg.ResendAPIKey == "" {
+		return Config{}, fmt.Errorf("RESEND_API_KEY is required in production")
 	}
 	if cfg.TraceSampleRatio < 0 || cfg.TraceSampleRatio > 1 {
 		return Config{}, fmt.Errorf("OTEL_TRACE_SAMPLE_RATIO must be between 0 and 1")

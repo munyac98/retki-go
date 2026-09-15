@@ -1,0 +1,159 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/a-h/templ"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/web/pages"
+)
+
+const (
+	sessionCookieName = "retki_session"
+	maxFormBytes      = 16 << 10
+)
+
+type userContextKey struct{}
+
+type authHandlers struct {
+	service       *auth.Service
+	logger        *slog.Logger
+	secureCookies bool
+	sessionTTL    time.Duration
+}
+
+func (handlers authHandlers) loginPage(response http.ResponseWriter, request *http.Request) {
+	if handlers.currentUser(request) != nil {
+		http.Redirect(response, request, "/manage", http.StatusSeeOther)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.Login(""))
+}
+
+func (handlers authHandlers) requestCode(response http.ResponseWriter, request *http.Request) {
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.render(response, request, http.StatusBadRequest, pages.Login("Check the email address and try again."))
+		return
+	}
+	email, err := handlers.service.RequestCode(request.Context(), request.FormValue("email"))
+	if errors.Is(err, auth.ErrInvalidEmail) {
+		handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address."))
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "request login code", err)
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("The sign-in email could not be sent. Try again shortly."))
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.VerifyLogin(email, ""))
+}
+
+func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *http.Request) {
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.render(response, request, http.StatusBadRequest, pages.Login("Start again with your email address."))
+		return
+	}
+	email := auth.NormalizeEmail(request.FormValue("email"))
+	_, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
+	if errors.Is(err, auth.ErrInvalidCode) {
+		handlers.render(response, request, http.StatusUnprocessableEntity, pages.VerifyLogin(email, "That code is invalid or has expired."))
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "verify login code", err)
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.VerifyLogin(email, "Sign-in is temporarily unavailable. Try again shortly."))
+		return
+	}
+
+	http.SetCookie(response, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   int(handlers.sessionTTL.Seconds()),
+		Expires:  time.Now().Add(handlers.sessionTTL),
+		HttpOnly: true,
+		Secure:   handlers.secureCookies,
+		SameSite: http.SameSiteLaxMode,
+	})
+	http.Redirect(response, request, "/manage", http.StatusSeeOther)
+}
+
+func (handlers authHandlers) managePage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.Manage(user.Email))
+}
+
+func (handlers authHandlers) logout(response http.ResponseWriter, request *http.Request) {
+	cookie, err := request.Cookie(sessionCookieName)
+	if err == nil {
+		if revokeErr := handlers.service.RevokeToken(request.Context(), cookie.Value); revokeErr != nil {
+			handlers.logError(request, "revoke session", revokeErr)
+			http.Error(response, "Sign-out is temporarily unavailable.", http.StatusServiceUnavailable)
+			return
+		}
+	}
+	http.SetCookie(response, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		Expires:  time.Unix(1, 0),
+		HttpOnly: true,
+		Secure:   handlers.secureCookies,
+		SameSite: http.SameSiteLaxMode,
+	})
+	http.Redirect(response, request, "/", http.StatusSeeOther)
+}
+
+func (handlers authHandlers) loadUser(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		cookie, err := request.Cookie(sessionCookieName)
+		if err != nil {
+			next.ServeHTTP(response, request)
+			return
+		}
+		user, err := handlers.service.UserForToken(request.Context(), cookie.Value)
+		if err != nil {
+			if !errors.Is(err, auth.ErrInvalidSession) {
+				handlers.logError(request, "load session", err)
+			}
+			next.ServeHTTP(response, request)
+			return
+		}
+		ctx := context.WithValue(request.Context(), userContextKey{}, user)
+		next.ServeHTTP(response, request.WithContext(ctx))
+	})
+}
+
+func (handlers authHandlers) currentUser(request *http.Request) *auth.User {
+	user, ok := request.Context().Value(userContextKey{}).(auth.User)
+	if !ok || user.ID == "" {
+		return nil
+	}
+	return &user
+}
+
+func (handlers authHandlers) render(response http.ResponseWriter, request *http.Request, status int, component templ.Component) {
+	response.Header().Set("Cache-Control", "no-store")
+	response.Header().Set("Content-Type", "text/html; charset=utf-8")
+	response.WriteHeader(status)
+	if err := component.Render(request.Context(), response); err != nil {
+		handlers.logError(request, "render page", err)
+	}
+}
+
+func (handlers authHandlers) logError(request *http.Request, message string, err error) {
+	handlers.logger.Error(message, "error", err, "request_id", middleware.GetReqID(request.Context()))
+}
