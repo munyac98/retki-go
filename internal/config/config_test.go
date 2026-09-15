@@ -1,0 +1,40 @@
+package config
+
+import (
+	"testing"
+	"time"
+)
+
+func TestLoadDefaults(t *testing.T) {
+	t.Setenv("APP_ENV", "")
+	t.Setenv("HTTP_ADDR", "")
+	t.Setenv("RELEASE_SHA", "")
+	t.Setenv("HTTP_READ_HEADER_TIMEOUT", "")
+	t.Setenv("HTTP_READ_TIMEOUT", "")
+	t.Setenv("HTTP_WRITE_TIMEOUT", "")
+	t.Setenv("HTTP_IDLE_TIMEOUT", "")
+	t.Setenv("HTTP_SHUTDOWN_TIMEOUT", "")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if cfg.Environment != "development" {
+		t.Fatalf("Environment = %q, want development", cfg.Environment)
+	}
+	if cfg.HTTPAddress != ":3001" {
+		t.Fatalf("HTTPAddress = %q, want :3001", cfg.HTTPAddress)
+	}
+	if cfg.ShutdownTimeout != 10*time.Second {
+		t.Fatalf("ShutdownTimeout = %v, want 10s", cfg.ShutdownTimeout)
+	}
+}
+
+func TestLoadRejectsInvalidTimeout(t *testing.T) {
+	t.Setenv("HTTP_READ_TIMEOUT", "0s")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want an invalid timeout error")
+	}
+}
