@@ -10,7 +10,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/munyac98/retki/internal/web/pages"
+	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
 type Dependencies struct {

@@ -10,7 +10,7 @@ import (
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/munyac98/retki/internal/migrations"
+	"github.com/munyac98/retki-go/internal/migrations"
 	"github.com/pressly/goose/v3"
 )
 

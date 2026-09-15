@@ -1,4 +1,4 @@
-module github.com/munyac98/retki
+module github.com/munyac98/retki-go
 
 go 1.26.5
 

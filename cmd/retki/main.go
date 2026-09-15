@@ -11,11 +11,11 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/munyac98/retki/internal/config"
-	"github.com/munyac98/retki/internal/database"
-	"github.com/munyac98/retki/internal/featureflags"
-	"github.com/munyac98/retki/internal/observability"
-	"github.com/munyac98/retki/internal/web"
+	"github.com/munyac98/retki-go/internal/config"
+	"github.com/munyac98/retki-go/internal/database"
+	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/observability"
+	"github.com/munyac98/retki-go/internal/web"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
