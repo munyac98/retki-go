@@ -11,7 +11,25 @@ import (
 var (
 	ErrForbidden    = errors.New("route access denied")
 	ErrInvalidInput = errors.New("invalid route details")
+	ErrNoRoute      = errors.New("routing engine found no route")
+	ErrUnavailable  = errors.New("routing engine unavailable")
 )
+
+type Point struct {
+	Latitude  float64 `json:"lat"`
+	Longitude float64 `json:"lng"`
+	Elevation float64 `json:"elevation,omitempty"`
+}
+
+type SnappedRoute struct {
+	Points        []Point `json:"points"`
+	DistanceM     int     `json:"distanceMeters"`
+	ElevationGain int     `json:"elevationGainMeters"`
+}
+
+type Engine interface {
+	Snap(context.Context, []Point, string) (SnappedRoute, error)
+}
 
 type SavedRoute struct {
 	ID             string
@@ -45,11 +63,12 @@ func (service *Service) DownloadGPX(ctx context.Context, viewerID, rideSlug, rou
 }
 
 type Service struct {
-	store Store
+	store  Store
+	engine Engine
 }
 
-func NewService(store Store) *Service {
-	return &Service{store: store}
+func NewService(store Store, engine Engine) *Service {
+	return &Service{store: store, engine: engine}
 }
 
 func (service *Service) ListForRide(ctx context.Context, userID, rideID string, platformAdmin bool) ([]SavedRoute, error) {
@@ -79,4 +98,47 @@ func (service *Service) AttachToDate(ctx context.Context, userID, rideID, dateID
 		return ErrInvalidInput
 	}
 	return service.store.AttachToDate(ctx, userID, rideID, dateID, routeID, platformAdmin)
+}
+
+func (service *Service) Snap(ctx context.Context, points []Point, rideType string) (SnappedRoute, error) {
+	profile, valid := routingProfile(rideType)
+	if !valid || len(points) < 2 || len(points) > 10 || service.engine == nil {
+		return SnappedRoute{}, ErrInvalidInput
+	}
+	for _, point := range points {
+		if !validPoint(point) {
+			return SnappedRoute{}, ErrInvalidInput
+		}
+	}
+	return service.engine.Snap(ctx, points, profile)
+}
+
+func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points []Point, platformAdmin bool) (SavedRoute, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > 100 || len(points) < 2 || len(points) > 10000 {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	if _, valid := routingProfile(rideType); !valid {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	geometry, err := encodeGeometry(points)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	distance, elevation := routeMetrics(points)
+	return service.store.Create(ctx, userID, rideID, SavedRoute{
+		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry,
+		DistanceM: distance, ElevationGainM: elevation,
+	}, platformAdmin)
+}
+
+func routingProfile(rideType string) (string, bool) {
+	switch rideType {
+	case "road":
+		return "fastbike", true
+	case "gravel", "mountain_bike":
+		return "trekking", true
+	default:
+		return "", false
+	}
 }

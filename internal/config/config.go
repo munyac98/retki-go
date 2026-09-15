@@ -22,6 +22,9 @@ type Config struct {
 	LoginCodeTTL       time.Duration `env:"LOGIN_CODE_TTL" envDefault:"10m"`
 	SessionTTL         time.Duration `env:"SESSION_TTL" envDefault:"720h"`
 	SecureCookies      bool          `env:"SECURE_COOKIES" envDefault:"false"`
+	MapboxPublicToken  string        `env:"MAPBOX_PUBLIC_TOKEN"`
+	BRouterURL         string        `env:"BROUTER_URL" envDefault:"https://brouter.de/brouter"`
+	RoutingTimeout     time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
 	OTLPEndpoint       string        `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
 	TraceSampleRatio   float64       `env:"OTEL_TRACE_SAMPLE_RATIO" envDefault:"0.1"`
 	TelemetryShutdown  time.Duration `env:"OTEL_SHUTDOWN_TIMEOUT" envDefault:"5s"`
@@ -55,6 +58,9 @@ func Load() (Config, error) {
 	}
 	if cfg.LoginCodeTTL <= 0 || cfg.SessionTTL <= 0 {
 		return Config{}, fmt.Errorf("authentication lifetimes must be positive")
+	}
+	if cfg.BRouterURL == "" || cfg.RoutingTimeout <= 0 {
+		return Config{}, fmt.Errorf("routing configuration is invalid")
 	}
 	if cfg.Environment == "production" && cfg.ResendAPIKey == "" {
 		return Config{}, fmt.Errorf("RESEND_API_KEY is required in production")

@@ -34,6 +34,10 @@ make db-logs           # follow PostgreSQL logs
 
 Development works without copying an environment file. `make dev` supplies the
 local `DATABASE_URL`; the application has safe defaults for everything else.
+Set `MAPBOX_PUBLIC_TOKEN` to display the route builder. Mapbox public tokens are
+sent to the browser and should be restricted to the application's domains in
+Mapbox. Route snapping is performed server-side through the configurable
+`BROUTER_URL`.
 
 For direct execution or deployment, use `.env.example` as a reference and
 provide `DATABASE_URL`. LaunchDarkly and OpenTelemetry are optional locally and

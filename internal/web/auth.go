@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -21,6 +22,7 @@ import (
 const (
 	sessionCookieName = "retki_session"
 	maxFormBytes      = 16 << 10
+	maxRouteJSONBytes = 1 << 20
 )
 
 type userContextKey struct{}
@@ -29,6 +31,7 @@ type authHandlers struct {
 	service       *auth.Service
 	rideService   *rides.Service
 	routeService  *routelib.Service
+	mapboxToken   string
 	logger        *slog.Logger
 	secureCookies bool
 	sessionTTL    time.Duration
@@ -281,6 +284,122 @@ func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *
 		return
 	}
 	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "load ride for route builder", err)
+		http.Error(response, "The route builder could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, ""))
+}
+
+func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		writeJSONError(response, http.StatusUnauthorized, "Sign in to build a route.")
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	if _, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin"); err != nil {
+		if !errors.Is(err, rides.ErrForbidden) {
+			handlers.logError(request, "authorize route builder", err)
+		}
+		writeJSONError(response, http.StatusNotFound, "Ride not found.")
+		return
+	}
+	request.Body = http.MaxBytesReader(response, request.Body, maxRouteJSONBytes)
+	var input struct {
+		Points   []routelib.Point `json:"points"`
+		RideType string           `json:"rideType"`
+	}
+	decoder := json.NewDecoder(request.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&input); err != nil {
+		writeJSONError(response, http.StatusBadRequest, "Check the route points and try again.")
+		return
+	}
+	route, err := handlers.routeService.Snap(request.Context(), input.Points, input.RideType)
+	switch {
+	case errors.Is(err, routelib.ErrInvalidInput):
+		writeJSONError(response, http.StatusUnprocessableEntity, "Add between two and ten valid stops.")
+		return
+	case errors.Is(err, routelib.ErrNoRoute):
+		writeJSONError(response, http.StatusUnprocessableEntity, "No rideable route was found between those stops.")
+		return
+	case err != nil:
+		handlers.logError(request, "snap drawn route", err)
+		writeJSONError(response, http.StatusServiceUnavailable, "Routing is temporarily unavailable.")
+		return
+	}
+	response.Header().Set("Cache-Control", "no-store")
+	response.Header().Set("Content-Type", "application/json; charset=utf-8")
+	if err := json.NewEncoder(response).Encode(route); err != nil {
+		handlers.logError(request, "encode snapped route", err)
+	}
+}
+
+func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	request.Body = http.MaxBytesReader(response, request.Body, maxRouteJSONBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.renderDrawnRouteError(response, request, user, rideID, "The route is too large or incomplete.")
+		return
+	}
+	var points []routelib.Point
+	if err := json.Unmarshal([]byte(request.FormValue("points")), &points); err != nil {
+		handlers.renderDrawnRouteError(response, request, user, rideID, "Draw a route before saving it.")
+		return
+	}
+	_, err := handlers.routeService.SaveDrawn(request.Context(), user.ID, rideID, request.FormValue("name"),
+		request.FormValue("ride_type"), points, user.PlatformRole == "admin")
+	if errors.Is(err, routelib.ErrInvalidInput) {
+		handlers.renderDrawnRouteError(response, request, user, rideID, "Enter a route name, choose a ride type, and draw at least two points.")
+		return
+	}
+	if errors.Is(err, routelib.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "save drawn route", err)
+		handlers.renderDrawnRouteError(response, request, user, rideID, "The route could not be saved. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, message string) {
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	if err != nil {
+		http.Error(response, "The route builder could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, message))
+}
+
+func writeJSONError(response http.ResponseWriter, status int, message string) {
+	response.Header().Set("Cache-Control", "no-store")
+	response.Header().Set("Content-Type", "application/json; charset=utf-8")
+	response.WriteHeader(status)
+	_ = json.NewEncoder(response).Encode(map[string]string{"error": message})
 }
 
 func (handlers authHandlers) attachRoute(response http.ResponseWriter, request *http.Request) {

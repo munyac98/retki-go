@@ -15,15 +15,16 @@ import (
 )
 
 type Dependencies struct {
-	Logger           *slog.Logger
-	Release          string
-	Readiness        ReadinessChecker
-	ReadinessTimeout time.Duration
-	Auth             *auth.Service
-	Rides            *rides.Service
-	Routes           *routelib.Service
-	SecureCookies    bool
-	SessionTTL       time.Duration
+	Logger            *slog.Logger
+	Release           string
+	Readiness         ReadinessChecker
+	ReadinessTimeout  time.Duration
+	Auth              *auth.Service
+	Rides             *rides.Service
+	Routes            *routelib.Service
+	MapboxPublicToken string
+	SecureCookies     bool
+	SessionTTL        time.Duration
 }
 
 type ReadinessChecker interface {
@@ -57,6 +58,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			service:       dependencies.Auth,
 			rideService:   dependencies.Rides,
 			routeService:  dependencies.Routes,
+			mapboxToken:   dependencies.MapboxPublicToken,
 			logger:        dependencies.Logger,
 			secureCookies: dependencies.SecureCookies,
 			sessionTTL:    dependencies.SessionTTL,
@@ -76,12 +78,16 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/manage/rides/{rideID}/dates/{dateID}", authRoutes.editRideDatePage)
 		router.Post("/manage/rides/{rideID}/dates/{dateID}", authRoutes.updateRideDate)
 		router.Post("/manage/rides/{rideID}/routes", authRoutes.uploadRoute)
+		router.Get("/manage/rides/{rideID}/routes/new", authRoutes.routeBuilderPage)
+		router.Post("/manage/rides/{rideID}/routes/drawn", authRoutes.saveDrawnRoute)
+		router.Post("/api/manage/rides/{rideID}/routes/snap", authRoutes.snapRoute)
 		router.Post("/manage/rides/{rideID}/dates/{dateID}/route", authRoutes.attachRoute)
 		router.Post("/manage/rides/{rideID}/managers", authRoutes.inviteRideManager)
 		router.Post("/manage/rides/{rideID}/managers/{managerID}/remove", authRoutes.removeRideManager)
 		router.Post("/manage/rides/{rideID}/invites/{inviteID}/cancel", authRoutes.cancelRideInvite)
 		router.Post("/logout", authRoutes.logout)
 	}
+	router.Handle("/assets/*", http.FileServer(http.FS(assetFiles)))
 
 	router.Get("/", func(response http.ResponseWriter, request *http.Request) {
 		http.Redirect(response, request, "/discover", http.StatusTemporaryRedirect)

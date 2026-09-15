@@ -81,7 +81,8 @@ func main() {
 			SessionTTL: cfg.SessionTTL,
 		})
 		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
-		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool))
+		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
+		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewBRouter(cfg.BRouterURL, routingClient))
 	}
 
 	flags, flagError := featureflags.New(featureflags.Config{
@@ -101,15 +102,16 @@ func main() {
 	}()
 
 	applicationHandler := web.NewHandler(web.Dependencies{
-		Logger:           logger,
-		Release:          cfg.Release,
-		Readiness:        databasePool,
-		ReadinessTimeout: cfg.DatabasePingLimit,
-		Auth:             authService,
-		Rides:            rideService,
-		Routes:           routeService,
-		SecureCookies:    cfg.SecureCookies,
-		SessionTTL:       cfg.SessionTTL,
+		Logger:            logger,
+		Release:           cfg.Release,
+		Readiness:         databasePool,
+		ReadinessTimeout:  cfg.DatabasePingLimit,
+		Auth:              authService,
+		Rides:             rideService,
+		Routes:            routeService,
+		MapboxPublicToken: cfg.MapboxPublicToken,
+		SecureCookies:     cfg.SecureCookies,
+		SessionTTL:        cfg.SessionTTL,
 	})
 	server := &http.Server{
 		Addr: cfg.HTTPAddress,

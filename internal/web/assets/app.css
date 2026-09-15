@@ -1,0 +1,46 @@
+:root {
+	font-family: system-ui, sans-serif;
+	color: #1d211d;
+}
+
+body { margin: 0; }
+
+main {
+	box-sizing: border-box;
+	max-width: 80rem;
+	margin: 0 auto;
+	padding: 1.5rem;
+}
+
+#route-builder { display: grid; gap: 1rem; }
+
+#route-map {
+	width: 100%;
+	height: min(68vh, 48rem);
+	min-height: 28rem;
+	border: 1px solid #aeb3ae;
+}
+
+.route-metrics { display: flex; gap: 0.5rem 2rem; margin: 0; }
+.route-metrics dd { margin: 0; font-weight: 700; }
+.route-actions { display: flex; gap: 0.5rem; }
+form { display: grid; gap: 0.5rem; max-width: 36rem; }
+input, select, textarea, button { font: inherit; padding: 0.65rem 0.75rem; }
+
+.route-waypoint {
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border: 2px solid white;
+	border-radius: 50%;
+	background: #285b4d;
+	color: white;
+	font-weight: 800;
+	cursor: grab;
+	box-shadow: 0 1px 5px rgb(0 0 0 / 35%);
+}
+
+@media (max-width: 640px) {
+	main { padding: 1rem; }
+	#route-map { height: 58vh; min-height: 22rem; }
+}
