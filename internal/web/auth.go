@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
@@ -31,6 +32,7 @@ type authHandlers struct {
 	service       *auth.Service
 	rideService   *rides.Service
 	routeService  *routelib.Service
+	feedback      *feedback.Service
 	mapboxToken   string
 	logger        *slog.Logger
 	secureCookies bool

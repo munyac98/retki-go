@@ -15,6 +15,7 @@ import (
 	"github.com/munyac98/retki-go/internal/config"
 	"github.com/munyac98/retki-go/internal/database"
 	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
@@ -71,6 +72,7 @@ func main() {
 	var authService *auth.Service
 	var rideService *rides.Service
 	var routeService *routelib.Service
+	var feedbackService *feedback.Service
 	if databasePool != nil {
 		var sender auth.Sender = auth.NewDevelopmentSender(logger)
 		if cfg.ResendAPIKey != "" {
@@ -83,6 +85,7 @@ func main() {
 		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
 		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewBRouter(cfg.BRouterURL, routingClient))
+		feedbackService = feedback.NewService(feedback.NewPostgresStore(databasePool))
 	}
 
 	flags, flagError := featureflags.New(featureflags.Config{
@@ -109,6 +112,7 @@ func main() {
 		Auth:              authService,
 		Rides:             rideService,
 		Routes:            routeService,
+		Feedback:          feedbackService,
 		MapboxPublicToken: cfg.MapboxPublicToken,
 		SecureCookies:     cfg.SecureCookies,
 		SessionTTL:        cfg.SessionTTL,

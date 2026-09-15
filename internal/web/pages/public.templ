@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/rides"
 )
 
@@ -11,7 +12,7 @@ templ Discover(publicRides []rides.PublicRide) {
 	@publicPage("Discover cycling") {
 		<header>
 			<h1>Discover</h1>
-			<nav><a href="/calendar">Calendar</a> <a href="/login">Manage a ride</a></nav>
+			<nav><a href="/calendar">Calendar</a> <a href="/feedback">Feedback</a> <a href="/login">Manage a ride</a></nav>
 		</header>
 		if len(publicRides) == 0 {
 			<p>No public rides are listed yet.</p>
@@ -30,6 +31,75 @@ templ Discover(publicRides []rides.PublicRide) {
 				}
 			</ul>
 		}
+	}
+}
+
+templ FeedbackForm(input feedback.Input, sent bool, errorMessage string) {
+	@publicPage("Feedback") {
+		<a href="/discover">Back to discover</a>
+		<h1>Feedback</h1>
+		<p>Found something wrong or have an idea? Send a short note.</p>
+		if sent {
+			<p role="status"><strong>Thanks. Your feedback was sent.</strong></p>
+		}
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action="/feedback">
+			<label for="feedback-category">About</label>
+			<select id="feedback-category" name="category">
+				<option value="general" selected?={ input.Category == "" || input.Category == "general" }>General feedback</option>
+				<option value="incorrect_listing" selected?={ input.Category == "incorrect_listing" }>Incorrect ride information</option>
+				<option value="problem" selected?={ input.Category == "problem" }>Something is broken</option>
+			</select>
+			<label for="feedback-message">Message</label>
+			<textarea id="feedback-message" name="message" minlength="10" maxlength="2000" required>{ input.Body }</textarea>
+			<label for="feedback-email">Email <span>(optional, only if you want a reply)</span></label>
+			<input id="feedback-email" name="email" type="email" autocomplete="email" maxlength="254" value={ input.Email }/>
+			<input name="page_path" type="hidden" value={ input.PagePath }/>
+			<div hidden aria-hidden="true">
+				<label for="feedback-website">Website</label>
+				<input id="feedback-website" name="website" tabindex="-1" autocomplete="off"/>
+			</div>
+			<button type="submit">Send feedback</button>
+		</form>
+	}
+}
+
+templ FeedbackInbox(messages []feedback.Message) {
+	@page("Feedback") {
+		<a href="/manage">Back to management</a>
+		<h1>Feedback</h1>
+		<p>Newest first. This is a simple inbox, not a project tracker.</p>
+		if len(messages) == 0 {
+			<p>No feedback yet.</p>
+		} else {
+			<ul>
+				for _, message := range messages {
+					<li>
+						<p><strong>{ feedbackCategory(message.Category) }</strong> · { message.CreatedAt.Format("Jan 2, 2006 at 3:04 PM") }</p>
+						<p>{ message.Body }</p>
+						if message.Email != "" {
+							<p><a href={ templ.SafeURL("mailto:" + message.Email) }>{ message.Email }</a></p>
+						}
+						if message.PagePath != "" {
+							<p>From <code>{ message.PagePath }</code></p>
+						}
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+func feedbackCategory(category string) string {
+	switch category {
+	case "incorrect_listing":
+		return "Incorrect ride information"
+	case "problem":
+		return "Something is broken"
+	default:
+		return "General feedback"
 	}
 }
 
@@ -110,6 +180,7 @@ templ publicPage(title string) {
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title }</title>
+			<link rel="stylesheet" href="/assets/app.css"/>
 		</head>
 		<body><main>{ children... }</main></body>
 	</html>
