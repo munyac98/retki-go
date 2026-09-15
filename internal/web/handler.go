@@ -7,13 +7,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
-	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
 type Dependencies struct {
@@ -68,6 +66,9 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/login", authRoutes.requestCode)
 		router.Post("/login/verify", authRoutes.verifyCode)
 		router.Get("/manage", authRoutes.managePage)
+		router.Get("/discover", authRoutes.discoverPage)
+		router.Get("/calendar", authRoutes.calendarPage)
+		router.Get("/group-rides/{slug}", authRoutes.publicRidePage)
 		router.Post("/manage/rides", authRoutes.createRide)
 		router.Get("/manage/rides/{rideID}", authRoutes.managedRidePage)
 		router.Post("/manage/rides/{rideID}/dates", authRoutes.createRideDate)
@@ -81,7 +82,9 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/logout", authRoutes.logout)
 	}
 
-	router.Get("/", templ.Handler(pages.Foundation(dependencies.Release)).ServeHTTP)
+	router.Get("/", func(response http.ResponseWriter, request *http.Request) {
+		http.Redirect(response, request, "/discover", http.StatusTemporaryRedirect)
+	})
 	router.Get("/api/health", healthHandler(dependencies.Release))
 	router.Get("/api/ready", readinessHandler(dependencies))
 

@@ -3,6 +3,7 @@ package rides
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -47,8 +48,8 @@ func (store *PostgresStore) ListForUser(ctx context.Context, userID string) ([]R
 func (store *PostgresStore) Create(ctx context.Context, userID, rideSlug string, input CreateInput) (Ride, error) {
 	var ride Ride
 	err := store.pool.QueryRow(ctx, `
-		INSERT INTO rides (owner_id, name, slug, city, description, visibility)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO rides (owner_id, name, slug, city, description, visibility, published_at)
+		VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $6 = 'private' THEN NULL ELSE now() END)
 		RETURNING id::text, name, slug, city, description, visibility,
 		          published_at IS NOT NULL, true
 	`, userID, input.Name, rideSlug, input.City, input.Description, input.Visibility).Scan(
@@ -59,6 +60,113 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideSlug string,
 		return Ride{}, ErrSlugCollision
 	}
 	return ride, err
+}
+
+func (store *PostgresStore) ListPublic(ctx context.Context, limit int) ([]PublicRide, error) {
+	rows, err := store.pool.Query(ctx, `
+		SELECT id::text, name, slug, city, description, visibility
+		FROM rides
+		WHERE visibility = 'public' AND published_at IS NOT NULL AND deleted_at IS NULL
+		ORDER BY lower(name), id
+		LIMIT $1
+	`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := make([]PublicRide, 0)
+	for rows.Next() {
+		var ride PublicRide
+		if err := rows.Scan(&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility); err != nil {
+			return nil, err
+		}
+		result = append(result, ride)
+	}
+	return result, rows.Err()
+}
+
+func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewerID string, platformAdmin bool) (PublicRide, error) {
+	var ride PublicRide
+	err := store.pool.QueryRow(ctx, `
+		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description, rides.visibility
+		FROM rides
+		WHERE lower(rides.slug) = lower($1) AND rides.deleted_at IS NULL
+		  AND (
+		    (rides.visibility IN ('public', 'unlisted') AND rides.published_at IS NOT NULL)
+		    OR $3
+		    OR rides.owner_id::text = $2
+		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id::text = $2)
+		  )
+	`, rideSlug, viewerID, platformAdmin).Scan(
+		&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return PublicRide{}, ErrForbidden
+	}
+	if err != nil {
+		return PublicRide{}, err
+	}
+
+	rows, err := store.pool.Query(ctx, `
+		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
+		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
+		       dates.meetup_name, dates.meetup_address, dates.notes
+		FROM ride_dates dates
+		WHERE dates.ride_id = $1 AND dates.deleted_at IS NULL
+		  AND dates.ride_date >= CURRENT_DATE - 30
+		ORDER BY dates.ride_date, dates.start_time, dates.id
+		LIMIT 100
+	`, ride.ID)
+	if err != nil {
+		return PublicRide{}, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var date RideDate
+		if err := scanRideDate(rows, &date); err != nil {
+			return PublicRide{}, err
+		}
+		ride.Dates = append(ride.Dates, date)
+	}
+	return ride, rows.Err()
+}
+
+func (store *PostgresStore) ListPublicDates(ctx context.Context, start, end time.Time, limit int) ([]RideDate, error) {
+	rows, err := store.pool.Query(ctx, `
+		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date,
+		       dates.name, to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
+		       dates.meetup_name, dates.meetup_address, dates.notes
+		FROM ride_dates dates
+		JOIN rides ON rides.id = dates.ride_id
+		WHERE dates.ride_date >= $1::date AND dates.ride_date < $2::date
+		  AND dates.status = 'scheduled' AND dates.deleted_at IS NULL
+		  AND rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
+		ORDER BY dates.ride_date, dates.start_time, dates.id
+		LIMIT $3
+	`, start, end, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := make([]RideDate, 0)
+	for rows.Next() {
+		var date RideDate
+		if err := scanRideDate(rows, &date); err != nil {
+			return nil, err
+		}
+		result = append(result, date)
+	}
+	return result, rows.Err()
+}
+
+type rideDateScanner interface {
+	Scan(...any) error
+}
+
+func scanRideDate(row rideDateScanner, date *RideDate) error {
+	return row.Scan(&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes)
 }
 
 func (store *PostgresStore) GetForUser(ctx context.Context, userID, rideID string, platformAdmin bool) (Ride, error) {
@@ -254,8 +362,7 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 	result := make([]RideDate, 0)
 	for rows.Next() {
 		var date RideDate
-		if err := rows.Scan(&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
-			&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes); err != nil {
+		if err := scanRideDate(rows, &date); err != nil {
 			return nil, err
 		}
 		result = append(result, date)
@@ -265,7 +372,7 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 
 func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID string, input DateInput, platformAdmin bool) (RideDate, error) {
 	var date RideDate
-	err := store.pool.QueryRow(ctx, `
+	row := store.pool.QueryRow(ctx, `
 		INSERT INTO ride_dates (ride_id, ride_date, name, start_time, timezone, status, meetup_name, meetup_address, notes)
 		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11
 		FROM rides
@@ -275,10 +382,8 @@ func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID strin
 		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), ride_date, name, to_char(start_time, 'HH24:MI'),
 		          timezone, status, meetup_name, meetup_address, notes
 	`, userID, rideID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
-		input.Status, input.MeetupName, input.MeetupAddress, input.Notes).Scan(
-		&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
-		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
-	)
+		input.Status, input.MeetupName, input.MeetupAddress, input.Notes)
+	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RideDate{}, ErrForbidden
 	}
@@ -287,7 +392,7 @@ func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID strin
 
 func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) (RideDate, error) {
 	var date RideDate
-	err := store.pool.QueryRow(ctx, `
+	row := store.pool.QueryRow(ctx, `
 		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		       dates.meetup_name, dates.meetup_address, dates.notes
@@ -296,10 +401,8 @@ func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID 
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND dates.id = $3 AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
 		  AND ($4 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
-	`, userID, rideID, dateID, platformAdmin).Scan(
-		&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
-		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
-	)
+	`, userID, rideID, dateID, platformAdmin)
+	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RideDate{}, ErrForbidden
 	}
@@ -308,7 +411,7 @@ func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID 
 
 func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, dateID string, input DateInput, platformAdmin bool) (RideDate, error) {
 	var date RideDate
-	err := store.pool.QueryRow(ctx, `
+	row := store.pool.QueryRow(ctx, `
 		UPDATE ride_dates dates
 		SET ride_date = $5::date, name = $6, start_time = $7::time, timezone = $8,
 		    status = $9, meetup_name = $10, meetup_address = $11, notes = $12, updated_at = now()
@@ -322,10 +425,8 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 		          to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		          dates.meetup_name, dates.meetup_address, dates.notes
 	`, userID, rideID, dateID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
-		input.Status, input.MeetupName, input.MeetupAddress, input.Notes).Scan(
-		&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
-		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
-	)
+		input.Status, input.MeetupName, input.MeetupAddress, input.Notes)
+	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RideDate{}, ErrForbidden
 	}

@@ -1,0 +1,113 @@
+package pages
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/munyac98/retki-go/internal/rides"
+)
+
+templ Discover(publicRides []rides.PublicRide) {
+	@publicPage("Discover cycling") {
+		<header>
+			<h1>Discover</h1>
+			<nav><a href="/calendar">Calendar</a> <a href="/login">Manage a ride</a></nav>
+		</header>
+		if len(publicRides) == 0 {
+			<p>No public rides are listed yet.</p>
+		} else {
+			<ul>
+				for _, ride := range publicRides {
+					<li>
+						<a href={ templ.URL("/group-rides/" + ride.Slug) }><strong>{ ride.Name }</strong></a>
+						if ride.City != "" {
+							<span> · { ride.City }</span>
+						}
+						if ride.Description != "" {
+							<p>{ ride.Description }</p>
+						}
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+templ PublicRidePage(ride rides.PublicRide) {
+	@publicPage(ride.Name) {
+		<a href="/discover">Back to discover</a>
+		<h1>{ ride.Name }</h1>
+		if ride.City != "" {
+			<p>{ ride.City }</p>
+		}
+		if ride.Description != "" {
+			<p>{ ride.Description }</p>
+		}
+		<h2>Dates</h2>
+		if len(ride.Dates) == 0 {
+			<p>No upcoming dates are listed.</p>
+		} else {
+			<ul>
+				for _, date := range ride.Dates {
+					<li>
+						<strong>{ date.Date.Format("Mon, Jan 2") } · { date.StartTime } · { date.Name }</strong>
+						if date.Status == "cancelled" {
+							<span> · Cancelled</span>
+						}
+						if date.MeetupName != "" {
+							<p>Meet at { date.MeetupName }</p>
+						}
+						if date.Notes != "" {
+							<p>{ date.Notes }</p>
+						}
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+templ Calendar(start time.Time, dates []rides.RideDate) {
+	@publicPage("Cycling calendar") {
+		<header>
+			<a href="/discover">Discover</a>
+			<h1>This week</h1>
+			<p>{ start.Format("Jan 2") } to { start.AddDate(0, 0, 6).Format("Jan 2, 2006") }</p>
+			<nav>
+				<a href={ templ.URL("/calendar?week=" + start.AddDate(0, 0, -7).Format("2006-01-02")) }>Previous</a>
+				<a href={ templ.URL("/calendar?week=" + start.AddDate(0, 0, 7).Format("2006-01-02")) }>Next</a>
+			</nav>
+		</header>
+		<div>
+			for offset := 0; offset < 7; offset++ {
+				<div>
+					<h2>{ start.AddDate(0, 0, offset).Format("Monday, Jan 2") }</h2>
+					for _, date := range dates {
+						if sameDate(date.Date, start.AddDate(0, 0, offset)) {
+							<p>{ date.StartTime } · { date.Name }</p>
+						}
+					}
+				</div>
+			}
+		</div>
+		if len(dates) == 500 {
+			<p>{ fmt.Sprintf("Showing the first %d rides this week. Narrowing by location comes next.", len(dates)) }</p>
+		}
+	}
+}
+
+func sameDate(left, right time.Time) bool {
+	return left.Year() == right.Year() && left.Month() == right.Month() && left.Day() == right.Day()
+}
+
+templ publicPage(title string) {
+	<!doctype html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title }</title>
+		</head>
+		<body><main>{ children... }</main></body>
+	</html>
+}

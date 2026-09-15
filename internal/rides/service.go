@@ -76,6 +76,16 @@ type DateInput struct {
 	Notes         string
 }
 
+type PublicRide struct {
+	ID          string
+	Name        string
+	Slug        string
+	City        string
+	Description string
+	Visibility  Visibility
+	Dates       []RideDate
+}
+
 type CreateInput struct {
 	Name        string
 	City        string
@@ -96,6 +106,9 @@ type Store interface {
 	CreateDate(context.Context, string, string, DateInput, bool) (RideDate, error)
 	GetDate(context.Context, string, string, string, bool) (RideDate, error)
 	UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error)
+	ListPublic(context.Context, int) ([]PublicRide, error)
+	GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error)
+	ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error)
 }
 
 type Service struct {
@@ -195,6 +208,28 @@ func (service *Service) UpdateDate(ctx context.Context, userID, rideID, dateID s
 		return RideDate{}, err
 	}
 	return service.store.UpdateDate(ctx, userID, rideID, dateID, normalized, platformAdmin)
+}
+
+func (service *Service) ListPublic(ctx context.Context, limit int) ([]PublicRide, error) {
+	if limit < 1 || limit > 100 {
+		limit = 30
+	}
+	return service.store.ListPublic(ctx, limit)
+}
+
+func (service *Service) GetPublicBySlug(ctx context.Context, slug, viewerID string, platformAdmin bool) (PublicRide, error) {
+	slug = strings.TrimSpace(slug)
+	if slug == "" || len(slug) > 120 {
+		return PublicRide{}, ErrInvalidInput
+	}
+	return service.store.GetPublicBySlug(ctx, slug, viewerID, platformAdmin)
+}
+
+func (service *Service) ListPublicDates(ctx context.Context, start, end time.Time, limit int) ([]RideDate, error) {
+	if !end.After(start) || limit < 1 || limit > 500 {
+		return nil, ErrInvalidInput
+	}
+	return service.store.ListPublicDates(ctx, start, end, limit)
 }
 
 func normalizeDateInput(input DateInput) (DateInput, error) {
