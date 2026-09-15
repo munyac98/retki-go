@@ -141,7 +141,7 @@ func main() {
 		RateLimits:                rateLimits,
 		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,
-		SecureCookies:             cfg.SecureCookies,
+		SecureCookies:             cfg.SecureCookies || cfg.Environment == "production",
 		SessionTTL:                cfg.SessionTTL,
 		TrustProxyHeaders:         cfg.TrustProxyHeaders,
 		Environment:               cfg.Environment,

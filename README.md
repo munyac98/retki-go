@@ -51,6 +51,7 @@ provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
 verification, feedback, and routing requests so protection remains consistent
 across multiple application instances. Set `TRUST_PROXY_HEADERS=true` only
 behind a trusted reverse proxy that replaces client forwarding headers.
+Session cookies are always secure when `APP_ENV=production`.
 LaunchDarkly and OpenTelemetry are optional locally and
 use safe no-op behavior when their variables are absent. Production telemetry
 is sent to Grafana Cloud through standard OTLP environment variables, keeping
