@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/rides"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
@@ -20,6 +21,7 @@ type Dependencies struct {
 	Readiness        ReadinessChecker
 	ReadinessTimeout time.Duration
 	Auth             *auth.Service
+	Rides            *rides.Service
 	SecureCookies    bool
 	SessionTTL       time.Duration
 }
@@ -50,9 +52,10 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(noSniff)
 	router.Use(sameOrigin)
 
-	if dependencies.Auth != nil {
+	if dependencies.Auth != nil && dependencies.Rides != nil {
 		authRoutes := authHandlers{
 			service:       dependencies.Auth,
+			rideService:   dependencies.Rides,
 			logger:        dependencies.Logger,
 			secureCookies: dependencies.SecureCookies,
 			sessionTTL:    dependencies.SessionTTL,
@@ -62,6 +65,8 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/login", authRoutes.requestCode)
 		router.Post("/login/verify", authRoutes.verifyCode)
 		router.Get("/manage", authRoutes.managePage)
+		router.Post("/manage/rides", authRoutes.createRide)
+		router.Get("/manage/rides/{rideID}", authRoutes.managedRidePage)
 		router.Post("/logout", authRoutes.logout)
 	}
 

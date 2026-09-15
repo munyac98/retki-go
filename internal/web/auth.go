@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/rides"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
@@ -23,6 +25,7 @@ type userContextKey struct{}
 
 type authHandlers struct {
 	service       *auth.Service
+	rideService   *rides.Service
 	logger        *slog.Logger
 	secureCookies bool
 	sessionTTL    time.Duration
@@ -92,7 +95,74 @@ func (handlers authHandlers) managePage(response http.ResponseWriter, request *h
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.Manage(user.Email))
+	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID)
+	if err != nil {
+		handlers.logError(request, "list managed rides", err)
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Manage(user.Email, nil, "Your rides could not be loaded."))
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.Manage(user.Email, managedRides, ""))
+}
+
+func (handlers authHandlers) createRide(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.renderManageError(response, request, user, "Check the ride details and try again.")
+		return
+	}
+	ride, err := handlers.rideService.Create(request.Context(), user.ID, rides.CreateInput{
+		Name:        request.FormValue("name"),
+		City:        request.FormValue("city"),
+		Description: request.FormValue("description"),
+		Visibility:  rides.Visibility(request.FormValue("visibility")),
+	})
+	if errors.Is(err, rides.ErrInvalidInput) {
+		handlers.renderManageError(response, request, user, "Enter a ride name and check the field limits.")
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "create ride", err)
+		handlers.renderManageError(response, request, user, "The ride could not be created. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+ride.ID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) managedRidePage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	ride, err := handlers.rideService.GetForUser(
+		request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin",
+	)
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "load managed ride", err)
+		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.ManagedRide(pages.Summary{
+		ID: ride.ID, Name: ride.Name, Slug: ride.Slug, City: ride.City,
+		Description: ride.Description, Visibility: string(ride.Visibility), Published: ride.Published, Owner: ride.Owner,
+	}))
+}
+
+func (handlers authHandlers) renderManageError(response http.ResponseWriter, request *http.Request, user *auth.User, message string) {
+	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID)
+	if err != nil {
+		handlers.logError(request, "reload managed rides", err)
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.Manage(user.Email, managedRides, message))
 }
 
 func (handlers authHandlers) logout(response http.ResponseWriter, request *http.Request) {

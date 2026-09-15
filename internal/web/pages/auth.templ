@@ -1,5 +1,7 @@
 package pages
 
+import "github.com/munyac98/retki-go/internal/rides"
+
 templ Login(errorMessage string) {
 	@page("Sign in") {
 		<h1>Sign in</h1>
@@ -32,14 +34,76 @@ templ VerifyLogin(email string, errorMessage string) {
 	}
 }
 
-templ Manage(email string) {
+templ Manage(email string, managedRides []rides.Ride, errorMessage string) {
 	@page("Manage") {
 		<h1>Your rides</h1>
 		<p>Signed in as { email }</p>
-		<p>Ride management will be added in the next delivery slice.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		if len(managedRides) == 0 {
+			<p>You do not manage any rides yet.</p>
+		} else {
+			<ul>
+				for _, ride := range managedRides {
+					<li><a href={ templ.URL("/manage/rides/" + ride.ID) }>{ ride.Name }</a> · { string(ride.Visibility) }</li>
+				}
+			</ul>
+		}
+		<h2>Create a ride</h2>
+		<form method="post" action="/manage/rides">
+			<label for="name">Ride name</label>
+			<input id="name" name="name" maxlength="100" required/>
+			<label for="city">City</label>
+			<input id="city" name="city" maxlength="100"/>
+			<label for="description">Description</label>
+			<textarea id="description" name="description" maxlength="2000"></textarea>
+			<label for="visibility">Visibility</label>
+			<select id="visibility" name="visibility">
+				<option value="private">Private</option>
+				<option value="unlisted">Unlisted</option>
+				<option value="public">Public</option>
+			</select>
+			<button type="submit">Create ride</button>
+		</form>
 		<form method="post" action="/logout">
 			<button type="submit">Sign out</button>
 		</form>
+	}
+}
+
+type Summary struct {
+	ID string
+	Name string
+	Slug string
+	City string
+	Description string
+	Visibility string
+	Published bool
+	Owner bool
+}
+
+templ ManagedRide(ride Summary) {
+	@page(ride.Name) {
+		<a href="/manage">Back to your rides</a>
+		<h1>{ ride.Name }</h1>
+		if ride.City != "" {
+			<p>{ ride.City }</p>
+		}
+		if ride.Description != "" {
+			<p>{ ride.Description }</p>
+		}
+		<dl>
+			<dt>Visibility</dt><dd>{ ride.Visibility }</dd>
+			<dt>Public URL</dt><dd>/group-rides/{ ride.Slug }</dd>
+			<dt>Access</dt>
+			if ride.Owner {
+				<dd>Owner</dd>
+			} else {
+				<dd>Manager</dd>
+			}
+		</dl>
+		<p>Calendar, managers, and routes are the next functional slices.</p>
 	}
 }
 

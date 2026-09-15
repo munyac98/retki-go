@@ -16,6 +16,7 @@ import (
 	"github.com/munyac98/retki-go/internal/database"
 	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/observability"
+	"github.com/munyac98/retki-go/internal/rides"
 	"github.com/munyac98/retki-go/internal/web"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
@@ -67,6 +68,7 @@ func main() {
 	}
 
 	var authService *auth.Service
+	var rideService *rides.Service
 	if databasePool != nil {
 		var sender auth.Sender = auth.NewDevelopmentSender(logger)
 		if cfg.ResendAPIKey != "" {
@@ -76,6 +78,7 @@ func main() {
 			CodeTTL:    cfg.LoginCodeTTL,
 			SessionTTL: cfg.SessionTTL,
 		})
+		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 	}
 
 	flags, flagError := featureflags.New(featureflags.Config{
@@ -100,6 +103,7 @@ func main() {
 		Readiness:        databasePool,
 		ReadinessTimeout: cfg.DatabasePingLimit,
 		Auth:             authService,
+		Rides:            rideService,
 		SecureCookies:    cfg.SecureCookies,
 		SessionTTL:       cfg.SessionTTL,
 	})
