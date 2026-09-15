@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/munyac98/retki/internal/config"
 	"github.com/munyac98/retki/internal/database"
+	"github.com/munyac98/retki/internal/featureflags"
 	"github.com/munyac98/retki/internal/web"
 )
 
@@ -40,6 +41,22 @@ func main() {
 	} else {
 		logger.Warn("database is not configured; readiness checks will fail")
 	}
+
+	flags, flagError := featureflags.New(featureflags.Config{
+		SDKKey:      cfg.LaunchDarklySDKKey,
+		InitTimeout: cfg.FlagInitTimeout,
+		Logger:      logger,
+	})
+	if flagError != nil {
+		logger.Warn("feature flags unavailable; safe defaults are active", "error", flagError)
+	} else if !flags.Configured() {
+		logger.Info("feature flags are not configured; safe defaults are active")
+	}
+	defer func() {
+		if err := flags.Close(); err != nil {
+			logger.Warn("feature flag client shutdown failed", "error", err)
+		}
+	}()
 
 	server := &http.Server{
 		Addr: cfg.HTTPAddress,
