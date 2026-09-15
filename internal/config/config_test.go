@@ -29,6 +29,18 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.ShutdownTimeout != 10*time.Second {
 		t.Fatalf("ShutdownTimeout = %v, want 10s", cfg.ShutdownTimeout)
 	}
+	if cfg.DatabaseMaxConns != 10 || cfg.DatabaseMinConns != 1 {
+		t.Fatalf("database connections = %d/%d, want 1/10", cfg.DatabaseMinConns, cfg.DatabaseMaxConns)
+	}
+}
+
+func TestLoadRequiresDatabaseInProduction(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("DATABASE_URL", "")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want a missing database error")
+	}
 }
 
 func TestLoadRejectsInvalidTimeout(t *testing.T) {

@@ -10,7 +10,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/munyac98/retki/internal/config"
+	"github.com/munyac98/retki/internal/database"
 	"github.com/munyac98/retki/internal/web"
 )
 
@@ -23,9 +25,30 @@ func main() {
 		os.Exit(1)
 	}
 
+	var databasePool *pgxpool.Pool
+	if cfg.DatabaseURL != "" {
+		databasePool, err = database.Open(context.Background(), database.Config{
+			URL:      cfg.DatabaseURL,
+			MaxConns: cfg.DatabaseMaxConns,
+			MinConns: cfg.DatabaseMinConns,
+		})
+		if err != nil {
+			logger.Error("database configuration failed", "error", err)
+			os.Exit(1)
+		}
+		defer databasePool.Close()
+	} else {
+		logger.Warn("database is not configured; readiness checks will fail")
+	}
+
 	server := &http.Server{
-		Addr:              cfg.HTTPAddress,
-		Handler:           web.NewHandler(web.Dependencies{Logger: logger, Release: cfg.Release}),
+		Addr: cfg.HTTPAddress,
+		Handler: web.NewHandler(web.Dependencies{
+			Logger:           logger,
+			Release:          cfg.Release,
+			Readiness:        databasePool,
+			ReadinessTimeout: cfg.DatabasePingLimit,
+		}),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		ReadTimeout:       cfg.ReadTimeout,
 		WriteTimeout:      cfg.WriteTimeout,

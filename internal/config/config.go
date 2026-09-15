@@ -11,6 +11,10 @@ type Config struct {
 	Environment       string        `env:"APP_ENV" envDefault:"development"`
 	HTTPAddress       string        `env:"HTTP_ADDR" envDefault:":3001"`
 	Release           string        `env:"RELEASE_SHA" envDefault:"local"`
+	DatabaseURL       string        `env:"DATABASE_URL"`
+	DatabaseMaxConns  int32         `env:"DATABASE_MAX_CONNS" envDefault:"10"`
+	DatabaseMinConns  int32         `env:"DATABASE_MIN_CONNS" envDefault:"1"`
+	DatabasePingLimit time.Duration `env:"DATABASE_PING_TIMEOUT" envDefault:"2s"`
 	ReadHeaderTimeout time.Duration `env:"HTTP_READ_HEADER_TIMEOUT" envDefault:"5s"`
 	ReadTimeout       time.Duration `env:"HTTP_READ_TIMEOUT" envDefault:"15s"`
 	WriteTimeout      time.Duration `env:"HTTP_WRITE_TIMEOUT" envDefault:"30s"`
@@ -26,6 +30,15 @@ func Load() (Config, error) {
 
 	if cfg.HTTPAddress == "" {
 		return Config{}, fmt.Errorf("HTTP_ADDR must not be empty")
+	}
+	if cfg.Environment == "production" && cfg.DatabaseURL == "" {
+		return Config{}, fmt.Errorf("DATABASE_URL is required in production")
+	}
+	if cfg.DatabaseMaxConns < 1 || cfg.DatabaseMinConns < 0 || cfg.DatabaseMinConns > cfg.DatabaseMaxConns {
+		return Config{}, fmt.Errorf("database connection limits are invalid")
+	}
+	if cfg.DatabasePingLimit <= 0 {
+		return Config{}, fmt.Errorf("DATABASE_PING_TIMEOUT must be positive")
 	}
 	if cfg.ReadHeaderTimeout <= 0 || cfg.ReadTimeout <= 0 || cfg.WriteTimeout <= 0 || cfg.IdleTimeout <= 0 || cfg.ShutdownTimeout <= 0 {
 		return Config{}, fmt.Errorf("HTTP timeouts must be positive")

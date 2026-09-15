@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -9,10 +10,19 @@ import (
 	"testing"
 )
 
+type readinessStub struct {
+	err error
+}
+
+func (stub readinessStub) Ping(context.Context) error {
+	return stub.err
+}
+
 func TestHealthEndpoints(t *testing.T) {
 	handler := NewHandler(Dependencies{
-		Logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Release: "test-release",
+		Logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Release:   "test-release",
+		Readiness: readinessStub{},
 	})
 
 	for _, path := range []string{"/api/health", "/api/ready"} {
@@ -40,5 +50,29 @@ func TestHealthEndpoints(t *testing.T) {
 				t.Fatalf("body = %#v, want ok response with release", body)
 			}
 		})
+	}
+}
+
+func TestReadinessReportsUnavailableDependency(t *testing.T) {
+	handler := NewHandler(Dependencies{
+		Logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Release:   "test-release",
+		Readiness: readinessStub{err: context.DeadlineExceeded},
+	})
+	request := httptest.NewRequest(http.MethodGet, "/api/ready", nil)
+	response := httptest.NewRecorder()
+
+	handler.ServeHTTP(response, request)
+
+	if response.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusServiceUnavailable)
+	}
+
+	var body readinessResponse
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if body.OK || body.Checks["database"] != "unavailable" {
+		t.Fatalf("body = %#v, want unavailable database", body)
 	}
 }
