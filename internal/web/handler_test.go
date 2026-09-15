@@ -7,11 +7,31 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
 type readinessStub struct {
 	err error
+}
+
+func TestFoundationPage(t *testing.T) {
+	handler := NewHandler(Dependencies{
+		Logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Release:   "test-release",
+		Readiness: readinessStub{},
+	})
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	response := httptest.NewRecorder()
+
+	handler.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	}
+	if body := response.Body.String(); !strings.Contains(body, "Go service ready") || !strings.Contains(body, "test-release") {
+		t.Fatalf("body does not contain foundation status: %q", body)
+	}
 }
 
 func (stub readinessStub) Ping(context.Context) error {

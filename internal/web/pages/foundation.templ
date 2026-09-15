@@ -1,0 +1,20 @@
+package pages
+
+templ Foundation(release string) {
+	<!doctype html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="robots" content="noindex"/>
+			<title>Go rewrite</title>
+		</head>
+		<body>
+			<main>
+				<h1>Go service ready</h1>
+				<p>The rewrite is running independently from the current application.</p>
+				<small>Release { release }</small>
+			</main>
+		</body>
+	</html>
+}

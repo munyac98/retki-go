@@ -7,8 +7,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/munyac98/retki/internal/web/pages"
 )
 
 type Dependencies struct {
@@ -43,6 +45,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(middleware.Recoverer)
 	router.Use(noSniff)
 
+	router.Get("/", templ.Handler(pages.Foundation(dependencies.Release)).ServeHTTP)
 	router.Get("/api/health", healthHandler(dependencies.Release))
 	router.Get("/api/ready", readinessHandler(dependencies))
 
