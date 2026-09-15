@@ -54,6 +54,7 @@ type Access struct {
 type RideDate struct {
 	ID            string
 	RideID        string
+	RouteID       string
 	Date          time.Time
 	Name          string
 	StartTime     string

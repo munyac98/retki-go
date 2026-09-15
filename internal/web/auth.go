@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/rides"
+	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
@@ -26,6 +28,7 @@ type userContextKey struct{}
 type authHandlers struct {
 	service       *auth.Service
 	rideService   *rides.Service
+	routeService  *routelib.Service
 	logger        *slog.Logger
 	secureCookies bool
 	sessionTTL    time.Duration
@@ -165,6 +168,13 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 		return
 	}
 	summary.Dates = dates
+	routes, routesErr := handlers.routeService.ListForRide(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
+	if routesErr != nil {
+		handlers.logError(request, "load route library", routesErr)
+		http.Error(response, "Routes could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	summary.Routes = routes
 	if ride.Owner || user.PlatformRole == "admin" {
 		access, accessErr := handlers.rideService.AccessForUser(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 		if accessErr != nil {
@@ -223,7 +233,84 @@ func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, requ
 		http.NotFound(response, request)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, ""))
+	routes, err := handlers.routeService.ListForRide(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	if err != nil {
+		handlers.logError(request, "load routes for ride date", err)
+		http.Error(response, "Routes could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, ""))
+}
+
+func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	request.Body = http.MaxBytesReader(response, request.Body, 10<<20)
+	if err := request.ParseMultipartForm(10 << 20); err != nil {
+		handlers.renderManagedRideError(response, request, user, rideID, "Choose a GPX file smaller than 10 MB.")
+		return
+	}
+	file, header, err := request.FormFile("gpx")
+	if err != nil {
+		handlers.renderManagedRideError(response, request, user, rideID, "Choose a GPX file to upload.")
+		return
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, (10<<20)+1))
+	if err != nil || len(data) > 10<<20 {
+		handlers.renderManagedRideError(response, request, user, rideID, "The GPX file could not be read.")
+		return
+	}
+	_, err = handlers.routeService.UploadGPX(request.Context(), user.ID, rideID, request.FormValue("name"),
+		request.FormValue("ride_type"), header.Filename, data, user.PlatformRole == "admin")
+	if errors.Is(err, routelib.ErrInvalidInput) || errors.Is(err, routelib.ErrInvalidGPX) {
+		handlers.renderManagedRideError(response, request, user, rideID, "Enter a route name, choose a ride type, and upload a valid GPX track.")
+		return
+	}
+	if errors.Is(err, routelib.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "upload GPX route", err)
+		handlers.renderManagedRideError(response, request, user, rideID, "The route could not be saved. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) attachRoute(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a route from this ride's library.")
+		return
+	}
+	err := handlers.routeService.AttachToDate(request.Context(), user.ID, rideID, dateID,
+		request.FormValue("route_id"), user.PlatformRole == "admin")
+	if errors.Is(err, routelib.ErrInvalidInput) {
+		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a route from this ride's library.")
+		return
+	}
+	if errors.Is(err, routelib.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "attach route to ride date", err)
+		handlers.renderRideDateError(response, request, user, rideID, dateID, "The route could not be attached. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID+"/dates/"+dateID, http.StatusSeeOther)
 }
 
 func (handlers authHandlers) updateRideDate(response http.ResponseWriter, request *http.Request) {
@@ -274,7 +361,12 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 		http.Error(response, "The ride date could not be loaded.", http.StatusServiceUnavailable)
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, message))
+	routes, routeErr := handlers.routeService.ListForRide(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	if routeErr != nil {
+		http.Error(response, "Routes could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, message))
 }
 
 func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, request *http.Request) {
@@ -339,9 +431,15 @@ func (handlers authHandlers) renderManagedRideError(response http.ResponseWriter
 		http.Error(response, "Ride dates could not be loaded.", http.StatusServiceUnavailable)
 		return
 	}
+	routes, routesErr := handlers.routeService.ListForRide(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
+	if routesErr != nil {
+		http.Error(response, "Routes could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
 	handlers.render(response, request, http.StatusUnprocessableEntity, pages.ManagedRide(pages.Summary{
 		ID: ride.ID, Name: ride.Name, Slug: ride.Slug, City: ride.City, Description: ride.Description,
 		Visibility: string(ride.Visibility), Published: ride.Published, Owner: ride.Owner, Access: &access, Dates: dates,
+		Routes: routes,
 	}, message))
 }
 

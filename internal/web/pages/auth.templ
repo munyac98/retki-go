@@ -1,6 +1,11 @@
 package pages
 
-import "github.com/munyac98/retki-go/internal/rides"
+import (
+	"fmt"
+
+	"github.com/munyac98/retki-go/internal/rides"
+	routelib "github.com/munyac98/retki-go/internal/routes"
+)
 
 templ Login(errorMessage string) {
 	@page("Sign in") {
@@ -83,6 +88,7 @@ type Summary struct {
 	Owner bool
 	Access *rides.Access
 	Dates []rides.RideDate
+	Routes []routelib.SavedRoute
 }
 
 templ ManagedRide(ride Summary, errorMessage string) {
@@ -171,11 +177,39 @@ templ ManagedRide(ride Summary, errorMessage string) {
 				<button type="submit">Add manager</button>
 			</form>
 		}
-		<p>Routes are the next functional slice.</p>
+		<h2>Route library</h2>
+		if len(ride.Routes) == 0 {
+			<p>No routes have been saved yet.</p>
+		} else {
+			<ul>
+				for _, route := range ride.Routes {
+					<li>
+						<strong>{ route.Name }</strong> · { route.RideType } · { fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000) }
+						if route.ElevationGainM > 0 {
+							<span> · { fmt.Sprintf("%d m climbing", route.ElevationGainM) }</span>
+						}
+					</li>
+				}
+			</ul>
+		}
+		<h3>Upload a GPX route</h3>
+		<form method="post" enctype="multipart/form-data" action={ templ.URL("/manage/rides/" + ride.ID + "/routes") }>
+			<label for="route-name">Route name</label>
+			<input id="route-name" name="name" maxlength="100" required/>
+			<label for="route-type">Best for</label>
+			<select id="route-type" name="ride_type" required>
+				<option value="road">Road</option>
+				<option value="gravel">Gravel</option>
+				<option value="mountain_bike">Mountain bike</option>
+			</select>
+			<label for="gpx">GPX file</label>
+			<input id="gpx" name="gpx" type="file" accept=".gpx,application/gpx+xml" required/>
+			<button type="submit">Save route</button>
+		</form>
 	}
 }
 
-templ RideDateEditor(rideName string, date rides.RideDate, errorMessage string) {
+templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, errorMessage string) {
 	@page("Edit " + date.Name) {
 		<a href={ templ.URL("/manage/rides/" + date.RideID) }>Back to { rideName }</a>
 		<h1>Edit ride date</h1>
@@ -204,6 +238,29 @@ templ RideDateEditor(rideName string, date rides.RideDate, errorMessage string) 
 			<textarea id="notes" name="notes" maxlength="2000">{ date.Notes }</textarea>
 			<button type="submit">Save date</button>
 		</form>
+		<h2>Route</h2>
+		if date.RouteID == "" {
+			<p>No route attached.</p>
+		} else {
+			for _, route := range routes {
+				if route.ID == date.RouteID {
+					<p>Using <strong>{ route.Name }</strong>.</p>
+				}
+			}
+		}
+		if len(routes) == 0 {
+			<p>Save a route in the ride library first.</p>
+		} else {
+			<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/route") }>
+				<label for="route-id">Choose a saved route</label>
+				<select id="route-id" name="route_id" required>
+					for _, route := range routes {
+						<option value={ route.ID } selected?={ route.ID == date.RouteID }>{ route.Name }</option>
+					}
+				</select>
+				<button type="submit">Use route</button>
+			</form>
+		}
 	}
 }
 

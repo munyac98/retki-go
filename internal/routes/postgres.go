@@ -1,0 +1,88 @@
+package routes
+
+import (
+	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type PostgresStore struct {
+	pool *pgxpool.Pool
+}
+
+func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
+	return &PostgresStore{pool: pool}
+}
+
+func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID string, platformAdmin bool) ([]SavedRoute, error) {
+	rows, err := store.pool.Query(ctx, `
+		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
+		       routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
+		       COALESCE(routes.original_filename, '')
+		FROM saved_routes routes
+		JOIN rides ON rides.id = routes.ride_id
+		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
+		WHERE rides.id = $2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		ORDER BY lower(routes.name), routes.id
+	`, userID, rideID, platformAdmin)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := make([]SavedRoute, 0)
+	for rows.Next() {
+		var route SavedRoute
+		if err := rows.Scan(&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+			&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename); err != nil {
+			return nil, err
+		}
+		result = append(result, route)
+	}
+	return result, rows.Err()
+}
+
+func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
+	err := store.pool.QueryRow(ctx, `
+		INSERT INTO saved_routes
+		    (ride_id, created_by, name, ride_type, source_type, geometry, distance_m, elevation_gain_m, original_filename)
+		SELECT rides.id, $1, $4, $5, $6, $7, $8, $9, $10
+		FROM rides
+		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
+		WHERE rides.id = $2 AND rides.deleted_at IS NULL
+		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		RETURNING id::text, ride_id::text, name, ride_type, source_type, geometry,
+		          distance_m, elevation_gain_m, COALESCE(original_filename, '')
+	`, userID, rideID, platformAdmin, route.Name, route.RideType, route.SourceType, route.Geometry,
+		route.DistanceM, route.ElevationGainM, route.Filename).Scan(
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return SavedRoute{}, ErrForbidden
+	}
+	return route, err
+}
+
+func (store *PostgresStore) AttachToDate(ctx context.Context, userID, rideID, dateID, routeID string, platformAdmin bool) error {
+	command, err := store.pool.Exec(ctx, `
+		UPDATE ride_dates dates
+		SET route_id = routes.id, updated_at = now()
+		FROM saved_routes routes, rides
+		WHERE dates.id = $3 AND dates.ride_id = $2
+		  AND routes.id = $4 AND routes.ride_id = $2 AND routes.deleted_at IS NULL
+		  AND rides.id = $2 AND rides.deleted_at IS NULL
+		  AND ($5 OR rides.owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+	`, userID, rideID, dateID, routeID, platformAdmin)
+	if err != nil {
+		return err
+	}
+	if command.RowsAffected() == 0 {
+		return ErrForbidden
+	}
+	return nil
+}

@@ -237,7 +237,7 @@ func (store *PostgresStore) AcceptInvites(ctx context.Context, userID, email str
 
 func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string, platformAdmin bool) ([]RideDate, error) {
 	rows, err := store.pool.Query(ctx, `
-		SELECT dates.id::text, dates.ride_id::text, dates.ride_date, dates.name,
+		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		       dates.meetup_name, dates.meetup_address, dates.notes
 		FROM ride_dates dates
@@ -254,7 +254,7 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 	result := make([]RideDate, 0)
 	for rows.Next() {
 		var date RideDate
-		if err := rows.Scan(&date.ID, &date.RideID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+		if err := rows.Scan(&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
 			&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes); err != nil {
 			return nil, err
 		}
@@ -272,11 +272,11 @@ func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID strin
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
-		RETURNING id::text, ride_id::text, ride_date, name, to_char(start_time, 'HH24:MI'),
+		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), ride_date, name, to_char(start_time, 'HH24:MI'),
 		          timezone, status, meetup_name, meetup_address, notes
 	`, userID, rideID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
 		input.Status, input.MeetupName, input.MeetupAddress, input.Notes).Scan(
-		&date.ID, &date.RideID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+		&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
 		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -288,7 +288,7 @@ func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID strin
 func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) (RideDate, error) {
 	var date RideDate
 	err := store.pool.QueryRow(ctx, `
-		SELECT dates.id::text, dates.ride_id::text, dates.ride_date, dates.name,
+		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		       dates.meetup_name, dates.meetup_address, dates.notes
 		FROM ride_dates dates
@@ -297,7 +297,7 @@ func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID 
 		WHERE rides.id = $2 AND dates.id = $3 AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
 		  AND ($4 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 	`, userID, rideID, dateID, platformAdmin).Scan(
-		&date.ID, &date.RideID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+		&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
 		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -318,12 +318,12 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
 		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
 		  ))
-		RETURNING dates.id::text, dates.ride_id::text, dates.ride_date, dates.name,
+		RETURNING dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		          to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		          dates.meetup_name, dates.meetup_address, dates.notes
 	`, userID, rideID, dateID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
 		input.Status, input.MeetupName, input.MeetupAddress, input.Notes).Scan(
-		&date.ID, &date.RideID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
+		&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
 		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

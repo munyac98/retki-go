@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/rides"
+	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
@@ -22,6 +23,7 @@ type Dependencies struct {
 	ReadinessTimeout time.Duration
 	Auth             *auth.Service
 	Rides            *rides.Service
+	Routes           *routelib.Service
 	SecureCookies    bool
 	SessionTTL       time.Duration
 }
@@ -52,10 +54,11 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(noSniff)
 	router.Use(sameOrigin)
 
-	if dependencies.Auth != nil && dependencies.Rides != nil {
+	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil {
 		authRoutes := authHandlers{
 			service:       dependencies.Auth,
 			rideService:   dependencies.Rides,
+			routeService:  dependencies.Routes,
 			logger:        dependencies.Logger,
 			secureCookies: dependencies.SecureCookies,
 			sessionTTL:    dependencies.SessionTTL,
@@ -70,6 +73,8 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/manage/rides/{rideID}/dates", authRoutes.createRideDate)
 		router.Get("/manage/rides/{rideID}/dates/{dateID}", authRoutes.editRideDatePage)
 		router.Post("/manage/rides/{rideID}/dates/{dateID}", authRoutes.updateRideDate)
+		router.Post("/manage/rides/{rideID}/routes", authRoutes.uploadRoute)
+		router.Post("/manage/rides/{rideID}/dates/{dateID}/route", authRoutes.attachRoute)
 		router.Post("/manage/rides/{rideID}/managers", authRoutes.inviteRideManager)
 		router.Post("/manage/rides/{rideID}/managers/{managerID}/remove", authRoutes.removeRideManager)
 		router.Post("/manage/rides/{rideID}/invites/{inviteID}/cancel", authRoutes.cancelRideInvite)
