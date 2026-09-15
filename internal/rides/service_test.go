@@ -1,0 +1,96 @@
+package rides
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+)
+
+type rideStoreStub struct {
+	createCalls []string
+	dateInput   DateInput
+}
+
+func (*rideStoreStub) ListForUser(context.Context, string) ([]Ride, error) { return nil, nil }
+func (store *rideStoreStub) Create(_ context.Context, _ string, candidate string, input CreateInput) (Ride, error) {
+	store.createCalls = append(store.createCalls, candidate)
+	if len(store.createCalls) == 1 {
+		return Ride{}, ErrSlugCollision
+	}
+	return Ride{Name: input.Name, Slug: candidate}, nil
+}
+func (*rideStoreStub) GetForUser(context.Context, string, string, bool) (Ride, error) {
+	return Ride{}, nil
+}
+func (*rideStoreStub) AccessForUser(context.Context, string, string, bool) (Access, error) {
+	return Access{}, nil
+}
+func (*rideStoreStub) InviteManager(context.Context, string, string, string, bool) error { return nil }
+func (*rideStoreStub) RemoveManager(context.Context, string, string, string, bool) error { return nil }
+func (*rideStoreStub) CancelInvite(context.Context, string, string, string, bool) error  { return nil }
+func (*rideStoreStub) AcceptInvites(context.Context, string, string) error               { return nil }
+func (*rideStoreStub) ListDates(context.Context, string, string, bool) ([]RideDate, error) {
+	return nil, nil
+}
+func (store *rideStoreStub) CreateDate(_ context.Context, _, _ string, input DateInput, _ bool) (RideDate, error) {
+	store.dateInput = input
+	return RideDate{Name: input.Name}, nil
+}
+func (*rideStoreStub) GetDate(context.Context, string, string, string, bool) (RideDate, error) {
+	return RideDate{}, nil
+}
+func (*rideStoreStub) UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error) {
+	return RideDate{}, nil
+}
+func (*rideStoreStub) ListPublic(context.Context, int) ([]PublicRide, error) { return nil, nil }
+func (*rideStoreStub) GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error) {
+	return PublicRide{}, nil
+}
+func (*rideStoreStub) ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error) {
+	return nil, nil
+}
+
+func TestCreateRetriesSlugCollision(t *testing.T) {
+	store := &rideStoreStub{}
+	service := NewService(store)
+
+	ride, err := service.Create(context.Background(), "user-id", CreateInput{
+		Name: "  Breakfast Cycling Club  ", Visibility: VisibilityPublic,
+	})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	if ride.Slug != "breakfast-cycling-club-2" {
+		t.Fatalf("slug = %q, want collision-safe suffix", ride.Slug)
+	}
+	if len(store.createCalls) != 2 {
+		t.Fatalf("create calls = %d, want 2", len(store.createCalls))
+	}
+}
+
+func TestCreateDateRequiresHumanScheduleFields(t *testing.T) {
+	store := &rideStoreStub{}
+	service := NewService(store)
+	valid := DateInput{
+		Date: "2026-09-16", Name: " Morning ride ", StartTime: "06:15",
+		Timezone: "America/Toronto", Status: "scheduled", Notes: " Bring lights ",
+	}
+
+	if _, err := service.CreateDate(context.Background(), "user", "ride", valid, false); err != nil {
+		t.Fatalf("CreateDate() error = %v", err)
+	}
+	if store.dateInput.Name != "Morning ride" || store.dateInput.Notes != "Bring lights" {
+		t.Fatalf("stored date = %#v, want normalized values", store.dateInput)
+	}
+
+	for _, input := range []DateInput{
+		{Date: "2026-09-16", Name: "Ride", StartTime: "", Timezone: "America/Toronto", Status: "scheduled"},
+		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "Mars/Olympus", Status: "scheduled"},
+		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "draft"},
+	} {
+		if _, err := service.CreateDate(context.Background(), "user", "ride", input, false); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("CreateDate(%#v) error = %v, want ErrInvalidInput", input, err)
+		}
+	}
+}

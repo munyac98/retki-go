@@ -7,31 +7,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 )
 
 type readinessStub struct {
 	err error
-}
-
-func TestFoundationPage(t *testing.T) {
-	handler := NewHandler(Dependencies{
-		Logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Release:   "test-release",
-		Readiness: readinessStub{},
-	})
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
-	response := httptest.NewRecorder()
-
-	handler.ServeHTTP(response, request)
-
-	if response.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
-	}
-	if body := response.Body.String(); !strings.Contains(body, "Go service ready") || !strings.Contains(body, "test-release") {
-		t.Fatalf("body does not contain foundation status: %q", body)
-	}
 }
 
 func (stub readinessStub) Ping(context.Context) error {
@@ -40,9 +20,10 @@ func (stub readinessStub) Ping(context.Context) error {
 
 func TestHealthEndpoints(t *testing.T) {
 	handler := NewHandler(Dependencies{
-		Logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Release:   "test-release",
-		Readiness: readinessStub{},
+		Logger:             slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Release:            "test-release",
+		Readiness:          readinessStub{},
+		RateLimitReadiness: readinessStub{},
 	})
 
 	for _, path := range []string{"/api/health", "/api/ready"} {
@@ -75,9 +56,10 @@ func TestHealthEndpoints(t *testing.T) {
 
 func TestReadinessReportsUnavailableDependency(t *testing.T) {
 	handler := NewHandler(Dependencies{
-		Logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Release:   "test-release",
-		Readiness: readinessStub{err: context.DeadlineExceeded},
+		Logger:             slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Release:            "test-release",
+		Readiness:          readinessStub{err: context.DeadlineExceeded},
+		RateLimitReadiness: readinessStub{},
 	})
 	request := httptest.NewRequest(http.MethodGet, "/api/ready", nil)
 	response := httptest.NewRecorder()
@@ -94,5 +76,24 @@ func TestReadinessReportsUnavailableDependency(t *testing.T) {
 	}
 	if body.OK || body.Checks["database"] != "unavailable" {
 		t.Fatalf("body = %#v, want unavailable database", body)
+	}
+}
+
+func TestSecurityHeadersAndCrossSitePostProtection(t *testing.T) {
+	handler := NewHandler(Dependencies{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	request := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+
+	if response.Header().Get("Content-Security-Policy") == "" || response.Header().Get("X-Frame-Options") != "DENY" {
+		t.Fatalf("security headers were not applied: %#v", response.Header())
+	}
+
+	request = httptest.NewRequest(http.MethodPost, "/login", nil)
+	request.Header.Set("Sec-Fetch-Site", "cross-site")
+	response = httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("cross-site POST status = %d, want %d", response.Code, http.StatusForbidden)
 	}
 }

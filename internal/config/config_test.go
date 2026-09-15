@@ -43,6 +43,17 @@ func TestLoadRequiresDatabaseInProduction(t *testing.T) {
 	}
 }
 
+func TestLoadRequiresRedisInProduction(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("DATABASE_URL", "postgres://example.test/retki")
+	t.Setenv("RESEND_API_KEY", "re_test")
+	t.Setenv("REDIS_URL", "")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want a missing Redis error")
+	}
+}
+
 func TestLoadRejectsInvalidTimeout(t *testing.T) {
 	t.Setenv("HTTP_READ_TIMEOUT", "0s")
 

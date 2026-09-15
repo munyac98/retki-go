@@ -39,7 +39,8 @@ func TestNewSessionToken(t *testing.T) {
 	if len(first) < 40 {
 		t.Fatalf("session token length = %d, want at least 40", len(first))
 	}
-	if string(HashSecret(first)[:]) == first {
+	hash := HashSecret(first)
+	if string(hash[:]) == first {
 		t.Fatal("hashed token unexpectedly equals plaintext token")
 	}
 }

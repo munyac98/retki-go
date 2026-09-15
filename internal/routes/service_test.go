@@ -1,0 +1,94 @@
+package routes
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+)
+
+type routeStoreStub struct {
+	created SavedRoute
+}
+
+func (*routeStoreStub) ListForRide(context.Context, string, string, bool) ([]SavedRoute, error) {
+	return nil, nil
+}
+func (store *routeStoreStub) Create(_ context.Context, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
+	store.created = route
+	return route, nil
+}
+func (*routeStoreStub) AttachToDate(context.Context, string, string, string, string, bool) error {
+	return nil
+}
+func (*routeStoreStub) GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error) {
+	return SavedRoute{}, nil
+}
+
+type routeEngineStub struct {
+	profile string
+}
+
+func (engine *routeEngineStub) Snap(_ context.Context, points []Point, profile string) (SnappedRoute, error) {
+	engine.profile = profile
+	return SnappedRoute{Points: points}, nil
+}
+
+func TestSnapSelectsProfileAndRejectsBadCoordinates(t *testing.T) {
+	engine := &routeEngineStub{}
+	service := NewService(&routeStoreStub{}, engine)
+	points := []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.85}}
+
+	if _, err := service.Snap(context.Background(), points, "road"); err != nil {
+		t.Fatalf("Snap() error = %v", err)
+	}
+	if engine.profile != "fastbike" {
+		t.Fatalf("profile = %q, want fastbike", engine.profile)
+	}
+	points[1].Latitude = 91
+	if _, err := service.Snap(context.Background(), points, "road"); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("invalid coordinate error = %v, want ErrInvalidInput", err)
+	}
+}
+
+func TestSaveDrawnPersistsCalculatedRoute(t *testing.T) {
+	store := &routeStoreStub{}
+	service := NewService(store, nil)
+	points := []Point{
+		{Latitude: 43.25, Longitude: -79.87, Elevation: 100},
+		{Latitude: 43.26, Longitude: -79.85, Elevation: 125},
+	}
+
+	if _, err := service.SaveDrawn(context.Background(), "user", "ride", " Waterfront ", "gravel", points, false); err != nil {
+		t.Fatalf("SaveDrawn() error = %v", err)
+	}
+	if store.created.Name != "Waterfront" || store.created.SourceType != "drawn" || store.created.DistanceM <= 0 || store.created.ElevationGainM != 25 {
+		t.Fatalf("created route = %#v, want calculated drawn route", store.created)
+	}
+	var coordinates [][]float64
+	if err := json.Unmarshal(store.created.Geometry, &coordinates); err != nil || len(coordinates) != 2 {
+		t.Fatalf("geometry = %s, error = %v", store.created.Geometry, err)
+	}
+}
+
+func TestGPXUploadAndExportPreserveUsableGeometry(t *testing.T) {
+	store := &routeStoreStub{}
+	service := NewService(store, nil)
+	gpxData := []byte(`<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Test</name><trkseg><trkpt lat="43.2500" lon="-79.8700"><ele>100</ele></trkpt><trkpt lat="43.2600" lon="-79.8500"><ele>125</ele></trkpt></trkseg></trk></gpx>`)
+
+	route, err := service.UploadGPX(context.Background(), "user", "ride", "Morning loop", "road", "../unsafe.gpx", gpxData, false)
+	if err != nil {
+		t.Fatalf("UploadGPX() error = %v", err)
+	}
+	if route.Filename != "unsafe.gpx" || route.DistanceM <= 0 || route.ElevationGainM != 25 {
+		t.Fatalf("uploaded route = %#v, want sanitized, measured route", route)
+	}
+	exported, err := encodeGPX(route)
+	if err != nil {
+		t.Fatalf("encodeGPX() error = %v", err)
+	}
+	if !strings.Contains(string(exported), "Morning loop") || !strings.Contains(string(exported), "43.25") {
+		t.Fatalf("exported GPX did not preserve route metadata and points: %s", exported)
+	}
+}
