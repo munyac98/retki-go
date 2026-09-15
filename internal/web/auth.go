@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/feedback"
+	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
@@ -33,10 +34,12 @@ type authHandlers struct {
 	rideService   *rides.Service
 	routeService  *routelib.Service
 	feedback      *feedback.Service
+	rateLimits    *ratelimit.Service
 	mapboxToken   string
 	logger        *slog.Logger
 	secureCookies bool
 	sessionTTL    time.Duration
+	trustProxy    bool
 }
 
 func (handlers authHandlers) loginPage(response http.ResponseWriter, request *http.Request) {
@@ -53,7 +56,22 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 		handlers.render(response, request, http.StatusBadRequest, pages.Login("Check the email address and try again."))
 		return
 	}
-	email, err := handlers.service.RequestCode(request.Context(), request.FormValue("email"))
+	email := auth.NormalizeEmail(request.FormValue("email"))
+	allowed, retryAfter, limitErr := handlers.allow(request,
+		limitCheck{scope: "login:client", identifier: handlers.clientIdentifier(request), policy: loginClientPolicy},
+		limitCheck{scope: "login:email", identifier: email, policy: loginEmailPolicy},
+	)
+	if limitErr != nil {
+		handlers.logError(request, "check login rate limit", limitErr)
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly."))
+		return
+	}
+	if !allowed {
+		setRetryAfter(response, retryAfter)
+		handlers.render(response, request, http.StatusTooManyRequests, pages.Login("Too many sign-in emails were requested. Try again later."))
+		return
+	}
+	email, err := handlers.service.RequestCode(request.Context(), email)
 	if errors.Is(err, auth.ErrInvalidEmail) {
 		handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address."))
 		return
@@ -73,6 +91,21 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		return
 	}
 	email := auth.NormalizeEmail(request.FormValue("email"))
+	clientID := handlers.clientIdentifier(request)
+	allowed, retryAfter, limitErr := handlers.allow(request,
+		limitCheck{scope: "verify:client", identifier: clientID, policy: verifyPolicy},
+		limitCheck{scope: "verify:email", identifier: email, policy: verifyPolicy},
+	)
+	if limitErr != nil {
+		handlers.logError(request, "check verification rate limit", limitErr)
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.VerifyLogin(email, "Sign-in is temporarily unavailable. Try again shortly."))
+		return
+	}
+	if !allowed {
+		setRetryAfter(response, retryAfter)
+		handlers.render(response, request, http.StatusTooManyRequests, pages.VerifyLogin(email, "Too many codes were tried. Request a new code later."))
+		return
+	}
 	user, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
 	if errors.Is(err, auth.ErrInvalidCode) {
 		handlers.render(response, request, http.StatusUnprocessableEntity, pages.VerifyLogin(email, "That code is invalid or has expired."))
@@ -86,6 +119,10 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 	if err := handlers.rideService.AcceptInvites(request.Context(), user.ID, user.Email); err != nil {
 		handlers.logError(request, "accept ride invitations", err)
 	}
+	handlers.resetLimits(request.Context(),
+		limitCheck{scope: "verify:client", identifier: clientID},
+		limitCheck{scope: "verify:email", identifier: email},
+	)
 
 	http.SetCookie(response, &http.Cookie{
 		Name:     sessionCookieName,
@@ -312,6 +349,19 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 	user := handlers.currentUser(request)
 	if user == nil {
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to build a route.")
+		return
+	}
+	allowed, retryAfter, limitErr := handlers.allow(request,
+		limitCheck{scope: "routing:user", identifier: user.ID, policy: routingPolicy},
+	)
+	if limitErr != nil {
+		handlers.logError(request, "check routing rate limit", limitErr)
+		writeJSONError(response, http.StatusServiceUnavailable, "Routing is temporarily unavailable.")
+		return
+	}
+	if !allowed {
+		setRetryAfter(response, retryAfter)
+		writeJSONError(response, http.StatusTooManyRequests, "Routing is receiving too many changes. Pause briefly and try again.")
 		return
 	}
 	rideID := chi.URLParam(request, "rideID")

@@ -27,9 +27,32 @@ func (handlers authHandlers) submitFeedback(response http.ResponseWriter, reques
 		handlers.render(response, request, http.StatusBadRequest, pages.FeedbackForm(feedback.Input{}, false, "Check the feedback and try again."))
 		return
 	}
+	if request.FormValue("website") != "" {
+		http.Redirect(response, request, "/feedback?sent=1", http.StatusSeeOther)
+		return
+	}
 	userID := ""
 	if user := handlers.currentUser(request); user != nil {
 		userID = user.ID
+	}
+	limitID := userID
+	if limitID == "" {
+		limitID = handlers.clientIdentifier(request)
+	}
+	allowed, retryAfter, limitErr := handlers.allow(request,
+		limitCheck{scope: "feedback:submitter", identifier: limitID, policy: feedbackPolicy},
+	)
+	if limitErr != nil {
+		handlers.logError(request, "check feedback rate limit", limitErr)
+		handlers.render(response, request, http.StatusServiceUnavailable,
+			pages.FeedbackForm(feedback.Input{}, false, "Feedback is temporarily unavailable. Try again shortly."))
+		return
+	}
+	if !allowed {
+		setRetryAfter(response, retryAfter)
+		handlers.render(response, request, http.StatusTooManyRequests,
+			pages.FeedbackForm(feedback.Input{}, false, "Several messages were already sent. Try again later."))
+		return
 	}
 	input := feedback.Input{
 		UserID: userID, Email: request.FormValue("email"), Category: request.FormValue("category"),

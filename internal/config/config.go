@@ -15,6 +15,9 @@ type Config struct {
 	DatabaseMaxConns   int32         `env:"DATABASE_MAX_CONNS" envDefault:"10"`
 	DatabaseMinConns   int32         `env:"DATABASE_MIN_CONNS" envDefault:"1"`
 	DatabasePingLimit  time.Duration `env:"DATABASE_PING_TIMEOUT" envDefault:"2s"`
+	RedisURL           string        `env:"REDIS_URL"`
+	RedisPingLimit     time.Duration `env:"REDIS_PING_TIMEOUT" envDefault:"1s"`
+	TrustProxyHeaders  bool          `env:"TRUST_PROXY_HEADERS" envDefault:"false"`
 	LaunchDarklySDKKey string        `env:"LAUNCHDARKLY_SDK_KEY"`
 	FlagInitTimeout    time.Duration `env:"FEATURE_FLAG_INIT_TIMEOUT" envDefault:"5s"`
 	ResendAPIKey       string        `env:"RESEND_API_KEY"`
@@ -52,6 +55,12 @@ func Load() (Config, error) {
 	}
 	if cfg.DatabasePingLimit <= 0 {
 		return Config{}, fmt.Errorf("DATABASE_PING_TIMEOUT must be positive")
+	}
+	if cfg.RedisPingLimit <= 0 {
+		return Config{}, fmt.Errorf("REDIS_PING_TIMEOUT must be positive")
+	}
+	if cfg.Environment == "production" && cfg.RedisURL == "" {
+		return Config{}, fmt.Errorf("REDIS_URL is required in production")
 	}
 	if cfg.FlagInitTimeout <= 0 {
 		return Config{}, fmt.Errorf("FEATURE_FLAG_INIT_TIMEOUT must be positive")

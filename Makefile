@@ -1,6 +1,7 @@
 DATABASE_URL ?= postgres://postgres:postgres@localhost:55432/retki?sslmode=disable
+REDIS_URL ?= redis://localhost:56379/0
 
-export DATABASE_URL
+export DATABASE_URL REDIS_URL
 
 .PHONY: dev run db db-down db-logs migrate migrate-status generate test
 
@@ -11,7 +12,7 @@ run:
 	go run ./cmd/retki
 
 db:
-	docker compose up -d --wait postgres
+	docker compose up -d --wait postgres redis
 
 db-down:
 	docker compose down

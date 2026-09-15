@@ -11,22 +11,27 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/feedback"
+	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
 type Dependencies struct {
-	Logger            *slog.Logger
-	Release           string
-	Readiness         ReadinessChecker
-	ReadinessTimeout  time.Duration
-	Auth              *auth.Service
-	Rides             *rides.Service
-	Routes            *routelib.Service
-	Feedback          *feedback.Service
-	MapboxPublicToken string
-	SecureCookies     bool
-	SessionTTL        time.Duration
+	Logger                    *slog.Logger
+	Release                   string
+	Readiness                 ReadinessChecker
+	RateLimitReadiness        ReadinessChecker
+	ReadinessTimeout          time.Duration
+	RateLimitReadinessTimeout time.Duration
+	Auth                      *auth.Service
+	Rides                     *rides.Service
+	Routes                    *routelib.Service
+	Feedback                  *feedback.Service
+	RateLimits                *ratelimit.Service
+	MapboxPublicToken         string
+	SecureCookies             bool
+	SessionTTL                time.Duration
+	TrustProxyHeaders         bool
 }
 
 type ReadinessChecker interface {
@@ -61,10 +66,12 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			rideService:   dependencies.Rides,
 			routeService:  dependencies.Routes,
 			feedback:      dependencies.Feedback,
+			rateLimits:    dependencies.RateLimits,
 			mapboxToken:   dependencies.MapboxPublicToken,
 			logger:        dependencies.Logger,
 			secureCookies: dependencies.SecureCookies,
 			sessionTTL:    dependencies.SessionTTL,
+			trustProxy:    dependencies.TrustProxyHeaders,
 		}
 		router.Use(authRoutes.loadUser)
 		router.Get("/login", authRoutes.loginPage)
@@ -112,8 +119,25 @@ func readinessHandler(dependencies Dependencies) http.HandlerFunc {
 		status := http.StatusOK
 		result := readinessResponse{
 			OK:      true,
-			Checks:  map[string]string{"database": "ok"},
+			Checks:  map[string]string{"database": "ok", "rateLimitStore": "ok"},
 			Release: dependencies.Release,
+		}
+		if dependencies.RateLimitReadiness == nil {
+			status = http.StatusServiceUnavailable
+			result.OK = false
+			result.Checks["rateLimitStore"] = "not configured"
+		} else {
+			timeout := dependencies.RateLimitReadinessTimeout
+			if timeout <= 0 {
+				timeout = time.Second
+			}
+			ctx, cancel := context.WithTimeout(request.Context(), timeout)
+			defer cancel()
+			if err := dependencies.RateLimitReadiness.Ping(ctx); err != nil {
+				status = http.StatusServiceUnavailable
+				result.OK = false
+				result.Checks["rateLimitStore"] = "unavailable"
+			}
 		}
 
 		if dependencies.Readiness == nil {

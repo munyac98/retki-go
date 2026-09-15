@@ -9,7 +9,7 @@ Requirements:
 - Go 1.26 or newer
 - Docker with Compose
 
-Start PostgreSQL, apply migrations, and run the web service:
+Start PostgreSQL and Redis, apply migrations, and run the web service:
 
 ```sh
 make dev
@@ -18,8 +18,9 @@ make dev
 Open <http://localhost:3001>. Stop the web service with `Ctrl+C`. The local
 database continues running between sessions; stop it with `make db-down`.
 
-The database uses port `55432` so it can run beside the existing application's
-database. Its data is stored in a named Docker volume.
+PostgreSQL uses port `55432` and Redis uses `56379` so they can run beside the
+existing application. Database data is stored in a named Docker volume. Local
+Redis holds disposable rate-limit counters only.
 
 ## Common commands
 
@@ -33,14 +34,19 @@ make db-logs           # follow PostgreSQL logs
 ## Configuration
 
 Development works without copying an environment file. `make dev` supplies the
-local `DATABASE_URL`; the application has safe defaults for everything else.
+local `DATABASE_URL` and `REDIS_URL`; the application has safe defaults for
+everything else.
 Set `MAPBOX_PUBLIC_TOKEN` to display the route builder. Mapbox public tokens are
 sent to the browser and should be restricted to the application's domains in
 Mapbox. Route snapping is performed server-side through the configurable
 `BROUTER_URL`.
 
 For direct execution or deployment, use `.env.example` as a reference and
-provide `DATABASE_URL`. LaunchDarkly and OpenTelemetry are optional locally and
+provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
+verification, feedback, and routing requests so protection remains consistent
+across multiple application instances. Set `TRUST_PROXY_HEADERS=true` only
+behind a trusted reverse proxy that replaces client forwarding headers.
+LaunchDarkly and OpenTelemetry are optional locally and
 use safe no-op behavior when their variables are absent. Production telemetry
 is sent to Grafana Cloud through standard OTLP environment variables, keeping
 the application independent from that vendor.

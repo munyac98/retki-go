@@ -17,6 +17,7 @@ import (
 	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/observability"
+	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web"
@@ -73,6 +74,24 @@ func main() {
 	var rideService *rides.Service
 	var routeService *routelib.Service
 	var feedbackService *feedback.Service
+	var rateLimits *ratelimit.Service
+	if cfg.RedisURL != "" {
+		rateLimits, err = ratelimit.Open(cfg.RedisURL, "retki:"+cfg.Environment)
+		if err != nil {
+			logger.Error("rate limit store configuration failed", "error", err)
+			os.Exit(1)
+		}
+		pingContext, cancel := context.WithTimeout(context.Background(), cfg.RedisPingLimit)
+		err = rateLimits.Ping(pingContext)
+		cancel()
+		if err != nil {
+			logger.Error("rate limit store unavailable", "error", err)
+			os.Exit(1)
+		}
+		defer rateLimits.Close()
+	} else {
+		logger.Warn("Redis is not configured; abuse-sensitive actions will be unavailable")
+	}
 	if databasePool != nil {
 		var sender auth.Sender = auth.NewDevelopmentSender(logger)
 		if cfg.ResendAPIKey != "" {
@@ -105,17 +124,21 @@ func main() {
 	}()
 
 	applicationHandler := web.NewHandler(web.Dependencies{
-		Logger:            logger,
-		Release:           cfg.Release,
-		Readiness:         databasePool,
-		ReadinessTimeout:  cfg.DatabasePingLimit,
-		Auth:              authService,
-		Rides:             rideService,
-		Routes:            routeService,
-		Feedback:          feedbackService,
-		MapboxPublicToken: cfg.MapboxPublicToken,
-		SecureCookies:     cfg.SecureCookies,
-		SessionTTL:        cfg.SessionTTL,
+		Logger:                    logger,
+		Release:                   cfg.Release,
+		Readiness:                 databasePool,
+		ReadinessTimeout:          cfg.DatabasePingLimit,
+		RateLimitReadinessTimeout: cfg.RedisPingLimit,
+		Auth:                      authService,
+		Rides:                     rideService,
+		Routes:                    routeService,
+		Feedback:                  feedbackService,
+		RateLimits:                rateLimits,
+		MapboxPublicToken:         cfg.MapboxPublicToken,
+		SecureCookies:             cfg.SecureCookies,
+		SessionTTL:                cfg.SessionTTL,
+		TrustProxyHeaders:         cfg.TrustProxyHeaders,
+		RateLimitReadiness:        rateLimits,
 	})
 	server := &http.Server{
 		Addr: cfg.HTTPAddress,
