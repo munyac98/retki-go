@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/feedback"
+	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
@@ -28,6 +29,7 @@ type Dependencies struct {
 	Routes                    *routelib.Service
 	Feedback                  *feedback.Service
 	RateLimits                *ratelimit.Service
+	Metrics                   observability.Metrics
 	MapboxPublicToken         string
 	SecureCookies             bool
 	SessionTTL                time.Duration
@@ -56,6 +58,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID)
+	router.Use(observability.HTTPOutcomes(dependencies.Logger, 2*time.Second))
 	router.Use(middleware.Recoverer)
 	router.Use(noSniff)
 	router.Use(sameOrigin)
@@ -67,6 +70,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			routeService:  dependencies.Routes,
 			feedback:      dependencies.Feedback,
 			rateLimits:    dependencies.RateLimits,
+			metrics:       dependencies.Metrics,
 			mapboxToken:   dependencies.MapboxPublicToken,
 			logger:        dependencies.Logger,
 			secureCookies: dependencies.SecureCookies,

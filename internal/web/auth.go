@@ -15,10 +15,12 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/feedback"
+	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
@@ -35,6 +37,7 @@ type authHandlers struct {
 	routeService  *routelib.Service
 	feedback      *feedback.Service
 	rateLimits    *ratelimit.Service
+	metrics       observability.Metrics
 	mapboxToken   string
 	logger        *slog.Logger
 	secureCookies bool
@@ -682,5 +685,9 @@ func (handlers authHandlers) render(response http.ResponseWriter, request *http.
 }
 
 func (handlers authHandlers) logError(request *http.Request, message string, err error) {
-	handlers.logger.Error(message, "error", err, "request_id", middleware.GetReqID(request.Context()))
+	attributes := []any{"error", err, "request_id", middleware.GetReqID(request.Context())}
+	if traceID := trace.SpanFromContext(request.Context()).SpanContext().TraceID(); traceID.IsValid() {
+		attributes = append(attributes, "trace_id", traceID.String())
+	}
+	handlers.logger.Error(message, attributes...)
 }

@@ -51,5 +51,14 @@ use safe no-op behavior when their variables are absent. Production telemetry
 is sent to Grafana Cloud through standard OTLP environment variables, keeping
 the application independent from that vendor.
 
+To use Grafana Cloud's free tier, copy the OTLP endpoint and Basic
+Authentication header from the stack's OpenTelemetry connection details into
+`OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS`. The service then
+exports sampled traces, standard HTTP metrics, and rate-limit denial counts.
+JSON logs remain on stdout for the deployment platform; application errors
+include request and trace IDs, and only failed or slower-than-two-second HTTP
+requests receive an additional outcome log. This avoids logging every healthy
+request.
+
 The service exposes `/api/health` for process health and `/api/ready` for
 dependency readiness.

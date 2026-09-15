@@ -38,6 +38,7 @@ func (handlers authHandlers) allow(request *http.Request, checks ...limitCheck) 
 			return false, 0, err
 		}
 		if !decision.Allowed {
+			handlers.metrics.RecordRateLimitDenial(request.Context(), check.scope)
 			return false, decision.RetryAfter, nil
 		}
 	}

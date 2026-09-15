@@ -53,6 +53,11 @@ func main() {
 			logger.Warn("telemetry shutdown failed", "error", err)
 		}
 	}()
+	metrics, err := observability.NewMetrics()
+	if err != nil {
+		logger.Error("application metrics configuration failed", "error", err)
+		os.Exit(1)
+	}
 
 	var databasePool *pgxpool.Pool
 	if cfg.DatabaseURL != "" {
@@ -134,6 +139,7 @@ func main() {
 		Routes:                    routeService,
 		Feedback:                  feedbackService,
 		RateLimits:                rateLimits,
+		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,
 		SecureCookies:             cfg.SecureCookies,
 		SessionTTL:                cfg.SessionTTL,
