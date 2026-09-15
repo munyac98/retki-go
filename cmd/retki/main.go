@@ -144,6 +144,7 @@ func main() {
 		SecureCookies:             cfg.SecureCookies,
 		SessionTTL:                cfg.SessionTTL,
 		TrustProxyHeaders:         cfg.TrustProxyHeaders,
+		Environment:               cfg.Environment,
 		RateLimitReadiness:        rateLimits,
 	})
 	server := &http.Server{

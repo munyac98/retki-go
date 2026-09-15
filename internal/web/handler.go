@@ -15,6 +15,7 @@ import (
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
+	"github.com/unrolled/secure"
 )
 
 type Dependencies struct {
@@ -34,6 +35,7 @@ type Dependencies struct {
 	SecureCookies             bool
 	SessionTTL                time.Duration
 	TrustProxyHeaders         bool
+	Environment               string
 }
 
 type ReadinessChecker interface {
@@ -60,7 +62,24 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(middleware.RequestID)
 	router.Use(observability.HTTPOutcomes(dependencies.Logger, 2*time.Second))
 	router.Use(middleware.Recoverer)
-	router.Use(noSniff)
+	security := secure.New(secure.Options{
+		IsDevelopment:                 dependencies.Environment != "production",
+		ContentTypeNosniff:            true,
+		FrameDeny:                     true,
+		STSSeconds:                    31536000,
+		STSIncludeSubdomains:          true,
+		ForceSTSHeader:                dependencies.Environment == "production",
+		ReferrerPolicy:                "strict-origin-when-cross-origin",
+		PermissionsPolicy:             "camera=(), microphone=(), payment=(), geolocation=(self)",
+		CrossOriginOpenerPolicy:       "same-origin",
+		XPermittedCrossDomainPolicies: "none",
+		ContentSecurityPolicy: "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; " +
+			"form-action 'self'; script-src 'self' https://api.mapbox.com; " +
+			"style-src 'self' 'unsafe-inline' https://api.mapbox.com; " +
+			"img-src 'self' data: blob: https://*.mapbox.com; font-src 'self' data:; " +
+			"connect-src 'self' https://api.mapbox.com https://events.mapbox.com; worker-src blob:",
+	})
+	router.Use(security.Handler)
 	router.Use(sameOrigin)
 
 	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Feedback != nil {
@@ -179,16 +198,13 @@ func healthHandler(release string) http.HandlerFunc {
 	}
 }
 
-func noSniff(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-		response.Header().Set("X-Content-Type-Options", "nosniff")
-		next.ServeHTTP(response, request)
-	})
-}
-
 func sameOrigin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if request.Method != http.MethodGet && request.Method != http.MethodHead && request.Method != http.MethodOptions {
+			if request.Header.Get("Sec-Fetch-Site") == "cross-site" {
+				http.Error(response, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+				return
+			}
 			origin := request.Header.Get("Origin")
 			if origin != "" && origin != "http://"+request.Host && origin != "https://"+request.Host {
 				http.Error(response, http.StatusText(http.StatusForbidden), http.StatusForbidden)
