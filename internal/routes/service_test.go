@@ -9,7 +9,10 @@ import (
 )
 
 type routeStoreStub struct {
-	created SavedRoute
+	created       SavedRoute
+	publicRoute   SavedRoute
+	publicSlug    string
+	publicRouteID string
 }
 
 func (*routeStoreStub) ListForRide(context.Context, string, string, bool) ([]SavedRoute, error) {
@@ -22,8 +25,26 @@ func (store *routeStoreStub) Create(_ context.Context, _, _ string, route SavedR
 func (*routeStoreStub) AttachToDate(context.Context, string, string, string, string, bool) error {
 	return nil
 }
-func (*routeStoreStub) GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error) {
-	return SavedRoute{}, nil
+func (store *routeStoreStub) GetForDownload(_ context.Context, _, slug, routeID string, _ bool) (SavedRoute, error) {
+	store.publicSlug = slug
+	store.publicRouteID = routeID
+	return store.publicRoute, nil
+}
+
+func TestPreviewUsesPublicAccessBoundary(t *testing.T) {
+	store := &routeStoreStub{publicRoute: SavedRoute{ID: "route-1", Name: "Waterfront"}}
+	service := NewService(store, nil)
+
+	route, err := service.Preview(context.Background(), "viewer", " morning-ride ", " route-1 ", false)
+	if err != nil {
+		t.Fatalf("Preview() error = %v", err)
+	}
+	if route.ID != "route-1" || store.publicSlug != "morning-ride" || store.publicRouteID != "route-1" {
+		t.Fatalf("preview route/store inputs = %#v, %q, %q", route, store.publicSlug, store.publicRouteID)
+	}
+	if _, err := service.Preview(context.Background(), "viewer", "", "route-1", false); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("empty slug error = %v, want ErrInvalidInput", err)
+	}
 }
 
 type routeEngineStub struct {

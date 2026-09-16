@@ -104,7 +104,33 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.PublicRidePage(ride))
+	var selectedDate *rides.RideDate
+	requestedDate := request.URL.Query().Get("date")
+	for index := range ride.Dates {
+		date := &ride.Dates[index]
+		if date.RouteID == "" {
+			continue
+		}
+		if requestedDate == "" || requestedDate == date.ID {
+			selectedDate = date
+			break
+		}
+	}
+	var selectedRoute *routelib.SavedRoute
+	if selectedDate != nil {
+		route, routeErr := handlers.routeService.Preview(request.Context(), viewerID, ride.Slug, selectedDate.RouteID, platformAdmin)
+		if routeErr != nil {
+			handlers.logError(request, "load public route preview", routeErr)
+		} else {
+			selectedRoute = &route
+		}
+	}
+	handlers.render(response, request, http.StatusOK, pages.PublicRidePage(pages.PublicRideView{
+		Ride:         ride,
+		SelectedDate: selectedDate,
+		Route:        selectedRoute,
+		MapboxToken:  handlers.mapboxToken,
+	}))
 }
 
 func (handlers authHandlers) calendarPage(response http.ResponseWriter, request *http.Request) {

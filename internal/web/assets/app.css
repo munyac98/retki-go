@@ -61,6 +61,21 @@ input, select, textarea, button { font: inherit; padding: 0.65rem 0.75rem; }
 .place-marker--bike_shop { background: #76518d; }
 .place-marker--repair_station { background: #456d3c; }
 
+.public-route-preview {
+	display: grid;
+	grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
+	border-top: 1px solid #aeb3ae;
+	border-bottom: 1px solid #aeb3ae;
+}
+
+.public-route-preview > div:first-child { padding: 1rem 1rem 1rem 0; }
+
+#public-route-map {
+	width: 100%;
+	height: min(52vh, 34rem);
+	min-height: 24rem;
+}
+
 .route-waypoint {
 	width: 2rem;
 	height: 2rem;
@@ -79,4 +94,7 @@ input, select, textarea, button { font: inherit; padding: 0.65rem 0.75rem; }
 	#route-map { height: 58vh; min-height: 22rem; }
 	.discover-places { grid-template-columns: 1fr; }
 	#discovery-map { min-height: 22rem; }
+	.public-route-preview { grid-template-columns: 1fr; }
+	.public-route-preview > div:first-child { padding-right: 0; }
+	#public-route-map { min-height: 20rem; }
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/rides"
+	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
 type DiscoverView struct {
@@ -204,24 +205,54 @@ func feedbackCategory(category string) string {
 	}
 }
 
-templ PublicRidePage(ride rides.PublicRide) {
-	@publicPage(ride.Name) {
+type PublicRideView struct {
+	Ride         rides.PublicRide
+	SelectedDate *rides.RideDate
+	Route        *routelib.SavedRoute
+	MapboxToken  string
+}
+
+templ PublicRidePage(view PublicRideView) {
+	@publicPage(view.Ride.Name) {
 		<a href="/discover">Back to discover</a>
-		<h1>{ ride.Name }</h1>
-		if ride.City != "" {
-			<p>{ ride.City }</p>
+		<h1>{ view.Ride.Name }</h1>
+		if view.Ride.City != "" {
+			<p>{ view.Ride.City }</p>
 		}
-		if ride.Description != "" {
-			<p>{ ride.Description }</p>
+		if view.Ride.Description != "" {
+			<p>{ view.Ride.Description }</p>
 		}
-		<h2>Dates</h2>
-		if len(ride.Dates) == 0 {
+		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
+			<section class="public-route-preview">
+				<div>
+					<h2>{ view.SelectedDate.Name }</h2>
+					<p>{ view.SelectedDate.Date.Format("Monday, January 2") } · { view.SelectedDate.StartTime }</p>
+					<p>{ fmt.Sprintf("%.1f km", float64(view.Route.DistanceM)/1000) }
+						if view.Route.ElevationGainM > 0 {
+							<span> · { fmt.Sprintf("%d m climbing", view.Route.ElevationGainM) }</span>
+						}
+					</p>
+					if view.SelectedDate.MeetupName != "" {
+						<p>Meet at { view.SelectedDate.MeetupName }</p>
+					}
+					<a href={ templ.URL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx") }>Download GPX</a>
+				</div>
+				<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+				@templ.JSONScript("public-route", view.Route)
+			</section>
+		}
+		<h2>Upcoming</h2>
+		if len(view.Ride.Dates) == 0 {
 			<p>No upcoming dates are listed.</p>
 		} else {
 			<ul>
-				for _, date := range ride.Dates {
+				for _, date := range view.Ride.Dates {
 					<li>
-						<strong>{ date.Date.Format("Mon, Jan 2") } · { date.StartTime } · { date.Name }</strong>
+						if date.RouteID != "" {
+							<a href={ templ.URL("/group-rides/" + view.Ride.Slug + "?date=" + date.ID) }><strong>{ date.Date.Format("Mon, Jan 2") } · { date.StartTime } · { date.Name }</strong></a>
+						} else {
+							<strong>{ date.Date.Format("Mon, Jan 2") } · { date.StartTime } · { date.Name }</strong>
+						}
 						if date.Status == "cancelled" {
 							<span> · Cancelled</span>
 						}
@@ -231,12 +262,14 @@ templ PublicRidePage(ride rides.PublicRide) {
 						if date.Notes != "" {
 							<p>{ date.Notes }</p>
 						}
-						if date.RouteID != "" {
-							<a href={ templ.URL("/group-rides/" + ride.Slug + "/routes/" + date.RouteID + ".gpx") }>Download GPX</a>
-						}
 					</li>
 				}
 			</ul>
+		}
+		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
+			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
+			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
+			<script src="/assets/public-route-map.js" defer></script>
 		}
 	}
 }

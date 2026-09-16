@@ -51,15 +51,22 @@ type Store interface {
 }
 
 func (service *Service) DownloadGPX(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool) (SavedRoute, []byte, error) {
-	if strings.TrimSpace(rideSlug) == "" || strings.TrimSpace(routeID) == "" {
-		return SavedRoute{}, nil, ErrInvalidInput
-	}
-	route, err := service.store.GetForDownload(ctx, viewerID, rideSlug, routeID, platformAdmin)
+	route, err := service.Preview(ctx, viewerID, rideSlug, routeID, platformAdmin)
 	if err != nil {
 		return SavedRoute{}, nil, err
 	}
 	data, err := encodeGPX(route)
 	return route, data, err
+}
+
+func (service *Service) Preview(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool) (SavedRoute, error) {
+	rideSlug = strings.TrimSpace(rideSlug)
+	routeID = strings.TrimSpace(routeID)
+	if rideSlug == "" || routeID == "" {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	route, err := service.store.GetForDownload(ctx, viewerID, rideSlug, routeID, platformAdmin)
+	return route, err
 }
 
 type Service struct {
