@@ -14,6 +14,7 @@ import (
 type Key string
 
 const (
+	RouteBuilder     Key = "route-builder"
 	NaturalSearch    Key = "natural-ride-search"
 	PlacesAlongRoute Key = "places-along-route"
 	AIRoutePlanner   Key = "ai-route-planner"
@@ -22,6 +23,7 @@ const (
 )
 
 var defaults = map[Key]bool{
+	RouteBuilder:     true,
 	NaturalSearch:    false,
 	PlacesAlongRoute: false,
 	AIRoutePlanner:   false,

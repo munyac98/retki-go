@@ -69,6 +69,9 @@ request.
 The service exposes `/api/health` for process health and `/api/ready` for
 dependency readiness.
 
+The `route-builder` LaunchDarkly flag is enabled by default and can be targeted
+to individual signed-in users. Experimental flags remain disabled by default.
+
 ## Container deployment
 
 Build one production image containing the web and migration binaries:

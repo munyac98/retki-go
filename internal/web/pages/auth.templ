@@ -89,6 +89,7 @@ type Summary struct {
 	Access *rides.Access
 	Dates []rides.RideDate
 	Routes []routelib.SavedRoute
+	RouteBuilderEnabled bool
 }
 
 templ ManagedRide(ride Summary, errorMessage string) {
@@ -178,7 +179,9 @@ templ ManagedRide(ride Summary, errorMessage string) {
 			</form>
 		}
 		<h2>Route library</h2>
-		<p><a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/new") }>Draw a new route</a></p>
+		if ride.RouteBuilderEnabled {
+			<p><a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/new") }>Draw a new route</a></p>
+		}
 		if len(ride.Routes) == 0 {
 			<p>No routes have been saved yet.</p>
 		} else {

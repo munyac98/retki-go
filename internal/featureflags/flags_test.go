@@ -28,6 +28,9 @@ func TestUnconfiguredServiceUsesSafeDefaults(t *testing.T) {
 	if service.Configured() {
 		t.Fatal("Configured() = true, want false")
 	}
+	if !service.Enabled(context.Background(), RouteBuilder, Subject{}) {
+		t.Fatal("RouteBuilder disabled without LaunchDarkly, want true")
+	}
 	if service.Enabled(context.Background(), NaturalSearch, Subject{}) {
 		t.Fatal("NaturalSearch enabled without LaunchDarkly, want false")
 	}

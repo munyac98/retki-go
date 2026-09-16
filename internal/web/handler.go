@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
@@ -29,6 +30,7 @@ type Dependencies struct {
 	Rides                     *rides.Service
 	Routes                    *routelib.Service
 	Feedback                  *feedback.Service
+	Flags                     *featureflags.Service
 	RateLimits                *ratelimit.Service
 	Metrics                   observability.Metrics
 	MapboxPublicToken         string
@@ -88,6 +90,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			rideService:   dependencies.Rides,
 			routeService:  dependencies.Routes,
 			feedback:      dependencies.Feedback,
+			flags:         dependencies.Flags,
 			rateLimits:    dependencies.RateLimits,
 			metrics:       dependencies.Metrics,
 			mapboxToken:   dependencies.MapboxPublicToken,

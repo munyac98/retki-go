@@ -138,6 +138,7 @@ func main() {
 		Rides:                     rideService,
 		Routes:                    routeService,
 		Feedback:                  feedbackService,
+		Flags:                     flags,
 		RateLimits:                rateLimits,
 		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,

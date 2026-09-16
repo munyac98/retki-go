@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
@@ -36,6 +37,7 @@ type authHandlers struct {
 	rideService   *rides.Service
 	routeService  *routelib.Service
 	feedback      *feedback.Service
+	flags         *featureflags.Service
 	rateLimits    *ratelimit.Service
 	metrics       observability.Metrics
 	mapboxToken   string
@@ -220,6 +222,7 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 		return
 	}
 	summary.Routes = routes
+	summary.RouteBuilderEnabled = handlers.featureEnabled(request, featureflags.RouteBuilder)
 	if ride.Owner || user.PlatformRole == "admin" {
 		access, accessErr := handlers.rideService.AccessForUser(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 		if accessErr != nil {
@@ -334,6 +337,10 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
+	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
+		http.NotFound(response, request)
+		return
+	}
 	rideID := chi.URLParam(request, "rideID")
 	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrForbidden) {
@@ -352,6 +359,10 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 	user := handlers.currentUser(request)
 	if user == nil {
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to build a route.")
+		return
+	}
+	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
+		writeJSONError(response, http.StatusNotFound, "Route builder is unavailable.")
 		return
 	}
 	allowed, retryAfter, limitErr := handlers.allow(request,
@@ -412,6 +423,10 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
+	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
+		http.NotFound(response, request)
+		return
+	}
 	rideID := chi.URLParam(request, "rideID")
 	request.Body = http.MaxBytesReader(response, request.Body, maxRouteJSONBytes)
 	if err := request.ParseForm(); err != nil {
@@ -439,6 +454,17 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		return
 	}
 	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) featureEnabled(request *http.Request, key featureflags.Key) bool {
+	if handlers.flags == nil {
+		return true
+	}
+	subject := featureflags.Subject{Key: "anonymous", Anonymous: true}
+	if user := handlers.currentUser(request); user != nil {
+		subject = featureflags.Subject{Key: user.ID}
+	}
+	return handlers.flags.Enabled(request.Context(), key, subject)
 }
 
 func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, message string) {
