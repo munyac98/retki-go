@@ -4,9 +4,11 @@ import (
 	"errors"
 	"mime"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
@@ -44,7 +46,47 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 		http.Error(response, "Rides could not be loaded.", http.StatusServiceUnavailable)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.Discover(publicRides))
+
+	pageNumber := 1
+	if rawPage := request.URL.Query().Get("page"); rawPage != "" {
+		pageNumber, err = strconv.Atoi(rawPage)
+		if err != nil || pageNumber < 1 || pageNumber > 10_000 {
+			http.Error(response, "Invalid page.", http.StatusBadRequest)
+			return
+		}
+	}
+	categories := make([]places.Category, 0, len(request.URL.Query()["category"]))
+	for _, rawCategory := range request.URL.Query()["category"] {
+		category, valid := places.ParseCategory(rawCategory)
+		if !valid {
+			http.Error(response, "Invalid place category.", http.StatusBadRequest)
+			return
+		}
+		categories = append(categories, category)
+	}
+	const pageSize = 24
+	placePage, err := handlers.places.ListPublic(request.Context(), places.Filter{
+		Query:      request.URL.Query().Get("q"),
+		Categories: categories,
+		Limit:      pageSize,
+		Offset:     (pageNumber - 1) * pageSize,
+	})
+	if errors.Is(err, places.ErrInvalidFilter) {
+		http.Error(response, "Invalid place search.", http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "list cycling places", err)
+		http.Error(response, "Cycling places could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.Discover(pages.DiscoverView{
+		Rides:       publicRides,
+		Places:      placePage,
+		Query:       request.URL.Query().Get("q"),
+		Categories:  categories,
+		MapboxToken: handlers.mapboxToken,
+	}))
 }
 
 func (handlers authHandlers) publicRidePage(response http.ResponseWriter, request *http.Request) {

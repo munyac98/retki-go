@@ -1,0 +1,91 @@
+package places
+
+import (
+	"context"
+	"errors"
+	"strings"
+)
+
+var ErrInvalidFilter = errors.New("invalid place filter")
+
+type Category string
+
+const (
+	CategoryCafe          Category = "cafe"
+	CategoryBikeShop      Category = "bike_shop"
+	CategoryRepairStation Category = "repair_station"
+)
+
+var validCategories = map[Category]struct{}{
+	CategoryCafe:          {},
+	CategoryBikeShop:      {},
+	CategoryRepairStation: {},
+}
+
+type Place struct {
+	ID         string   `json:"id"`
+	Category   Category `json:"category"`
+	Name       string   `json:"name"`
+	Address    string   `json:"address"`
+	City       string   `json:"city"`
+	WebsiteURL string   `json:"websiteUrl"`
+	Latitude   float64  `json:"latitude"`
+	Longitude  float64  `json:"longitude"`
+}
+
+type Filter struct {
+	Query      string
+	Categories []Category
+	Limit      int
+	Offset     int
+}
+
+type Page struct {
+	Items  []Place
+	Total  int
+	Limit  int
+	Offset int
+}
+
+type Store interface {
+	ListPublic(context.Context, Filter) (Page, error)
+}
+
+type Service struct {
+	store Store
+}
+
+func NewService(store Store) *Service {
+	return &Service{store: store}
+}
+
+func (service *Service) ListPublic(ctx context.Context, filter Filter) (Page, error) {
+	filter.Query = strings.TrimSpace(filter.Query)
+	if len(filter.Query) > 100 || filter.Offset < 0 {
+		return Page{}, ErrInvalidFilter
+	}
+	if filter.Limit < 1 || filter.Limit > 100 {
+		filter.Limit = 30
+	}
+
+	seen := make(map[Category]struct{}, len(filter.Categories))
+	categories := make([]Category, 0, len(filter.Categories))
+	for _, category := range filter.Categories {
+		if _, valid := validCategories[category]; !valid {
+			return Page{}, ErrInvalidFilter
+		}
+		if _, duplicate := seen[category]; duplicate {
+			continue
+		}
+		seen[category] = struct{}{}
+		categories = append(categories, category)
+	}
+	filter.Categories = categories
+	return service.store.ListPublic(ctx, filter)
+}
+
+func ParseCategory(value string) (Category, bool) {
+	category := Category(strings.TrimSpace(value))
+	_, valid := validCategories[category]
+	return category, valid
+}

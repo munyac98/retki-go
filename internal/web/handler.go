@@ -13,6 +13,7 @@ import (
 	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/observability"
+	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
@@ -30,6 +31,7 @@ type Dependencies struct {
 	Rides                     *rides.Service
 	Routes                    *routelib.Service
 	Feedback                  *feedback.Service
+	Places                    *places.Service
 	Flags                     *featureflags.Service
 	RateLimits                *ratelimit.Service
 	Metrics                   observability.Metrics
@@ -84,12 +86,13 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(security.Handler)
 	router.Use(sameOrigin)
 
-	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Feedback != nil {
+	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Feedback != nil && dependencies.Places != nil {
 		authRoutes := authHandlers{
 			service:       dependencies.Auth,
 			rideService:   dependencies.Rides,
 			routeService:  dependencies.Routes,
 			feedback:      dependencies.Feedback,
+			places:        dependencies.Places,
 			flags:         dependencies.Flags,
 			rateLimits:    dependencies.RateLimits,
 			metrics:       dependencies.Metrics,

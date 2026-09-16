@@ -2,23 +2,36 @@ package pages
 
 import (
 	"fmt"
+	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/munyac98/retki-go/internal/feedback"
+	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/rides"
 )
 
-templ Discover(publicRides []rides.PublicRide) {
+type DiscoverView struct {
+	Rides       []rides.PublicRide
+	Places      places.Page
+	Query       string
+	Categories  []places.Category
+	MapboxToken string
+}
+
+templ Discover(view DiscoverView) {
 	@publicPage("Discover cycling") {
 		<header>
 			<h1>Discover</h1>
 			<nav><a href="/calendar">Calendar</a> <a href="/feedback">Feedback</a> <a href="/login">Manage a ride</a></nav>
 		</header>
-		if len(publicRides) == 0 {
+		<section>
+			<h2>Group rides</h2>
+		if len(view.Rides) == 0 {
 			<p>No public rides are listed yet.</p>
 		} else {
 			<ul>
-				for _, ride := range publicRides {
+				for _, ride := range view.Rides {
 					<li>
 						<a href={ templ.URL("/group-rides/" + ride.Slug) }><strong>{ ride.Name }</strong></a>
 						if ride.City != "" {
@@ -31,6 +44,94 @@ templ Discover(publicRides []rides.PublicRide) {
 				}
 			</ul>
 		}
+		</section>
+		<section>
+			<header>
+				<h2>Cycling places</h2>
+				<nav aria-label="Place categories">
+					<a href={ templ.URL(discoverURL(view.Query, nil, 1)) }>All</a>
+					<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryBikeShop}, 1)) }>Bike shops</a>
+					<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryRepairStation}, 1)) }>Repair stations</a>
+					<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryCafe}, 1)) }>Cafés</a>
+				</nav>
+			</header>
+			<form method="get" action="/discover">
+				<label for="place-search">Search places</label>
+				<input id="place-search" type="search" name="q" maxlength="100" value={ view.Query } placeholder="Name, city, or address"/>
+				for _, category := range view.Categories {
+					<input type="hidden" name="category" value={ string(category) }/>
+				}
+				<button type="submit">Search</button>
+			</form>
+			<p>{ fmt.Sprintf("%d places", view.Places.Total) }</p>
+			if len(view.Places.Items) == 0 {
+				<p>No cycling places matched.</p>
+			} else {
+				<div class="discover-places">
+					<ul>
+						for _, place := range view.Places.Items {
+							<li>
+								<strong>{ place.Name }</strong> · { placeCategory(place.Category) }
+								if place.City != "" {
+									<span> · { place.City }</span>
+								}
+								if place.Address != "" {
+									<p>{ place.Address }</p>
+								}
+								if place.WebsiteURL != "" {
+									<a href={ templ.SafeURL(place.WebsiteURL) } rel="noreferrer">Website</a>
+								}
+							</li>
+						}
+					</ul>
+					if view.MapboxToken != "" {
+						<div id="discovery-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of cycling places"></div>
+						@templ.JSONScript("discovery-places", view.Places.Items)
+					}
+				</div>
+			}
+			<nav aria-label="Place pages">
+				if view.Places.Offset > 0 {
+					<a href={ templ.URL(discoverURL(view.Query, view.Categories, max(1, view.Places.Offset/view.Places.Limit))) }>Previous</a>
+				}
+				if view.Places.Offset+len(view.Places.Items) < view.Places.Total {
+					<a href={ templ.URL(discoverURL(view.Query, view.Categories, view.Places.Offset/view.Places.Limit+2)) }>Next</a>
+				}
+			</nav>
+		</section>
+		if view.MapboxToken != "" && len(view.Places.Items) > 0 {
+			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
+			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
+			<script src="/assets/discovery-map.js" defer></script>
+		}
+	}
+}
+
+func discoverURL(query string, categories []places.Category, page int) string {
+	values := make(url.Values)
+	if query != "" {
+		values.Set("q", query)
+	}
+	for _, category := range categories {
+		values.Add("category", string(category))
+	}
+	if page > 1 {
+		values.Set("page", strconv.Itoa(page))
+	}
+	if encoded := values.Encode(); encoded != "" {
+		return "/discover?" + encoded
+	}
+	return "/discover"
+}
+
+func placeCategory(category places.Category) string {
+	switch category {
+	case places.CategoryCafe:
+		return "Café"
+	case places.CategoryBikeShop:
+		return "Bike shop"
+	default:
+		return "Repair station"
 	}
 }
 

@@ -17,6 +17,7 @@ import (
 	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/observability"
+	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
@@ -37,6 +38,7 @@ type authHandlers struct {
 	rideService   *rides.Service
 	routeService  *routelib.Service
 	feedback      *feedback.Service
+	places        *places.Service
 	flags         *featureflags.Service
 	rateLimits    *ratelimit.Service
 	metrics       observability.Metrics

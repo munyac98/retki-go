@@ -17,6 +17,7 @@ import (
 	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/observability"
+	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
@@ -79,6 +80,7 @@ func main() {
 	var rideService *rides.Service
 	var routeService *routelib.Service
 	var feedbackService *feedback.Service
+	var placeService *places.Service
 	var rateLimits *ratelimit.Service
 	if cfg.RedisURL != "" {
 		rateLimits, err = ratelimit.Open(cfg.RedisURL, "retki:"+cfg.Environment)
@@ -110,6 +112,7 @@ func main() {
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
 		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewBRouter(cfg.BRouterURL, routingClient))
 		feedbackService = feedback.NewService(feedback.NewPostgresStore(databasePool))
+		placeService = places.NewService(places.NewPostgresStore(databasePool))
 	}
 
 	flags, flagError := featureflags.New(featureflags.Config{
@@ -138,6 +141,7 @@ func main() {
 		Rides:                     rideService,
 		Routes:                    routeService,
 		Feedback:                  feedbackService,
+		Places:                    placeService,
 		Flags:                     flags,
 		RateLimits:                rateLimits,
 		Metrics:                   metrics,
