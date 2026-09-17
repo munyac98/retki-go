@@ -9,7 +9,8 @@ Requirements:
 - Go 1.26 or newer
 - Docker with Compose
 
-Start PostgreSQL and Redis, apply migrations, and run the web service:
+Start PostgreSQL and Redis, apply migrations, load representative development
+data, and run the web service:
 
 ```sh
 make dev
@@ -21,6 +22,17 @@ database continues running between sessions; stop it with `make db-down`.
 PostgreSQL uses port `55432` and Redis uses `56379` so they can run beside the
 existing application. Database data is stored in a named Docker volume. Local
 Redis holds disposable rate-limit counters only.
+
+The development seed is idempotent and provides four useful accounts:
+
+- `admin@example.test`, a platform administrator
+- `owner@example.test`, an organizer with public and private rides
+- `manager@example.test`, a second organizer on a shared ride
+- `empty@example.test`, an empty first-time-user workspace
+
+Request a sign-in code normally. In development, the code is printed in the
+terminal running the app. The seed command refuses to run when
+`APP_ENV=production`.
 
 ## Common commands
 

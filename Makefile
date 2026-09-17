@@ -3,9 +3,9 @@ REDIS_URL ?= redis://localhost:56379/0
 
 export DATABASE_URL REDIS_URL
 
-.PHONY: dev run db db-down db-logs migrate migrate-status generate test
+.PHONY: dev run db db-down db-logs migrate migrate-status seed generate test
 
-dev: db migrate
+dev: db migrate seed
 	go run ./cmd/retki
 
 run:
@@ -25,6 +25,9 @@ migrate:
 
 migrate-status:
 	go run ./cmd/migrate status
+
+seed:
+	go run ./cmd/devseed
 
 generate:
 	go tool templ generate
