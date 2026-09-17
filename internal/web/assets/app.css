@@ -69,6 +69,59 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 .site-footer__about p { margin: 0.5rem 0 0; line-height: 1.5; }
 .site-footer__nav { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; color: var(--ink); font-size: 0.875rem; font-weight: 600; }
 
+.page-heading { margin-bottom: 1.5rem; }
+.page-heading h1 { margin-bottom: 0; }
+.eyebrow { margin-bottom: 0.45rem; color: var(--faint); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+.discovery-search { border: 1px solid var(--border); background: var(--surface-muted); padding: 1rem; }
+.discovery-search__form { max-width: none; }
+.discovery-search__control { display: flex; gap: 0.5rem; }
+.category-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.category-tabs a { border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--paper); padding: 0.45rem 0.7rem; font-size: 0.8rem; font-weight: 600; }
+.category-tabs a:hover { border-color: var(--ink); }
+.discovery-section { margin-top: 2rem; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
+.section-heading h2, .section-heading p { margin-bottom: 0; }
+.section-heading > span { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.ride-directory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-left: 1px solid var(--border); }
+.ride-directory__item { display: flex; min-width: 0; min-height: 9rem; align-items: center; justify-content: space-between; gap: 1rem; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--paper); padding: 1rem; }
+.ride-directory__item:hover { background: var(--surface-muted); }
+.ride-directory__item h3, .place-directory__item h3 { margin: 0.2rem 0 0.45rem; font-size: 1.05rem; line-height: 1.25; }
+.ride-directory__place, .place-directory__type { margin: 0; color: var(--muted); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.ride-directory__description { display: -webkit-box; margin: 0; overflow: hidden; color: var(--muted); font-size: 0.85rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ride-directory__item > span { color: var(--faint); font-size: 1.25rem; }
+.empty-state { border: 1px solid var(--border); border-top: 0; background: var(--paper); padding: 3rem 1rem; text-align: center; }
+.empty-state h3 { margin-bottom: 0.35rem; }
+.empty-state p { margin-bottom: 0; color: var(--muted); }
+
+.discover-places { grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr); gap: 0; border: 1px solid var(--border); border-top: 0; background: var(--paper); }
+.place-directory { max-height: 40rem; overflow-y: auto; background: var(--surface-muted); }
+.place-directory__item { border-bottom: 1px solid var(--border); background: var(--paper); padding: 1rem; }
+.place-directory__item:last-child { border-bottom: 0; }
+.place-directory__item p:not(.place-directory__type) { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.text-link { display: inline-block; margin-top: 0.65rem; border-bottom: 1px solid currentColor; font-size: 0.8rem; font-weight: 700; }
+#discovery-map { height: min(60vh, 40rem); min-height: 30rem; border: 0; border-left: 1px solid var(--border); }
+.pagination { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+.pagination a { border: 1px solid var(--border); background: var(--paper); padding: 0.55rem 0.8rem; font-size: 0.85rem; font-weight: 600; }
+
+.weekly-calendar { overflow: hidden; border: 1px solid var(--border); border-radius: 2px; background: var(--paper); box-shadow: 0 18px 55px rgb(17 19 20 / 12%); }
+.weekly-calendar__header { display: grid; gap: 1.5rem; align-items: end; background: #111314; padding: 1.5rem; color: white; }
+.weekly-calendar__header .eyebrow { color: var(--highlight); }
+.weekly-calendar__header h1 { margin: 0.35rem 0 0.65rem; font-size: clamp(2.25rem, 6vw, 3rem); }
+.weekly-calendar__header p:last-child { margin-bottom: 0; color: rgb(255 255 255 / 70%); font-size: 0.875rem; font-weight: 500; }
+.weekly-calendar__nav { display: flex; gap: 0.5rem; }
+.weekly-calendar__nav a { border: 1px solid rgb(255 255 255 / 35%); border-radius: var(--radius-ui); padding: 0.55rem 0.75rem; color: white; font-size: 0.8rem; font-weight: 700; }
+.weekly-calendar__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--olive); }
+.calendar-day { min-width: 0; border-right: 1px solid var(--border); }
+.calendar-day:last-child { border-right: 0; }
+.calendar-day__header { border-bottom: 1px solid var(--border); background: var(--surface-muted); padding: 1rem 0.75rem; }
+.calendar-day__header p { margin: 0; color: #607274; font-size: 0.63rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.calendar-day__header h2 { margin: 0.3rem 0 0; color: #112e31; font-size: 1.2rem; }
+.calendar-day__rides { display: grid; align-content: start; gap: 0.5rem; min-height: 15rem; padding: 0.65rem; }
+.calendar-ride { border: 1px solid #c7d3cf; border-top: 3px solid var(--danger); background: #fffdf6; padding: 0.7rem; }
+.calendar-ride p { margin: 0 0 0.25rem; color: #1a474a; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; }
+.calendar-ride h3 { margin: 0; font-family: Fraunces, Georgia, serif; font-size: 0.95rem; line-height: 1.2; }
+.calendar-day__empty { padding: 1rem 0.25rem; color: #7a8886; font-size: 0.75rem; text-align: center; }
+
 #route-builder { display: grid; gap: 1rem; }
 #route-map { width: 100%; height: min(68vh, 48rem); min-height: 28rem; border: 1px solid var(--border); }
 .route-metrics { display: flex; gap: 0.5rem 2rem; margin: 0; }
@@ -92,12 +145,23 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 	.site-nav { gap: 0.75rem; }
 	.site-nav > a { padding-inline: 0.75rem; }
 	.site-footer__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+	.weekly-calendar__header { grid-template-columns: minmax(0, 1fr) auto; padding: 2rem 2.25rem; }
 }
 
 @media (max-width: 640px) {
 	:root { --content-padding-block: 1.5rem; }
 	.site-nav > a { padding-inline: 0.4rem; }
+	.discovery-search__control { align-items: stretch; }
+	.ride-directory { grid-template-columns: 1fr; }
+	.ride-directory__item { min-height: 0; }
 	.discover-places, .public-route-preview { grid-template-columns: 1fr; }
+	.place-directory { max-height: none; }
+	#discovery-map { border-top: 1px solid var(--border); border-left: 0; }
+	.weekly-calendar__days { display: block; }
+	.calendar-day { border-right: 0; border-bottom: 1px solid var(--border); }
+	.calendar-day__header { padding: 0.8rem 1rem; }
+	.calendar-day__rides { min-height: 0; padding: 0.75rem 1rem 1rem; }
+	.calendar-day__empty { display: none; }
 	#route-map { height: 58vh; min-height: 22rem; }
 	#discovery-map { min-height: 22rem; }
 	.public-route-preview > div:first-child { padding-right: 0; }
