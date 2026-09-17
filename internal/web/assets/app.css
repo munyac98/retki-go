@@ -136,9 +136,37 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 .place-marker--bike_shop { background: #76518d; }
 .place-marker--repair_station { background: #456d3c; }
 
-.public-route-preview { display: grid; grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr); border-block: 1px solid var(--border); }
-.public-route-preview > div:first-child { padding: 1rem 1rem 1rem 0; }
+.back-link { display: inline-flex; margin-bottom: 1rem; font-size: 0.875rem; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.ride-briefing { overflow: hidden; border: 1px solid #1b211c; background: #fbfaf3; box-shadow: 0 12px 35px rgb(26 31 26 / 8%); }
+.ride-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1.25rem; }
+.ride-identity__mark { display: grid; width: 5rem; height: 5rem; flex: 0 0 auto; place-items: center; border: 1px solid #1b211c; border-radius: 2px; background: var(--highlight); }
+.ride-identity__mark .bike-mark { width: 2.5rem; height: 2.5rem; }
+.ride-identity h1 { margin: 0.25rem 0 0; font-size: clamp(2rem, 5vw, 2.5rem); letter-spacing: -0.025em; }
+.ride-identity__description { max-width: 42rem; margin: 0.5rem 0 0; color: #5d625b; font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; }
+.ride-selected { display: grid; border-top: 1px solid #1b211c; }
+.ride-selected__map { min-width: 0; background: #eef0eb; }
+.ride-selected__toolbar { display: flex; min-height: 2.75rem; align-items: center; border-bottom: 1px solid #1b211c; background: #fbfaf3; padding-inline: 0.75rem; color: #676a63; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
 #public-route-map { width: 100%; height: min(52vh, 34rem); min-height: 24rem; }
+.ride-map-empty { display: grid; min-height: 24rem; place-items: center; padding: 2rem; color: var(--muted); font-size: 0.875rem; text-align: center; }
+.ride-details { display: flex; flex-direction: column; background: #1d352b; padding: 1.5rem; color: #fffbee; }
+.ride-details__label { margin: 0; color: #c7d6b4; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
+.ride-details h2 { margin: 0.5rem 0 0; font-size: 1.85rem; }
+.ride-details__date { margin: 0.35rem 0 0; color: #dbe2d8; font-size: 0.875rem; }
+.ride-details dl { margin: 1.25rem 0 0; border-block: 1px solid rgb(255 255 255 / 25%); }
+.ride-details dl > div { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid rgb(255 255 255 / 25%); font-size: 0.875rem; }
+.ride-details dl > div:last-child { border-bottom: 0; }
+.ride-details dt { color: #b8c6bc; }
+.ride-details dd { margin: 0; font-weight: 700; }
+.ride-details__notes { margin: 1.25rem 0 0; color: #dbe2d8; font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; }
+.ride-download { align-self: flex-start; margin-top: 1.25rem; border: 1px solid #fffbee; border-radius: var(--radius-ui); background: #fffbee; padding: 0.6rem 0.9rem; color: #1d352b; font-size: 0.8rem; font-weight: 800; }
+.upcoming-rides { margin-top: 2rem; }
+.upcoming-rides .section-heading h2 { margin: 0; }
+.upcoming-rides__list { border-bottom: 1px solid var(--border); }
+.upcoming-ride { display: grid; grid-template-columns: minmax(8rem, 0.8fr) minmax(5rem, 0.55fr) minmax(0, 2fr) auto; align-items: center; gap: 1rem; border-top: 1px solid var(--border); padding: 0.9rem 0.5rem; }
+.upcoming-ride:hover { background: var(--surface-muted); }
+.upcoming-ride span { color: var(--muted); }
+.upcoming-ride span:last-child { color: var(--ink); }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: #285b4d; color: white; font-weight: 800; cursor: grab; box-shadow: 0 1px 5px rgb(0 0 0 / 35%); }
 
 @media (min-width: 640px) {
@@ -148,13 +176,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 	.weekly-calendar__header { grid-template-columns: minmax(0, 1fr) auto; padding: 2rem 2.25rem; }
 }
 
+@media (min-width: 900px) {
+	.ride-selected { grid-template-columns: minmax(0, 1.55fr) minmax(18rem, 0.58fr); }
+}
+
 @media (max-width: 640px) {
 	:root { --content-padding-block: 1.5rem; }
 	.site-nav > a { padding-inline: 0.4rem; }
 	.discovery-search__control { align-items: stretch; }
 	.ride-directory { grid-template-columns: 1fr; }
 	.ride-directory__item { min-height: 0; }
-	.discover-places, .public-route-preview { grid-template-columns: 1fr; }
+	.discover-places { grid-template-columns: 1fr; }
 	.place-directory { max-height: none; }
 	#discovery-map { border-top: 1px solid var(--border); border-left: 0; }
 	.weekly-calendar__days { display: block; }
@@ -164,6 +196,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 	.calendar-day__empty { display: none; }
 	#route-map { height: 58vh; min-height: 22rem; }
 	#discovery-map { min-height: 22rem; }
-	.public-route-preview > div:first-child { padding-right: 0; }
 	#public-route-map { min-height: 20rem; }
+	.ride-identity { align-items: flex-start; }
+	.ride-identity__mark { width: 4rem; height: 4rem; }
+	.upcoming-ride { grid-template-columns: 1fr auto; gap: 0.35rem 1rem; }
+	.upcoming-ride > span:not(:last-child) { grid-column: 1; }
+	.upcoming-ride > span:last-child { grid-column: 2; grid-row: 1 / span 3; }
 }

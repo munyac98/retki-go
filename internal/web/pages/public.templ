@@ -237,64 +237,82 @@ type PublicRideView struct {
 
 templ PublicRidePage(view PublicRideView) {
 	@publicPage(view.Ride.Name) {
-		<a href="/discover">Back to discover</a>
-		<h1>{ view.Ride.Name }</h1>
-		if view.Ride.City != "" {
-			<p>{ view.Ride.City }</p>
-		}
-		if view.Ride.Description != "" {
-			<p>{ view.Ride.Description }</p>
-		}
-		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
-			<section class="public-route-preview">
+		<a class="back-link" href="/discover">← Back to discover</a>
+		<article class="ride-briefing">
+			<header class="ride-identity">
+				<div class="ride-identity__mark" aria-hidden="true">@bikeMark()</div>
 				<div>
-					<h2>{ view.SelectedDate.Name }</h2>
-					<p>{ view.SelectedDate.Date.Format("Monday, January 2") } · { view.SelectedDate.StartTime }</p>
-					<p>{ fmt.Sprintf("%.1f km", float64(view.Route.DistanceM)/1000) }
-						if view.Route.ElevationGainM > 0 {
-							<span> · { fmt.Sprintf("%d m climbing", view.Route.ElevationGainM) }</span>
-						}
-					</p>
-					if view.SelectedDate.MeetupName != "" {
-						<p>Meet at { view.SelectedDate.MeetupName }</p>
+					<p class="eyebrow">{ view.Ride.City }</p>
+					<h1>{ view.Ride.Name }</h1>
+					if view.Ride.Description != "" {
+						<p class="ride-identity__description">{ view.Ride.Description }</p>
 					}
-					<a href={ templ.URL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx") }>Download GPX</a>
 				</div>
-				<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
-				@templ.JSONScript("public-route", view.Route)
-			</section>
-		}
-		<h2>Upcoming</h2>
-		if len(view.Ride.Dates) == 0 {
-			<p>No upcoming dates are listed.</p>
-		} else {
-			<ul>
-				for _, date := range view.Ride.Dates {
-					<li>
-						if date.RouteID != "" {
-							<a href={ templ.URL("/group-rides/" + view.Ride.Slug + "?date=" + date.ID) }><strong>{ date.Date.Format("Mon, Jan 2") } · { date.StartTime } · { date.Name }</strong></a>
+			</header>
+			if view.SelectedDate != nil {
+				<section class="ride-selected" aria-label="Selected ride">
+					<div class="ride-selected__map">
+						<div class="ride-selected__toolbar"><span>Route preview</span></div>
+						if view.Route != nil && view.MapboxToken != "" {
+							<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+							@templ.JSONScript("public-route", view.Route)
 						} else {
-							<strong>{ date.Date.Format("Mon, Jan 2") } · { date.StartTime } · { date.Name }</strong>
+							<div class="ride-map-empty">A route map has not been published for this ride.</div>
 						}
-						if date.Status == "cancelled" {
-							<span> · Cancelled</span>
+					</div>
+					<aside class="ride-details">
+						<p class="ride-details__label">Next ride</p>
+						<h2>{ view.SelectedDate.Name }</h2>
+						<p class="ride-details__date">{ view.SelectedDate.Date.Format("Monday, January 2") } · { view.SelectedDate.StartTime }</p>
+						<dl>
+							if view.SelectedDate.MeetupName != "" {
+								<div><dt>Meet</dt><dd>{ view.SelectedDate.MeetupName }</dd></div>
+							}
+							<div><dt>Route</dt><dd>{ routeSummary(view.Route) }</dd></div>
+						</dl>
+						if view.SelectedDate.Notes != "" {
+							<p class="ride-details__notes">{ view.SelectedDate.Notes }</p>
 						}
-						if date.MeetupName != "" {
-							<p>Meet at { date.MeetupName }</p>
+						if view.Route != nil {
+							<a class="ride-download" href={ templ.URL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx") }>Download GPX</a>
 						}
-						if date.Notes != "" {
-							<p>{ date.Notes }</p>
-						}
-					</li>
-				}
-			</ul>
-		}
+					</aside>
+				</section>
+			}
+		</article>
+		<section class="upcoming-rides">
+			<div class="section-heading"><h2>Upcoming</h2></div>
+			if len(view.Ride.Dates) == 0 {
+				<div class="empty-state"><p>No upcoming dates are listed.</p></div>
+			} else {
+				<div class="upcoming-rides__list">
+					for _, date := range view.Ride.Dates {
+						<a href={ templ.URL("/group-rides/" + view.Ride.Slug + "?date=" + date.ID) } class="upcoming-ride">
+							<strong>{ date.Date.Format("Mon, Jan 2") }</strong>
+							<span>{ date.StartTime }</span>
+							<span>{ date.Name }</span>
+							if date.Status == "cancelled" {
+								<span>Cancelled</span>
+							}
+							<span aria-hidden="true">→</span>
+						</a>
+					}
+				</div>
+			}
+		</section>
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
 			<script src="/assets/public-route-map.js" defer></script>
 		}
 	}
+}
+
+func routeSummary(route *routelib.SavedRoute) string {
+	if route == nil { return "Details not published" }
+	summary := fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000)
+	if route.ElevationGainM > 0 { summary += fmt.Sprintf(" · %d m climbing", route.ElevationGainM) }
+	return summary
 }
 
 templ Calendar(start time.Time, dates []rides.RideDate) {
