@@ -22,45 +22,41 @@ type DiscoverView struct {
 
 templ Discover(view DiscoverView) {
 	@publicPage("Discover cycling") {
-		<header class="page-heading">
-			<p class="eyebrow">Cycling around you</p>
+		<header>
 			<h1>Discover</h1>
-			<p>Find a ride, a good coffee stop, or somewhere to fix your bike.</p>
+			<nav><a href="/calendar">Calendar</a> <a href="/feedback">Feedback</a> <a href="/login">Manage a ride</a></nav>
 		</header>
-		<section class="section-block">
-			<div class="section-heading"><h2>Group rides</h2><a href="/calendar">View the calendar</a></div>
-			if len(view.Rides) == 0 {
-				<div class="empty-state"><p>No public rides are listed yet.</p></div>
-			} else {
-			<ul class="ride-grid">
+		<section>
+			<h2>Group rides</h2>
+		if len(view.Rides) == 0 {
+			<p>No public rides are listed yet.</p>
+		} else {
+			<ul>
 				for _, ride := range view.Rides {
-					<li class="ride-card">
-						<div>
+					<li>
+						<a href={ templ.URL("/group-rides/" + ride.Slug) }><strong>{ ride.Name }</strong></a>
 						if ride.City != "" {
-							<p class="eyebrow">{ ride.City }</p>
+							<span> · { ride.City }</span>
 						}
-						<h3>{ ride.Name }</h3>
 						if ride.Description != "" {
 							<p>{ ride.Description }</p>
 						}
-						</div>
-						<a class="card-link" href={ templ.URL("/group-rides/" + ride.Slug) }>View ride <span aria-hidden="true">→</span></a>
 					</li>
 				}
 			</ul>
-			}
+		}
 		</section>
-		<section class="section-block">
-			<header class="section-heading places-heading">
-				<div><h2>Cycling places</h2><p>Shops, repair stands, and reliable coffee stops.</p></div>
-				<nav class="filter-tabs" aria-label="Place categories">
+		<section>
+			<header>
+				<h2>Cycling places</h2>
+				<nav aria-label="Place categories">
 					<a href={ templ.URL(discoverURL(view.Query, nil, 1)) }>All</a>
 					<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryBikeShop}, 1)) }>Bike shops</a>
 					<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryRepairStation}, 1)) }>Repair stations</a>
 					<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryCafe}, 1)) }>Cafés</a>
 				</nav>
 			</header>
-			<form class="search-form" method="get" action="/discover">
+			<form method="get" action="/discover">
 				<label for="place-search">Search places</label>
 				<input id="place-search" type="search" name="q" maxlength="100" value={ view.Query } placeholder="Name, city, or address"/>
 				for _, category := range view.Categories {
@@ -68,20 +64,18 @@ templ Discover(view DiscoverView) {
 				}
 				<button type="submit">Search</button>
 			</form>
-			<p class="result-count">{ fmt.Sprintf("%d places", view.Places.Total) }</p>
+			<p>{ fmt.Sprintf("%d places", view.Places.Total) }</p>
 			if len(view.Places.Items) == 0 {
 				<p>No cycling places matched.</p>
 			} else {
 				<div class="discover-places">
-					<ul class="place-list">
+					<ul>
 						for _, place := range view.Places.Items {
 							<li>
-								<p class="eyebrow">{ placeCategory(place.Category) }
+								<strong>{ place.Name }</strong> · { placeCategory(place.Category) }
 								if place.City != "" {
 									<span> · { place.City }</span>
 								}
-								</p>
-								<strong>{ place.Name }</strong>
 								if place.Address != "" {
 									<p>{ place.Address }</p>
 								}
@@ -97,7 +91,7 @@ templ Discover(view DiscoverView) {
 					}
 				</div>
 			}
-			<nav class="pagination" aria-label="Place pages">
+			<nav aria-label="Place pages">
 				if view.Places.Offset > 0 {
 					<a href={ templ.URL(discoverURL(view.Query, view.Categories, max(1, view.Places.Offset/view.Places.Limit))) }>Previous</a>
 				}
@@ -220,18 +214,14 @@ type PublicRideView struct {
 
 templ PublicRidePage(view PublicRideView) {
 	@publicPage(view.Ride.Name) {
-		<a class="back-link" href="/discover">← Back to discover</a>
-		<header class="ride-hero">
-		<div>
-		if view.Ride.City != "" {
-			<p class="eyebrow">{ view.Ride.City }</p>
-		}
+		<a href="/discover">Back to discover</a>
 		<h1>{ view.Ride.Name }</h1>
+		if view.Ride.City != "" {
+			<p>{ view.Ride.City }</p>
+		}
 		if view.Ride.Description != "" {
 			<p>{ view.Ride.Description }</p>
 		}
-		</div>
-		</header>
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<section class="public-route-preview">
 				<div>
@@ -251,11 +241,11 @@ templ PublicRidePage(view PublicRideView) {
 				@templ.JSONScript("public-route", view.Route)
 			</section>
 		}
-		<div class="section-heading"><h2>Upcoming</h2></div>
+		<h2>Upcoming</h2>
 		if len(view.Ride.Dates) == 0 {
 			<p>No upcoming dates are listed.</p>
 		} else {
-			<ul class="upcoming-list">
+			<ul>
 				for _, date := range view.Ride.Dates {
 					<li>
 						if date.RouteID != "" {
@@ -286,27 +276,25 @@ templ PublicRidePage(view PublicRideView) {
 
 templ Calendar(start time.Time, dates []rides.RideDate) {
 	@publicPage("Cycling calendar") {
-		<header class="page-heading calendar-heading">
-			<p class="eyebrow">Ride calendar</p>
+		<header>
+			<a href="/discover">Discover</a>
 			<h1>This week</h1>
 			<p>{ start.Format("Jan 2") } to { start.AddDate(0, 0, 6).Format("Jan 2, 2006") }</p>
-			<nav class="button-row">
+			<nav>
 				<a href={ templ.URL("/calendar?week=" + start.AddDate(0, 0, -7).Format("2006-01-02")) }>Previous</a>
 				<a href={ templ.URL("/calendar?week=" + start.AddDate(0, 0, 7).Format("2006-01-02")) }>Next</a>
 			</nav>
 		</header>
-		<div class="week-grid">
+		<div>
 			for offset := 0; offset < 7; offset++ {
-				<section class="day-column">
+				<div>
 					<h2>{ start.AddDate(0, 0, offset).Format("Monday, Jan 2") }</h2>
-					<div class="day-rides">
 					for _, date := range dates {
 						if sameDate(date.Date, start.AddDate(0, 0, offset)) {
-							<article><time>{ date.StartTime }</time><strong>{ date.Name }</strong></article>
+							<p>{ date.StartTime } · { date.Name }</p>
 						}
 					}
-					</div>
-				</section>
+				</div>
 			}
 		</div>
 		if len(dates) == 500 {
@@ -328,13 +316,6 @@ templ publicPage(title string) {
 			<title>{ title }</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
 		</head>
-		<body>
-			<header class="site-header">
-				<a class="brand" href="/discover" aria-label="Cycling discovery home"><span aria-hidden="true">◉</span></a>
-				<nav aria-label="Primary navigation"><a href="/discover">Discover</a><a href="/calendar">Calendar</a><a href="/login">Manage</a></nav>
-			</header>
-			<main class="site-main">{ children... }</main>
-			<footer class="site-footer"><span>Local cycling, without the feed.</span><nav><a href="/feedback">Feedback</a><a href="/login">Manage a ride</a></nav></footer>
-		</body>
+		<body><main>{ children... }</main></body>
 	</html>
 }

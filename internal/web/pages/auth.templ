@@ -9,10 +9,8 @@ import (
 
 templ Login(errorMessage string) {
 	@page("Sign in") {
-		<div class="auth-card">
-		<p class="eyebrow">Ride management</p>
 		<h1>Sign in</h1>
-		<p>Only organizers need an account. Browsing rides and places is always open.</p>
+		<p>Use your email to manage rides. Browsing does not require an account.</p>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
@@ -21,7 +19,6 @@ templ Login(errorMessage string) {
 			<input id="email" name="email" type="email" autocomplete="email" maxlength="254" required/>
 			<button type="submit">Send code</button>
 		</form>
-		</div>
 	}
 }
 
@@ -44,20 +41,21 @@ templ VerifyLogin(email string, errorMessage string) {
 
 templ Manage(email string, managedRides []rides.Ride, errorMessage string) {
 	@page("Manage") {
-		<header class="page-heading"><p class="eyebrow">Signed in as { email }</p><h1>Your rides</h1></header>
+		<h1>Your rides</h1>
+		<p>Signed in as { email }</p>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
 		if len(managedRides) == 0 {
 			<p>You do not manage any rides yet.</p>
 		} else {
-			<ul class="manage-list">
+			<ul>
 				for _, ride := range managedRides {
 					<li><a href={ templ.URL("/manage/rides/" + ride.ID) }>{ ride.Name }</a> · { string(ride.Visibility) }</li>
 				}
 			</ul>
 		}
-		<section class="form-panel"><h2>Create a ride</h2>
+		<h2>Create a ride</h2>
 		<form method="post" action="/manage/rides">
 			<label for="name">Ride name</label>
 			<input id="name" name="name" maxlength="100" required/>
@@ -73,7 +71,6 @@ templ Manage(email string, managedRides []rides.Ride, errorMessage string) {
 			</select>
 			<button type="submit">Create ride</button>
 		</form>
-		</section>
 		<form method="post" action="/logout">
 			<button type="submit">Sign out</button>
 		</form>
@@ -97,42 +94,43 @@ type Summary struct {
 
 templ ManagedRide(ride Summary, errorMessage string) {
 	@page(ride.Name) {
-		<a class="back-link" href="/manage">← Back to your rides</a>
-		<header class="workspace-heading">
-			<div>
-				if ride.City != "" {
-					<p class="eyebrow">{ ride.City }</p>
-				}
-				<h1>{ ride.Name }</h1>
-				if ride.Description != "" {
-					<p>{ ride.Description }</p>
-				}
-				<p class="workspace-meta"><span>{ ride.Visibility }</span><span>{ accessRole(ride.Owner) }</span></p>
-			</div>
-			<div class="button-row"><a href={ templ.URL("/group-rides/" + ride.Slug) }>View page</a><a href={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>Edit details</a></div>
-		</header>
-		if errorMessage != "" {
-			<p role="alert">{ errorMessage }</p>
+		<a href="/manage">Back to your rides</a>
+		<h1>{ ride.Name }</h1>
+		<p><a href={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>Edit ride details</a></p>
+		if ride.City != "" {
+			<p>{ ride.City }</p>
 		}
-		<div class="workspace-grid">
-		<section class="workspace-panel workspace-schedule">
-		<div class="section-heading"><div><p class="eyebrow">Schedule</p><h2>Ride dates</h2></div></div>
+		if ride.Description != "" {
+			<p>{ ride.Description }</p>
+		}
+		<dl>
+			<dt>Visibility</dt><dd>{ ride.Visibility }</dd>
+			<dt>Public URL</dt><dd>/group-rides/{ ride.Slug }</dd>
+			<dt>Access</dt>
+			if ride.Owner {
+				<dd>Owner</dd>
+			} else {
+				<dd>Manager</dd>
+			}
+		</dl>
+		<h2>Ride calendar</h2>
 		if len(ride.Dates) == 0 {
-			<div class="empty-state"><p>No dates have been added yet.</p></div>
+			<p>No dates have been added yet.</p>
 		} else {
-			<ul class="admin-date-list">
+			<ul>
 				for _, date := range ride.Dates {
 					<li>
-						<div><time>{ date.Date.Format("Mon, Jan 2") } · { date.StartTime }</time><strong>{ date.Name }</strong></div>
+						<a href={ templ.URL("/manage/rides/" + ride.ID + "/dates/" + date.ID) }>
+							{ date.Date.Format("Mon, Jan 2, 2006") } · { date.StartTime } · { date.Name }
+						</a>
 						if date.Status == "cancelled" {
-							<span class="status status-cancelled">Cancelled</span>
+							<strong>Cancelled</strong>
 						}
-						<a href={ templ.URL("/manage/rides/" + ride.ID + "/dates/" + date.ID) }>Edit →</a>
 					</li>
 				}
 			</ul>
 		}
-		<details class="inline-create"><summary>Add a date</summary>
+		<h3>Add a date</h3>
 		<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/dates") }>
 			<label for="date">Date</label>
 			<input id="date" name="date" type="date" required/>
@@ -144,14 +142,14 @@ templ ManagedRide(ride Summary, errorMessage string) {
 			<input name="status" type="hidden" value="scheduled"/>
 			<button type="submit">Add date</button>
 		</form>
-		</details>
-		</section>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
 		if ride.Access != nil {
-			<section class="workspace-panel workspace-access">
-			<div class="section-heading"><div><p class="eyebrow">Access</p><h2>Organizers</h2></div></div>
-			<p><strong>Owner</strong><br/>{ ride.Access.OwnerEmail }</p>
+			<h2>People with access</h2>
+			<p>Owner: { ride.Access.OwnerEmail }</p>
 			if len(ride.Access.Managers) > 0 {
-				<ul class="plain-list">
+				<ul>
 					for _, manager := range ride.Access.Managers {
 						<li>
 							{ manager.Email }
@@ -180,32 +178,29 @@ templ ManagedRide(ride Summary, errorMessage string) {
 				<input id="manager-email" name="email" type="email" autocomplete="email" maxlength="254" required/>
 				<button type="submit">Add manager</button>
 			</form>
-			</section>
 		}
-		</div>
-		<section class="workspace-panel workspace-routes">
-		<div class="section-heading"><div><p class="eyebrow">Library</p><h2>Routes</h2></div>
+		<h2>Route library</h2>
 		if ride.RouteBuilderEnabled {
-			<a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/new") }>Draw a route</a>
+			<p><a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/new") }>Draw a new route</a></p>
 		}
-		</div>
 		if len(ride.Routes) == 0 {
-			<div class="empty-state"><p>No routes have been saved yet.</p></div>
+			<p>No routes have been saved yet.</p>
 		} else {
-			<ul class="route-list">
+			<ul>
 				for _, route := range ride.Routes {
 					<li>
-						<div><strong>{ route.Name }</strong><p>{ route.RideType } · { fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000) }
+						<strong>{ route.Name }</strong> · { route.RideType } · { fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000) }
 						if route.ElevationGainM > 0 {
 							<span> · { fmt.Sprintf("%d m climbing", route.ElevationGainM) }</span>
 						}
-						<span> · { routeUsageLabel(route.UsageCount) }</span></p></div>
-						<div class="button-row"><a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/edit") }>Edit</a><a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a></div>
+						<span> · Used by { fmt.Sprintf("%d", route.UsageCount) } dates</span>
+						<a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/edit") }>Edit</a>
+						<a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a>
 					</li>
 				}
 			</ul>
 		}
-		<details class="inline-create"><summary>Upload a GPX route</summary>
+		<h3>Upload a GPX route</h3>
 		<form method="post" enctype="multipart/form-data" action={ templ.URL("/manage/rides/" + ride.ID + "/routes") }>
 			<label for="route-name">Route name</label>
 			<input id="route-name" name="name" maxlength="100" required/>
@@ -219,23 +214,7 @@ templ ManagedRide(ride Summary, errorMessage string) {
 			<input id="gpx" name="gpx" type="file" accept=".gpx,application/gpx+xml" required/>
 			<button type="submit">Save route</button>
 		</form>
-		</details>
-		</section>
 	}
-}
-
-func accessRole(owner bool) string {
-	if owner {
-		return "Owner"
-	}
-	return "Manager"
-}
-
-func routeUsageLabel(count int) string {
-	if count == 1 {
-		return "1 date"
-	}
-	return fmt.Sprintf("%d dates", count)
 }
 
 templ EditRoute(route routelib.SavedRoute, errorMessage string) {
@@ -451,9 +430,8 @@ templ page(title string) {
 			<title>{ title }</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
 		</head>
-		<body class="management">
-			<header class="manage-header"><a class="brand" href="/manage">Management</a><nav><a href="/manage">Your rides</a><a href="/manage/feedback">Feedback</a><a href="/discover">Public site</a></nav></header>
-			<main class="manage-main">
+		<body>
+			<main>
 				{ children... }
 			</main>
 		</body>
