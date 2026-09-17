@@ -316,6 +316,40 @@ templ publicPage(title string) {
 			<title>{ title }</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
 		</head>
-		<body><main>{ children... }</main></body>
+		<body class="public-body">
+			<header class="site-header">
+				<div class="site-header__inner">
+					<a class="brand-home" href="/discover" aria-label="Cycling directory home">@bikeMark()</a>
+					<nav class="site-nav" aria-label="Primary">
+						<a href="/discover">Discover</a>
+						<a href="/calendar">Calendar</a>
+						<a class="button button--secondary" href="/login">Manage</a>
+					</nav>
+				</div>
+			</header>
+			<main class="site-frame">{ children... }</main>
+			<footer class="site-footer">
+				<div class="site-frame site-footer__inner">
+					<div class="site-footer__about">
+						<a class="brand-home" href="/discover" aria-label="Cycling directory home">@bikeMark()</a>
+						<p>A local index of group rides and useful cycling places.</p>
+					</div>
+					<nav class="site-footer__nav" aria-label="Footer">
+						<a href="/discover">Discover</a>
+						<a href="/calendar">Calendar</a>
+						<a href="/login">Manage a ride</a>
+						<a href="/feedback">Feedback</a>
+					</nav>
+				</div>
+			</footer>
+		</body>
 	</html>
+}
+
+templ bikeMark() {
+	<svg aria-hidden="true" viewBox="0 0 32 32" class="bike-mark" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+		<circle cx="8" cy="22" r="5"></circle>
+		<circle cx="24" cy="22" r="5"></circle>
+		<path d="m8 22 5-10 5 10H8Zm5-10h5l6 10M11 8h5M18 12h4"></path>
+	</svg>
 }
