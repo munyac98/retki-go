@@ -108,6 +108,7 @@ type Store interface {
 	CreateDate(context.Context, string, string, DateInput, bool) (RideDate, error)
 	GetDate(context.Context, string, string, string, bool) (RideDate, error)
 	UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error)
+	ArchiveDate(context.Context, string, string, string, bool) error
 	ListPublic(context.Context, int) ([]PublicRide, error)
 	GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error)
 	ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error)
@@ -223,6 +224,13 @@ func (service *Service) UpdateDate(ctx context.Context, userID, rideID, dateID s
 		return RideDate{}, err
 	}
 	return service.store.UpdateDate(ctx, userID, rideID, dateID, normalized, platformAdmin)
+}
+
+func (service *Service) ArchiveDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) error {
+	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(dateID) == "" {
+		return ErrInvalidInput
+	}
+	return service.store.ArchiveDate(ctx, userID, rideID, dateID, platformAdmin)
 }
 
 func (service *Service) ListPublic(ctx context.Context, limit int) ([]PublicRide, error) {

@@ -719,6 +719,51 @@ func (handlers authHandlers) updateRideDate(response http.ResponseWriter, reques
 	http.Redirect(response, request, "/manage/rides/"+rideID+"/dates/"+date.ID, http.StatusSeeOther)
 }
 
+func (handlers authHandlers) archiveRideDatePage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
+	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "load ride date archive confirmation", err)
+		http.Error(response, "The ride date could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.ArchiveRideDate(date, ""))
+}
+
+func (handlers authHandlers) archiveRideDate(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
+	err := handlers.rideService.ArchiveDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "archive ride date", err)
+		date, loadErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+		if loadErr != nil {
+			http.Error(response, "The ride date could not be archived.", http.StatusServiceUnavailable)
+			return
+		}
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRideDate(date, "The ride date could not be archived. Try again shortly."))
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
 func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request *http.Request) (rides.DateInput, error) {
 	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 	if err := request.ParseForm(); err != nil {

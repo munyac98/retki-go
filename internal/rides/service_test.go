@@ -8,10 +8,11 @@ import (
 )
 
 type rideStoreStub struct {
-	createCalls []string
-	updateInput CreateInput
-	dateInput   DateInput
-	archivedID  string
+	createCalls    []string
+	updateInput    CreateInput
+	dateInput      DateInput
+	archivedID     string
+	archivedDateID string
 }
 
 func (*rideStoreStub) ListForUser(context.Context, string) ([]Ride, error) { return nil, nil }
@@ -31,6 +32,10 @@ func (store *rideStoreStub) Update(_ context.Context, _, _ string, input CreateI
 }
 func (store *rideStoreStub) Archive(_ context.Context, _, rideID string, _ bool) error {
 	store.archivedID = rideID
+	return nil
+}
+func (store *rideStoreStub) ArchiveDate(_ context.Context, _, _, dateID string, _ bool) error {
+	store.archivedDateID = dateID
 	return nil
 }
 func (*rideStoreStub) AccessForUser(context.Context, string, string, bool) (Access, error) {
@@ -120,6 +125,20 @@ func TestArchiveRequiresRideID(t *testing.T) {
 	}
 	if store.archivedID != "ride-id" {
 		t.Fatalf("archived ID = %q, want ride-id", store.archivedID)
+	}
+}
+
+func TestArchiveDateRequiresScopedIdentifiers(t *testing.T) {
+	store := &rideStoreStub{}
+	service := NewService(store)
+	if err := service.ArchiveDate(context.Background(), "user", "ride", "", false); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("ArchiveDate() error = %v, want ErrInvalidInput", err)
+	}
+	if err := service.ArchiveDate(context.Background(), "user", "ride", "date", false); err != nil {
+		t.Fatalf("ArchiveDate() error = %v", err)
+	}
+	if store.archivedDateID != "date" {
+		t.Fatalf("archived date ID = %q, want date", store.archivedDateID)
 	}
 }
 

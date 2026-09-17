@@ -377,6 +377,23 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 				<button type="submit">Use route</button>
 			</form>
 		}
+		<p><a href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>Archive this date</a></p>
+	}
+}
+
+templ ArchiveRideDate(date rides.RideDate, errorMessage string) {
+	@page("Archive " + date.Name) {
+		<a href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>Back to ride date</a>
+		<h1>Archive { date.Name }?</h1>
+		<p>{ date.Date.Format("Monday, January 2, 2006") } at { date.StartTime }</p>
+		<p>This removes an accidental date from the calendar. If the ride actually happened or was cancelled, keep it and update its status instead.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>
+			<button type="submit">Archive date</button>
+		</form>
+		<a href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>Keep date</a>
 	}
 }
 

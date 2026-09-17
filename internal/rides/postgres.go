@@ -472,3 +472,23 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 	}
 	return date, err
 }
+
+func (store *PostgresStore) ArchiveDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) error {
+	command, err := store.pool.Exec(ctx, `
+		UPDATE ride_dates dates
+		SET deleted_at = now(), updated_at = now()
+		FROM rides
+		WHERE dates.id = $3 AND dates.ride_id = $2 AND rides.id = $2
+		  AND dates.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+	`, userID, rideID, dateID, platformAdmin)
+	if err != nil {
+		return err
+	}
+	if command.RowsAffected() == 0 {
+		return ErrForbidden
+	}
+	return nil
+}
