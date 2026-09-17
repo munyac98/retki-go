@@ -237,6 +237,87 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 	handlers.render(response, request, http.StatusOK, pages.ManagedRide(summary, ""))
 }
 
+func (handlers authHandlers) editRidePage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	ride, err := handlers.rideService.GetForUser(
+		request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin",
+	)
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "load ride settings", err)
+		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.EditRide(ride, ""))
+}
+
+func (handlers authHandlers) updateRide(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.renderRideEditError(response, request, rideID, "Check the ride details and try again.")
+		return
+	}
+	input := rides.CreateInput{
+		Name:        request.FormValue("name"),
+		City:        request.FormValue("city"),
+		Description: request.FormValue("description"),
+		Visibility:  rides.Visibility(request.FormValue("visibility")),
+	}
+	_, err := handlers.rideService.Update(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrInvalidInput) {
+		handlers.renderRideEditError(response, request, rideID, "Enter a ride name and check the field limits.")
+		return
+	}
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "update ride", err)
+		handlers.renderRideEditError(response, request, rideID, "The ride could not be saved. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) renderRideEditError(response http.ResponseWriter, request *http.Request, rideID, message string) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "reload ride settings", err)
+		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	if request.Form != nil {
+		ride.Name = request.FormValue("name")
+		ride.City = request.FormValue("city")
+		ride.Description = request.FormValue("description")
+		ride.Visibility = rides.Visibility(request.FormValue("visibility"))
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.EditRide(ride, message))
+}
+
 func (handlers authHandlers) createRideDate(response http.ResponseWriter, request *http.Request) {
 	user := handlers.currentUser(request)
 	if user == nil {

@@ -96,6 +96,7 @@ templ ManagedRide(ride Summary, errorMessage string) {
 	@page(ride.Name) {
 		<a href="/manage">Back to your rides</a>
 		<h1>{ ride.Name }</h1>
+		<p><a href={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>Edit ride details</a></p>
 		if ride.City != "" {
 			<p>{ ride.City }</p>
 		}
@@ -209,6 +210,33 @@ templ ManagedRide(ride Summary, errorMessage string) {
 			<label for="gpx">GPX file</label>
 			<input id="gpx" name="gpx" type="file" accept=".gpx,application/gpx+xml" required/>
 			<button type="submit">Save route</button>
+		</form>
+	}
+}
+
+templ EditRide(ride rides.Ride, errorMessage string) {
+	@page("Edit " + ride.Name) {
+		<a href={ templ.URL("/manage/rides/" + ride.ID) }>Back to { ride.Name }</a>
+		<h1>Edit ride</h1>
+		<p>The public link stays the same when the name changes.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>
+			<label for="name">Ride name</label>
+			<input id="name" name="name" value={ ride.Name } maxlength="100" required autofocus/>
+			<label for="city">City</label>
+			<input id="city" name="city" value={ ride.City } maxlength="100"/>
+			<label for="description">Description</label>
+			<textarea id="description" name="description" maxlength="2000">{ ride.Description }</textarea>
+			<label for="visibility">Visibility</label>
+			<select id="visibility" name="visibility">
+				<option value="private" selected?={ ride.Visibility == rides.VisibilityPrivate }>Private</option>
+				<option value="unlisted" selected?={ ride.Visibility == rides.VisibilityUnlisted }>Unlisted</option>
+				<option value="public" selected?={ ride.Visibility == rides.VisibilityPublic }>Public</option>
+			</select>
+			<p>Private rides are visible only to their organizers. Unlisted rides work for anyone with the link but stay out of discovery. Public rides appear in discovery.</p>
+			<button type="submit">Save ride</button>
 		</form>
 	}
 }

@@ -116,6 +116,8 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/group-rides/{slug}/routes/{routeID}.gpx", authRoutes.downloadRoute)
 		router.Post("/manage/rides", authRoutes.createRide)
 		router.Get("/manage/rides/{rideID}", authRoutes.managedRidePage)
+		router.Get("/manage/rides/{rideID}/edit", authRoutes.editRidePage)
+		router.Post("/manage/rides/{rideID}/edit", authRoutes.updateRide)
 		router.Post("/manage/rides/{rideID}/dates", authRoutes.createRideDate)
 		router.Get("/manage/rides/{rideID}/dates/{dateID}", authRoutes.editRideDatePage)
 		router.Post("/manage/rides/{rideID}/dates/{dateID}", authRoutes.updateRideDate)

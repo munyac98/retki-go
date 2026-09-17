@@ -189,6 +189,31 @@ func (store *PostgresStore) GetForUser(ctx context.Context, userID, rideID strin
 	return ride, err
 }
 
+func (store *PostgresStore) Update(ctx context.Context, userID, rideID string, input CreateInput, platformAdmin bool) (Ride, error) {
+	var ride Ride
+	err := store.pool.QueryRow(ctx, `
+		UPDATE rides
+		SET name = $4, city = $5, description = $6, visibility = $7,
+		    published_at = CASE
+		      WHEN $7 = 'private' THEN NULL
+		      ELSE COALESCE(published_at, now())
+		    END,
+		    updated_at = now()
+		WHERE id = $2 AND deleted_at IS NULL
+		  AND ($3 OR owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+		RETURNING id::text, name, slug, city, description, visibility,
+		          published_at IS NOT NULL, owner_id = $1
+	`, userID, rideID, platformAdmin, input.Name, input.City, input.Description, input.Visibility).Scan(
+		&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility, &ride.Published, &ride.Owner,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Ride{}, ErrForbidden
+	}
+	return ride, err
+}
+
 func (store *PostgresStore) AccessForUser(ctx context.Context, requesterID, rideID string, platformAdmin bool) (Access, error) {
 	var access Access
 	err := store.pool.QueryRow(ctx, `

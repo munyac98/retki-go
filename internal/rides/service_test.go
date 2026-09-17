@@ -9,6 +9,7 @@ import (
 
 type rideStoreStub struct {
 	createCalls []string
+	updateInput CreateInput
 	dateInput   DateInput
 }
 
@@ -22,6 +23,10 @@ func (store *rideStoreStub) Create(_ context.Context, _ string, candidate string
 }
 func (*rideStoreStub) GetForUser(context.Context, string, string, bool) (Ride, error) {
 	return Ride{}, nil
+}
+func (store *rideStoreStub) Update(_ context.Context, _, _ string, input CreateInput, _ bool) (Ride, error) {
+	store.updateInput = input
+	return Ride{Name: input.Name, City: input.City, Description: input.Description, Visibility: input.Visibility}, nil
 }
 func (*rideStoreStub) AccessForUser(context.Context, string, string, bool) (Access, error) {
 	return Access{}, nil
@@ -66,6 +71,36 @@ func TestCreateRetriesSlugCollision(t *testing.T) {
 	}
 	if len(store.createCalls) != 2 {
 		t.Fatalf("create calls = %d, want 2", len(store.createCalls))
+	}
+}
+
+func TestUpdateNormalizesRideDetails(t *testing.T) {
+	store := &rideStoreStub{}
+	service := NewService(store)
+
+	ride, err := service.Update(context.Background(), "user", "ride", CreateInput{
+		Name: "  Evening spin  ", City: " Hamilton ", Description: " Bring lights ", Visibility: VisibilityUnlisted,
+	}, false)
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	if ride.Name != "Evening spin" || ride.City != "Hamilton" || ride.Description != "Bring lights" {
+		t.Fatalf("updated ride = %#v, want normalized values", ride)
+	}
+	if store.updateInput.Visibility != VisibilityUnlisted {
+		t.Fatalf("visibility = %q, want unlisted", store.updateInput.Visibility)
+	}
+}
+
+func TestUpdateRejectsInvalidRideDetails(t *testing.T) {
+	service := NewService(&rideStoreStub{})
+	for _, input := range []CreateInput{
+		{Name: "", Visibility: VisibilityPrivate},
+		{Name: "Ride", Visibility: Visibility("secret")},
+	} {
+		if _, err := service.Update(context.Background(), "user", "ride", input, false); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("Update(%#v) error = %v, want ErrInvalidInput", input, err)
+		}
 	}
 }
 

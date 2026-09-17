@@ -97,6 +97,7 @@ type Store interface {
 	ListForUser(context.Context, string) ([]Ride, error)
 	Create(context.Context, string, string, CreateInput) (Ride, error)
 	GetForUser(context.Context, string, string, bool) (Ride, error)
+	Update(context.Context, string, string, CreateInput, bool) (Ride, error)
 	AccessForUser(context.Context, string, string, bool) (Access, error)
 	InviteManager(context.Context, string, string, string, bool) error
 	RemoveManager(context.Context, string, string, string, bool) error
@@ -124,14 +125,9 @@ func (service *Service) ListForUser(ctx context.Context, userID string) ([]Ride,
 }
 
 func (service *Service) Create(ctx context.Context, userID string, input CreateInput) (Ride, error) {
-	input.Name = strings.TrimSpace(input.Name)
-	input.City = strings.TrimSpace(input.City)
-	input.Description = strings.TrimSpace(input.Description)
-	if input.Name == "" || len(input.Name) > 100 || len(input.City) > 100 || len(input.Description) > 2000 {
-		return Ride{}, ErrInvalidInput
-	}
-	if input.Visibility != VisibilityPublic && input.Visibility != VisibilityUnlisted && input.Visibility != VisibilityPrivate {
-		return Ride{}, ErrInvalidInput
+	input, err := normalizeRideInput(input)
+	if err != nil {
+		return Ride{}, err
 	}
 
 	baseSlug := slug.Make(input.Name)
@@ -150,6 +146,17 @@ func (service *Service) Create(ctx context.Context, userID string, input CreateI
 		return ride, err
 	}
 	return Ride{}, ErrSlugCollision
+}
+
+func (service *Service) Update(ctx context.Context, userID, rideID string, input CreateInput, platformAdmin bool) (Ride, error) {
+	if strings.TrimSpace(rideID) == "" {
+		return Ride{}, ErrInvalidInput
+	}
+	normalized, err := normalizeRideInput(input)
+	if err != nil {
+		return Ride{}, err
+	}
+	return service.store.Update(ctx, userID, rideID, normalized, platformAdmin)
 }
 
 func (service *Service) GetForUser(ctx context.Context, userID, rideID string, platformAdmin bool) (Ride, error) {
@@ -253,6 +260,19 @@ func normalizeDateInput(input DateInput) (DateInput, error) {
 	}
 	if input.Status != "scheduled" && input.Status != "cancelled" {
 		return DateInput{}, ErrInvalidInput
+	}
+	return input, nil
+}
+
+func normalizeRideInput(input CreateInput) (CreateInput, error) {
+	input.Name = strings.TrimSpace(input.Name)
+	input.City = strings.TrimSpace(input.City)
+	input.Description = strings.TrimSpace(input.Description)
+	if input.Name == "" || len(input.Name) > 100 || len(input.City) > 100 || len(input.Description) > 2000 {
+		return CreateInput{}, ErrInvalidInput
+	}
+	if input.Visibility != VisibilityPublic && input.Visibility != VisibilityUnlisted && input.Visibility != VisibilityPrivate {
+		return CreateInput{}, ErrInvalidInput
 	}
 	return input, nil
 }
