@@ -48,6 +48,7 @@ type Store interface {
 	ListForRide(context.Context, string, string, bool) ([]SavedRoute, error)
 	GetForRide(context.Context, string, string, string, bool) (SavedRoute, error)
 	Create(context.Context, string, string, SavedRoute, bool) (SavedRoute, error)
+	Update(context.Context, string, string, string, string, string, bool) (SavedRoute, error)
 	Archive(context.Context, string, string, string, bool) error
 	AttachToDate(context.Context, string, string, string, string, bool) error
 	GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error)
@@ -99,12 +100,25 @@ func (service *Service) Archive(ctx context.Context, userID, rideID, routeID str
 	return service.store.Archive(ctx, userID, rideID, routeID, platformAdmin)
 }
 
+func (service *Service) Update(ctx context.Context, userID, rideID, routeID, name, rideType string, platformAdmin bool) (SavedRoute, error) {
+	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	name, rideType, err := normalizeMetadata(name, rideType)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	return service.store.Update(ctx, userID, rideID, routeID, name, rideType, platformAdmin)
+}
+
 func (service *Service) UploadGPX(ctx context.Context, userID, rideID, name, rideType, filename string, data []byte, platformAdmin bool) (SavedRoute, error) {
-	name = strings.TrimSpace(name)
-	rideType = strings.TrimSpace(rideType)
+	var err error
+	name, rideType, err = normalizeMetadata(name, rideType)
+	if err != nil {
+		return SavedRoute{}, err
+	}
 	filename = filepath.Base(filename)
-	if name == "" || len(name) > 100 || len(filename) > 255 ||
-		(rideType != "road" && rideType != "gravel" && rideType != "mountain_bike") {
+	if len(filename) > 255 {
 		return SavedRoute{}, ErrInvalidInput
 	}
 	parsed, err := parseGPX(data)
@@ -138,11 +152,9 @@ func (service *Service) Snap(ctx context.Context, points []Point, rideType strin
 }
 
 func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points []Point, platformAdmin bool) (SavedRoute, error) {
-	name = strings.TrimSpace(name)
-	if name == "" || len(name) > 100 || len(points) < 2 || len(points) > 10000 {
-		return SavedRoute{}, ErrInvalidInput
-	}
-	if _, valid := routingProfile(rideType); !valid {
+	var err error
+	name, rideType, err = normalizeMetadata(name, rideType)
+	if err != nil || len(points) < 2 || len(points) > 10000 {
 		return SavedRoute{}, ErrInvalidInput
 	}
 	geometry, err := encodeGeometry(points)
@@ -154,6 +166,18 @@ func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rid
 		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, platformAdmin)
+}
+
+func normalizeMetadata(name, rideType string) (string, string, error) {
+	name = strings.TrimSpace(name)
+	rideType = strings.TrimSpace(rideType)
+	if name == "" || len(name) > 100 {
+		return "", "", ErrInvalidInput
+	}
+	if _, valid := routingProfile(rideType); !valid {
+		return "", "", ErrInvalidInput
+	}
+	return name, rideType, nil
 }
 
 func routingProfile(rideType string) (string, bool) {

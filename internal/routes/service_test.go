@@ -15,6 +15,8 @@ type routeStoreStub struct {
 	publicRouteID string
 	managedRoute  SavedRoute
 	archivedID    string
+	updatedName   string
+	updatedType   string
 }
 
 func (*routeStoreStub) ListForRide(context.Context, string, string, bool) ([]SavedRoute, error) {
@@ -33,6 +35,11 @@ func (*routeStoreStub) AttachToDate(context.Context, string, string, string, str
 func (store *routeStoreStub) Archive(_ context.Context, _, _, routeID string, _ bool) error {
 	store.archivedID = routeID
 	return nil
+}
+func (store *routeStoreStub) Update(_ context.Context, _, _, _ string, name, rideType string, _ bool) (SavedRoute, error) {
+	store.updatedName = name
+	store.updatedType = rideType
+	return SavedRoute{Name: name, RideType: rideType}, nil
 }
 func (store *routeStoreStub) GetForDownload(_ context.Context, _, slug, routeID string, _ bool) (SavedRoute, error) {
 	store.publicSlug = slug
@@ -113,6 +120,21 @@ func TestArchiveRequiresScopedIdentifiers(t *testing.T) {
 	}
 	if store.archivedID != "route" {
 		t.Fatalf("archived ID = %q, want route", store.archivedID)
+	}
+}
+
+func TestUpdateNormalizesRouteMetadata(t *testing.T) {
+	store := &routeStoreStub{}
+	service := NewService(store, nil)
+	route, err := service.Update(context.Background(), "user", "ride", "route", "  Waterfront  ", " gravel ", false)
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	if route.Name != "Waterfront" || route.RideType != "gravel" || store.updatedName != "Waterfront" {
+		t.Fatalf("updated route = %#v, store name = %q", route, store.updatedName)
+	}
+	if _, err := service.Update(context.Background(), "user", "ride", "route", "Route", "track", false); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("invalid type error = %v, want ErrInvalidInput", err)
 	}
 }
 

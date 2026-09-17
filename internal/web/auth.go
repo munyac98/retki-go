@@ -690,6 +690,74 @@ func (handlers authHandlers) archiveRoute(response http.ResponseWriter, request 
 	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
 }
 
+func (handlers authHandlers) editRoutePage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID, routeID := chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID")
+	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	if errors.Is(err, routelib.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "load route settings", err)
+		http.Error(response, "The route could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.EditRoute(route, ""))
+}
+
+func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID, routeID := chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID")
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.renderRouteEditError(response, request, user, rideID, routeID, "Check the route details and try again.")
+		return
+	}
+	_, err := handlers.routeService.Update(request.Context(), user.ID, rideID, routeID,
+		request.FormValue("name"), request.FormValue("ride_type"), user.PlatformRole == "admin")
+	if errors.Is(err, routelib.ErrInvalidInput) {
+		handlers.renderRouteEditError(response, request, user, rideID, routeID, "Enter a route name and choose what it is best for.")
+		return
+	}
+	if errors.Is(err, routelib.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "update route", err)
+		handlers.renderRouteEditError(response, request, user, rideID, routeID, "The route could not be saved. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
+func (handlers authHandlers) renderRouteEditError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
+	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	if errors.Is(err, routelib.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "reload route settings", err)
+		http.Error(response, "The route could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	if request.Form != nil {
+		route.Name = request.FormValue("name")
+		route.RideType = request.FormValue("ride_type")
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.EditRoute(route, message))
+}
+
 func (handlers authHandlers) updateRideDate(response http.ResponseWriter, request *http.Request) {
 	user := handlers.currentUser(request)
 	if user == nil {

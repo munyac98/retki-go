@@ -194,6 +194,7 @@ templ ManagedRide(ride Summary, errorMessage string) {
 							<span> · { fmt.Sprintf("%d m climbing", route.ElevationGainM) }</span>
 						}
 						<span> · Used by { fmt.Sprintf("%d", route.UsageCount) } dates</span>
+						<a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/edit") }>Edit</a>
 						<a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a>
 					</li>
 				}
@@ -211,6 +212,28 @@ templ ManagedRide(ride Summary, errorMessage string) {
 			</select>
 			<label for="gpx">GPX file</label>
 			<input id="gpx" name="gpx" type="file" accept=".gpx,application/gpx+xml" required/>
+			<button type="submit">Save route</button>
+		</form>
+	}
+}
+
+templ EditRoute(route routelib.SavedRoute, errorMessage string) {
+	@page("Edit " + route.Name) {
+		<a href={ templ.URL("/manage/rides/" + route.RideID) }>Back to route library</a>
+		<h1>Edit route</h1>
+		<p>This changes its library details only. The mapped path stays exactly as saved.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/edit") }>
+			<label for="route-name">Route name</label>
+			<input id="route-name" name="name" value={ route.Name } maxlength="100" required autofocus/>
+			<label for="route-type">Best for</label>
+			<select id="route-type" name="ride_type" required>
+				<option value="road" selected?={ route.RideType == "road" }>Road</option>
+				<option value="gravel" selected?={ route.RideType == "gravel" }>Gravel</option>
+				<option value="mountain_bike" selected?={ route.RideType == "mountain_bike" }>Mountain bike</option>
+			</select>
 			<button type="submit">Save route</button>
 		</form>
 	}

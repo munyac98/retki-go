@@ -91,6 +91,30 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, r
 	return route, err
 }
 
+func (store *PostgresStore) Update(ctx context.Context, userID, rideID, routeID, name, rideType string, platformAdmin bool) (SavedRoute, error) {
+	var route SavedRoute
+	err := store.pool.QueryRow(ctx, `
+		UPDATE saved_routes routes
+		SET name = $5, ride_type = $6, updated_at = now()
+		FROM rides
+		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
+		  AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+		RETURNING routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
+		          routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
+		          COALESCE(routes.original_filename, '')
+	`, userID, rideID, routeID, platformAdmin, name, rideType).Scan(
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return SavedRoute{}, ErrForbidden
+	}
+	return route, err
+}
+
 func (store *PostgresStore) Archive(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) error {
 	tx, err := store.pool.Begin(ctx)
 	if err != nil {
