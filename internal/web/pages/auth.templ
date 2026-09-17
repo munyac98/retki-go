@@ -193,6 +193,8 @@ templ ManagedRide(ride Summary, errorMessage string) {
 						if route.ElevationGainM > 0 {
 							<span> · { fmt.Sprintf("%d m climbing", route.ElevationGainM) }</span>
 						}
+						<span> · Used by { fmt.Sprintf("%d", route.UsageCount) } dates</span>
+						<a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a>
 					</li>
 				}
 			</ul>
@@ -211,6 +213,28 @@ templ ManagedRide(ride Summary, errorMessage string) {
 			<input id="gpx" name="gpx" type="file" accept=".gpx,application/gpx+xml" required/>
 			<button type="submit">Save route</button>
 		</form>
+	}
+}
+
+templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
+	@page("Archive " + route.Name) {
+		<a href={ templ.URL("/manage/rides/" + route.RideID) }>Back to route library</a>
+		<h1>Archive { route.Name }?</h1>
+		if route.UsageCount == 1 {
+			<p>This route is used by 1 ride date. Archiving it will remove the route from that date.</p>
+		} else if route.UsageCount > 1 {
+			<p>This route is used by { fmt.Sprintf("%d", route.UsageCount) } ride dates. Archiving it will remove the route from those dates.</p>
+		} else {
+			<p>This route is not used by any ride dates.</p>
+		}
+		<p>The saved route data remains stored.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/archive") }>
+			<button type="submit">Archive route</button>
+		</form>
+		<a href={ templ.URL("/manage/rides/" + route.RideID) }>Keep route</a>
 	}
 }
 

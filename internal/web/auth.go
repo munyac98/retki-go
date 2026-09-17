@@ -642,6 +642,54 @@ func (handlers authHandlers) attachRoute(response http.ResponseWriter, request *
 	http.Redirect(response, request, "/manage/rides/"+rideID+"/dates/"+dateID, http.StatusSeeOther)
 }
 
+func (handlers authHandlers) archiveRoutePage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	route, err := handlers.routeService.GetForRide(
+		request.Context(), user.ID, rideID, chi.URLParam(request, "routeID"), user.PlatformRole == "admin",
+	)
+	if errors.Is(err, routelib.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "load route archive confirmation", err)
+		http.Error(response, "The route could not be loaded.", http.StatusServiceUnavailable)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.ArchiveRoute(route, ""))
+}
+
+func (handlers authHandlers) archiveRoute(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	routeID := chi.URLParam(request, "routeID")
+	err := handlers.routeService.Archive(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	if errors.Is(err, routelib.ErrForbidden) {
+		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "archive route", err)
+		route, loadErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+		if loadErr != nil {
+			http.Error(response, "The route could not be archived.", http.StatusServiceUnavailable)
+			return
+		}
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRoute(route, "The route could not be archived. Try again shortly."))
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+}
+
 func (handlers authHandlers) updateRideDate(response http.ResponseWriter, request *http.Request) {
 	user := handlers.currentUser(request)
 	if user == nil {

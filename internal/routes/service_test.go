@@ -13,16 +13,25 @@ type routeStoreStub struct {
 	publicRoute   SavedRoute
 	publicSlug    string
 	publicRouteID string
+	managedRoute  SavedRoute
+	archivedID    string
 }
 
 func (*routeStoreStub) ListForRide(context.Context, string, string, bool) ([]SavedRoute, error) {
 	return nil, nil
+}
+func (store *routeStoreStub) GetForRide(context.Context, string, string, string, bool) (SavedRoute, error) {
+	return store.managedRoute, nil
 }
 func (store *routeStoreStub) Create(_ context.Context, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
 	store.created = route
 	return route, nil
 }
 func (*routeStoreStub) AttachToDate(context.Context, string, string, string, string, bool) error {
+	return nil
+}
+func (store *routeStoreStub) Archive(_ context.Context, _, _, routeID string, _ bool) error {
+	store.archivedID = routeID
 	return nil
 }
 func (store *routeStoreStub) GetForDownload(_ context.Context, _, slug, routeID string, _ bool) (SavedRoute, error) {
@@ -90,6 +99,20 @@ func TestSaveDrawnPersistsCalculatedRoute(t *testing.T) {
 	var coordinates [][]float64
 	if err := json.Unmarshal(store.created.Geometry, &coordinates); err != nil || len(coordinates) != 2 {
 		t.Fatalf("geometry = %s, error = %v", store.created.Geometry, err)
+	}
+}
+
+func TestArchiveRequiresScopedIdentifiers(t *testing.T) {
+	store := &routeStoreStub{}
+	service := NewService(store, nil)
+	if err := service.Archive(context.Background(), "user", "", "route", false); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("Archive() error = %v, want ErrInvalidInput", err)
+	}
+	if err := service.Archive(context.Background(), "user", "ride", "route", false); err != nil {
+		t.Fatalf("Archive() error = %v", err)
+	}
+	if store.archivedID != "route" {
+		t.Fatalf("archived ID = %q, want route", store.archivedID)
 	}
 }
 

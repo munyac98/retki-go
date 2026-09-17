@@ -20,7 +20,8 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 	rows, err := store.pool.Query(ctx, `
 		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		       routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
-		       COALESCE(routes.original_filename, '')
+		       COALESCE(routes.original_filename, ''),
+		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL)
 		FROM saved_routes routes
 		JOIN rides ON rides.id = routes.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
@@ -36,12 +37,36 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 	for rows.Next() {
 		var route SavedRoute
 		if err := rows.Scan(&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-			&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename); err != nil {
+			&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.UsageCount); err != nil {
 			return nil, err
 		}
 		result = append(result, route)
 	}
 	return result, rows.Err()
+}
+
+func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) (SavedRoute, error) {
+	var route SavedRoute
+	err := store.pool.QueryRow(ctx, `
+		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
+		       routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
+		       COALESCE(routes.original_filename, ''),
+		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL)
+		FROM saved_routes routes
+		JOIN rides ON rides.id = routes.ride_id
+		WHERE rides.id = $2 AND routes.id = $3
+		  AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+	`, userID, rideID, routeID, platformAdmin).Scan(
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.UsageCount,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return SavedRoute{}, ErrForbidden
+	}
+	return route, err
 }
 
 func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
@@ -64,6 +89,37 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, r
 		return SavedRoute{}, ErrForbidden
 	}
 	return route, err
+}
+
+func (store *PostgresStore) Archive(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) error {
+	tx, err := store.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	command, err := tx.Exec(ctx, `
+		UPDATE saved_routes routes
+		SET deleted_at = now(), updated_at = now()
+		FROM rides
+		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
+		  AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+	`, userID, rideID, routeID, platformAdmin)
+	if err != nil {
+		return err
+	}
+	if command.RowsAffected() == 0 {
+		return ErrForbidden
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE ride_dates SET route_id = NULL, updated_at = now() WHERE route_id = $1
+	`, routeID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (store *PostgresStore) AttachToDate(ctx context.Context, userID, rideID, dateID, routeID string, platformAdmin bool) error {

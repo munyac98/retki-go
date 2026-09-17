@@ -41,11 +41,14 @@ type SavedRoute struct {
 	DistanceM      int
 	ElevationGainM int
 	Filename       string
+	UsageCount     int
 }
 
 type Store interface {
 	ListForRide(context.Context, string, string, bool) ([]SavedRoute, error)
+	GetForRide(context.Context, string, string, string, bool) (SavedRoute, error)
 	Create(context.Context, string, string, SavedRoute, bool) (SavedRoute, error)
+	Archive(context.Context, string, string, string, bool) error
 	AttachToDate(context.Context, string, string, string, string, bool) error
 	GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error)
 }
@@ -80,6 +83,20 @@ func NewService(store Store, engine Engine) *Service {
 
 func (service *Service) ListForRide(ctx context.Context, userID, rideID string, platformAdmin bool) ([]SavedRoute, error) {
 	return service.store.ListForRide(ctx, userID, rideID, platformAdmin)
+}
+
+func (service *Service) GetForRide(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) (SavedRoute, error) {
+	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	return service.store.GetForRide(ctx, userID, rideID, routeID, platformAdmin)
+}
+
+func (service *Service) Archive(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) error {
+	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
+		return ErrInvalidInput
+	}
+	return service.store.Archive(ctx, userID, rideID, routeID, platformAdmin)
 }
 
 func (service *Service) UploadGPX(ctx context.Context, userID, rideID, name, rideType, filename string, data []byte, platformAdmin bool) (SavedRoute, error) {
