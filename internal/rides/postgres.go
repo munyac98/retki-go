@@ -214,6 +214,21 @@ func (store *PostgresStore) Update(ctx context.Context, userID, rideID string, i
 	return ride, err
 }
 
+func (store *PostgresStore) Archive(ctx context.Context, userID, rideID string, platformAdmin bool) error {
+	command, err := store.pool.Exec(ctx, `
+		UPDATE rides
+		SET deleted_at = now(), published_at = NULL, updated_at = now()
+		WHERE id = $2 AND deleted_at IS NULL AND ($3 OR owner_id = $1)
+	`, userID, rideID, platformAdmin)
+	if err != nil {
+		return err
+	}
+	if command.RowsAffected() == 0 {
+		return ErrForbidden
+	}
+	return nil
+}
+
 func (store *PostgresStore) AccessForUser(ctx context.Context, requesterID, rideID string, platformAdmin bool) (Access, error) {
 	var access Access
 	err := store.pool.QueryRow(ctx, `

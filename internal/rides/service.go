@@ -98,6 +98,7 @@ type Store interface {
 	Create(context.Context, string, string, CreateInput) (Ride, error)
 	GetForUser(context.Context, string, string, bool) (Ride, error)
 	Update(context.Context, string, string, CreateInput, bool) (Ride, error)
+	Archive(context.Context, string, string, bool) error
 	AccessForUser(context.Context, string, string, bool) (Access, error)
 	InviteManager(context.Context, string, string, string, bool) error
 	RemoveManager(context.Context, string, string, string, bool) error
@@ -157,6 +158,13 @@ func (service *Service) Update(ctx context.Context, userID, rideID string, input
 		return Ride{}, err
 	}
 	return service.store.Update(ctx, userID, rideID, normalized, platformAdmin)
+}
+
+func (service *Service) Archive(ctx context.Context, userID, rideID string, platformAdmin bool) error {
+	if strings.TrimSpace(rideID) == "" {
+		return ErrInvalidInput
+	}
+	return service.store.Archive(ctx, userID, rideID, platformAdmin)
 }
 
 func (service *Service) GetForUser(ctx context.Context, userID, rideID string, platformAdmin bool) (Ride, error) {

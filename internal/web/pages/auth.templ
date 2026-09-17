@@ -214,7 +214,7 @@ templ ManagedRide(ride Summary, errorMessage string) {
 	}
 }
 
-templ EditRide(ride rides.Ride, errorMessage string) {
+templ EditRide(ride rides.Ride, canArchive bool, errorMessage string) {
 	@page("Edit " + ride.Name) {
 		<a href={ templ.URL("/manage/rides/" + ride.ID) }>Back to { ride.Name }</a>
 		<h1>Edit ride</h1>
@@ -238,6 +238,24 @@ templ EditRide(ride rides.Ride, errorMessage string) {
 			<p>Private rides are visible only to their organizers. Unlisted rides work for anyone with the link but stay out of discovery. Public rides appear in discovery.</p>
 			<button type="submit">Save ride</button>
 		</form>
+		if canArchive {
+			<p><a href={ templ.URL("/manage/rides/" + ride.ID + "/archive") }>Archive this ride</a></p>
+		}
+	}
+}
+
+templ ArchiveRide(ride rides.Ride, errorMessage string) {
+	@page("Archive " + ride.Name) {
+		<a href={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>Back to ride settings</a>
+		<h1>Archive { ride.Name }?</h1>
+		<p>It will disappear from discovery, its public link, and every organizer's workspace. Its dates and routes remain stored.</p>
+		if errorMessage != "" {
+			<p role="alert">{ errorMessage }</p>
+		}
+		<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/archive") }>
+			<button type="submit">Archive ride</button>
+		</form>
+		<a href={ templ.URL("/manage/rides/" + ride.ID) }>Keep ride</a>
 	}
 }
 

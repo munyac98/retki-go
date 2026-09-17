@@ -11,6 +11,7 @@ type rideStoreStub struct {
 	createCalls []string
 	updateInput CreateInput
 	dateInput   DateInput
+	archivedID  string
 }
 
 func (*rideStoreStub) ListForUser(context.Context, string) ([]Ride, error) { return nil, nil }
@@ -27,6 +28,10 @@ func (*rideStoreStub) GetForUser(context.Context, string, string, bool) (Ride, e
 func (store *rideStoreStub) Update(_ context.Context, _, _ string, input CreateInput, _ bool) (Ride, error) {
 	store.updateInput = input
 	return Ride{Name: input.Name, City: input.City, Description: input.Description, Visibility: input.Visibility}, nil
+}
+func (store *rideStoreStub) Archive(_ context.Context, _, rideID string, _ bool) error {
+	store.archivedID = rideID
+	return nil
 }
 func (*rideStoreStub) AccessForUser(context.Context, string, string, bool) (Access, error) {
 	return Access{}, nil
@@ -101,6 +106,20 @@ func TestUpdateRejectsInvalidRideDetails(t *testing.T) {
 		if _, err := service.Update(context.Background(), "user", "ride", input, false); !errors.Is(err, ErrInvalidInput) {
 			t.Fatalf("Update(%#v) error = %v, want ErrInvalidInput", input, err)
 		}
+	}
+}
+
+func TestArchiveRequiresRideID(t *testing.T) {
+	store := &rideStoreStub{}
+	service := NewService(store)
+	if err := service.Archive(context.Background(), "user", " ", false); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("Archive() error = %v, want ErrInvalidInput", err)
+	}
+	if err := service.Archive(context.Background(), "user", "ride-id", false); err != nil {
+		t.Fatalf("Archive() error = %v", err)
+	}
+	if store.archivedID != "ride-id" {
+		t.Fatalf("archived ID = %q, want ride-id", store.archivedID)
 	}
 }
 
