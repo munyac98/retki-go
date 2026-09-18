@@ -315,45 +315,45 @@ templ ArchiveRide(ride rides.Ride, errorMessage string) {
 }
 
 templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
-	@managementPage("Build a route") {
+	<!doctype html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="robots" content="noindex"/>
+			<title>Build a route</title>
+			<link rel="stylesheet" href="/assets/app.css"/>
 		<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css"/>
 		<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
 		<script src="/assets/route-builder.js" defer></script>
-		<a href={ templ.URL("/manage/rides/" + rideID) }>Back to { rideName }</a>
-		<h1>Draw a route</h1>
-		<p>Click the map to set a start, then add stops. Roads are selected automatically.</p>
-		if mapboxToken == "" {
-			<p role="alert">The map is not configured. Set MAPBOX_PUBLIC_TOKEN to use the route builder.</p>
-		} else {
-			if errorMessage != "" {
-				<p role="alert">{ errorMessage }</p>
-			}
-			<div id="route-builder" data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" }>
+		</head>
+		<body class="route-builder-body">
+			<main id="route-builder" class="route-builder-canvas" data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" }>
+				if mapboxToken != "" {
 				<div id="route-map" aria-label="Route map"></div>
-				<p id="route-status" role="status">Click the map to place your start.</p>
-				<dl class="route-metrics">
-					<dt>Distance</dt><dd id="route-distance">—</dd>
-					<dt>Climbing</dt><dd id="route-elevation">—</dd>
-				</dl>
-				<div class="route-actions">
-					<button id="route-undo" type="button" disabled>Undo</button>
-					<button id="route-clear" type="button" disabled>Clear</button>
-				</div>
-				<form method="post" action={ templ.URL("/manage/rides/" + rideID + "/routes/drawn") }>
-					<label for="drawn-route-name">Route name</label>
-					<input id="drawn-route-name" name="name" maxlength="100" required/>
-					<label for="drawn-route-type">Best for</label>
-					<select id="drawn-route-type" name="ride_type" required>
-						<option value="road">Road</option>
-						<option value="gravel">Gravel</option>
-						<option value="mountain_bike">Mountain bike</option>
-					</select>
-					<input id="route-points" name="points" type="hidden"/>
-					<button id="route-save" type="submit" disabled>Save route</button>
-				</form>
-			</div>
-		}
-	}
+				} else {
+					<div class="route-map-unavailable">Map unavailable</div>
+				}
+				<a class="route-builder-close" href={ templ.URL("/manage/rides/" + rideID) } aria-label={ "Close route builder and return to " + rideName }>×</a>
+				<aside class="route-builder-drawer">
+					<p class="eyebrow">Route builder</p>
+					<h1>Shape your route</h1>
+					<p>Click the map to set a start, then add stops. Roads are selected automatically.</p>
+					if mapboxToken == "" {
+						<p role="alert">The map is not configured. Set MAPBOX_PUBLIC_TOKEN to use the route builder.</p>
+					} else {
+						if errorMessage != "" {
+							<p role="alert">{ errorMessage }</p>
+						}
+						<p id="route-status" role="status">Click the map to place your start.</p>
+						<dl class="route-metrics"><div><dt>Distance</dt><dd id="route-distance">—</dd></div><div><dt>Elevation gain</dt><dd id="route-elevation">—</dd></div></dl>
+						<div class="route-actions"><button id="route-undo" class="button--secondary" type="button" disabled>Undo</button><button id="route-clear" class="button--text" type="button" disabled>Clear</button></div>
+						<form method="post" action={ templ.URL("/manage/rides/" + rideID + "/routes/drawn") }><label for="drawn-route-name">Route name</label><input id="drawn-route-name" name="name" maxlength="100" required/><label for="drawn-route-type">Best for</label><select id="drawn-route-type" name="ride_type" required><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select><input id="route-points" name="points" type="hidden"/><button id="route-save" type="submit" disabled>Save route</button></form>
+					}
+				</aside>
+			</main>
+		</body>
+	</html>
 }
 
 templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, errorMessage string) {
