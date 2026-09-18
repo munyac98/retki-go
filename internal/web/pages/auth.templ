@@ -271,31 +271,23 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 
 templ EditRide(ride rides.Ride, canArchive bool, errorMessage string) {
 	@managementPage("Edit " + ride.Name) {
-		<a href={ templ.URL("/manage/rides/" + ride.ID) }>Back to { ride.Name }</a>
-		<h1>Edit ride</h1>
-		<p>The public link stays the same when the name changes.</p>
+		<a class="back-link" href={ templ.URL("/manage/rides/" + ride.ID) }>← Back to { ride.Name }</a>
+		<header class="management-heading"><div><p class="eyebrow">Ride settings</p><h1>Edit ride</h1><p>The public link stays the same when the name changes.</p></div></header>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
-		<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>
-			<label for="name">Ride name</label>
-			<input id="name" name="name" value={ ride.Name } maxlength="100" required autofocus/>
-			<label for="city">City</label>
-			<input id="city" name="city" value={ ride.City } maxlength="100"/>
-			<label for="description">Description</label>
-			<textarea id="description" name="description" maxlength="2000">{ ride.Description }</textarea>
-			<label for="visibility">Visibility</label>
-			<select id="visibility" name="visibility">
-				<option value="private" selected?={ ride.Visibility == rides.VisibilityPrivate }>Private</option>
-				<option value="unlisted" selected?={ ride.Visibility == rides.VisibilityUnlisted }>Unlisted</option>
-				<option value="public" selected?={ ride.Visibility == rides.VisibilityPublic }>Public</option>
-			</select>
-			<p>Private rides are visible only to their organizers. Unlisted rides work for anyone with the link but stay out of discovery. Public rides appear in discovery.</p>
-			<button type="submit">Save ride</button>
-		</form>
-		if canArchive {
-			<p><a href={ templ.URL("/manage/rides/" + ride.ID + "/archive") }>Archive this ride</a></p>
-		}
+		<section class="management-panel form-card">
+			<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>
+				<div class="form-section"><h2>Public page</h2><p>What riders see when they open this ride.</p><label for="name">Ride name</label><input id="name" name="name" value={ ride.Name } maxlength="100" required autofocus/><label for="city">City</label><input id="city" name="city" value={ ride.City } maxlength="100"/><label for="description">Description</label><textarea id="description" name="description" maxlength="2000">{ ride.Description }</textarea></div>
+				<div class="form-section"><h2>Visibility</h2><label for="visibility">Who can find this ride</label><select id="visibility" name="visibility"><option value="private" selected?={ ride.Visibility == rides.VisibilityPrivate }>Private</option><option value="unlisted" selected?={ ride.Visibility == rides.VisibilityUnlisted }>Unlisted</option><option value="public" selected?={ ride.Visibility == rides.VisibilityPublic }>Public</option></select><p class="field-help">Private rides are visible only to organizers. Unlisted rides work for anyone with the link but stay out of discovery. Public rides appear in discovery.</p></div>
+				<footer class="form-actions">
+					<button type="submit">Save ride</button>
+					if canArchive {
+						<a class="danger-link" href={ templ.URL("/manage/rides/" + ride.ID + "/archive") }>Archive this ride</a>
+					}
+				</footer>
+			</form>
+		</section>
 	}
 }
 
@@ -358,12 +350,13 @@ templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
 
 templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, errorMessage string) {
 	@managementPage("Edit " + date.Name) {
-		<a href={ templ.URL("/manage/rides/" + date.RideID) }>Back to { rideName }</a>
-		<h1>Edit ride date</h1>
+		<a class="back-link" href={ templ.URL("/manage/rides/" + date.RideID) }>← Back to { rideName }</a>
+		<header class="management-heading"><div><p class="eyebrow">Ride date</p><h1>{ date.Date.Format("Monday, January 2") }</h1><p>Changes here apply only to this date.</p></div></header>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
-		<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>
+		<div class="date-editor-layout"><section class="management-panel form-card"><form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>
+			<div class="form-section"><h2>Ride details</h2>
 			<label for="edit-date">Date</label>
 			<input id="edit-date" name="date" type="date" value={ date.Date.Format("2006-01-02") } required/>
 			<label for="edit-name">Ride name</label>
@@ -377,15 +370,15 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 				<option value="scheduled" selected?={ date.Status == "scheduled" }>Scheduled</option>
 				<option value="cancelled" selected?={ date.Status == "cancelled" }>Cancelled</option>
 			</select>
+			</div><div class="form-section"><h2>Meetup</h2>
 			<label for="meetup-name">Meetup name</label>
 			<input id="meetup-name" name="meetup_name" value={ date.MeetupName } maxlength="150"/>
 			<label for="meetup-address">Meetup address</label>
 			<input id="meetup-address" name="meetup_address" value={ date.MeetupAddress } maxlength="300"/>
 			<label for="notes">Notes</label>
 			<textarea id="notes" name="notes" maxlength="2000">{ date.Notes }</textarea>
-			<button type="submit">Save date</button>
-		</form>
-		<h2>Route</h2>
+			</div><footer class="form-actions"><button type="submit">Save date</button><a class="danger-link" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>Archive this date</a></footer>
+		</form></section><aside class="management-panel route-assignment"><header class="management-panel__header"><h2>Route</h2></header><div>
 		if date.RouteID == "" {
 			<p>No route attached.</p>
 		} else {
@@ -408,7 +401,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 				<button type="submit">Use route</button>
 			</form>
 		}
-		<p><a href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>Archive this date</a></p>
+		</div></aside></div>
 	}
 }
 

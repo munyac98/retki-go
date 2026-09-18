@@ -260,6 +260,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 .button--text { min-height: auto; border: 0; background: transparent; padding: 0; font-size: 0.78rem; }
 .access-invite-form { display: grid; max-width: none; gap: 0.5rem; margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .access-invite-form button { justify-self: start; }
+.form-card { max-width: 48rem; }
+.form-card > form { display: block; max-width: none; }
+.form-section { display: grid; gap: 0.55rem; padding: 1.25rem; }
+.form-section + .form-section { border-top: 1px solid var(--border); }
+.form-section h2 { margin: 0; font-size: 1.45rem; }
+.form-section h2 + p { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.85rem; }
+.field-help { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+.form-actions { display: flex; align-items: center; gap: 1rem; border-top: 1px solid var(--border); padding: 1rem 1.25rem; }
+.form-actions a { font-size: 0.8rem; font-weight: 700; }
+.date-editor-layout { display: grid; gap: 1.25rem; align-items: start; }
+.route-assignment > div { padding: 1rem; }
+.route-assignment > div > p { color: var(--muted); }
+.route-assignment form { max-width: none; margin-top: 1rem; }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: #285b4d; color: white; font-weight: 800; cursor: grab; box-shadow: 0 1px 5px rgb(0 0 0 / 35%); }
 
 @media (min-width: 640px) {
@@ -283,6 +296,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 	.management-grid { grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 0.8fr); }
 	.ride-workspace { grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.33fr); }
 	.ride-access-panel { position: sticky; top: 1.5rem; }
+	.date-editor-layout { grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.4fr); }
+	.route-assignment { position: sticky; top: 1.5rem; }
 }
 
 @media (max-width: 640px) {
