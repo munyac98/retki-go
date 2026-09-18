@@ -33,6 +33,14 @@
 html { min-height: 100%; }
 body { min-height: 100vh; margin: 0; background: var(--canvas); color: var(--ink); }
 .public-body { display: flex; flex-direction: column; }
+.auth-body { display: grid; min-height: 100vh; background: var(--canvas); place-items: center; }
+.auth-shell { width: min(100% - 2rem, 30rem); }
+.auth-card { border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--paper); padding: clamp(1.25rem, 5vw, 2rem); box-shadow: 0 8px 24px rgb(17 19 20 / 8%); }
+.auth-card__brand { display: inline-grid; margin-bottom: 2rem; place-items: center; }
+.auth-card h1 { margin-bottom: 0.6rem; }
+.auth-card > p:not(.eyebrow):not([role="alert"]) { color: var(--muted); line-height: 1.5; }
+.auth-card form { max-width: none; margin-top: 1.5rem; }
+.auth-card .back-link { margin: 1.5rem 0 0; }
 a { color: inherit; text-decoration: none; }
 a:hover { color: var(--ride-hover); }
 h1, h2, h3, p { margin-top: 0; }
