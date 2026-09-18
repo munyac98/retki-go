@@ -193,15 +193,14 @@ templ FeedbackForm(input feedback.Input, sent bool, errorMessage string) {
 
 templ FeedbackInbox(messages []feedback.Message) {
 	@managementPage("Feedback") {
-		<a href="/manage">Back to management</a>
-		<h1>Feedback</h1>
-		<p>Newest first. This is a simple inbox, not a project tracker.</p>
+		<a class="back-link" href="/manage">← Back to rides</a>
+		<header class="management-heading"><div><p class="eyebrow">Platform</p><h1>Feedback</h1><p>Newest first. This is a simple inbox, not a project tracker.</p></div></header>
 		if len(messages) == 0 {
-			<p>No feedback yet.</p>
+			<section class="management-panel management-empty"><p>No feedback yet.</p></section>
 		} else {
-			<ul>
+			<section class="management-panel feedback-inbox">
 				for _, message := range messages {
-					<li>
+					<article class="feedback-message">
 						<p><strong>{ feedbackCategory(message.Category) }</strong> · { message.CreatedAt.Format("Jan 2, 2006 at 3:04 PM") }</p>
 						<p>{ message.Body }</p>
 						if message.Email != "" {
@@ -210,9 +209,9 @@ templ FeedbackInbox(messages []feedback.Message) {
 						if message.PagePath != "" {
 							<p>From <code>{ message.PagePath }</code></p>
 						}
-					</li>
+					</article>
 				}
-			</ul>
+			</section>
 		}
 	}
 }

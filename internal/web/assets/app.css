@@ -273,6 +273,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 .route-assignment > div { padding: 1rem; }
 .route-assignment > div > p { color: var(--muted); }
 .route-assignment form { max-width: none; margin-top: 1rem; }
+.confirm-card { max-width: 40rem; padding: clamp(1.25rem, 4vw, 2rem); }
+.confirm-card > p { color: var(--muted); line-height: 1.5; }
+.confirm-card > p.eyebrow { color: var(--faint); }
+.confirm-actions { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.5rem; }
+.confirm-actions form { margin: 0; }
+.feedback-message { padding: 1.25rem; }
+.feedback-message + .feedback-message { border-top: 1px solid var(--border); }
+.feedback-message p { margin-bottom: 0.5rem; line-height: 1.5; }
+.feedback-message p:first-child, .feedback-message p:last-child { color: var(--muted); font-size: 0.8rem; }
+.feedback-message code { overflow-wrap: anywhere; }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: #285b4d; color: white; font-weight: 800; cursor: grab; box-shadow: 0 1px 5px rgb(0 0 0 / 35%); }
 
 @media (min-width: 640px) {

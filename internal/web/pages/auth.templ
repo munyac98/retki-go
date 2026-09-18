@@ -227,13 +227,12 @@ templ rideAccessPanel(ride Summary) {
 
 templ EditRoute(route routelib.SavedRoute, errorMessage string) {
 	@managementPage("Edit " + route.Name) {
-		<a href={ templ.URL("/manage/rides/" + route.RideID) }>Back to route library</a>
-		<h1>Edit route</h1>
-		<p>This changes its library details only. The mapped path stays exactly as saved.</p>
+		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID) }>← Back to route library</a>
+		<header class="management-heading"><div><p class="eyebrow">Route library</p><h1>Edit route</h1><p>This changes its library details only. The mapped path stays exactly as saved.</p></div></header>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
-		<form method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/edit") }>
+		<section class="management-panel form-card"><form class="management-form" method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/edit") }>
 			<label for="route-name">Route name</label>
 			<input id="route-name" name="name" value={ route.Name } maxlength="100" required autofocus/>
 			<label for="route-type">Best for</label>
@@ -243,14 +242,14 @@ templ EditRoute(route routelib.SavedRoute, errorMessage string) {
 				<option value="mountain_bike" selected?={ route.RideType == "mountain_bike" }>Mountain bike</option>
 			</select>
 			<button type="submit">Save route</button>
-		</form>
+		</form></section>
 	}
 }
 
 templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 	@managementPage("Archive " + route.Name) {
-		<a href={ templ.URL("/manage/rides/" + route.RideID) }>Back to route library</a>
-		<h1>Archive { route.Name }?</h1>
+		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID) }>← Back to route library</a>
+		<section class="management-panel confirm-card"><p class="eyebrow">Route library</p><h1>Archive { route.Name }?</h1>
 		if route.UsageCount == 1 {
 			<p>This route is used by 1 ride date. Archiving it will remove the route from that date.</p>
 		} else if route.UsageCount > 1 {
@@ -262,10 +261,7 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
-		<form method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/archive") }>
-			<button type="submit">Archive route</button>
-		</form>
-		<a href={ templ.URL("/manage/rides/" + route.RideID) }>Keep route</a>
+		<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/archive") }><button type="submit">Archive route</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + route.RideID) }>Keep route</a></div></section>
 	}
 }
 
@@ -293,16 +289,13 @@ templ EditRide(ride rides.Ride, canArchive bool, errorMessage string) {
 
 templ ArchiveRide(ride rides.Ride, errorMessage string) {
 	@managementPage("Archive " + ride.Name) {
-		<a href={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>Back to ride settings</a>
-		<h1>Archive { ride.Name }?</h1>
+		<a class="back-link" href={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>← Back to ride settings</a>
+		<section class="management-panel confirm-card"><p class="eyebrow">Ride settings</p><h1>Archive { ride.Name }?</h1>
 		<p>It will disappear from discovery, its public link, and every organizer's workspace. Its dates and routes remain stored.</p>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
-		<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/archive") }>
-			<button type="submit">Archive ride</button>
-		</form>
-		<a href={ templ.URL("/manage/rides/" + ride.ID) }>Keep ride</a>
+		<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/archive") }><button type="submit">Archive ride</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + ride.ID) }>Keep ride</a></div></section>
 	}
 }
 
@@ -407,17 +400,14 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 
 templ ArchiveRideDate(date rides.RideDate, errorMessage string) {
 	@managementPage("Archive " + date.Name) {
-		<a href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>Back to ride date</a>
-		<h1>Archive { date.Name }?</h1>
+		<a class="back-link" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>← Back to ride date</a>
+		<section class="management-panel confirm-card"><p class="eyebrow">Ride date</p><h1>Archive { date.Name }?</h1>
 		<p>{ date.Date.Format("Monday, January 2, 2006") } at { date.StartTime }</p>
 		<p>This removes an accidental date from the calendar. If the ride actually happened or was cancelled, keep it and update its status instead.</p>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
-		<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>
-			<button type="submit">Archive date</button>
-		</form>
-		<a href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>Keep date</a>
+		<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }><button type="submit">Archive date</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>Keep date</a></div></section>
 	}
 }
 
