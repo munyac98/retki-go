@@ -325,7 +325,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--ride); outline: 
 	.calendar-day__rides { min-height: 0; padding: 0.75rem 1rem 1rem; }
 	.calendar-day__empty { display: none; }
 	.route-builder-drawer { top: 0.75rem; right: 0.75rem; bottom: auto; left: 0.75rem; width: auto; max-height: 58dvh; }
-	.route-builder-close { top: calc(58dvh + 1.25rem); right: 0.75rem; }
+	.route-builder-drawer { padding-right: 4.5rem; }
+	.route-builder-close { top: 1.5rem; right: 1.5rem; }
 	#discovery-map { min-height: 22rem; }
 	#public-route-map { min-height: 20rem; }
 	.ride-identity { align-items: flex-start; }
