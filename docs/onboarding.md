@@ -6,6 +6,7 @@
 - Docker with Compose
 - Git
 - A Mapbox public token only when working on maps or the route builder
+- A separate Mapbox routing token only when testing Mapbox Directions
 
 The application is a single Go web process backed by PostgreSQL and Redis. HTML
 is generated from `templ` components, static assets are embedded in the binary,
@@ -27,6 +28,8 @@ Redis URLs. To enable maps, create an ignored `.env.local` containing:
 
 ```sh
 MAPBOX_PUBLIC_TOKEN=pk_your_development_token
+MAPBOX_ROUTING_TOKEN=your_server_side_routing_token
+ROUTING_PROVIDER=mapbox
 ```
 
 Export that variable before `make dev`, or run the application with your normal

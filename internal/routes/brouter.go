@@ -24,7 +24,7 @@ func NewBRouter(baseURL string, client *http.Client) *BRouter {
 	return &BRouter{baseURL: strings.TrimRight(baseURL, "?"), client: client}
 }
 
-func (router *BRouter) Snap(ctx context.Context, waypoints []Point, profile string) (SnappedRoute, error) {
+func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType string) (SnappedRoute, error) {
 	endpoint, err := url.Parse(router.baseURL)
 	if err != nil {
 		return SnappedRoute{}, fmt.Errorf("parse BRouter URL: %w", err)
@@ -36,7 +36,7 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, profile stri
 	}
 	query := endpoint.Query()
 	query.Set("lonlats", strings.Join(coordinates, "|"))
-	query.Set("profile", profile)
+	query.Set("profile", brouterProfile(rideType))
 	query.Set("alternativeidx", "0")
 	query.Set("format", "geojson")
 	endpoint.RawQuery = query.Encode()
@@ -100,6 +100,7 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, profile stri
 		return SnappedRoute{}, ErrNoRoute
 	}
 	points := make([]Point, 0, len(payload.Features[0].Geometry.Coordinates))
+	elevationAvailable := false
 	for _, coordinate := range payload.Features[0].Geometry.Coordinates {
 		if len(coordinate) < 2 {
 			continue
@@ -107,6 +108,7 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, profile stri
 		point := Point{Longitude: coordinate[0], Latitude: coordinate[1]}
 		if len(coordinate) > 2 {
 			point.Elevation = coordinate[2]
+			elevationAvailable = true
 		}
 		points = append(points, point)
 	}
@@ -114,7 +116,18 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, profile stri
 		return SnappedRoute{}, ErrNoRoute
 	}
 	distance, elevation := routeMetrics(points)
-	return SnappedRoute{Points: points, DistanceM: distance, ElevationGain: elevation}, nil
+	return SnappedRoute{Points: points, DistanceM: distance, ElevationGain: elevation, ElevationAvailable: elevationAvailable}, nil
+}
+
+func brouterProfile(rideType string) string {
+	switch rideType {
+	case "road":
+		return "fastbike"
+	case "mountain_bike":
+		return "mtb"
+	default:
+		return "trekking"
+	}
 }
 
 func retryableRoutingStatus(status int) bool {

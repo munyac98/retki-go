@@ -48,6 +48,8 @@ Database limits, search behavior, geospatial indexing, and retry rules are in
 [`docs/database-performance.md`](docs/database-performance.md).
 Production alerting, recovery, and scaling guidance is in
 [`docs/operations.md`](docs/operations.md).
+Routing-provider decisions, quality benchmarks, global scaling, and bulk import
+design are in [`docs/routing-architecture.md`](docs/routing-architecture.md).
 
 Pull requests and changes merged to `main` run secret and vulnerability scans,
 formatting, vet, race-enabled tests, a complete PostgreSQL migration check, and
@@ -60,8 +62,9 @@ local `DATABASE_URL` and `REDIS_URL`; the application has safe defaults for
 everything else.
 Set `MAPBOX_PUBLIC_TOKEN` to display the route builder. Mapbox public tokens are
 sent to the browser and should be restricted to the application's domains in
-Mapbox. Route snapping is performed server-side through the configurable
-`BROUTER_URL`.
+Mapbox. Route snapping is performed server-side through a configurable routing
+provider. Production uses Mapbox Directions with `MAPBOX_ROUTING_TOKEN` and
+falls back to `BROUTER_URL`; local development uses BRouter by default.
 
 For direct execution or deployment, use `.env.example` as a reference and
 provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
@@ -118,7 +121,7 @@ three resources in one region keeps database and rate-limit traffic on Render's
 private network.
 
 Create a Blueprint from this repository and provide the prompted
-`RESEND_API_KEY` and `MAPBOX_PUBLIC_TOKEN` values. Render waits for GitHub CI,
+`RESEND_API_KEY`, `MAPBOX_PUBLIC_TOKEN`, and `MAPBOX_ROUTING_TOKEN` values. Render waits for GitHub CI,
 runs migrations as a pre-deploy command, checks `/api/ready`, and only then
 replaces the running version. Failed builds, migrations, or readiness checks
 leave the previous successful deploy serving traffic.

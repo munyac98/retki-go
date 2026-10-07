@@ -28,9 +28,12 @@ You need:
 3. A Mapbox public token restricted to the production domain and localhost
    development origins. This token is intentionally delivered to browsers; it
    must not have secret scopes.
+4. A separate Mapbox routing token for server-side Directions requests. Give it
+   only the required scopes, keep it out of browser markup, and rotate it
+   independently from the public map token.
 
-The Blueprint prompts for `RESEND_API_KEY` and `MAPBOX_PUBLIC_TOKEN`. Do not put
-either value in Git. If the verified Resend sender differs from
+The Blueprint prompts for `RESEND_API_KEY`, `MAPBOX_PUBLIC_TOKEN`, and
+`MAPBOX_ROUTING_TOKEN`. Do not put these values in Git. If the verified Resend sender differs from
 `sign-in@send.retki.ca`, update `EMAIL_FROM` in `render.yaml` before deploying.
 
 ## 2. Protect the main branch
@@ -46,7 +49,7 @@ repository has more than one contributor. Render is configured with
 2. Connect this repository and select `render.yaml`.
 3. Confirm that Render proposes exactly three resources: `retki`,
    `retki-postgres`, and `retki-rate-limits`, all in Ohio.
-4. Enter the two prompted credentials.
+4. Enter the three prompted credentials.
 5. Apply the Blueprint.
 
 The web service receives internal datastore URLs automatically. Both datastores
@@ -82,6 +85,11 @@ Both should return `ok: true` and the Render Git commit. Then verify:
 4. ride creation and editing;
 5. route upload, drawing, and download;
 6. logout and session revocation.
+
+Create a route with more than 25 waypoints during the routing smoke test. Retki
+should join the Mapbox requests into one continuous saved route. Temporarily
+using an invalid routing token should exercise the BRouter fallback without
+exposing the rejected token in application logs.
 
 Use the Render shell to run `/app/retki-migrate status` when investigating a
 migration issue. Never run development seeding against production.

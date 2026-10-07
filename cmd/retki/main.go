@@ -109,7 +109,15 @@ func main() {
 		})
 		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
-		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewBRouter(cfg.BRouterURL, routingClient))
+		brouter := routelib.NewBRouter(cfg.BRouterURL, routingClient)
+		var routingEngine routelib.Engine = brouter
+		if cfg.RoutingProvider == "mapbox" {
+			routingEngine = routelib.NewFallbackEngine(
+				routelib.NewMapbox(cfg.MapboxDirectionsURL, cfg.MapboxRoutingToken, routingClient),
+				brouter,
+			)
+		}
+		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routingEngine)
 		placeService = places.NewService(places.NewPostgresStore(databasePool))
 	}
 

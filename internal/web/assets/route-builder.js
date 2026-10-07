@@ -96,7 +96,7 @@
 			if (!response.ok) throw new Error(result.error || "The route could not be generated.");
 			setRoute(result.points);
 			distance.textContent = `${(result.distanceMeters / 1000).toFixed(1)} km`;
-			elevation.textContent = `${result.elevationGainMeters} m`;
+			elevation.textContent = result.elevationAvailable ? `${result.elevationGainMeters} m` : "—";
 			status.textContent = "Route ready. Add another stop or save it.";
 		} catch (error) {
 			if (currentRequest !== requestNumber) return;
@@ -106,8 +106,8 @@
 	}
 
 	map.on("click", (event) => {
-		if (waypoints.length >= 10) {
-			status.textContent = "A route can have up to ten stops.";
+		if (waypoints.length >= 50) {
+			status.textContent = "A route can have up to fifty stops.";
 			return;
 		}
 		waypoints.push({ lat: event.lngLat.lat, lng: event.lngLat.lng });

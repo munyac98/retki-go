@@ -15,6 +15,7 @@ Review these weekly at first and after every material traffic increase:
 - web memory and restart count;
 - login email delivery failures and rate-limit denials;
 - BRouter latency and failure rate.
+- Mapbox routing latency, error rate, fallback rate, and monthly request usage.
 
 Start with one web instance and a 10-connection database pool. Investigate
 queries and external calls before buying capacity. Add capacity when sustained
@@ -73,3 +74,7 @@ For an incident:
 - Review database storage monthly. Storage can be increased but not reduced.
 - Remove optional LaunchDarkly and telemetry services when their operational
   value does not justify their cost.
+
+Routing design, provider benchmarks, caching, background import work, and the
+self-hosting threshold are documented in
+[`routing-architecture.md`](routing-architecture.md).

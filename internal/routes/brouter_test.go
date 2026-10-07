@@ -20,7 +20,7 @@ func TestBRouterRetriesTransientResponse(t *testing.T) {
 	})}
 
 	router := NewBRouter("https://router.example/route", client)
-	result, err := router.Snap(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}}, "fastbike")
+	result, err := router.Snap(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}}, "road")
 	if err != nil {
 		t.Fatalf("Snap() error = %v", err)
 	}
@@ -37,7 +37,7 @@ func TestBRouterDoesNotRetryInvalidRoute(t *testing.T) {
 	})}
 
 	router := NewBRouter("https://router.example/route", client)
-	_, err := router.Snap(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}}, "fastbike")
+	_, err := router.Snap(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}}, "road")
 	if err != ErrNoRoute {
 		t.Fatalf("Snap() error = %v, want ErrNoRoute", err)
 	}

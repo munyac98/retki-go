@@ -46,6 +46,10 @@ services:
         value: "sign-in@send.retki.ca"
       - key: MAPBOX_PUBLIC_TOKEN
         sync: false
+      - key: MAPBOX_ROUTING_TOKEN
+        sync: false
+      - key: ROUTING_PROVIDER
+        value: "mapbox"
 
   - type: keyvalue
     name: retki-rate-limits
