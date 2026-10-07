@@ -7,49 +7,49 @@ import (
 )
 
 type Schedule struct {
-	ID              string
-	RideID          string
-	RouteID         string
-	Name            string
-	DayOfWeek       int
-	WeeksOfMonth    []int16
-	StartsOn        string
-	EndsOn          string
-	StartTime       string
-	Timezone        string
-	Active          bool
-	MeetupName      string
-	MeetupAddress   string
-	MeetupLatitude  *float64
-	MeetupLongitude *float64
-	RideTypes       []string
-	DropPolicy      string
-	PaceKMH         *float64
-	DistanceKM      *float64
-	ElevationM      *int
-	Notes           string
+	ID              string   `json:"id"`
+	RideID          string   `json:"rideId"`
+	RouteID         string   `json:"routeId,omitempty"`
+	Name            string   `json:"name"`
+	DayOfWeek       int      `json:"dayOfWeek"`
+	WeeksOfMonth    []int16  `json:"weeksOfMonth"`
+	StartsOn        string   `json:"startsOn,omitempty"`
+	EndsOn          string   `json:"endsOn,omitempty"`
+	StartTime       string   `json:"startTime"`
+	Timezone        string   `json:"timezone"`
+	Active          bool     `json:"active"`
+	MeetupName      string   `json:"meetupName"`
+	MeetupAddress   string   `json:"meetupAddress"`
+	MeetupLatitude  *float64 `json:"meetupLatitude,omitempty"`
+	MeetupLongitude *float64 `json:"meetupLongitude,omitempty"`
+	RideTypes       []string `json:"rideTypes"`
+	DropPolicy      string   `json:"dropPolicy"`
+	PaceKMH         *float64 `json:"paceKmh,omitempty"`
+	DistanceKM      *float64 `json:"distanceKm,omitempty"`
+	ElevationM      *int     `json:"elevationM,omitempty"`
+	Notes           string   `json:"notes"`
 }
 
 type ScheduleInput struct {
-	RouteID         string
-	Name            string
-	DayOfWeek       int
-	WeeksOfMonth    []int16
-	StartsOn        string
-	EndsOn          string
-	StartTime       string
-	Timezone        string
-	Active          bool
-	MeetupName      string
-	MeetupAddress   string
-	MeetupLatitude  *float64
-	MeetupLongitude *float64
-	RideTypes       []string
-	DropPolicy      string
-	PaceKMH         *float64
-	DistanceKM      *float64
-	ElevationM      *int
-	Notes           string
+	RouteID         string   `json:"routeId"`
+	Name            string   `json:"name"`
+	DayOfWeek       int      `json:"dayOfWeek"`
+	WeeksOfMonth    []int16  `json:"weeksOfMonth"`
+	StartsOn        string   `json:"startsOn"`
+	EndsOn          string   `json:"endsOn"`
+	StartTime       string   `json:"startTime"`
+	Timezone        string   `json:"timezone"`
+	Active          bool     `json:"active"`
+	MeetupName      string   `json:"meetupName"`
+	MeetupAddress   string   `json:"meetupAddress"`
+	MeetupLatitude  *float64 `json:"meetupLatitude"`
+	MeetupLongitude *float64 `json:"meetupLongitude"`
+	RideTypes       []string `json:"rideTypes"`
+	DropPolicy      string   `json:"dropPolicy"`
+	PaceKMH         *float64 `json:"paceKmh"`
+	DistanceKM      *float64 `json:"distanceKm"`
+	ElevationM      *int     `json:"elevationM"`
+	Notes           string   `json:"notes"`
 }
 
 type ScheduleStore interface {

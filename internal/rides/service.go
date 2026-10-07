@@ -148,11 +148,41 @@ type Store interface {
 }
 
 type Service struct {
-	store Store
+	store         Store
+	scheduleStore ScheduleStore
 }
 
 func NewService(store Store) *Service {
-	return &Service{store: store}
+	scheduleStore, _ := store.(ScheduleStore)
+	return &Service{store: store, scheduleStore: scheduleStore}
+}
+
+func (service *Service) ListSchedules(ctx context.Context, userID, rideID string, platformAdmin bool) ([]Schedule, error) {
+	if service.scheduleStore == nil {
+		return nil, ErrForbidden
+	}
+	return NewScheduleService(service.scheduleStore).List(ctx, userID, rideID, platformAdmin)
+}
+
+func (service *Service) CreateSchedule(ctx context.Context, userID, rideID string, input ScheduleInput, platformAdmin bool) (Schedule, error) {
+	if service.scheduleStore == nil {
+		return Schedule{}, ErrForbidden
+	}
+	return NewScheduleService(service.scheduleStore).Create(ctx, userID, rideID, input, platformAdmin)
+}
+
+func (service *Service) UpdateSchedule(ctx context.Context, userID, rideID, scheduleID string, input ScheduleInput, platformAdmin bool) (Schedule, error) {
+	if service.scheduleStore == nil {
+		return Schedule{}, ErrForbidden
+	}
+	return NewScheduleService(service.scheduleStore).Update(ctx, userID, rideID, scheduleID, input, platformAdmin)
+}
+
+func (service *Service) ArchiveSchedule(ctx context.Context, userID, rideID, scheduleID string, platformAdmin bool) error {
+	if service.scheduleStore == nil {
+		return ErrForbidden
+	}
+	return NewScheduleService(service.scheduleStore).Archive(ctx, userID, rideID, scheduleID, platformAdmin)
 }
 
 func (service *Service) ListForUser(ctx context.Context, userID string) ([]Ride, error) {
