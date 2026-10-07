@@ -22,7 +22,7 @@ type DiscoverView struct {
 }
 
 templ Discover(view DiscoverView) {
-	@publicPage("Discover cycling") {
+	@publicPage("Discover cycling", "discover") {
 		<section class="discovery-search" aria-label="Search the cycling directory">
 			<form class="discovery-search__form" method="get" action="/discover">
 				for _, category := range view.Categories {
@@ -187,7 +187,7 @@ type PublicRideView struct {
 }
 
 templ PublicRidePage(view PublicRideView) {
-	@publicPage(view.Ride.Name) {
+	@publicPage(view.Ride.Name, "discover") {
 		<a class="back-link" href="/discover">← Back to Discover</a>
 		<article class="ride-briefing">
 			<header class="ride-identity">
@@ -303,7 +303,7 @@ func routeSummary(route *routelib.SavedRoute) string {
 }
 
 templ Calendar(start time.Time, dates []rides.RideDate) {
-	@publicPage("Cycling calendar") {
+	@publicPage("Cycling calendar", "calendar") {
 		<section class="weekly-calendar" aria-labelledby="weekly-calendar-title">
 			<header class="weekly-calendar__header">
 				<div>
@@ -363,42 +363,60 @@ func sameDate(left, right time.Time) bool {
 	return left.Year() == right.Year() && left.Month() == right.Month() && left.Day() == right.Day()
 }
 
-templ publicPage(title string) {
+templ publicPage(title, current string) {
 	<!doctype html>
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<title>{ title }</title>
+			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
 		</head>
 		<body class="public-body">
+			<a class="skip-link" href="#main">Skip to content</a>
 			<header class="site-header">
 				<div class="site-header__inner">
-					<a class="brand-home" href="/discover" aria-label="Cycling directory home">@bikeMark()</a>
+					<a class="brand-home" href="/discover">@bikeMark()<span class="brand-home__name">Retki</span></a>
 					<nav class="site-nav" aria-label="Primary">
-						<a href="/discover">Discover</a>
-						<a href="/calendar">Calendar</a>
-						<a class="button button--secondary" href="/login">Manage</a>
+						@navLink("/discover", "Discover", current == "discover")
+						@navLink("/calendar", "Calendar", current == "calendar")
 					</nav>
+					<a class="button button--secondary site-header__action" href="/login">For organizers</a>
 				</div>
 			</header>
-			<main class="site-frame">{ children... }</main>
+			<main id="main" class="site-frame">{ children... }</main>
 			<footer class="site-footer">
 				<div class="site-frame site-footer__inner">
 					<div class="site-footer__about">
-						<a class="brand-home" href="/discover" aria-label="Cycling directory home">@bikeMark()</a>
-						<p>A local directory of group rides, bike shops, repair stations, and cafés.</p>
+						<a class="brand-home" href="/discover">@bikeMark()<span class="brand-home__name">Retki</span></a>
+						<p>Group rides and cycling places, all in one directory.</p>
 					</div>
 					<nav class="site-footer__nav" aria-label="Footer">
-						<a href="/discover">Discover</a>
-						<a href="/calendar">Calendar</a>
-						<a href="/login">Manage a ride</a>
+						<div>
+							<h2>Explore</h2>
+							<a href="/discover">Discover</a>
+							<a href="/calendar">Calendar</a>
+						</div>
+						<div>
+							<h2>Organizers</h2>
+							<a href="/login">List your ride</a>
+						</div>
 					</nav>
+				</div>
+				<div class="site-frame site-footer__legal">
+					<span>© { time.Now().Format("2006") } Retki</span>
 				</div>
 			</footer>
 		</body>
 	</html>
+}
+
+templ navLink(href, label string, active bool) {
+	if active {
+		<a href={ templ.SafeURL(href) } aria-current="page">{ label }</a>
+	} else {
+		<a href={ templ.SafeURL(href) }>{ label }</a>
+	}
 }
 
 templ bikeMark() {

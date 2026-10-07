@@ -465,7 +465,7 @@ templ page(title string) {
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
-			<title>{ title }</title>
+			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
 		</head>
 		<body class="auth-body">
@@ -483,29 +483,35 @@ templ managementPage(title string) {
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
-			<title>{ title }</title>
+			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
 		</head>
 		<body class="management-body">
+			<a class="skip-link" href="#main">Skip to content</a>
 			<header class="management-mobile-header">
-				<a href="/manage" aria-label="Ride management">@bikeMark()
-</a>
-				<span>Manage</span>
+				<a class="brand-home" href="/manage">@bikeMark()<span class="brand-home__name">Retki</span></a>
+				<details class="management-menu">
+					<summary>Menu</summary>
+					<nav aria-label="Management">
+						<a href="/manage" aria-current="page">Your rides</a>
+						<a href="/discover">View public site</a>
+						<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+					</nav>
+				</details>
 			</header>
 			<aside class="management-sidebar">
-				<a class="management-brand" href="/manage">@bikeMark()
-<span>Management</span></a>
+				<a class="management-brand" href="/manage">@bikeMark()<span class="brand-home__name">Retki</span></a>
 				<nav class="management-nav" aria-label="Management">
-					<p>Rides</p>
-					<a href="/manage">Your rides</a>
+					<a href="/manage" aria-current="page">Your rides</a>
 				</nav>
 				<div class="management-sidebar__footer">
 					<a href="/discover">View public site</a>
 					<form method="post" action="/logout"><button type="submit">Sign out</button></form>
 				</div>
 			</aside>
-			<main class="management-main site-frame">{ children... }
-</main>
+			<main id="main" class="management-main site-frame">
+				{ children... }
+			</main>
 		</body>
 	</html>
 }
