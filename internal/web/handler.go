@@ -137,7 +137,11 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/manage/rides/{rideID}/invites/{inviteID}/cancel", authRoutes.cancelRideInvite)
 		router.Post("/logout", authRoutes.logout)
 	}
-	router.Handle("/assets/*", http.FileServer(http.FS(assetFiles)))
+	assetHandler := http.FileServer(http.FS(assetFiles))
+	router.Handle("/assets/*", http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		response.Header().Set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
+		assetHandler.ServeHTTP(response, request)
+	}))
 
 	router.Get("/", func(response http.ResponseWriter, request *http.Request) {
 		http.Redirect(response, request, "/discover", http.StatusTemporaryRedirect)

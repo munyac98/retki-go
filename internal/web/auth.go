@@ -991,6 +991,15 @@ func (handlers authHandlers) currentUser(request *http.Request) *auth.User {
 
 func (handlers authHandlers) render(response http.ResponseWriter, request *http.Request, status int, component templ.Component) {
 	response.Header().Set("Cache-Control", "no-store")
+	handlers.renderComponent(response, request, status, component)
+}
+
+func (handlers authHandlers) renderPublic(response http.ResponseWriter, request *http.Request, status int, component templ.Component) {
+	response.Header().Set("Cache-Control", "public, max-age=30, s-maxage=300, stale-while-revalidate=60")
+	handlers.renderComponent(response, request, status, component)
+}
+
+func (handlers authHandlers) renderComponent(response http.ResponseWriter, request *http.Request, status int, component templ.Component) {
 	response.Header().Set("Content-Type", "text/html; charset=utf-8")
 	response.WriteHeader(status)
 	if err := component.Render(request.Context(), response); err != nil {

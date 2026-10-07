@@ -72,6 +72,12 @@ The highest-value improvements, in order, are:
    latency materially affects editing. Keep PostgreSQL writes in one primary
    region until write latency or availability justifies a larger design.
 
+The first low-risk layer is already active: the browser aborts superseded route
+requests and cancellation propagates to the provider; static assets, the
+default discovery page, calendar pages, and public ride pages advertise short
+edge-cache lifetimes. Search, coordinate discovery, unlisted rides,
+authenticated management, and partial responses remain `no-store`.
+
 Start background work with a PostgreSQL job table, `FOR UPDATE SKIP LOCKED`,
 idempotency keys, bounded retries, and a small worker process. Kafka or a
 separate message broker is unnecessary until job throughput or independent

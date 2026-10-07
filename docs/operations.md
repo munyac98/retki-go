@@ -26,6 +26,13 @@ responses above 2% for 5 minutes, PostgreSQL CPU above 80% for 15 minutes,
 database connections above 80% of the plan limit, and storage above 75%.
 Adjust these thresholds after two weeks of real traffic establishes a baseline.
 
+Public cache policy is intentionally narrow. Static assets cache for five
+minutes. The default discovery page, calendar pages, and complete public ride
+pages cache in browsers for 30 seconds and at a shared edge for five minutes.
+Search queries, coordinate searches, unlisted rides, incomplete route previews,
+and all management responses use `no-store`. Purge or bypass the edge cache
+when diagnosing stale public content.
+
 ## Slow-request response
 
 1. Check whether one route, all routes, or only an external integration is slow.

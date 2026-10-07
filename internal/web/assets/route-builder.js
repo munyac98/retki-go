@@ -23,6 +23,7 @@
 	let routePoints = [];
 	let markers = [];
 	let requestNumber = 0;
+	let activeRequest = null;
 
 	const routeFeature = {
 		type: "Feature",
@@ -76,6 +77,8 @@
 	}
 
 	async function snap() {
+		if (activeRequest) activeRequest.abort();
+		activeRequest = null;
 		renderMarkers();
 		if (waypoints.length < 2) {
 			setRoute([]);
@@ -83,6 +86,8 @@
 			return;
 		}
 		const currentRequest = ++requestNumber;
+		const controller = new AbortController();
+		activeRequest = controller;
 		status.textContent = "Finding a rideable path…";
 		save.disabled = true;
 		try {
@@ -90,6 +95,7 @@
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ points: waypoints, rideType: rideType.value }),
+				signal: controller.signal,
 			});
 			const result = await response.json();
 			if (currentRequest !== requestNumber) return;
@@ -99,9 +105,12 @@
 			elevation.textContent = result.elevationAvailable ? `${result.elevationGainMeters} m` : "—";
 			status.textContent = "Route ready. Add another stop or save it.";
 		} catch (error) {
+			if (error instanceof DOMException && error.name === "AbortError") return;
 			if (currentRequest !== requestNumber) return;
 			setRoute([]);
 			status.textContent = error instanceof Error ? error.message : "The route could not be generated.";
+		} finally {
+			if (activeRequest === controller) activeRequest = null;
 		}
 	}
 
@@ -120,6 +129,8 @@
 		snap();
 	});
 	clear.addEventListener("click", () => {
+		if (activeRequest) activeRequest.abort();
+		activeRequest = null;
 		waypoints.splice(0);
 		requestNumber++;
 		setRoute([]);
