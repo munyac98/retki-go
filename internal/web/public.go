@@ -108,16 +108,13 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 	requestedDate := request.URL.Query().Get("date")
 	for index := range ride.Dates {
 		date := &ride.Dates[index]
-		if date.RouteID == "" {
-			continue
-		}
 		if requestedDate == "" || requestedDate == date.ID {
 			selectedDate = date
 			break
 		}
 	}
 	var selectedRoute *routelib.SavedRoute
-	if selectedDate != nil {
+	if selectedDate != nil && selectedDate.RouteID != "" {
 		route, routeErr := handlers.routeService.Preview(request.Context(), viewerID, ride.Slug, selectedDate.RouteID, platformAdmin)
 		if routeErr != nil {
 			handlers.logError(request, "load public route preview", routeErr)

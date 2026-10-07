@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/munyac98/retki-go/internal/feedback"
@@ -257,7 +258,7 @@ templ PublicRidePage(view PublicRideView) {
 		<a class="back-link" href="/discover">← Back to discover</a>
 		<article class="ride-briefing">
 			<header class="ride-identity">
-				<div class="ride-identity__mark" aria-hidden="true">@bikeMark()</div>
+				<div class="ride-identity__mark" aria-hidden="true">@groupRideMark(view.Ride.Name)</div>
 				<div>
 					<p class="eyebrow">{ view.Ride.City }</p>
 					<h1>{ view.Ride.Name }</h1>
@@ -269,13 +270,24 @@ templ PublicRidePage(view PublicRideView) {
 			if view.SelectedDate != nil {
 				<section class="ride-selected" aria-label="Selected ride">
 					<div class="ride-selected__map">
-						<div class="ride-selected__toolbar"><span>Route preview</span></div>
-						if view.Route != nil && view.MapboxToken != "" {
-							<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
-							@templ.JSONScript("public-route", view.Route)
-						} else {
-							<div class="ride-map-empty">A route map has not been published for this ride.</div>
-						}
+						<div class="ride-selected__toolbar">
+							<span data-ride-view-label>Route preview</span>
+							<div class="ride-view-toggle" aria-label="Ride view">
+								<button type="button" class="ride-view-toggle__button is-active" aria-pressed="true" data-ride-view="map">Map</button>
+								<button type="button" class="ride-view-toggle__button" aria-pressed="false" data-ride-view="calendar">Calendar</button>
+							</div>
+						</div>
+						<div data-ride-panel="map">
+							if view.Route != nil && view.MapboxToken != "" {
+								<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+								@templ.JSONScript("public-route", view.Route)
+							} else {
+								<div class="ride-map-empty">A route map has not been published for this ride.</div>
+							}
+						</div>
+						<div class="ride-calendar-panel" data-ride-panel="calendar" hidden>
+							@rideDateCalendar(view.Ride, view.SelectedDate)
+						</div>
 					</div>
 					<aside class="ride-details">
 						<p class="ride-details__label">Next ride</p>
@@ -297,32 +309,57 @@ templ PublicRidePage(view PublicRideView) {
 				</section>
 			}
 		</article>
-		<section class="upcoming-rides">
-			<div class="section-heading"><h2>Upcoming</h2></div>
-			if len(view.Ride.Dates) == 0 {
-				<div class="empty-state"><p>No upcoming dates are listed.</p></div>
-			} else {
-				<div class="upcoming-rides__list">
-					for _, date := range view.Ride.Dates {
-						<a href={ templ.URL("/group-rides/" + view.Ride.Slug + "?date=" + date.ID) } class="upcoming-ride">
-							<strong>{ date.Date.Format("Mon, Jan 2") }</strong>
-							<span>{ date.StartTime }</span>
-							<span>{ date.Name }</span>
-							if date.Status == "cancelled" {
-								<span>Cancelled</span>
-							}
-							<span aria-hidden="true">→</span>
-						</a>
-					}
-				</div>
-			}
-		</section>
+		<script src="/assets/public-ride.js" defer></script>
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
 			<script src="/assets/public-route-map.js" defer></script>
 		}
 	}
+}
+
+templ groupRideMark(name string) {
+	<svg viewBox="0 0 80 80" aria-hidden="true">
+		<path d="M8 55c13-31 24-37 35-18s18 17 29-8" fill="none" stroke="#1d352b" stroke-width="5" stroke-linecap="round"></path>
+		<circle cx="23" cy="53" r="4" fill="#e64538"></circle>
+		<circle cx="59" cy="38" r="4" fill="#9d3152"></circle>
+		<text x="40" y="69" text-anchor="middle" fill="#171915" font-family="Arial, sans-serif" font-size="13" font-weight="700">{ groupInitials(name) }</text>
+	</svg>
+}
+
+func groupInitials(name string) string {
+	words := strings.Fields(name)
+	initials := ""
+	for index, word := range words {
+		if index == 2 { break }
+		letters := []rune(word)
+		if len(letters) > 0 { initials += strings.ToUpper(string(letters[0])) }
+	}
+	if initials == "" { return "R" }
+	return initials
+}
+
+templ rideDateCalendar(ride rides.PublicRide, selected *rides.RideDate) {
+	<div class="ride-calendar-list">
+		<header><strong>Upcoming</strong><span>{ fmt.Sprintf("%d dates", len(ride.Dates)) }</span></header>
+		if len(ride.Dates) == 0 {
+			<p class="ride-calendar-list__empty">No upcoming rides are listed.</p>
+		} else {
+			for _, date := range ride.Dates {
+				<a class={ rideCalendarDateClass(date, selected) } href={ templ.URL("/group-rides/" + ride.Slug + "?date=" + date.ID) }>
+					<span><strong>{ date.Date.Format("Mon, Jan 2") }</strong><small>{ formatClock(date.StartTime) }</small></span>
+					<span>{ date.Name }</span>
+					<span aria-hidden="true">→</span>
+				</a>
+			}
+		}
+	</div>
+}
+
+func rideCalendarDateClass(date rides.RideDate, selected *rides.RideDate) string {
+	className := "ride-calendar-date"
+	if selected != nil && selected.ID == date.ID { return className + " is-selected" }
+	return className
 }
 
 func routeSummary(route *routelib.SavedRoute) string {

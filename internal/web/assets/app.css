@@ -170,14 +170,28 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 .ride-briefing { overflow: hidden; border: 1px solid #1b211c; background: #fbfaf3; box-shadow: 0 12px 35px rgb(26 31 26 / 8%); }
 .ride-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1.25rem; }
 .ride-identity__mark { display: grid; width: 5rem; height: 5rem; flex: 0 0 auto; place-items: center; border: 1px solid #1b211c; border-radius: 2px; background: var(--highlight); }
-.ride-identity__mark .bike-mark { width: 2.5rem; height: 2.5rem; }
+.ride-identity__mark svg { width: 100%; height: 100%; }
 .ride-identity h1 { margin: 0.25rem 0 0; font-size: clamp(2rem, 5vw, 2.5rem); letter-spacing: -0.025em; }
 .ride-identity__description { max-width: 42rem; margin: 0.5rem 0 0; color: #5d625b; font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; }
 .ride-selected { display: grid; border-top: 1px solid #1b211c; }
 .ride-selected__map { min-width: 0; background: #eef0eb; }
-.ride-selected__toolbar { display: flex; min-height: 2.75rem; align-items: center; border-bottom: 1px solid #1b211c; background: #fbfaf3; padding-inline: 0.75rem; color: #676a63; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.ride-selected__toolbar { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #1b211c; background: #fbfaf3; padding-inline: 0.75rem; color: #676a63; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.ride-view-toggle { display: flex; border: 1px solid #9da099; border-radius: 2px; background: white; padding: 2px; }
+.ride-view-toggle__button { min-height: 1.7rem; border: 0; border-radius: 1px; background: transparent; padding: 0.2rem 0.7rem; color: #5d625b; font-size: 0.72rem; letter-spacing: normal; text-transform: none; }
+.ride-view-toggle__button:hover { background: #eef0eb; color: #1b211c; }
+.ride-view-toggle__button.is-active, .ride-view-toggle__button.is-active:hover { background: #1b211c; color: white; }
 #public-route-map { width: 100%; height: min(52vh, 34rem); min-height: 24rem; }
 .ride-map-empty { display: grid; min-height: 24rem; place-items: center; padding: 2rem; color: var(--muted); font-size: 0.875rem; text-align: center; }
+.ride-calendar-panel { min-height: 24rem; background: #fbfaf3; }
+.ride-calendar-list > header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #b9bbb5; padding: 0.9rem 1rem; }
+.ride-calendar-list > header span { color: var(--muted); font-size: 0.75rem; }
+.ride-calendar-date { display: grid; grid-template-columns: minmax(8rem, 0.8fr) minmax(0, 1.5fr) auto; align-items: center; gap: 1rem; border-bottom: 1px solid #b9bbb5; padding: 0.85rem 1rem; }
+.ride-calendar-date:hover { background: #eef0eb; }
+.ride-calendar-date.is-selected { background: #1b211c; color: white; }
+.ride-calendar-date > span:first-child { display: grid; gap: 0.2rem; }
+.ride-calendar-date small { color: var(--muted); }
+.ride-calendar-date.is-selected small { color: #dbe2d8; }
+.ride-calendar-list__empty { margin: 0; padding: 3rem 1rem; color: var(--muted); text-align: center; }
 .ride-details { display: flex; flex-direction: column; background: #1d352b; padding: 1.5rem; color: #fffbee; }
 .ride-details__label { margin: 0; color: #c7d6b4; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
 .ride-details h2 { margin: 0.5rem 0 0; font-size: 1.85rem; }
@@ -343,6 +357,10 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 	#public-route-map { min-height: 20rem; }
 	.ride-identity { align-items: flex-start; }
 	.ride-identity__mark { width: 4rem; height: 4rem; }
+	.ride-selected__toolbar { padding-right: 0.4rem; }
+	.ride-calendar-date { grid-template-columns: 1fr auto; gap: 0.25rem 1rem; }
+	.ride-calendar-date > span:nth-child(2) { grid-column: 1; }
+	.ride-calendar-date > span:last-child { grid-column: 2; grid-row: 1 / span 2; }
 	.upcoming-ride { grid-template-columns: 1fr auto; gap: 0.35rem 1rem; }
 	.upcoming-ride > span:not(:last-child) { grid-column: 1; }
 	.upcoming-ride > span:last-child { grid-column: 2; grid-row: 1 / span 3; }
