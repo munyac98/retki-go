@@ -75,8 +75,11 @@ token in `.env.example`.
 For direct execution or deployment, use `.env.example` as a reference and
 provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
 verification and routing requests so protection remains consistent
-across multiple application instances. Set `TRUST_PROXY_HEADERS=true` only
-behind a trusted reverse proxy that replaces client forwarding headers.
+across multiple application instances. On Render, set
+`TRUST_PROXY_HEADERS=true` so per-IP limits use Cloudflare's validated
+`CF-Connecting-IP` header. Leave it false on deployments where that header is
+not overwritten by a trusted edge; caller-controlled `X-Forwarded-For` values
+are intentionally ignored.
 Session cookies are always secure when `APP_ENV=production`.
 LaunchDarkly and OpenTelemetry are optional locally and
 use safe no-op behavior when their variables are absent. Production telemetry
