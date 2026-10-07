@@ -13,6 +13,7 @@ type rideStoreStub struct {
 	dateInput      DateInput
 	archivedID     string
 	archivedDateID string
+	publicFilter   PublicFilter
 }
 
 func (*rideStoreStub) ListForUser(context.Context, string) ([]Ride, error) { return nil, nil }
@@ -58,7 +59,8 @@ func (*rideStoreStub) GetDate(context.Context, string, string, string, bool) (Ri
 func (*rideStoreStub) UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error) {
 	return RideDate{}, nil
 }
-func (*rideStoreStub) ListPublic(context.Context, PublicFilter) ([]PublicRide, error) {
+func (store *rideStoreStub) ListPublic(_ context.Context, filter PublicFilter) ([]PublicRide, error) {
+	store.publicFilter = filter
 	return nil, nil
 }
 func (*rideStoreStub) GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error) {
@@ -127,6 +129,43 @@ func TestArchiveRequiresRideID(t *testing.T) {
 	}
 	if store.archivedID != "ride-id" {
 		t.Fatalf("archived ID = %q, want ride-id", store.archivedID)
+	}
+}
+
+func TestListPublicNormalizesDiscoveryFilters(t *testing.T) {
+	store := &rideStoreStub{}
+	service := NewService(store)
+	latitude, longitude := 43.25, -79.87
+	_, err := service.ListPublic(context.Background(), PublicFilter{
+		RideTypes: []string{"ROAD", "MTB", "road"}, Days: []int16{3, 3},
+		DropPolicies: []string{"NO_DROP"}, Paces: []string{"Steady"}, Distances: []string{"short"},
+		TimeWindows: []string{"early_morning"}, Latitude: &latitude, Longitude: &longitude,
+	})
+	if err != nil {
+		t.Fatalf("ListPublic() error = %v", err)
+	}
+	filter := store.publicFilter
+	if len(filter.RideTypes) != 2 || filter.RideTypes[0] != "road" || filter.RideTypes[1] != "mountain_bike" {
+		t.Fatalf("ride types = %#v", filter.RideTypes)
+	}
+	if len(filter.Days) != 1 || filter.DropPolicies[0] != "no_drop" || filter.RadiusKM != 25 {
+		t.Fatalf("normalized filter = %#v", filter)
+	}
+}
+
+func TestListPublicRejectsInvalidDiscoveryFilters(t *testing.T) {
+	service := NewService(&rideStoreStub{})
+	latitude := 43.25
+	for _, filter := range []PublicFilter{
+		{RideTypes: []string{"track"}},
+		{Days: []int16{7}},
+		{Paces: []string{"sendy"}},
+		{Latitude: &latitude},
+		{Offset: -1},
+	} {
+		if _, err := service.ListPublic(context.Background(), filter); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("ListPublic(%#v) error = %v, want ErrInvalidInput", filter, err)
+		}
 	}
 }
 

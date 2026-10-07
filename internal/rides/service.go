@@ -103,9 +103,19 @@ type PublicRide struct {
 }
 
 type PublicFilter struct {
-	Query string
-	Near  string
-	Limit int
+	Query        string
+	Near         string
+	RideTypes    []string
+	Days         []int16
+	Paces        []string
+	Distances    []string
+	DropPolicies []string
+	TimeWindows  []string
+	Latitude     *float64
+	Longitude    *float64
+	RadiusKM     float64
+	Limit        int
+	Offset       int
 }
 
 type CreateInput struct {
@@ -258,13 +268,74 @@ func (service *Service) ArchiveDate(ctx context.Context, userID, rideID, dateID 
 func (service *Service) ListPublic(ctx context.Context, filter PublicFilter) ([]PublicRide, error) {
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.Near = strings.TrimSpace(filter.Near)
-	if len(filter.Query) > 100 || len(filter.Near) > 100 {
+	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 {
 		return nil, ErrInvalidInput
 	}
 	if filter.Limit < 1 || filter.Limit > 100 {
 		filter.Limit = 30
 	}
+	if (filter.Latitude == nil) != (filter.Longitude == nil) {
+		return nil, ErrInvalidInput
+	}
+	if filter.Latitude != nil {
+		if *filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
+			return nil, ErrInvalidInput
+		}
+		if filter.RadiusKM <= 0 || filter.RadiusKM > 500 {
+			filter.RadiusKM = 25
+		}
+	}
+	var err error
+	if filter.RideTypes, err = normalizeFilterValues(filter.RideTypes,
+		map[string]string{"road": "road", "gravel": "gravel", "mtb": "mountain_bike", "mountain_bike": "mountain_bike"}); err != nil {
+		return nil, err
+	}
+	if filter.Paces, err = normalizeFilterValues(filter.Paces,
+		map[string]string{"social": "social", "steady": "steady", "fast": "fast"}); err != nil {
+		return nil, err
+	}
+	if filter.Distances, err = normalizeFilterValues(filter.Distances,
+		map[string]string{"short": "short", "medium": "medium", "long": "long"}); err != nil {
+		return nil, err
+	}
+	if filter.DropPolicies, err = normalizeFilterValues(filter.DropPolicies,
+		map[string]string{"no_drop": "no_drop", "regroup": "regroup", "drop": "drop"}); err != nil {
+		return nil, err
+	}
+	if filter.TimeWindows, err = normalizeFilterValues(filter.TimeWindows,
+		map[string]string{"early_morning": "early_morning", "morning": "morning", "afternoon": "afternoon", "evening": "evening"}); err != nil {
+		return nil, err
+	}
+	seenDays := make(map[int16]bool, len(filter.Days))
+	uniqueDays := make([]int16, 0, len(filter.Days))
+	for _, day := range filter.Days {
+		if day < 0 || day > 6 {
+			return nil, ErrInvalidInput
+		}
+		if !seenDays[day] {
+			seenDays[day] = true
+			uniqueDays = append(uniqueDays, day)
+		}
+	}
+	filter.Days = uniqueDays
 	return service.store.ListPublic(ctx, filter)
+}
+
+func normalizeFilterValues(values []string, allowed map[string]string) ([]string, error) {
+	seen := make(map[string]bool, len(values))
+	normalized := make([]string, 0, len(values))
+	for _, value := range values {
+		value = strings.ToLower(strings.TrimSpace(value))
+		canonical, valid := allowed[value]
+		if !valid {
+			return nil, ErrInvalidInput
+		}
+		if !seen[canonical] {
+			seen[canonical] = true
+			normalized = append(normalized, canonical)
+		}
+	}
+	return normalized, nil
 }
 
 func (service *Service) GetPublicBySlug(ctx context.Context, slug, viewerID string, platformAdmin bool) (PublicRide, error) {

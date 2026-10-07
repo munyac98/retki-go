@@ -63,6 +63,13 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideSlug string,
 }
 
 func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter) ([]PublicRide, error) {
+	latitude, longitude := 0.0, 0.0
+	hasOrigin := filter.Latitude != nil && filter.Longitude != nil
+	if hasOrigin {
+		latitude, longitude = *filter.Latitude, *filter.Longitude
+	}
+	hasRideFilters := hasOrigin || len(filter.RideTypes) > 0 || len(filter.Days) > 0 || len(filter.Paces) > 0 ||
+		len(filter.Distances) > 0 || len(filter.DropPolicies) > 0 || len(filter.TimeWindows) > 0
 	rows, err := store.pool.Query(ctx, `
 		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description, rides.visibility,
 		       COALESCE(next_date.id::text, ''), COALESCE(next_date.route_id::text, ''),
@@ -76,21 +83,52 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		       COALESCE(next_date.notes, '')
 		FROM rides
 		LEFT JOIN LATERAL (
-			SELECT dates.*
-			FROM ride_dates dates
-			WHERE dates.ride_id = rides.id
-			  AND dates.deleted_at IS NULL
-			  AND dates.status = 'scheduled'
-			  AND dates.ride_date >= CURRENT_DATE
-			ORDER BY dates.ride_date, dates.start_time, dates.id
+			SELECT matched.*
+			FROM (
+				SELECT dates.*,
+				       CASE WHEN $13 AND dates.meetup_latitude IS NOT NULL THEN
+				         6371 * 2 * asin(LEAST(1, sqrt(
+				           power(sin(radians(dates.meetup_latitude - $10) / 2), 2)
+				           + cos(radians($10)) * cos(radians(dates.meetup_latitude))
+				           * power(sin(radians(dates.meetup_longitude - $11) / 2), 2)
+				         )))
+				       END AS proximity_km
+				FROM ride_dates dates
+				WHERE dates.ride_id = rides.id
+				  AND dates.deleted_at IS NULL
+				  AND dates.status = 'scheduled'
+				  AND dates.ride_date >= CURRENT_DATE
+				  AND (cardinality($4::text[]) = 0 OR dates.ride_types && $4::text[])
+				  AND (cardinality($5::smallint[]) = 0 OR EXTRACT(DOW FROM dates.ride_date)::smallint = ANY($5::smallint[]))
+				  AND (cardinality($6::text[]) = 0
+				    OR ('social' = ANY($6::text[]) AND dates.pace_kmh < 22)
+				    OR ('steady' = ANY($6::text[]) AND dates.pace_kmh >= 22 AND dates.pace_kmh <= 28)
+				    OR ('fast' = ANY($6::text[]) AND dates.pace_kmh > 28))
+				  AND (cardinality($7::text[]) = 0
+				    OR ('short' = ANY($7::text[]) AND dates.distance_km <= 30)
+				    OR ('medium' = ANY($7::text[]) AND dates.distance_km > 30 AND dates.distance_km <= 60)
+				    OR ('long' = ANY($7::text[]) AND dates.distance_km > 60))
+				  AND (cardinality($8::text[]) = 0 OR dates.drop_policy = ANY($8::text[]))
+				  AND (cardinality($9::text[]) = 0
+				    OR ('early_morning' = ANY($9::text[]) AND dates.start_time < '08:00'::time)
+				    OR ('morning' = ANY($9::text[]) AND dates.start_time >= '08:00'::time AND dates.start_time < '12:00'::time)
+				    OR ('afternoon' = ANY($9::text[]) AND dates.start_time >= '12:00'::time AND dates.start_time < '17:00'::time)
+				    OR ('evening' = ANY($9::text[]) AND dates.start_time >= '17:00'::time))
+			) matched
+			WHERE NOT $13 OR matched.proximity_km <= $12
+			ORDER BY matched.ride_date, matched.start_time, matched.id
 			LIMIT 1
 		) next_date ON true
 		WHERE rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
 		  AND ($1 = '' OR rides.name ILIKE '%' || $1 || '%' OR rides.city ILIKE '%' || $1 || '%' OR rides.description ILIKE '%' || $1 || '%')
 		  AND ($2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
-		ORDER BY lower(rides.name), rides.id
+		  AND (NOT $15 OR next_date.id IS NOT NULL)
+		ORDER BY CASE WHEN $13 THEN next_date.proximity_km END NULLS LAST, lower(rides.name), rides.id
 		LIMIT $3
-	`, filter.Query, filter.Near, filter.Limit)
+		OFFSET $14
+	`, filter.Query, filter.Near, filter.Limit, filter.RideTypes, filter.Days, filter.Paces,
+		filter.Distances, filter.DropPolicies, filter.TimeWindows, latitude, longitude, filter.RadiusKM,
+		hasOrigin, filter.Offset, hasRideFilters)
 	if err != nil {
 		return nil, err
 	}

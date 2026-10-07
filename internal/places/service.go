@@ -31,12 +31,16 @@ type Place struct {
 	WebsiteURL string   `json:"websiteUrl"`
 	Latitude   float64  `json:"latitude"`
 	Longitude  float64  `json:"longitude"`
+	DistanceKM *float64 `json:"distanceKm,omitempty"`
 }
 
 type Filter struct {
 	Query      string
 	Near       string
 	Categories []Category
+	Latitude   *float64
+	Longitude  *float64
+	RadiusKM   float64
 	Limit      int
 	Offset     int
 }
@@ -65,6 +69,17 @@ func (service *Service) ListPublic(ctx context.Context, filter Filter) (Page, er
 	filter.Near = strings.TrimSpace(filter.Near)
 	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 {
 		return Page{}, ErrInvalidFilter
+	}
+	if (filter.Latitude == nil) != (filter.Longitude == nil) {
+		return Page{}, ErrInvalidFilter
+	}
+	if filter.Latitude != nil {
+		if *filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
+			return Page{}, ErrInvalidFilter
+		}
+		if filter.RadiusKM <= 0 || filter.RadiusKM > 500 {
+			filter.RadiusKM = 25
+		}
 	}
 	if filter.Limit < 1 || filter.Limit > 100 {
 		filter.Limit = 30

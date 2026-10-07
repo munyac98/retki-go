@@ -19,6 +19,11 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 	for index, category := range filter.Categories {
 		categories[index] = string(category)
 	}
+	latitude, longitude := 0.0, 0.0
+	hasOrigin := filter.Latitude != nil && filter.Longitude != nil
+	if hasOrigin {
+		latitude, longitude = *filter.Latitude, *filter.Longitude
+	}
 
 	var total int
 	err := store.pool.QueryRow(ctx, `
@@ -28,21 +33,36 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		  AND (cardinality($1::text[]) = 0 OR category = ANY($1::text[]))
 		  AND ($2 = '' OR name ILIKE '%' || $2 || '%' OR city ILIKE '%' || $2 || '%' OR address ILIKE '%' || $2 || '%')
 		  AND ($3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
-	`, categories, filter.Query, filter.Near).Scan(&total)
+		  AND (NOT $7 OR 6371 * 2 * asin(LEAST(1, sqrt(
+		    power(sin(radians(latitude - $4) / 2), 2)
+		    + cos(radians($4)) * cos(radians(latitude))
+		    * power(sin(radians(longitude - $5) / 2), 2)
+		  ))) <= $6)
+	`, categories, filter.Query, filter.Near, latitude, longitude, filter.RadiusKM, hasOrigin).Scan(&total)
 	if err != nil {
 		return Page{}, err
 	}
 
 	rows, err := store.pool.Query(ctx, `
-		SELECT id::text, category, name, address, city, website_url, latitude, longitude
+		SELECT id::text, category, name, address, city, website_url, latitude, longitude,
+		       CASE WHEN $7 THEN 6371 * 2 * asin(LEAST(1, sqrt(
+		         power(sin(radians(latitude - $4) / 2), 2)
+		         + cos(radians($4)) * cos(radians(latitude))
+		         * power(sin(radians(longitude - $5) / 2), 2)
+		       ))) END AS distance_km
 		FROM cycling_places
 		WHERE active AND deleted_at IS NULL
 		  AND (cardinality($1::text[]) = 0 OR category = ANY($1::text[]))
 		  AND ($2 = '' OR name ILIKE '%' || $2 || '%' OR city ILIKE '%' || $2 || '%' OR address ILIKE '%' || $2 || '%')
 		  AND ($3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
-		ORDER BY lower(name), id
-		LIMIT $4 OFFSET $5
-	`, categories, filter.Query, filter.Near, filter.Limit, filter.Offset)
+		  AND (NOT $7 OR 6371 * 2 * asin(LEAST(1, sqrt(
+		    power(sin(radians(latitude - $4) / 2), 2)
+		    + cos(radians($4)) * cos(radians(latitude))
+		    * power(sin(radians(longitude - $5) / 2), 2)
+		  ))) <= $6)
+		ORDER BY distance_km NULLS LAST, lower(name), id
+		LIMIT $8 OFFSET $9
+	`, categories, filter.Query, filter.Near, latitude, longitude, filter.RadiusKM, hasOrigin, filter.Limit, filter.Offset)
 	if err != nil {
 		return Page{}, err
 	}
@@ -52,7 +72,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 	for rows.Next() {
 		var place Place
 		if err := rows.Scan(&place.ID, &place.Category, &place.Name, &place.Address, &place.City,
-			&place.WebsiteURL, &place.Latitude, &place.Longitude); err != nil {
+			&place.WebsiteURL, &place.Latitude, &place.Longitude, &place.DistanceKM); err != nil {
 			return Page{}, err
 		}
 		page.Items = append(page.Items, place)
