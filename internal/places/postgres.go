@@ -31,13 +31,12 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		FROM cycling_places
 		WHERE active AND deleted_at IS NULL
 		  AND (cardinality($1::text[]) = 0 OR category = ANY($1::text[]))
-		  AND ($2 = '' OR name ILIKE '%' || $2 || '%' OR city ILIKE '%' || $2 || '%' OR address ILIKE '%' || $2 || '%')
+		  AND ($2 = '' OR (name || ' ' || city || ' ' || address) ILIKE '%' || $2 || '%')
 		  AND ($3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
-		  AND (NOT $7 OR 6371 * 2 * asin(LEAST(1, sqrt(
-		    power(sin(radians(latitude - $4) / 2), 2)
-		    + cos(radians($4)) * cos(radians(latitude))
-		    * power(sin(radians(longitude - $5) / 2), 2)
-		  ))) <= $6)
+		  AND (NOT $7 OR (
+		    ll_to_earth(latitude, longitude) <@ earth_box(ll_to_earth($4, $5), $6 * 1000)
+		    AND earth_distance(ll_to_earth(latitude, longitude), ll_to_earth($4, $5)) <= $6 * 1000
+		  ))
 	`, categories, filter.Query, filter.Near, latitude, longitude, filter.RadiusKM, hasOrigin).Scan(&total)
 	if err != nil {
 		return Page{}, err
@@ -45,21 +44,18 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 
 	rows, err := store.pool.Query(ctx, `
 		SELECT id::text, category, name, address, city, website_url, latitude, longitude,
-		       CASE WHEN $7 THEN 6371 * 2 * asin(LEAST(1, sqrt(
-		         power(sin(radians(latitude - $4) / 2), 2)
-		         + cos(radians($4)) * cos(radians(latitude))
-		         * power(sin(radians(longitude - $5) / 2), 2)
-		       ))) END AS distance_km
+		       CASE WHEN $7 THEN
+		         earth_distance(ll_to_earth(latitude, longitude), ll_to_earth($4, $5)) / 1000.0
+		       END AS distance_km
 		FROM cycling_places
 		WHERE active AND deleted_at IS NULL
 		  AND (cardinality($1::text[]) = 0 OR category = ANY($1::text[]))
-		  AND ($2 = '' OR name ILIKE '%' || $2 || '%' OR city ILIKE '%' || $2 || '%' OR address ILIKE '%' || $2 || '%')
+		  AND ($2 = '' OR (name || ' ' || city || ' ' || address) ILIKE '%' || $2 || '%')
 		  AND ($3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
-		  AND (NOT $7 OR 6371 * 2 * asin(LEAST(1, sqrt(
-		    power(sin(radians(latitude - $4) / 2), 2)
-		    + cos(radians($4)) * cos(radians(latitude))
-		    * power(sin(radians(longitude - $5) / 2), 2)
-		  ))) <= $6)
+		  AND (NOT $7 OR (
+		    ll_to_earth(latitude, longitude) <@ earth_box(ll_to_earth($4, $5), $6 * 1000)
+		    AND earth_distance(ll_to_earth(latitude, longitude), ll_to_earth($4, $5)) <= $6 * 1000
+		  ))
 		ORDER BY distance_km NULLS LAST, lower(name), id
 		LIMIT $8 OFFSET $9
 	`, categories, filter.Query, filter.Near, latitude, longitude, filter.RadiusKM, hasOrigin, filter.Limit, filter.Offset)

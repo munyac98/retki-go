@@ -85,6 +85,8 @@ func (service *Service) ListPublic(ctx context.Context, filter Filter) (Page, er
 		}
 		if filter.RadiusKM == 0 {
 			filter.RadiusKM = 25
+		} else if filter.RadiusKM < 5 {
+			return Page{}, ErrInvalidFilter
 		}
 	}
 	if filter.Limit < 1 || filter.Limit > 100 {

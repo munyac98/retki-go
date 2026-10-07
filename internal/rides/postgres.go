@@ -87,17 +87,22 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 			FROM (
 				SELECT dates.*,
 				       CASE WHEN $13 AND dates.meetup_latitude IS NOT NULL THEN
-				         6371 * 2 * asin(LEAST(1, sqrt(
-				           power(sin(radians(dates.meetup_latitude - $10) / 2), 2)
-				           + cos(radians($10)) * cos(radians(dates.meetup_latitude))
-				           * power(sin(radians(dates.meetup_longitude - $11) / 2), 2)
-				         )))
+				         earth_distance(
+				           ll_to_earth(dates.meetup_latitude, dates.meetup_longitude),
+				           ll_to_earth($10, $11)
+				         ) / 1000.0
 				       END AS proximity_km
 				FROM ride_dates dates
 				WHERE dates.ride_id = rides.id
 				  AND dates.deleted_at IS NULL
 				  AND dates.status = 'scheduled'
 				  AND dates.ride_date >= CURRENT_DATE
+				  AND (NOT $13 OR (
+				    dates.meetup_latitude IS NOT NULL
+				    AND dates.meetup_longitude IS NOT NULL
+				    AND ll_to_earth(dates.meetup_latitude, dates.meetup_longitude)
+				      <@ earth_box(ll_to_earth($10, $11), $12 * 1000)
+				  ))
 				  AND (cardinality($4::text[]) = 0 OR dates.ride_types && $4::text[])
 				  AND (cardinality($5::smallint[]) = 0 OR EXTRACT(DOW FROM dates.ride_date)::smallint = ANY($5::smallint[]))
 				  AND (cardinality($6::text[]) = 0
@@ -120,7 +125,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 			LIMIT 1
 		) next_date ON true
 		WHERE rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
-		  AND ($1 = '' OR rides.name ILIKE '%' || $1 || '%' OR rides.city ILIKE '%' || $1 || '%' OR rides.description ILIKE '%' || $1 || '%')
+		  AND ($1 = '' OR (rides.name || ' ' || rides.city || ' ' || rides.description) ILIKE '%' || $1 || '%')
 		  AND ($2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
 		  AND (NOT $15 OR next_date.id IS NOT NULL)
 		ORDER BY CASE WHEN $13 THEN next_date.proximity_km END NULLS LAST, lower(rides.name), rides.id

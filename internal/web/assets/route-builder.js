@@ -111,14 +111,14 @@
 			resetRoute();
 			distance.textContent = "—";
 			elevation.textContent = "—";
-			status.textContent = "Add another point to create the route.";
+			status.textContent = "Add another stop to create the route.";
 			return;
 		}
 		const requestedPoints = incremental ? waypoints.slice(-2) : waypoints.slice();
 		const currentRequest = ++requestNumber;
 		const controller = new AbortController();
 		activeRequest = controller;
-		status.textContent = "Finding a rideable path…";
+		status.textContent = "Calculating route…";
 		save.disabled = true;
 		try {
 			const response = await fetch(root.dataset.snapUrl, {
@@ -127,9 +127,17 @@
 				body: JSON.stringify({ points: requestedPoints, rideType: rideType.value }),
 				signal: controller.signal,
 			});
-			const result = await response.json();
+			let result;
+			if ((response.headers.get("Content-Type") || "").includes("application/json")) {
+				try {
+					result = await response.json();
+				} catch {
+					throw new Error("The route could not be generated.");
+				}
+			}
 			if (currentRequest !== requestNumber) return;
-			if (!response.ok) throw new Error(result.error || "The route could not be generated.");
+			if (!response.ok) throw new Error(result?.error || "The route could not be generated.");
+			if (!result || !Array.isArray(result.points)) throw new Error("The route could not be generated.");
 			if (incremental) {
 				const firstNewPoint = result.points[0];
 				const lastExistingPoint = routePoints[routePoints.length - 1];
@@ -184,7 +192,7 @@
 		renderMarkers();
 		distance.textContent = "—";
 		elevation.textContent = "—";
-		status.textContent = "Click the map to place your start.";
+		status.textContent = "Click the map to set a start point.";
 	});
 	updateControls();
 })();

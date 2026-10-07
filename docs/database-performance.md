@@ -10,8 +10,8 @@ from user input.
 | Area | Finding | Resolution |
 | --- | --- | --- |
 | Discovery text search | Place-only search and unescaped wildcard input | Search both rides and places, escape `%`, `_`, and backslash, and add partial trigram indexes |
-| Place pagination | Pages could scan to offset 10,000 | Use 24 rows per page and reject offsets above 2,400 |
-| Proximity | The location control did not filter results | Validate coordinates/radius and use indexed bounding-box plus exact distance filtering |
+| Place pagination | Pages were unbounded | Use 24 rows per page and reject offsets above 10,000 |
+| Proximity | Coordinate filtering used per-row trigonometry | Validate coordinates/radius and use indexed bounding-box plus exact distance filtering for places and scheduled ride meetups |
 | Route lists | Loaded route geometry even though the list did not render it | Fetch geometry only for preview, edit, and download |
 | Management lists | Several queries had no row ceiling | Add explicit limits based on expected per-owner and per-ride cardinality |
 | Public ride dates | Potential N+1 lookup for the next occurrence | Keep the single lateral lookup backed by the ride-date index |
@@ -20,8 +20,8 @@ from user input.
 The remaining scaling boundary is deliberate: public rides are capped at 30
 and management screens use safety caps rather than full pagination. Add cursor
 pagination before the product needs to expose more records than those limits.
-The places directory can use its current numbered pagination through 2,400
-records; beyond that threshold it should also move to a cursor.
+The places directory has a hard 10,000-row offset ceiling; move it to a cursor
+well before normal traffic approaches that boundary.
 
 ## Query limits and pagination
 
@@ -30,7 +30,7 @@ Every user-facing collection is bounded:
 | Collection | Limit |
 | --- | ---: |
 | Cycling places | 24 per page, configurable up to 50 |
-| Place page depth | maximum offset 2,400 |
+| Place page depth | maximum offset 10,000 |
 | Public rides | 30 |
 | Public dates on a ride | 100 |
 | Public calendar | 500 per week |
@@ -43,7 +43,7 @@ Every user-facing collection is bounded:
 Places use numbered pagination because the UI displays an exact result count
 and the directory is expected to remain modest. The offset ceiling prevents
 unbounded scans. Replace it with cursor pagination before intentionally growing
-past 2,400 searchable places. Other screens use explicit safety caps because
+to thousands of searchable places. Other screens use explicit safety caps because
 their expected cardinality is per organizer or per ride; add UI pagination
 before increasing those caps.
 
@@ -65,19 +65,19 @@ adding those features rather than layering more `ILIKE` clauses onto this query.
 
 ## Coordinate search
 
-Place proximity search accepts a valid latitude/longitude pair and a radius
-from 1 to 100 km. The browser rounds current coordinates to four decimal places
-before submitting them. PostgreSQL uses `cube` and `earthdistance` with a
-partial GiST expression index:
+Place and ride proximity search accepts a finite latitude/longitude pair and a
+radius from 5 to 100 km, defaulting to 25 km. PostgreSQL uses `cube` and
+`earthdistance` with partial GiST expression indexes:
 
 1. `earth_box` performs an index-assisted bounding-box candidate lookup.
 2. `earth_distance` removes bounding-box false positives.
 3. Results are ordered by exact spherical distance, then name and ID for stable
    pagination.
 
-Rides currently have a city but no canonical coordinate, so enabling location
-mode returns cycling places only. Add a ride location column and GiST index
-before including rides in proximity results.
+Cycling places index their own coordinates. Rides use the coordinates of their
+next matching scheduled date, backed by a partial GiST index on scheduled,
+non-deleted ride dates with complete meetup coordinates. Searches still apply
+an exact spherical-distance check after the bounding box removes distant rows.
 
 ## Timeouts and retries
 

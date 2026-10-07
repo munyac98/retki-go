@@ -319,6 +319,8 @@ func (service *Service) ListPublic(ctx context.Context, filter PublicFilter) ([]
 		}
 		if filter.RadiusKM == 0 {
 			filter.RadiusKM = 25
+		} else if filter.RadiusKM < 5 {
+			return nil, ErrInvalidInput
 		}
 	}
 	var err error
