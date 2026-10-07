@@ -1520,7 +1520,7 @@ func publicPage(title, current string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 121, "<span class=\"brand-home__name\">Retki</span></a><p>A local directory of group rides, bike shops, repair stations, and cafés.</p></div><nav class=\"site-footer__nav\" aria-label=\"Footer\"><div><h2>Explore</h2><a href=\"/discover\">Discover</a> <a href=\"/calendar\">Calendar</a></div><div><h2>Organizers</h2><a href=\"/login\">Manage a ride</a></div></nav></div><div class=\"site-frame site-footer__legal\"><span>© ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 121, "<span class=\"brand-home__name\">Retki</span></a><p>Group rides and cycling places, all in one directory.</p></div><nav class=\"site-footer__nav\" aria-label=\"Footer\"><div><h2>Explore</h2><a href=\"/discover\">Discover</a> <a href=\"/calendar\">Calendar</a></div><div><h2>Organizers</h2><a href=\"/login\">List your ride</a></div></nav></div><div class=\"site-frame site-footer__legal\"><span>© ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
