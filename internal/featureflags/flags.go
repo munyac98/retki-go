@@ -33,6 +33,7 @@ var defaults = map[Key]bool{
 
 type Subject struct {
 	Key       string
+	Email     string
 	Anonymous bool
 }
 
@@ -95,7 +96,11 @@ func (service *Service) Enabled(ctx context.Context, key Key, subject Subject) b
 		subjectKey = "anonymous"
 		subject.Anonymous = true
 	}
-	evaluationContext := ldcontext.NewBuilder(subjectKey).Anonymous(subject.Anonymous).Build()
+	builder := ldcontext.NewBuilder(subjectKey).Anonymous(subject.Anonymous)
+	if subject.Email != "" {
+		builder.Name(subject.Email).SetString("email", subject.Email)
+	}
+	evaluationContext := builder.Build()
 	value, err := service.evaluator.BoolVariation(string(key), evaluationContext, fallback)
 	if err != nil {
 		service.logFailureOnce(key, err)

@@ -17,7 +17,7 @@ type rideStoreStub struct {
 	publicFilter   PublicFilter
 }
 
-func (*rideStoreStub) ListForUser(context.Context, string) ([]Ride, error) { return nil, nil }
+func (*rideStoreStub) ListForUser(context.Context, string, bool) ([]Ride, error) { return nil, nil }
 func (store *rideStoreStub) Create(_ context.Context, _ string, candidate string, input CreateInput) (Ride, error) {
 	store.createCalls = append(store.createCalls, candidate)
 	if len(store.createCalls) == 1 {

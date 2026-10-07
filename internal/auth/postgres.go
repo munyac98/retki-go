@@ -75,7 +75,7 @@ func (store *PostgresStore) Authenticate(ctx context.Context, email string, code
 		FOR UPDATE
 	`, email, now).Scan(&codeID, &storedHash, &attempts)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return User{}, ErrInvalidSession
+		return User{}, ErrInvalidCode
 	}
 	if err != nil {
 		return User{}, err
@@ -133,7 +133,7 @@ func (store *PostgresStore) UserForSession(ctx context.Context, tokenHash []byte
 		  AND users.deleted_at IS NULL
 	`, tokenHash, now).Scan(&user.ID, &user.Email, &user.PlatformRole)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return User{}, ErrInvalidCode
+		return User{}, ErrInvalidSession
 	}
 	return user, err
 }

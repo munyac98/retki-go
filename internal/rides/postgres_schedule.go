@@ -12,7 +12,7 @@ func (store *PostgresStore) ListSchedules(ctx context.Context, userID, rideID st
 		SELECT schedules.id::text, schedules.ride_id::text, COALESCE(schedules.route_id::text, ''),
 		       schedules.name, schedules.day_of_week, schedules.weeks_of_month,
 		       COALESCE(schedules.starts_on::text, ''), COALESCE(schedules.ends_on::text, ''),
-		       to_char(schedules.start_time, 'HH24:MI'), schedules.timezone, schedules.active,
+		       COALESCE(to_char(schedules.start_time, 'HH24:MI'), ''), schedules.timezone, schedules.active,
 		       schedules.meetup_name, schedules.meetup_address, schedules.meetup_latitude, schedules.meetup_longitude,
 		       schedules.ride_types, schedules.drop_policy, schedules.pace_kmh, schedules.distance_km,
 		       schedules.elevation_m, schedules.notes
@@ -62,7 +62,7 @@ func (store *PostgresStore) CreateSchedule(ctx context.Context, userID, rideID s
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		  AND ($4 = '' OR route.id IS NOT NULL)
 		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), name, day_of_week, weeks_of_month,
-		          COALESCE(starts_on::text, ''), COALESCE(ends_on::text, ''), to_char(start_time, 'HH24:MI'),
+		          COALESCE(starts_on::text, ''), COALESCE(ends_on::text, ''), COALESCE(to_char(start_time, 'HH24:MI'), ''),
 		          timezone, active, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
 		          ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
 	`, scheduleArgs(userID, rideID, platformAdmin, input)...), &schedule)
@@ -110,7 +110,7 @@ func (store *PostgresStore) UpdateSchedule(ctx context.Context, userID, rideID, 
 		RETURNING schedules.id::text, schedules.ride_id::text, COALESCE(schedules.route_id::text, ''),
 		          schedules.name, schedules.day_of_week, schedules.weeks_of_month,
 		          COALESCE(schedules.starts_on::text, ''), COALESCE(schedules.ends_on::text, ''),
-		          to_char(schedules.start_time, 'HH24:MI'), schedules.timezone, schedules.active,
+		          COALESCE(to_char(schedules.start_time, 'HH24:MI'), ''), schedules.timezone, schedules.active,
 		          schedules.meetup_name, schedules.meetup_address, schedules.meetup_latitude,
 		          schedules.meetup_longitude, schedules.ride_types, schedules.drop_policy,
 		          schedules.pace_kmh, schedules.distance_km, schedules.elevation_m, schedules.notes
@@ -195,7 +195,7 @@ func scheduleInputArgs(input ScheduleInput) []any {
 func materializeSchedule(ctx context.Context, tx pgx.Tx, scheduleID string) error {
 	_, err := tx.Exec(ctx, `
 		WITH schedule AS (
-			SELECT * FROM ride_schedules WHERE id = $1 AND active AND deleted_at IS NULL
+			SELECT * FROM ride_schedules WHERE id = $1 AND active AND start_time IS NOT NULL AND deleted_at IS NULL
 		), candidates AS (
 			SELECT schedule.*, day::date AS occurrence_date
 			FROM schedule
@@ -224,5 +224,50 @@ func materializeSchedule(ctx context.Context, tx pgx.Tx, scheduleID string) erro
 		WHERE schedule_id IS NOT NULL AND deleted_at IS NULL
 		DO NOTHING
 	`, scheduleID)
+	return err
+}
+
+func (store *PostgresStore) refreshScheduleHorizon(ctx context.Context) error {
+	_, err := store.pool.Exec(ctx, `
+		WITH eligible AS (
+			SELECT schedules.*,
+			       LEAST((CURRENT_DATE + INTERVAL '18 months')::date,
+			             COALESCE(schedules.ends_on, (CURRENT_DATE + INTERVAL '18 months')::date)) AS horizon_end
+			FROM ride_schedules schedules
+			WHERE schedules.active AND schedules.start_time IS NOT NULL AND schedules.deleted_at IS NULL
+			  AND COALESCE(schedules.ends_on, CURRENT_DATE) >= CURRENT_DATE
+		), stale AS (
+			SELECT eligible.*
+			FROM eligible
+			WHERE NOT EXISTS (
+				SELECT 1 FROM ride_dates dates
+				WHERE dates.schedule_id = eligible.id AND dates.deleted_at IS NULL
+				  AND dates.ride_date BETWEEN eligible.horizon_end - 45 AND eligible.horizon_end
+			)
+		), candidates AS (
+			SELECT stale.*, day::date AS occurrence_date
+			FROM stale
+			CROSS JOIN LATERAL generate_series(
+				GREATEST(CURRENT_DATE, COALESCE(stale.starts_on, CURRENT_DATE)),
+				stale.horizon_end,
+				INTERVAL '1 day'
+			) day
+			WHERE EXTRACT(DOW FROM day)::int = stale.day_of_week
+			  AND (cardinality(stale.weeks_of_month) = 0
+			       OR (((EXTRACT(DAY FROM day)::int - 1) / 7) + 1) = ANY(stale.weeks_of_month))
+		)
+		INSERT INTO ride_dates (
+			ride_id, route_id, schedule_id, inherits_schedule, ride_date, name, start_time,
+			timezone, status, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
+			ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+		)
+		SELECT ride_id, route_id, id, true, occurrence_date, name, start_time, timezone,
+		       'scheduled', meetup_name, meetup_address, meetup_latitude, meetup_longitude,
+		       ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+		FROM candidates
+		ON CONFLICT (schedule_id, ride_date)
+		WHERE schedule_id IS NOT NULL AND deleted_at IS NULL
+		DO NOTHING
+	`)
 	return err
 }

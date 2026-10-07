@@ -99,6 +99,9 @@ type PublicRide struct {
 	Slug        string
 	City        string
 	Description string
+	Tags        []string
+	ImageURL    string
+	Units       string
 	Visibility  Visibility
 	Dates       []RideDate
 	Links       []RideLink
@@ -128,7 +131,7 @@ type CreateInput struct {
 }
 
 type Store interface {
-	ListForUser(context.Context, string) ([]Ride, error)
+	ListForUser(context.Context, string, bool) ([]Ride, error)
 	Create(context.Context, string, string, CreateInput) (Ride, error)
 	GetForUser(context.Context, string, string, bool) (Ride, error)
 	Update(context.Context, string, string, CreateInput, bool) (Ride, error)
@@ -224,8 +227,8 @@ func (service *Service) ArchiveSchedule(ctx context.Context, userID, rideID, sch
 	return NewScheduleService(service.scheduleStore).Archive(ctx, userID, rideID, scheduleID, platformAdmin)
 }
 
-func (service *Service) ListForUser(ctx context.Context, userID string) ([]Ride, error) {
-	return service.store.ListForUser(ctx, userID)
+func (service *Service) ListForUser(ctx context.Context, userID string, platformAdmin bool) ([]Ride, error) {
+	return service.store.ListForUser(ctx, userID, platformAdmin)
 }
 
 func (service *Service) Create(ctx context.Context, userID string, input CreateInput) (Ride, error) {

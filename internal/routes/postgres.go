@@ -21,6 +21,7 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		       routes.source_type, routes.distance_m, routes.elevation_gain_m,
 		       COALESCE(routes.original_filename, ''),
+		       COALESCE(routes.external_url, ''),
 		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL)
 		FROM saved_routes routes
 		JOIN rides ON rides.id = routes.ride_id
@@ -38,7 +39,7 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 	for rows.Next() {
 		var route SavedRoute
 		if err := rows.Scan(&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-			&route.DistanceM, &route.ElevationGainM, &route.Filename, &route.UsageCount); err != nil {
+			&route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount); err != nil {
 			return nil, err
 		}
 		result = append(result, route)
@@ -52,6 +53,7 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		       routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
 		       COALESCE(routes.original_filename, ''),
+		       COALESCE(routes.external_url, ''),
 		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL)
 		FROM saved_routes routes
 		JOIN rides ON rides.id = routes.ride_id
@@ -62,7 +64,7 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 		  ))
 	`, userID, rideID, routeID, platformAdmin).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.UsageCount,
+		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SavedRoute{}, ErrForbidden
@@ -80,11 +82,11 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, r
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		RETURNING id::text, ride_id::text, name, ride_type, source_type, geometry,
-		          distance_m, elevation_gain_m, COALESCE(original_filename, '')
+		          distance_m, elevation_gain_m, COALESCE(original_filename, ''), COALESCE(external_url, '')
 	`, userID, rideID, platformAdmin, route.Name, route.RideType, route.SourceType, route.Geometry,
 		route.DistanceM, route.ElevationGainM, route.Filename).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename,
+		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SavedRoute{}, ErrForbidden
@@ -105,10 +107,10 @@ func (store *PostgresStore) Update(ctx context.Context, userID, rideID, routeID,
 		  ))
 		RETURNING routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		          routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
-		          COALESCE(routes.original_filename, '')
+		          COALESCE(routes.original_filename, ''), COALESCE(routes.external_url, '')
 	`, userID, rideID, routeID, platformAdmin, name, rideType).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename,
+		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SavedRoute{}, ErrForbidden
@@ -144,13 +146,18 @@ func (store *PostgresStore) Archive(ctx context.Context, userID, rideID, routeID
 	`, routeID); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE ride_schedules SET route_id = NULL, updated_at = now() WHERE route_id = $1
+	`, routeID); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
 func (store *PostgresStore) AttachToDate(ctx context.Context, userID, rideID, dateID, routeID string, platformAdmin bool) error {
 	command, err := store.pool.Exec(ctx, `
 		UPDATE ride_dates dates
-		SET route_id = routes.id, updated_at = now()
+		SET route_id = routes.id, inherits_schedule = false, updated_at = now()
 		FROM saved_routes routes, rides
 		WHERE dates.id = $3 AND dates.ride_id = $2
 		  AND routes.id = $4 AND routes.ride_id = $2 AND routes.deleted_at IS NULL
@@ -173,7 +180,7 @@ func (store *PostgresStore) GetForDownload(ctx context.Context, viewerID, rideSl
 	err := store.pool.QueryRow(ctx, `
 		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		       routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
-		       COALESCE(routes.original_filename, '')
+		       COALESCE(routes.original_filename, ''), COALESCE(routes.external_url, '')
 		FROM saved_routes routes
 		JOIN rides ON rides.id = routes.ride_id
 		WHERE lower(rides.slug) = lower($2) AND routes.id = $3
@@ -186,7 +193,7 @@ func (store *PostgresStore) GetForDownload(ctx context.Context, viewerID, rideSl
 		  )
 	`, viewerID, rideSlug, routeID, platformAdmin).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename,
+		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SavedRoute{}, ErrForbidden

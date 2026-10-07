@@ -45,6 +45,7 @@ type SavedRoute struct {
 	DistanceM      int
 	ElevationGainM int
 	Filename       string
+	ExternalURL    string
 	UsageCount     int
 }
 
@@ -62,6 +63,9 @@ func (service *Service) DownloadGPX(ctx context.Context, viewerID, rideSlug, rou
 	route, err := service.Preview(ctx, viewerID, rideSlug, routeID, platformAdmin)
 	if err != nil {
 		return SavedRoute{}, nil, err
+	}
+	if route.SourceType == "external" || len(route.Geometry) == 0 {
+		return SavedRoute{}, nil, ErrUnsupported
 	}
 	data, err := encodeGPX(route)
 	return route, data, err
