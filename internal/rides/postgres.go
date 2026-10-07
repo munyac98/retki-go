@@ -126,7 +126,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		) next_date ON true
 		WHERE rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
 		  AND ($1 = '' OR (rides.name || ' ' || rides.city || ' ' || rides.description) ILIKE '%' || $1 || '%')
-		  AND ($2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
+		  AND ($13 OR $2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
 		  AND (NOT $15 OR next_date.id IS NOT NULL)
 		ORDER BY CASE WHEN $13 THEN next_date.proximity_km END NULLS LAST, lower(rides.name), rides.id
 		LIMIT $3
