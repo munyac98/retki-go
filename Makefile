@@ -1,7 +1,8 @@
+-include .env .env.local
+export
+
 DATABASE_URL ?= postgres://postgres:postgres@localhost:55432/retki?sslmode=disable
 REDIS_URL ?= redis://localhost:56379/0
-
-export DATABASE_URL REDIS_URL
 
 .PHONY: dev run db db-down db-logs migrate migrate-status seed generate test
 

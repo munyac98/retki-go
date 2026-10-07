@@ -24,7 +24,7 @@ This starts PostgreSQL and Redis, applies every migration, loads idempotent
 sample data, and starts the application on <http://localhost:3001>.
 
 No local `.env` file is required. The Makefile provides local database and
-Redis URLs. To enable maps, create an ignored `.env.local` containing:
+Redis URLs. To enable maps, copy `.env.example` to `.env` and set:
 
 ```sh
 MAPBOX_PUBLIC_TOKEN=pk_your_development_token
@@ -32,8 +32,11 @@ MAPBOX_ROUTING_TOKEN=your_server_side_routing_token
 ROUTING_PROVIDER=mapbox
 ```
 
-Export that variable before `make dev`, or run the application with your normal
-environment loader. Never commit `.env` files or private tokens.
+`make` loads `.env` and `.env.local` automatically. The public token is visible
+to browser users by design, so restrict it in Mapbox to
+`http://localhost:3001` and the production origins. Keep the routing token and
+other private credentials server-side. Never commit either local environment
+file or put a real token in `.env.example`.
 
 Request a login code from the application. Development codes are written to the
 application terminal. Seeded accounts and their roles are listed in the root

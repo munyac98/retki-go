@@ -66,6 +66,12 @@ Mapbox. Route snapping is performed server-side through a configurable routing
 provider. Production uses Mapbox Directions with `MAPBOX_ROUTING_TOKEN` and
 falls back to `BROUTER_URL`; local development uses BRouter by default.
 
+For local Mapbox testing, copy `.env.example` to `.env` and put the public token
+in `MAPBOX_PUBLIC_TOKEN`. `make` loads `.env` and `.env.local` automatically.
+Files whose names begin with `.` are hidden by default; use `ls -la` in a
+terminal or press Command-Shift-Period in Finder to show them. Never put a real
+token in `.env.example`.
+
 For direct execution or deployment, use `.env.example` as a reference and
 provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
 verification and routing requests so protection remains consistent
