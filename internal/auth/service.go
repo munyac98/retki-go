@@ -105,6 +105,24 @@ func (service *Service) VerifyCode(ctx context.Context, rawEmail, code string) (
 	return user, token, nil
 }
 
+// DevelopmentLogin creates a normal revocable session without delivering a
+// code. Callers must guard this method behind explicit local configuration.
+func (service *Service) DevelopmentLogin(ctx context.Context, rawEmail string) (User, string, error) {
+	email, err := validEmail(rawEmail)
+	if err != nil {
+		return User{}, "", err
+	}
+	code, err := NewLoginCode()
+	if err != nil {
+		return User{}, "", err
+	}
+	hash := HashSecret(code)
+	if _, err := service.store.IssueLoginCode(ctx, email, hash[:], service.now().Add(service.codeTTL)); err != nil {
+		return User{}, "", fmt.Errorf("issue development login code: %w", err)
+	}
+	return service.VerifyCode(ctx, email, code)
+}
+
 func (service *Service) UserForToken(ctx context.Context, token string) (User, error) {
 	if token == "" {
 		return User{}, ErrInvalidSession
