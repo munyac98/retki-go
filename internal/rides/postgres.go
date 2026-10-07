@@ -64,10 +64,26 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideSlug string,
 
 func (store *PostgresStore) ListPublic(ctx context.Context, limit int) ([]PublicRide, error) {
 	rows, err := store.pool.Query(ctx, `
-		SELECT id::text, name, slug, city, description, visibility
+		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description, rides.visibility,
+		       COALESCE(next_date.id::text, ''), COALESCE(next_date.route_id::text, ''),
+		       COALESCE(next_date.ride_date::text, ''), COALESCE(next_date.name, ''),
+		       COALESCE(to_char(next_date.start_time, 'HH24:MI'), ''),
+		       COALESCE(next_date.timezone, ''), COALESCE(next_date.status, ''),
+		       COALESCE(next_date.meetup_name, ''), COALESCE(next_date.meetup_address, ''),
+		       COALESCE(next_date.notes, '')
 		FROM rides
-		WHERE visibility = 'public' AND published_at IS NOT NULL AND deleted_at IS NULL
-		ORDER BY lower(name), id
+		LEFT JOIN LATERAL (
+			SELECT dates.*
+			FROM ride_dates dates
+			WHERE dates.ride_id = rides.id
+			  AND dates.deleted_at IS NULL
+			  AND dates.status = 'scheduled'
+			  AND dates.ride_date >= CURRENT_DATE
+			ORDER BY dates.ride_date, dates.start_time, dates.id
+			LIMIT 1
+		) next_date ON true
+		WHERE rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
+		ORDER BY lower(rides.name), rides.id
 		LIMIT $1
 	`, limit)
 	if err != nil {
@@ -78,8 +94,20 @@ func (store *PostgresStore) ListPublic(ctx context.Context, limit int) ([]Public
 	result := make([]PublicRide, 0)
 	for rows.Next() {
 		var ride PublicRide
-		if err := rows.Scan(&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility); err != nil {
+		var nextDate RideDate
+		var dateValue string
+		if err := rows.Scan(&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility,
+			&nextDate.ID, &nextDate.RouteID, &dateValue, &nextDate.Name, &nextDate.StartTime,
+			&nextDate.Timezone, &nextDate.Status, &nextDate.MeetupName, &nextDate.MeetupAddress, &nextDate.Notes); err != nil {
 			return nil, err
+		}
+		if dateValue != "" {
+			nextDate.RideID = ride.ID
+			nextDate.Date, err = time.Parse("2006-01-02", dateValue)
+			if err != nil {
+				return nil, err
+			}
+			ride.Dates = []RideDate{nextDate}
 		}
 		result = append(result, ride)
 	}

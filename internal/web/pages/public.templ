@@ -22,106 +22,96 @@ type DiscoverView struct {
 
 templ Discover(view DiscoverView) {
 	@publicPage("Discover cycling") {
-		<header class="page-heading">
-			<p class="eyebrow">Cycling directory</p>
-			<h1>Discover</h1>
-		</header>
 		<section class="discovery-search" aria-label="Search the cycling directory">
 			<form class="discovery-search__form" method="get" action="/discover">
-				<label for="place-search">Search</label>
-				<div class="discovery-search__control">
-					<input id="place-search" type="search" name="q" maxlength="100" value={ view.Query } placeholder="Search rides and places"/>
-					for _, category := range view.Categories {
-						<input type="hidden" name="category" value={ string(category) }/>
-					}
-					<button type="submit">Search</button>
+				for _, category := range view.Categories {
+					<input type="hidden" name="category" value={ string(category) }/>
+				}
+				<div class="discovery-search__field">
+					<label for="place-search">Search</label>
+					<div class="discovery-search__control">
+						<input id="place-search" type="search" name="q" maxlength="100" value={ view.Query } placeholder="Search rides and places"/>
+						<button type="submit">Search</button>
+					</div>
+				</div>
+				<div class="discovery-search__field">
+					<label for="near-search">Near</label>
+					<div class="discovery-search__control">
+						<input id="near-search" type="search" name="near" value="Hamilton" placeholder="City or address"/>
+						<button class="button--secondary location-button" type="button" aria-label="Use my current location" title="Use my current location">@locationMark()</button>
+						<button class="button--secondary" type="button">Ride filters</button>
+					</div>
 				</div>
 			</form>
-			<nav class="category-tabs" aria-label="Place categories">
-				<a href={ templ.URL(discoverURL(view.Query, nil, 1)) }>All places</a>
-				<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryBikeShop}, 1)) }>Bike shops</a>
-				<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryRepairStation}, 1)) }>Repair</a>
-				<a href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryCafe}, 1)) }>Cafés</a>
+			<nav class="category-tabs" aria-label="Discovery categories">
+				<span>Show</span>
+				<a class="category-tab category-tab--ride" href={ templ.URL(discoverURL(view.Query, view.Categories, 1)) }><i></i>Group rides</a>
+				<a class={ categoryTabClass(view.Categories, places.CategoryBikeShop) } href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryBikeShop}, 1)) }><i></i>Bike shops</a>
+				<a class={ categoryTabClass(view.Categories, places.CategoryRepairStation) } href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryRepairStation}, 1)) }><i></i>Repair</a>
+				<a class={ categoryTabClass(view.Categories, places.CategoryCafe) } href={ templ.URL(discoverURL(view.Query, []places.Category{places.CategoryCafe}, 1)) }><i></i>Cafés</a>
 			</nav>
 		</section>
-		<section class="discovery-section">
-				<div class="section-heading">
-					<div>
-						<p class="eyebrow">Group rides</p>
-						<h2>Ride with people</h2>
-					</div>
-				<span>{ fmt.Sprintf("%d listed", len(view.Rides)) }</span>
-			</div>
-			if len(view.Rides) == 0 {
-					<div class="empty-state">
-						<h3>No public rides yet</h3>
-						<p>Check back soon.</p>
-					</div>
-			} else {
-				<div class="ride-directory">
-				for _, ride := range view.Rides {
-					<a class="ride-directory__item" href={ templ.URL("/group-rides/" + ride.Slug) }>
-						<div>
-							<p class="ride-directory__place">{ ride.City }</p>
-							<h3>{ ride.Name }</h3>
-							if ride.Description != "" {
-								<p class="ride-directory__description">{ ride.Description }</p>
-							}
-						</div>
-						<span aria-hidden="true">→</span>
-					</a>
-				}
-				</div>
-			}
-		</section>
-		<section class="discovery-section">
-				<div class="section-heading">
-					<div>
-						<p class="eyebrow">Useful stops</p>
-						<h2>Cycling places</h2>
-					</div>
-				<span>{ fmt.Sprintf("%d places", view.Places.Total) }</span>
-			</div>
-			if len(view.Places.Items) == 0 {
-				<div class="empty-state">
-					<h3>Nothing matched</h3>
-					<p>Try another name, city, or category.</p>
-				</div>
-			} else {
-				<div class="discover-places">
-					<div class="place-directory">
+		<section class="discovery-results" aria-label="Discovery results">
+			<div class="discovery-list">
+				<header><h2>Nearby</h2><span>{ fmt.Sprintf("%d results", len(view.Rides) + view.Places.Total) }</span></header>
+				<div class="discovery-list__rows">
 					for _, place := range view.Places.Items {
-						<article class="place-directory__item">
-							<p class="place-directory__type">
-								{ placeCategory(place.Category) }
-								if place.City != "" {
-									<span> · { place.City }</span>
+						<button class="discovery-row discovery-row--place" type="button" data-place-id={ place.ID }>
+							<span class={ placeIconClass(place.Category) }>@placeIcon(place.Category)</span>
+							<span class="discovery-row__body">
+								<small>
+									{ placeCategory(place.Category) }
+									if place.City != "" {
+										<span> · { place.City }</span>
+									}
+								</small>
+								<strong>{ place.Name }</strong>
+								if place.Address != "" {
+									<span>{ place.Address }</span>
 								}
-							</p>
-							<h3>{ place.Name }</h3>
-							if place.Address != "" {
-								<p>{ place.Address }</p>
-							}
-							if place.WebsiteURL != "" {
-								<a class="text-link" href={ templ.SafeURL(place.WebsiteURL) } rel="noreferrer">Website ↗</a>
-							}
-						</article>
+							</span>
+							<span class="discovery-row__action" aria-hidden="true">@locationMark()</span>
+						</button>
 					}
-					</div>
-					if view.MapboxToken != "" {
-						<div id="discovery-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of cycling places"></div>
-						@templ.JSONScript("discovery-places", view.Places.Items)
+					for _, ride := range view.Rides {
+						<a class="discovery-row discovery-row--ride" href={ templ.URL("/group-rides/" + ride.Slug) }>
+							<span class="ride-date-tile">
+								if len(ride.Dates) > 0 {
+									<small>{ ride.Dates[0].Date.Format("Mon") }</small>
+									<strong>{ formatClock(ride.Dates[0].StartTime) }</strong>
+								} else {
+									<small>Ride</small>
+									<strong>Info</strong>
+								}
+							</span>
+							<span class="discovery-row__body">
+								<small>{ ride.City }</small>
+								<strong>{ ride.Name }</strong>
+								if ride.Description != "" {
+									<span>{ ride.Description }</span>
+								}
+							</span>
+							<span class="discovery-row__arrow" aria-hidden="true">→</span>
+						</a>
 					}
 				</div>
-			}
-			<nav class="pagination" aria-label="Place pages">
-				if view.Places.Offset > 0 {
-					<a href={ templ.URL(discoverURL(view.Query, view.Categories, max(1, view.Places.Offset/view.Places.Limit))) }>Previous</a>
+				<nav class="pagination" aria-label="Place pages">
+					if view.Places.Offset > 0 {
+						<a href={ templ.URL(discoverURL(view.Query, view.Categories, max(1, view.Places.Offset/view.Places.Limit))) }>Previous</a>
+					}
+					if view.Places.Offset+len(view.Places.Items) < view.Places.Total {
+						<a href={ templ.URL(discoverURL(view.Query, view.Categories, view.Places.Offset/view.Places.Limit+2)) }>Next</a>
+					}
+				</nav>
+			</div>
+			<div class="discovery-map-shell">
+				if view.MapboxToken != "" && len(view.Places.Items) > 0 {
+					<div id="discovery-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of cycling places"></div>
+					@templ.JSONScript("discovery-places", view.Places.Items)
+				} else {
+					<div class="discovery-map-empty">Map unavailable</div>
 				}
-				if view.Places.Offset+len(view.Places.Items) < view.Places.Total {
-					<a href={ templ.URL(discoverURL(view.Query, view.Categories, view.Places.Offset/view.Places.Limit+2)) }>Next</a>
-				}
-			</nav>
+			</div>
 		</section>
 		if view.MapboxToken != "" && len(view.Places.Items) > 0 {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
@@ -129,6 +119,34 @@ templ Discover(view DiscoverView) {
 			<script src="/assets/discovery-map.js" defer></script>
 		}
 	}
+}
+
+func categoryTabClass(categories []places.Category, category places.Category) string {
+	className := "category-tab category-tab--" + string(category)
+	for _, selected := range categories { if selected == category { return className + " category-tab--active" } }
+	return className
+}
+
+func placeIconClass(category places.Category) string { return "place-icon place-icon--" + string(category) }
+
+func formatClock(value string) string {
+	parsed, err := time.Parse("15:04", value)
+	if err != nil { return value }
+	return parsed.Format("3:04 PM")
+}
+
+templ placeIcon(category places.Category) {
+	if category == places.CategoryCafe {
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8Zm11 2h2a2 2 0 0 1 0 4h-2M4 22h14M8 3v2m4-2v2"/></svg>
+	} else if category == places.CategoryBikeShop {
+		@bikeMark()
+	} else {
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4-4 4 4-4 4m-8 8-4 4-4-4 4-4m2 2 8-8m-5-1 6 6"/></svg>
+	}
+}
+
+templ locationMark() {
+	<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
 }
 
 func discoverURL(query string, categories []places.Category, page int) string {
