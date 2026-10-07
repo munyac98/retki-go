@@ -151,10 +151,10 @@ func (handlers authHandlers) managePage(response http.ResponseWriter, request *h
 	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID)
 	if err != nil {
 		handlers.logError(request, "list managed rides", err)
-		handlers.render(response, request, http.StatusServiceUnavailable, pages.Manage(user.Email, nil, "Your rides could not be loaded."))
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Manage(user.Email, nil, false, "Your rides could not be loaded."))
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.Manage(user.Email, managedRides, ""))
+	handlers.render(response, request, http.StatusOK, pages.Manage(user.Email, managedRides, request.URL.Query().Get("new") == "1", ""))
 }
 
 func (handlers authHandlers) createRide(response http.ResponseWriter, request *http.Request) {
@@ -936,7 +936,7 @@ func (handlers authHandlers) renderManageError(response http.ResponseWriter, req
 	if err != nil {
 		handlers.logError(request, "reload managed rides", err)
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.Manage(user.Email, managedRides, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.Manage(user.Email, managedRides, true, message))
 }
 
 func (handlers authHandlers) logout(response http.ResponseWriter, request *http.Request) {

@@ -236,6 +236,14 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 .management-panel__header h2 { margin: 0; font-size: 1.45rem; }
 .management-panel__header span { color: var(--muted); font-size: 0.8rem; }
 .management-empty { padding: 2rem 1rem; color: var(--muted); text-align: center; }
+.management-empty .button { margin-top: 0.75rem; }
+.managed-ride-cards { display: grid; gap: 1rem; }
+.managed-ride-card { display: grid; gap: 0.4rem; border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--paper); padding: 1.25rem; box-shadow: 0 1px 2px rgb(17 19 20 / 6%); }
+.managed-ride-card:hover { border-color: var(--ride); box-shadow: 0 5px 16px rgb(17 19 20 / 8%); }
+.managed-ride-card > div { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.managed-ride-card h2 { margin: 0; font-size: 1.45rem; }
+.managed-ride-card p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.managed-ride-card > strong { margin-top: 0.7rem; color: var(--ride); font-size: 0.82rem; }
 .managed-ride-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(7rem, 1fr) auto auto; align-items: center; gap: 1rem; border-bottom: 1px solid var(--border); padding: 1rem; }
 .managed-ride-row:last-child { border-bottom: 0; }
 .managed-ride-row:hover { background: var(--surface-muted); }
@@ -243,6 +251,8 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 .managed-ride-row strong, .managed-ride-row > div span { display: block; }
 .managed-ride-row > div span, .managed-ride-row > span { color: var(--muted); font-size: 0.8rem; }
 .status-pill { border-radius: 999px; background: var(--success-soft); padding: 0.3rem 0.55rem; color: var(--faint) !important; font-weight: 700; text-transform: capitalize; }
+.status-pill--unlisted { background: var(--warning-soft); color: #765b13 !important; }
+.status-pill--private { background: var(--ride-soft); color: var(--muted) !important; }
 .management-form { max-width: none; padding: 1rem; }
 .management-form button { justify-self: start; margin-top: 0.5rem; }
 .management-main > form, .management-main > dl, .management-main > ul { border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--paper); padding: 1rem; }
@@ -309,6 +319,7 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 	.site-footer__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 	.weekly-calendar__header { grid-template-columns: minmax(0, 1fr) auto; padding: 2rem 2.25rem; }
 	.workspace-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.managed-ride-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.workspace-summary > div { border-right: 1px solid var(--border); border-bottom: 0; }
 	.workspace-summary > div:last-child { border-right: 0; }
 }
