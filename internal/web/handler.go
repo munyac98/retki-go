@@ -164,8 +164,6 @@ func readinessHandler(dependencies Dependencies) http.HandlerFunc {
 			Release: dependencies.Release,
 		}
 		if dependencies.RateLimitReadiness == nil {
-			status = http.StatusServiceUnavailable
-			result.OK = false
 			result.Checks["rateLimitStore"] = "not configured"
 		} else {
 			timeout := dependencies.RateLimitReadinessTimeout
@@ -175,8 +173,6 @@ func readinessHandler(dependencies Dependencies) http.HandlerFunc {
 			ctx, cancel := context.WithTimeout(request.Context(), timeout)
 			defer cancel()
 			if err := dependencies.RateLimitReadiness.Ping(ctx); err != nil {
-				status = http.StatusServiceUnavailable
-				result.OK = false
 				result.Checks["rateLimitStore"] = "unavailable"
 			}
 		}

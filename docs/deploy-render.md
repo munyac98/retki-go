@@ -128,7 +128,9 @@ a real credential ever reaches a commit.
   and connection usage.
 - The free Key Value instance can restart and lose counters. If rate-limit
   availability becomes an operational problem, upgrading it is the first
-  optional cost increase.
+  optional cost increase. Its status is reported in `/api/ready`, but an outage
+  does not take the whole web service out of rotation; protected actions fail
+  closed while public reads continue.
 - Increase PostgreSQL storage before it fills; Render storage cannot be reduced
   afterward.
 - Review recovery and backup options in the Render dashboard before storing

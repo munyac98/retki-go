@@ -101,6 +101,14 @@ threshold is at least 20 attempts in 15 minutes and either a 20% unavailable
 rate or p95 latency above five seconds. Canceled requests are expected while a
 rider edits quickly and should not page anyone.
 
+`/api/ready` returns a failure only when PostgreSQL is unavailable because the
+application cannot serve correct pages without it. Redis health is included in
+the response as `rateLimitStore`, but does not fail readiness: login, feedback,
+and routing actions already fail closed when their rate limiter is unavailable,
+while public reads can keep serving. Monitor that field separately so a cheap
+Key Value outage remains a contained degradation instead of causing a web
+service restart loop.
+
 Routing design, provider benchmarks, caching, background import work, and the
 self-hosting threshold are documented in
 [`routing-architecture.md`](routing-architecture.md).

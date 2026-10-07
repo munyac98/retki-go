@@ -79,6 +79,30 @@ func TestReadinessReportsUnavailableDependency(t *testing.T) {
 	}
 }
 
+func TestReadinessKeepsServingWhenRateLimitStoreIsUnavailable(t *testing.T) {
+	handler := NewHandler(Dependencies{
+		Logger:             slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Release:            "test-release",
+		Readiness:          readinessStub{},
+		RateLimitReadiness: readinessStub{err: context.DeadlineExceeded},
+	})
+	request := httptest.NewRequest(http.MethodGet, "/api/ready", nil)
+	response := httptest.NewRecorder()
+
+	handler.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	}
+	var body readinessResponse
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if !body.OK || body.Checks["rateLimitStore"] != "unavailable" {
+		t.Fatalf("body = %#v, want available service with degraded rate-limit store", body)
+	}
+}
+
 func TestSecurityHeadersAndCrossSitePostProtection(t *testing.T) {
 	handler := NewHandler(Dependencies{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	request := httptest.NewRequest(http.MethodGet, "/api/health", nil)
