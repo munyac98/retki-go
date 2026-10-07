@@ -116,11 +116,14 @@ func main() {
 		)
 		var routingEngine routelib.Engine = brouter
 		if cfg.RoutingProvider == "mapbox" {
-			routingEngine = routelib.NewFallbackEngine(
-				routelib.NewObservedEngine(
-					"mapbox",
-					routelib.NewMapbox(cfg.MapboxDirectionsURL, cfg.MapboxRoutingToken, routingClient),
-					metrics.RecordRoutingAttempt,
+			routingEngine = routelib.NewRideTypeEngine(
+				routelib.NewFallbackEngine(
+					routelib.NewObservedEngine(
+						"mapbox",
+						routelib.NewMapbox(cfg.MapboxDirectionsURL, cfg.MapboxRoutingToken, routingClient),
+						metrics.RecordRoutingAttempt,
+					),
+					brouter,
 				),
 				brouter,
 			)
