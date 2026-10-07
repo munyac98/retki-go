@@ -24,6 +24,11 @@
 	let markers = [];
 	let requestNumber = 0;
 	let activeRequest = null;
+	let routedWaypointCount = 0;
+	let routedRideType = "";
+	let routeDistanceMeters = 0;
+	let routeElevationGainMeters = 0;
+	let routeElevationAvailable = false;
 
 	const routeFeature = {
 		type: "Feature",
@@ -76,15 +81,40 @@
 		updateControls();
 	}
 
-	async function snap() {
+	function setMetrics(distanceMeters, elevationGainMeters, elevationAvailable) {
+		routeDistanceMeters = distanceMeters;
+		routeElevationGainMeters = elevationGainMeters;
+		routeElevationAvailable = elevationAvailable;
+		distance.textContent = `${(distanceMeters / 1000).toFixed(1)} km`;
+		elevation.textContent = elevationAvailable ? `${elevationGainMeters} m` : "—";
+	}
+
+	function resetRoute() {
+		routedWaypointCount = 0;
+		routedRideType = "";
+		routeDistanceMeters = 0;
+		routeElevationGainMeters = 0;
+		routeElevationAvailable = false;
+		setRoute([]);
+	}
+
+	async function snap(preferIncremental = false) {
+		const incremental = preferIncremental &&
+			activeRequest === null &&
+			routedWaypointCount === waypoints.length - 1 &&
+			routedRideType === rideType.value &&
+			routePoints.length >= 2;
 		if (activeRequest) activeRequest.abort();
 		activeRequest = null;
 		renderMarkers();
 		if (waypoints.length < 2) {
-			setRoute([]);
+			resetRoute();
+			distance.textContent = "—";
+			elevation.textContent = "—";
 			status.textContent = "Add another point to create the route.";
 			return;
 		}
+		const requestedPoints = incremental ? waypoints.slice(-2) : waypoints.slice();
 		const currentRequest = ++requestNumber;
 		const controller = new AbortController();
 		activeRequest = controller;
@@ -94,20 +124,37 @@
 			const response = await fetch(root.dataset.snapUrl, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ points: waypoints, rideType: rideType.value }),
+				body: JSON.stringify({ points: requestedPoints, rideType: rideType.value }),
 				signal: controller.signal,
 			});
 			const result = await response.json();
 			if (currentRequest !== requestNumber) return;
 			if (!response.ok) throw new Error(result.error || "The route could not be generated.");
-			setRoute(result.points);
-			distance.textContent = `${(result.distanceMeters / 1000).toFixed(1)} km`;
-			elevation.textContent = result.elevationAvailable ? `${result.elevationGainMeters} m` : "—";
+			if (incremental) {
+				const firstNewPoint = result.points[0];
+				const lastExistingPoint = routePoints[routePoints.length - 1];
+				const duplicatesEndpoint = firstNewPoint && lastExistingPoint &&
+					Math.abs(firstNewPoint.lat - lastExistingPoint.lat) < 0.000001 &&
+					Math.abs(firstNewPoint.lng - lastExistingPoint.lng) < 0.000001;
+				setRoute(routePoints.concat(duplicatesEndpoint ? result.points.slice(1) : result.points));
+				setMetrics(
+					routeDistanceMeters + result.distanceMeters,
+					routeElevationGainMeters + result.elevationGainMeters,
+					routeElevationAvailable && result.elevationAvailable,
+				);
+			} else {
+				setRoute(result.points);
+				setMetrics(result.distanceMeters, result.elevationGainMeters, result.elevationAvailable);
+			}
+			routedWaypointCount = waypoints.length;
+			routedRideType = rideType.value;
 			status.textContent = "Route ready. Add another stop or save it.";
 		} catch (error) {
 			if (error instanceof DOMException && error.name === "AbortError") return;
 			if (currentRequest !== requestNumber) return;
-			setRoute([]);
+			resetRoute();
+			distance.textContent = "—";
+			elevation.textContent = "—";
 			status.textContent = error instanceof Error ? error.message : "The route could not be generated.";
 		} finally {
 			if (activeRequest === controller) activeRequest = null;
@@ -120,7 +167,7 @@
 			return;
 		}
 		waypoints.push({ lat: event.lngLat.lat, lng: event.lngLat.lng });
-		snap();
+		snap(true);
 	});
 
 	rideType.addEventListener("change", snap);
@@ -133,7 +180,7 @@
 		activeRequest = null;
 		waypoints.splice(0);
 		requestNumber++;
-		setRoute([]);
+		resetRoute();
 		renderMarkers();
 		distance.textContent = "—";
 		elevation.textContent = "—";

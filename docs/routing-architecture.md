@@ -57,26 +57,29 @@ does not need to arrive in the initiating response.
 
 The highest-value improvements, in order, are:
 
-1. Instrument provider duration, failure code, fallback rate, waypoint count,
-   and response size without logging coordinates or access tokens.
-2. Cache completed route legs in Redis by provider, profile, provider-data
-   version, and rounded endpoints. The cache is disposable and bounded.
-3. Change the editor from recalculating an entire draft to recalculating only
-   legs adjacent to an added, removed, or dragged waypoint.
-4. Encode stored geometry as an encoded polyline or PostGIS LineString instead
+1. Keep the active provider duration, outcome, fallback, and waypoint metrics
+   free of coordinates, identifiers, URLs, and access tokens.
+2. Extend the active incremental editor path: appending a waypoint routes only
+   the new leg; a later leg model can reroute only the adjacent legs after a
+   drag or removal.
+3. Encode stored geometry as an encoded polyline or PostGIS LineString instead
    of verbose JSON coordinate arrays; generate simplified display geometry by
    zoom level.
-5. Put immutable assets and public map payloads behind an edge CDN. Keep login,
+4. Put immutable assets and public map payloads behind an edge CDN. Keep login,
    management, and write traffic uncached.
+5. Cache completed route legs only after the selected provider's contract
+   explicitly permits it. Key a permitted cache by provider, profile,
+   provider-data version, and rounded endpoints; keep it disposable and bounded.
 6. Add regional routing workers only after telemetry shows cross-region routing
    latency materially affects editing. Keep PostgreSQL writes in one primary
    region until write latency or availability justifies a larger design.
 
 The first low-risk layer is already active: the browser aborts superseded route
-requests and cancellation propagates to the provider; static assets, the
-default discovery page, calendar pages, and public ride pages advertise short
-edge-cache lifetimes. Search, coordinate discovery, unlisted rides,
-authenticated management, and partial responses remain `no-store`.
+requests, cancellation propagates to the provider, and a stable draft routes
+only its newly appended leg. Static assets, the default discovery page,
+calendar pages, and public ride pages advertise short edge-cache lifetimes.
+Search, coordinate discovery, unlisted rides, authenticated management, and
+partial responses remain `no-store`.
 
 Start background work with a PostgreSQL job table, `FOR UPDATE SKIP LOCKED`,
 idempotency keys, bounded retries, and a small worker process. Kafka or a

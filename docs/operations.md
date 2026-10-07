@@ -82,6 +82,25 @@ For an incident:
 - Remove optional LaunchDarkly and telemetry services when their operational
   value does not justify their cost.
 
+## Routing signals
+
+When OTLP export is configured, the application records provider attempts,
+latency, waypoint count, ride type, and a bounded outcome value. It never adds
+coordinates, route geometry, provider URLs, access tokens, user IDs, or ride IDs
+to metric attributes.
+
+Start with three routing views:
+
+- p50, p95, and p99 `retki.routing.duration` by provider;
+- `retki.routing.requests` error and `no_route` rates by provider;
+- Mapbox attempts per month, plus fallback attempts, to catch spend or provider
+  quality changes before they surprise us.
+
+Alert only after there is enough traffic to avoid noise. A practical initial
+threshold is at least 20 attempts in 15 minutes and either a 20% unavailable
+rate or p95 latency above five seconds. Canceled requests are expected while a
+rider edits quickly and should not page anyone.
+
 Routing design, provider benchmarks, caching, background import work, and the
 self-hosting threshold are documented in
 [`routing-architecture.md`](routing-architecture.md).
