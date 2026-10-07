@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
@@ -30,6 +31,7 @@ type Dependencies struct {
 	Rides                     *rides.Service
 	Routes                    *routelib.Service
 	Places                    *places.Service
+	MapSettings               *mapsettings.Service
 	Flags                     *featureflags.Service
 	RateLimits                *ratelimit.Service
 	Metrics                   observability.Metrics
@@ -90,6 +92,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			rideService:   dependencies.Rides,
 			routeService:  dependencies.Routes,
 			places:        dependencies.Places,
+			mapSettings:   dependencies.MapSettings,
 			flags:         dependencies.Flags,
 			rateLimits:    dependencies.RateLimits,
 			metrics:       dependencies.Metrics,
@@ -105,6 +108,10 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/login/verify", authRoutes.verifyCode)
 		router.Get("/manage", authRoutes.managePage)
 		router.Get("/discover", authRoutes.discoverPage)
+		if dependencies.MapSettings != nil {
+			router.Get("/api/map-defaults", authRoutes.getMapDefaults)
+			router.Put("/api/admin/map-defaults", authRoutes.updateMapDefaults)
+		}
 		router.Get("/calendar", authRoutes.calendarPage)
 		router.Get("/group-rides/{slug}", authRoutes.publicRidePage)
 		router.Get("/group-rides/{slug}/routes/{routeID}.gpx", authRoutes.downloadRoute)

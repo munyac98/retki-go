@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
@@ -37,6 +38,7 @@ type authHandlers struct {
 	rideService   *rides.Service
 	routeService  *routelib.Service
 	places        *places.Service
+	mapSettings   *mapsettings.Service
 	flags         *featureflags.Service
 	rateLimits    *ratelimit.Service
 	metrics       observability.Metrics
