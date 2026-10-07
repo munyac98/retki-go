@@ -52,30 +52,44 @@ type Access struct {
 }
 
 type RideDate struct {
-	ID            string
-	RideID        string
-	RideSlug      string
-	GroupName     string
-	RouteID       string
-	Date          time.Time
-	Name          string
-	StartTime     string
-	Timezone      string
-	Status        string
-	MeetupName    string
-	MeetupAddress string
-	Notes         string
+	ID              string
+	RideID          string
+	RideSlug        string
+	GroupName       string
+	RouteID         string
+	Date            time.Time
+	Name            string
+	StartTime       string
+	Timezone        string
+	Status          string
+	MeetupName      string
+	MeetupAddress   string
+	MeetupLatitude  *float64
+	MeetupLongitude *float64
+	RideTypes       []string
+	DropPolicy      string
+	PaceKMH         *float64
+	DistanceKM      *float64
+	ElevationM      *int
+	Notes           string
 }
 
 type DateInput struct {
-	Date          string
-	Name          string
-	StartTime     string
-	Timezone      string
-	Status        string
-	MeetupName    string
-	MeetupAddress string
-	Notes         string
+	Date            string
+	Name            string
+	StartTime       string
+	Timezone        string
+	Status          string
+	MeetupName      string
+	MeetupAddress   string
+	MeetupLatitude  *float64
+	MeetupLongitude *float64
+	RideTypes       []string
+	DropPolicy      string
+	PaceKMH         *float64
+	DistanceKM      *float64
+	ElevationM      *int
+	Notes           string
 }
 
 type PublicRide struct {
@@ -274,6 +288,13 @@ func normalizeDateInput(input DateInput) (DateInput, error) {
 	input.MeetupName = strings.TrimSpace(input.MeetupName)
 	input.MeetupAddress = strings.TrimSpace(input.MeetupAddress)
 	input.Notes = strings.TrimSpace(input.Notes)
+	input.DropPolicy = strings.TrimSpace(input.DropPolicy)
+	if len(input.RideTypes) == 0 {
+		input.RideTypes = []string{"road"}
+	}
+	if input.DropPolicy == "" {
+		input.DropPolicy = "regroup"
+	}
 	if input.Name == "" || len(input.Name) > 100 || len(input.Timezone) > 100 || input.Timezone == "" ||
 		len(input.MeetupName) > 150 || len(input.MeetupAddress) > 300 || len(input.Notes) > 2000 {
 		return DateInput{}, ErrInvalidInput
@@ -288,6 +309,35 @@ func normalizeDateInput(input DateInput) (DateInput, error) {
 		return DateInput{}, ErrInvalidInput
 	}
 	if input.Status != "scheduled" && input.Status != "cancelled" {
+		return DateInput{}, ErrInvalidInput
+	}
+	allowedRideTypes := map[string]bool{"road": true, "gravel": true, "mountain_bike": true}
+	seenRideTypes := make(map[string]bool, len(input.RideTypes))
+	for index, rideType := range input.RideTypes {
+		rideType = strings.TrimSpace(strings.ToLower(rideType))
+		if !allowedRideTypes[rideType] || seenRideTypes[rideType] {
+			return DateInput{}, ErrInvalidInput
+		}
+		seenRideTypes[rideType] = true
+		input.RideTypes[index] = rideType
+	}
+	if input.DropPolicy != "no_drop" && input.DropPolicy != "regroup" && input.DropPolicy != "drop" {
+		return DateInput{}, ErrInvalidInput
+	}
+	if input.PaceKMH != nil && (*input.PaceKMH <= 0 || *input.PaceKMH > 100) {
+		return DateInput{}, ErrInvalidInput
+	}
+	if input.DistanceKM != nil && (*input.DistanceKM <= 0 || *input.DistanceKM > 1000) {
+		return DateInput{}, ErrInvalidInput
+	}
+	if input.ElevationM != nil && (*input.ElevationM < 0 || *input.ElevationM > 30000) {
+		return DateInput{}, ErrInvalidInput
+	}
+	if (input.MeetupLatitude == nil) != (input.MeetupLongitude == nil) {
+		return DateInput{}, ErrInvalidInput
+	}
+	if input.MeetupLatitude != nil && (*input.MeetupLatitude < -90 || *input.MeetupLatitude > 90 ||
+		*input.MeetupLongitude < -180 || *input.MeetupLongitude > 180) {
 		return DateInput{}, ErrInvalidInput
 	}
 	return input, nil

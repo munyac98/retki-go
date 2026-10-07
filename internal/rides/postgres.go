@@ -70,6 +70,9 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		       COALESCE(to_char(next_date.start_time, 'HH24:MI'), ''),
 		       COALESCE(next_date.timezone, ''), COALESCE(next_date.status, ''),
 		       COALESCE(next_date.meetup_name, ''), COALESCE(next_date.meetup_address, ''),
+		       next_date.meetup_latitude, next_date.meetup_longitude,
+		       COALESCE(next_date.ride_types, ARRAY['road']::text[]), COALESCE(next_date.drop_policy, 'regroup'),
+		       next_date.pace_kmh, next_date.distance_km, next_date.elevation_m,
 		       COALESCE(next_date.notes, '')
 		FROM rides
 		LEFT JOIN LATERAL (
@@ -100,7 +103,9 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		var dateValue string
 		if err := rows.Scan(&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility,
 			&nextDate.ID, &nextDate.RouteID, &dateValue, &nextDate.Name, &nextDate.StartTime,
-			&nextDate.Timezone, &nextDate.Status, &nextDate.MeetupName, &nextDate.MeetupAddress, &nextDate.Notes); err != nil {
+			&nextDate.Timezone, &nextDate.Status, &nextDate.MeetupName, &nextDate.MeetupAddress,
+			&nextDate.MeetupLatitude, &nextDate.MeetupLongitude, &nextDate.RideTypes, &nextDate.DropPolicy,
+			&nextDate.PaceKMH, &nextDate.DistanceKM, &nextDate.ElevationM, &nextDate.Notes); err != nil {
 			return nil, err
 		}
 		if dateValue != "" {
@@ -141,7 +146,8 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 	rows, err := store.pool.Query(ctx, `
 		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
-		       dates.meetup_name, dates.meetup_address, dates.notes
+		       dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
+		       dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		WHERE dates.ride_id = $1 AND dates.deleted_at IS NULL
 		  AND dates.ride_date >= CURRENT_DATE - 30
@@ -167,7 +173,8 @@ func (store *PostgresStore) ListPublicDates(ctx context.Context, start, end time
 		SELECT dates.id::text, dates.ride_id::text, rides.slug, rides.name,
 		       COALESCE(dates.route_id::text, ''), dates.ride_date,
 		       dates.name, to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
-		       dates.meetup_name, dates.meetup_address, dates.notes
+		       dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
+		       dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		JOIN rides ON rides.id = dates.ride_id
 		WHERE dates.ride_date >= $1::date AND dates.ride_date < $2::date
@@ -185,7 +192,8 @@ func (store *PostgresStore) ListPublicDates(ctx context.Context, start, end time
 		var date RideDate
 		if err := rows.Scan(&date.ID, &date.RideID, &date.RideSlug, &date.GroupName, &date.RouteID, &date.Date,
 			&date.Name, &date.StartTime, &date.Timezone, &date.Status, &date.MeetupName, &date.MeetupAddress,
-			&date.Notes); err != nil {
+			&date.MeetupLatitude, &date.MeetupLongitude, &date.RideTypes, &date.DropPolicy, &date.PaceKMH,
+			&date.DistanceKM, &date.ElevationM, &date.Notes); err != nil {
 			return nil, err
 		}
 		result = append(result, date)
@@ -199,7 +207,8 @@ type rideDateScanner interface {
 
 func scanRideDate(row rideDateScanner, date *RideDate) error {
 	return row.Scan(&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
-		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.Notes)
+		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.MeetupLatitude, &date.MeetupLongitude,
+		&date.RideTypes, &date.DropPolicy, &date.PaceKMH, &date.DistanceKM, &date.ElevationM, &date.Notes)
 }
 
 func (store *PostgresStore) GetForUser(ctx context.Context, userID, rideID string, platformAdmin bool) (Ride, error) {
@@ -420,7 +429,8 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 	rows, err := store.pool.Query(ctx, `
 		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
-		       dates.meetup_name, dates.meetup_address, dates.notes
+		       dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
+		       dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		JOIN rides ON rides.id = dates.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
@@ -446,16 +456,21 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID string, input DateInput, platformAdmin bool) (RideDate, error) {
 	var date RideDate
 	row := store.pool.QueryRow(ctx, `
-		INSERT INTO ride_dates (ride_id, ride_date, name, start_time, timezone, status, meetup_name, meetup_address, notes)
-		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11
+		INSERT INTO ride_dates (
+			ride_id, ride_date, name, start_time, timezone, status, meetup_name, meetup_address,
+			meetup_latitude, meetup_longitude, ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+		)
+		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
 		FROM rides
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), ride_date, name, to_char(start_time, 'HH24:MI'),
-		          timezone, status, meetup_name, meetup_address, notes
+		          timezone, status, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
+		          ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
 	`, userID, rideID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
-		input.Status, input.MeetupName, input.MeetupAddress, input.Notes)
+		input.Status, input.MeetupName, input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude,
+		input.RideTypes, input.DropPolicy, input.PaceKMH, input.DistanceKM, input.ElevationM, input.Notes)
 	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RideDate{}, ErrForbidden
@@ -468,7 +483,8 @@ func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID 
 	row := store.pool.QueryRow(ctx, `
 		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
-		       dates.meetup_name, dates.meetup_address, dates.notes
+		       dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
+		       dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		JOIN rides ON rides.id = dates.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
@@ -487,7 +503,9 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 	row := store.pool.QueryRow(ctx, `
 		UPDATE ride_dates dates
 		SET ride_date = $5::date, name = $6, start_time = $7::time, timezone = $8,
-		    status = $9, meetup_name = $10, meetup_address = $11, notes = $12, updated_at = now()
+		    status = $9, meetup_name = $10, meetup_address = $11,
+		    meetup_latitude = $12, meetup_longitude = $13, ride_types = $14, drop_policy = $15,
+		    pace_kmh = $16, distance_km = $17, elevation_m = $18, notes = $19, updated_at = now()
 		FROM rides
 		WHERE dates.id = $3 AND dates.ride_id = $2 AND rides.id = $2
 		  AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
@@ -496,9 +514,11 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 		  ))
 		RETURNING dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		          to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
-		          dates.meetup_name, dates.meetup_address, dates.notes
+		          dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
+		          dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
 	`, userID, rideID, dateID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
-		input.Status, input.MeetupName, input.MeetupAddress, input.Notes)
+		input.Status, input.MeetupName, input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude,
+		input.RideTypes, input.DropPolicy, input.PaceKMH, input.DistanceKM, input.ElevationM, input.Notes)
 	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RideDate{}, ErrForbidden

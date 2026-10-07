@@ -58,7 +58,9 @@ func (*rideStoreStub) GetDate(context.Context, string, string, string, bool) (Ri
 func (*rideStoreStub) UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error) {
 	return RideDate{}, nil
 }
-func (*rideStoreStub) ListPublic(context.Context, PublicFilter) ([]PublicRide, error) { return nil, nil }
+func (*rideStoreStub) ListPublic(context.Context, PublicFilter) ([]PublicRide, error) {
+	return nil, nil
+}
 func (*rideStoreStub) GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error) {
 	return PublicRide{}, nil
 }
@@ -156,11 +158,49 @@ func TestCreateDateRequiresHumanScheduleFields(t *testing.T) {
 	if store.dateInput.Name != "Morning ride" || store.dateInput.Notes != "Bring lights" {
 		t.Fatalf("stored date = %#v, want normalized values", store.dateInput)
 	}
+	if len(store.dateInput.RideTypes) != 1 || store.dateInput.RideTypes[0] != "road" || store.dateInput.DropPolicy != "regroup" {
+		t.Fatalf("stored date defaults = %#v, want road/regroup", store.dateInput)
+	}
 
 	for _, input := range []DateInput{
 		{Date: "2026-09-16", Name: "Ride", StartTime: "", Timezone: "America/Toronto", Status: "scheduled"},
 		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "Mars/Olympus", Status: "scheduled"},
 		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "draft"},
+	} {
+		if _, err := service.CreateDate(context.Background(), "user", "ride", input, false); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("CreateDate(%#v) error = %v, want ErrInvalidInput", input, err)
+		}
+	}
+}
+
+func TestCreateDateValidatesRideDetails(t *testing.T) {
+	store := &rideStoreStub{}
+	service := NewService(store)
+	latitude, longitude := 43.2527, -79.8711
+	pace, distance := 28.5, 62.4
+	elevation := 740
+	valid := DateInput{
+		Date: "2026-09-16", Name: "Mixed ride", StartTime: "06:15",
+		Timezone: "America/Toronto", Status: "scheduled",
+		RideTypes: []string{" Gravel ", "ROAD"}, DropPolicy: "no_drop",
+		MeetupLatitude: &latitude, MeetupLongitude: &longitude,
+		PaceKMH: &pace, DistanceKM: &distance, ElevationM: &elevation,
+	}
+	if _, err := service.CreateDate(context.Background(), "user", "ride", valid, false); err != nil {
+		t.Fatalf("CreateDate() error = %v", err)
+	}
+	if got := store.dateInput.RideTypes; len(got) != 2 || got[0] != "gravel" || got[1] != "road" {
+		t.Fatalf("normalized ride types = %#v, want gravel and road", got)
+	}
+
+	invalidLatitude := 91.0
+	invalidPace := 101.0
+	for _, input := range []DateInput{
+		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", RideTypes: []string{"track"}},
+		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", RideTypes: []string{"road", "road"}},
+		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", DropPolicy: "maybe"},
+		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", PaceKMH: &invalidPace},
+		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", MeetupLatitude: &invalidLatitude},
 	} {
 		if _, err := service.CreateDate(context.Background(), "user", "ride", input, false); !errors.Is(err, ErrInvalidInput) {
 			t.Fatalf("CreateDate(%#v) error = %v, want ErrInvalidInput", input, err)
