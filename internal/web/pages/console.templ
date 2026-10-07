@@ -381,7 +381,7 @@ templ consoleSettings(view ConsoleView) {
 		<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/edit") }>
 			<div class="form-section">
 				<h2>Public page</h2>
-				<p>What riders see when they open this ride. The public link stays the same when the name changes.</p>
+				<p>Shown to riders on the ride's public page. Renaming the ride does not change its public link.</p>
 				<label for="name">Ride name</label>
 				<input id="name" name="name" value={ view.Ride.Name } maxlength="100" required/>
 				<label for="city">City</label>
@@ -392,8 +392,8 @@ templ consoleSettings(view ConsoleView) {
 			<fieldset class="form-section">
 				<legend>Who can see this ride</legend>
 				<div class="choice-cards">
-					@visibilityChoice(view.Ride.Visibility, rides.VisibilityPublic, "Public", "Listed on Discover and the calendar.")
-					@visibilityChoice(view.Ride.Visibility, rides.VisibilityUnlisted, "Unlisted", "Anyone with the link can see it. It isn't listed.")
+					@visibilityChoice(view.Ride.Visibility, rides.VisibilityPublic, "Public", "Appears on Discover and the calendar.")
+					@visibilityChoice(view.Ride.Visibility, rides.VisibilityUnlisted, "Unlisted", "Anyone with the link can see it, but it doesn't appear on Discover or the calendar.")
 					@visibilityChoice(view.Ride.Visibility, rides.VisibilityPrivate, "Private", "Only organizers can see it.")
 				</div>
 			</fieldset>
@@ -402,7 +402,7 @@ templ consoleSettings(view ConsoleView) {
 	</section>
 	if view.CanManageAccess {
 		<section class="management-panel console-danger">
-			<div><strong>Archive this ride</strong><p>It disappears from Discover, its public link and every organizer's workspace. Dates and routes stay stored.</p></div>
+			<div><strong>Archive this ride</strong><p>The ride will be removed from Discover, its public link will stop working, and it will be hidden from all organizers. Its dates and routes will not be deleted.</p></div>
 			<a class="button button--danger" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/archive") }>Archive ride</a>
 		</section>
 	}
@@ -546,7 +546,7 @@ func scheduleDetails(schedule rides.Schedule, routes []routelib.SavedRoute) stri
 	parts = append(parts, dropLabel(schedule.DropPolicy))
 	if schedule.StartsOn != "" {
 		if starts, err := time.Parse("2006-01-02", schedule.StartsOn); err == nil {
-			parts = append(parts, "from "+starts.Format("January 2"))
+			parts = append(parts, "starting "+starts.Format("January 2"))
 		}
 	}
 	return strings.Join(parts, " · ")
@@ -579,6 +579,6 @@ func routeStats(route routelib.SavedRoute) string {
 	if route.ElevationGainM > 0 {
 		parts = append(parts, fmt.Sprintf("%d m climbing", route.ElevationGainM))
 	}
-	parts = append(parts, "used by "+plural(route.UsageCount, "date", "dates"))
+	parts = append(parts, "Used by "+plural(route.UsageCount, "date", "dates"))
 	return strings.Join(parts, " · ")
 }

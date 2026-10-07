@@ -1537,7 +1537,7 @@ func consoleSettings(view ConsoleView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 131, "\"><div class=\"form-section\"><h2>Public page</h2><p>What riders see when they open this ride. The public link stays the same when the name changes.</p><label for=\"name\">Ride name</label> <input id=\"name\" name=\"name\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 131, "\"><div class=\"form-section\"><h2>Public page</h2><p>Shown to riders on the ride's public page. Renaming the ride does not change its public link.</p><label for=\"name\">Ride name</label> <input id=\"name\" name=\"name\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1580,11 +1580,11 @@ func consoleSettings(view ConsoleView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = visibilityChoice(view.Ride.Visibility, rides.VisibilityPublic, "Public", "Listed on Discover and the calendar.").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = visibilityChoice(view.Ride.Visibility, rides.VisibilityPublic, "Public", "Appears on Discover and the calendar.").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = visibilityChoice(view.Ride.Visibility, rides.VisibilityUnlisted, "Unlisted", "Anyone with the link can see it. It isn't listed.").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = visibilityChoice(view.Ride.Visibility, rides.VisibilityUnlisted, "Unlisted", "Anyone with the link can see it, but it doesn't appear on Discover or the calendar.").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1597,7 +1597,7 @@ func consoleSettings(view ConsoleView) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if view.CanManageAccess {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 136, "<section class=\"management-panel console-danger\"><div><strong>Archive this ride</strong><p>It disappears from Discover, its public link and every organizer's workspace. Dates and routes stay stored.</p></div><a class=\"button button--danger\" href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 136, "<section class=\"management-panel console-danger\"><div><strong>Archive this ride</strong><p>The ride will be removed from Discover, its public link will stop working, and it will be hidden from all organizers. Its dates and routes will not be deleted.</p></div><a class=\"button button--danger\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1852,7 +1852,7 @@ func scheduleDetails(schedule rides.Schedule, routes []routelib.SavedRoute) stri
 	parts = append(parts, dropLabel(schedule.DropPolicy))
 	if schedule.StartsOn != "" {
 		if starts, err := time.Parse("2006-01-02", schedule.StartsOn); err == nil {
-			parts = append(parts, "from "+starts.Format("January 2"))
+			parts = append(parts, "starting "+starts.Format("January 2"))
 		}
 	}
 	return strings.Join(parts, " · ")
@@ -1885,7 +1885,7 @@ func routeStats(route routelib.SavedRoute) string {
 	if route.ElevationGainM > 0 {
 		parts = append(parts, fmt.Sprintf("%d m climbing", route.ElevationGainM))
 	}
-	parts = append(parts, "used by "+plural(route.UsageCount, "date", "dates"))
+	parts = append(parts, "Used by "+plural(route.UsageCount, "date", "dates"))
 	return strings.Join(parts, " · ")
 }
 

@@ -478,13 +478,13 @@ button.discovery-row { min-height: auto; font-weight: inherit; white-space: norm
 fieldset.form-section { margin: 0; border: 0; border-top: 1px solid var(--border); }
 fieldset.form-section legend { float: left; width: 100%; margin: 0 0 0.75rem; padding: 0; font-size: var(--heading-section); }
 .choice-cards { display: grid; clear: both; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-.choice-card { position: relative; display: grid; gap: 0.2rem; border: 1px solid var(--border); border-radius: var(--radius-ui); padding: 0.75rem; cursor: pointer; }
+.choice-card { position: relative; display: grid; align-content: start; gap: 0.2rem; border: 1px solid var(--border); border-radius: var(--radius-ui); padding: 0.75rem; cursor: pointer; }
 .choice-card:hover { border-color: var(--border-strong); }
 .choice-card:has(input:checked) { border-color: var(--ink); background: var(--highlight); }
 .choice-card:has(input:focus-visible) { outline: 2px solid var(--ride); outline-offset: 2px; }
 .choice-card input { position: absolute; opacity: 0; pointer-events: none; }
 .choice-card span { color: var(--muted); font-size: var(--text-sm); font-weight: 400; line-height: 1.4; }
-.console-danger { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-color: #ecd0d3; padding: 1rem var(--panel-inset); }
+.console-danger { display: flex; max-width: 48rem; align-items: center; justify-content: space-between; gap: 1rem; border-color: #ecd0d3; padding: 1rem var(--panel-inset); }
 .console-danger p { margin: 0.2rem 0 0; color: var(--muted); font-size: var(--text-sm); }
 .console-danger .button { flex: none; }
 

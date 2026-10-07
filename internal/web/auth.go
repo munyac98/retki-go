@@ -827,7 +827,7 @@ func (handlers authHandlers) changeRideAccess(response http.ResponseWriter, requ
 	rideID := chi.URLParam(request, "rideID")
 	err := change(user, rideID)
 	if errors.Is(err, rides.ErrInvalidInput) {
-		handlers.renderConsoleError(response, request, user, rideID, "organizers", "Enter a valid email address. The ride owner cannot be added as a manager.")
+		handlers.renderConsoleError(response, request, user, rideID, "organizers", "Enter a valid email address. The ride owner is already an organizer.")
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {
