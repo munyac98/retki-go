@@ -1,0 +1,333 @@
+package pages
+
+import (
+	"fmt"
+	"sort"
+	"strconv"
+	"time"
+
+	"github.com/munyac98/retki-go/internal/places"
+	"github.com/munyac98/retki-go/internal/rides"
+)
+
+type DiscoverView struct {
+	Rides       []rides.PublicRide
+	Places      []places.Place
+	Filter      rides.PublicFilter
+	PlaceName   string
+	MapboxToken string
+}
+
+type rideOccurrence struct {
+	Ride rides.PublicRide
+	Date rides.RideDate
+}
+
+type rideDay struct {
+	Day   time.Time
+	Rides []rideOccurrence
+}
+
+type mapRide struct {
+	Slug  string  `json:"slug"`
+	Group string  `json:"group"`
+	Label string  `json:"label"`
+	Lat   float64 `json:"lat"`
+	Lng   float64 `json:"lng"`
+	URL   string  `json:"url"`
+}
+
+templ Discover(view DiscoverView) {
+	{{ days := groupRideDays(view.Rides, 14) }}
+	{{ located := view.Filter.Latitude != nil }}
+	@publicPage("Find a group ride near you", "discover") {
+		if !located {
+			<section class="rides-intro">
+				<h1>Find a group ride near you</h1>
+				<p>Group rides are organised in private chats, Facebook groups and Instagram stories. Retki puts them in one place, so you can just show up.</p>
+				<p class="rides-intro__promise">No account. No club to join.</p>
+			</section>
+		}
+		<form class="rides-search" method="get" action="/" id="rides-search">
+			<div class="rides-search__row">
+				<label class="visually-hidden" for="q">Search</label>
+				<input id="q" type="search" name="q" maxlength="100" value={ view.Filter.Query } placeholder="Search rides and places"/>
+				if located {
+					<input type="hidden" name="lat" value={ fmt.Sprint(*view.Filter.Latitude) }/>
+					<input type="hidden" name="lng" value={ fmt.Sprint(*view.Filter.Longitude) }/>
+					<input type="hidden" name="place" value={ view.PlaceName }/>
+					<div class="rides-search__near">
+						<span>Near <strong>{ placeLabel(view.PlaceName) }</strong></span>
+						<button class="button--text" type="button" data-change-location>Change</button>
+					</div>
+					<label class="visually-hidden" for="radius">Radius</label>
+					<select id="radius" name="radius">
+						for _, radius := range []int{10, 25, 50, 100} {
+							<option value={ strconv.Itoa(radius) } selected?={ int(view.Filter.RadiusKM) == radius || (view.Filter.RadiusKM == 0 && radius == 25) }>{ strconv.Itoa(radius) } km</option>
+						}
+					</select>
+				} else {
+					<label class="visually-hidden" for="near">Where do you ride?</label>
+					<input id="near" type="search" name="near" value={ view.Filter.Near } placeholder="City or address" data-near-input/>
+					<button class="button--secondary rides-search__locate" type="button" aria-label="Use my current location" title="Use my current location" data-use-location>@locationMark()</button>
+				}
+				<button type="submit">Search</button>
+			</div>
+			<p class="rides-search__error" role="alert" hidden data-location-error></p>
+			<details class="ride-filters" open?={ activeFilterCount(view.Filter) > 0 }>
+				<summary>
+					Ride filters
+					if count := activeFilterCount(view.Filter); count > 0 {
+						{ fmt.Sprintf(" · %d", count) }
+					}
+				</summary>
+				<div class="ride-filters__groups">
+					@filterGroup("Surface", "surface", view.Filter.RideTypes, [][2]string{{"road", "Road"}, {"gravel", "Gravel"}, {"mountain_bike", "Mountain bike"}})
+					@filterGroup("Day", "day", daysAsStrings(view.Filter.Days), [][2]string{{"1", "Monday"}, {"2", "Tuesday"}, {"3", "Wednesday"}, {"4", "Thursday"}, {"5", "Friday"}, {"6", "Saturday"}, {"0", "Sunday"}})
+					@filterGroup("Time", "time", view.Filter.TimeWindows, [][2]string{{"early_morning", "Early morning"}, {"morning", "Morning"}, {"afternoon", "Afternoon"}, {"evening", "Evening"}})
+					@filterGroup("Pace", "pace", view.Filter.Paces, [][2]string{{"social", "Social"}, {"steady", "Steady"}, {"fast", "Fast"}})
+					@filterGroup("Distance", "distance", view.Filter.Distances, [][2]string{{"short", "Up to 30 km"}, {"medium", "31–60 km"}, {"long", "Over 60 km"}})
+					@filterGroup("Group style", "style", view.Filter.DropPolicies, [][2]string{{"no_drop", "No-drop"}, {"regroup", "Regroup"}, {"drop", "Drop ride"}})
+				</div>
+				<div class="ride-filters__actions">
+					<button type="submit">Search</button>
+					<a href={ templ.SafeURL(clearFiltersURL(view)) }>Clear all</a>
+				</div>
+			</details>
+		</form>
+		<div class="rides-layout">
+			<section class="rides-list" aria-labelledby="rides-heading">
+				<header class="rides-list__head">
+					<h2 id="rides-heading">
+						if located {
+							Coming up near you
+						} else {
+							Coming up this week
+						}
+					</h2>
+				</header>
+				if len(days) == 0 {
+					<div class="management-panel rides-empty">
+						if located {
+							<p>No rides near { placeLabel(view.PlaceName) } this week.</p>
+						} else {
+							<p>No rides match these filters.</p>
+						}
+						<a href="/calendar">See the full calendar</a>
+					</div>
+				}
+				for _, day := range days {
+					<section class="ride-day">
+						<h3 class="ride-day__head"><strong>{ dayHeading(day.Day) }</strong> <span>{ day.Day.Format("January 2") }</span></h3>
+						for _, item := range day.Rides {
+							@rideCard(item)
+						}
+					</section>
+				}
+				if len(view.Places) > 0 {
+					<section class="rides-places" aria-labelledby="places-heading">
+						<h2 id="places-heading">Bike shops, repair stations and cafés, on the same map.</h2>
+						<ul>
+							for _, place := range firstPlaces(view.Places, 6) {
+								<li>
+									<span class={ placeIconClass(place.Category) }>@placeIcon(place.Category)</span>
+									<span><small>{ placeCategory(place.Category) }</small><strong>{ place.Name }</strong><span>{ place.Address }</span></span>
+								</li>
+							}
+						</ul>
+					</section>
+				}
+			</section>
+			<aside class="rides-map" aria-label="Map of rides and places">
+				if view.MapboxToken != "" {
+					<div id="rides-map" data-mapbox-token={ view.MapboxToken }></div>
+					@templ.JSONScript("rides-map-rides", mapRides(days))
+					@templ.JSONScript("rides-map-places", view.Places)
+				} else {
+					<div class="discovery-map-empty">Map unavailable</div>
+				}
+			</aside>
+		</div>
+		if view.MapboxToken != "" {
+			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
+			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
+		}
+		<script src="/assets/rides.js" defer></script>
+	}
+}
+
+templ filterGroup(label, name string, selected []string, options [][2]string) {
+	<fieldset class="filter-group">
+		<legend>{ label }</legend>
+		for _, option := range options {
+			<label class="filter-chip">
+				<input type="checkbox" name={ name } value={ option[0] } checked?={ contains(selected, option[0]) }/>
+				<span>{ option[1] }</span>
+			</label>
+		}
+	</fieldset>
+}
+
+templ rideCard(item rideOccurrence) {
+	<a class="management-panel ride-card" href={ templ.SafeURL("/group-rides/" + item.Ride.Slug + "?date=" + item.Date.ID) }>
+		<span class="ride-card__time">{ clockParts(item.Date.StartTime) }</span>
+		<span class="ride-card__body">
+			<strong>{ item.Ride.Name }</strong>
+			<span>
+				{ item.Date.Name }
+				if item.Date.MeetupName != "" {
+					· from { item.Date.MeetupName }
+				}
+			</span>
+			<span class="tags">
+				for _, rideType := range item.Date.RideTypes {
+					<span class="tag">{ rideTypeLabel(rideType) }</span>
+				}
+				if item.Date.PaceKMH != nil {
+					<span class="tag">{ fmt.Sprintf("%.0f km/h", *item.Date.PaceKMH) }</span>
+				}
+				<span class={ "tag", dropTagClass(item.Date.DropPolicy) }>{ dropLabel(item.Date.DropPolicy) }</span>
+			</span>
+		</span>
+		if item.Date.DistanceKM != nil {
+			<span class="ride-card__stats">
+				<b>{ fmt.Sprintf("%.0f km", *item.Date.DistanceKM) }</b>
+				if item.Date.ElevationM != nil {
+					<span>{ fmt.Sprintf("%d m up", *item.Date.ElevationM) }</span>
+				}
+			</span>
+		}
+	</a>
+}
+
+templ Organizers() {
+	@publicPage("For organizers", "organizers") {
+		<section class="organizers-page">
+			<div class="organizers-page__pitch">
+				<h1>Run a group ride? Get it in front of riders who aren't in your group chat yet.</h1>
+				<ul>
+					<li><strong>New riders can find you.</strong> Your rides show up for anyone looking nearby, with no invite, Facebook group or club membership needed.</li>
+					<li><strong>One link that's always up to date.</strong> Change a start time or cancel a date once and every rider sees it.</li>
+					<li><strong>Routes people can actually follow.</strong> Upload a GPX or draw the route on a map, and riders can preview it or load it onto their bike computer.</li>
+					<li><strong>Nothing for your riders to sign up for.</strong> They just open the link.</li>
+				</ul>
+				<div class="organizers-page__cta">
+					<a class="button" href="/login">List your ride</a>
+					<small>Free, and takes about five minutes.</small>
+				</div>
+			</div>
+		</section>
+	}
+}
+
+func groupRideDays(publicRides []rides.PublicRide, horizon int) []rideDay {
+	start := today()
+	end := start.AddDate(0, 0, horizon)
+	var items []rideOccurrence
+	for _, ride := range publicRides {
+		for _, date := range ride.Dates {
+			if date.Status == "cancelled" || date.Date.Before(start) || !date.Date.Before(end) {
+				continue
+			}
+			items = append(items, rideOccurrence{Ride: ride, Date: date})
+		}
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		if !items[i].Date.Date.Equal(items[j].Date.Date) {
+			return items[i].Date.Date.Before(items[j].Date.Date)
+		}
+		return items[i].Date.StartTime < items[j].Date.StartTime
+	})
+	var days []rideDay
+	for _, item := range items {
+		if len(days) == 0 || !days[len(days)-1].Day.Equal(item.Date.Date) {
+			days = append(days, rideDay{Day: item.Date.Date})
+		}
+		days[len(days)-1].Rides = append(days[len(days)-1].Rides, item)
+	}
+	return days
+}
+
+func dayHeading(day time.Time) string {
+	switch int(day.Sub(today()).Hours() / 24) {
+	case 0:
+		return "Today"
+	case 1:
+		return "Tomorrow"
+	default:
+		return day.Format("Monday")
+	}
+}
+
+func clockParts(value string) string { return formatClock(value) }
+
+func placeLabel(name string) string {
+	if name == "" {
+		return "your location"
+	}
+	return name
+}
+
+func activeFilterCount(filter rides.PublicFilter) int {
+	return len(filter.RideTypes) + len(filter.Days) + len(filter.TimeWindows) + len(filter.Paces) + len(filter.Distances) + len(filter.DropPolicies)
+}
+
+func daysAsStrings(days []int16) []string {
+	values := make([]string, 0, len(days))
+	for _, day := range days {
+		values = append(values, strconv.Itoa(int(day)))
+	}
+	return values
+}
+
+func contains(values []string, value string) bool {
+	for _, candidate := range values {
+		if candidate == value {
+			return true
+		}
+	}
+	return false
+}
+
+func clearFiltersURL(view DiscoverView) string {
+	if view.Filter.Latitude == nil {
+		return "/"
+	}
+	return fmt.Sprintf("/?lat=%v&lng=%v&place=%s", *view.Filter.Latitude, *view.Filter.Longitude, templ.EscapeString(view.PlaceName))
+}
+
+func dropTagClass(policy string) string {
+	switch policy {
+	case "no_drop":
+		return "tag--good"
+	case "drop":
+		return "tag--warn"
+	default:
+		return ""
+	}
+}
+
+func firstPlaces(items []places.Place, n int) []places.Place {
+	if len(items) > n {
+		return items[:n]
+	}
+	return items
+}
+
+func mapRides(days []rideDay) []mapRide {
+	var pins []mapRide
+	for _, day := range days {
+		for _, item := range day.Rides {
+			if item.Date.MeetupLatitude == nil || item.Date.MeetupLongitude == nil {
+				continue
+			}
+			pins = append(pins, mapRide{
+				Slug: item.Ride.Slug, Group: item.Ride.Name,
+				Label: day.Day.Format("Mon") + " " + formatClock(item.Date.StartTime),
+				Lat: *item.Date.MeetupLatitude, Lng: *item.Date.MeetupLongitude,
+				URL: "/group-rides/" + item.Ride.Slug + "?date=" + item.Date.ID,
+			})
+		}
+	}
+	return pins
+}

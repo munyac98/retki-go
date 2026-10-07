@@ -109,7 +109,9 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/login", authRoutes.requestCode)
 		router.Post("/login/verify", authRoutes.verifyCode)
 		router.Get("/manage", authRoutes.managePage)
+		router.Get("/", authRoutes.discoverPage)
 		router.Get("/discover", authRoutes.discoverPage)
+		router.Get("/organizers", authRoutes.organizersPage)
 		if dependencies.MapSettings != nil {
 			router.Get("/api/map-defaults", authRoutes.getMapDefaults)
 			router.Put("/api/admin/map-defaults", authRoutes.updateMapDefaults)
@@ -164,9 +166,6 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		assetHandler.ServeHTTP(response, request)
 	}))
 
-	router.Get("/", func(response http.ResponseWriter, request *http.Request) {
-		http.Redirect(response, request, "/discover", http.StatusTemporaryRedirect)
-	})
 	router.Get("/api/health", healthHandler(dependencies.Release))
 	router.Get("/api/ready", readinessHandler(dependencies))
 
