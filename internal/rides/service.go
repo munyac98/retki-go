@@ -314,7 +314,8 @@ func (service *Service) ListPublic(ctx context.Context, filter PublicFilter) ([]
 			*filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
 			return nil, ErrInvalidInput
 		}
-		if math.IsNaN(filter.RadiusKM) || math.IsInf(filter.RadiusKM, 0) || filter.RadiusKM < 0 || filter.RadiusKM > 100 {
+		if math.IsNaN(filter.RadiusKM) || math.IsInf(filter.RadiusKM, 0) ||
+			(filter.RadiusKM != 0 && filter.RadiusKM < 5) || filter.RadiusKM > 100 {
 			return nil, ErrInvalidInput
 		}
 		if filter.RadiusKM == 0 {

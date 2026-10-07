@@ -80,7 +80,8 @@ func (service *Service) ListPublic(ctx context.Context, filter Filter) (Page, er
 			*filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
 			return Page{}, ErrInvalidFilter
 		}
-		if math.IsNaN(filter.RadiusKM) || math.IsInf(filter.RadiusKM, 0) || filter.RadiusKM < 0 || filter.RadiusKM > 100 {
+		if math.IsNaN(filter.RadiusKM) || math.IsInf(filter.RadiusKM, 0) ||
+			(filter.RadiusKM != 0 && filter.RadiusKM < 5) || filter.RadiusKM > 100 {
 			return Page{}, ErrInvalidFilter
 		}
 		if filter.RadiusKM == 0 {
