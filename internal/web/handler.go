@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
@@ -30,6 +31,7 @@ type Dependencies struct {
 	Rides                     *rides.Service
 	Routes                    *routelib.Service
 	Places                    *places.Service
+	MapSettings               *mapsettings.Service
 	Flags                     *featureflags.Service
 	RateLimits                *ratelimit.Service
 	Metrics                   observability.Metrics
@@ -38,6 +40,7 @@ type Dependencies struct {
 	SessionTTL                time.Duration
 	TrustProxyHeaders         bool
 	Environment               string
+	DevAuthBypass             bool
 }
 
 type ReadinessChecker interface {
@@ -90,6 +93,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			rideService:   dependencies.Rides,
 			routeService:  dependencies.Routes,
 			places:        dependencies.Places,
+			mapSettings:   dependencies.MapSettings,
 			flags:         dependencies.Flags,
 			rateLimits:    dependencies.RateLimits,
 			metrics:       dependencies.Metrics,
@@ -98,6 +102,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			secureCookies: dependencies.SecureCookies,
 			sessionTTL:    dependencies.SessionTTL,
 			trustProxy:    dependencies.TrustProxyHeaders,
+			devAuthBypass: dependencies.DevAuthBypass,
 		}
 		router.Use(authRoutes.loadUser)
 		router.Get("/login", authRoutes.loginPage)
@@ -105,6 +110,10 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/login/verify", authRoutes.verifyCode)
 		router.Get("/manage", authRoutes.managePage)
 		router.Get("/discover", authRoutes.discoverPage)
+		if dependencies.MapSettings != nil {
+			router.Get("/api/map-defaults", authRoutes.getMapDefaults)
+			router.Put("/api/admin/map-defaults", authRoutes.updateMapDefaults)
+		}
 		router.Get("/calendar", authRoutes.calendarPage)
 		router.Get("/group-rides/{slug}", authRoutes.publicRidePage)
 		router.Get("/group-rides/{slug}/routes/{routeID}.gpx", authRoutes.downloadRoute)
@@ -123,6 +132,10 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/api/manage/rides/{rideID}/schedules", authRoutes.createSchedule)
 		router.Put("/api/manage/rides/{rideID}/schedules/{scheduleID}", authRoutes.updateSchedule)
 		router.Delete("/api/manage/rides/{rideID}/schedules/{scheduleID}", authRoutes.archiveSchedule)
+		router.Get("/api/manage/rides/{rideID}/links", authRoutes.listRideLinks)
+		router.Post("/api/manage/rides/{rideID}/links", authRoutes.createRideLink)
+		router.Put("/api/manage/rides/{rideID}/links/{linkID}", authRoutes.updateRideLink)
+		router.Delete("/api/manage/rides/{rideID}/links/{linkID}", authRoutes.deleteRideLink)
 		router.Post("/manage/rides/{rideID}/routes", authRoutes.uploadRoute)
 		router.Get("/manage/rides/{rideID}/routes/new", authRoutes.routeBuilderPage)
 		router.Post("/manage/rides/{rideID}/routes/drawn", authRoutes.saveDrawnRoute)

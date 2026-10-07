@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
@@ -37,6 +38,7 @@ type authHandlers struct {
 	rideService   *rides.Service
 	routeService  *routelib.Service
 	places        *places.Service
+	mapSettings   *mapsettings.Service
 	flags         *featureflags.Service
 	rateLimits    *ratelimit.Service
 	metrics       observability.Metrics
@@ -45,6 +47,7 @@ type authHandlers struct {
 	secureCookies bool
 	sessionTTL    time.Duration
 	trustProxy    bool
+	devAuthBypass bool
 }
 
 func (handlers authHandlers) loginPage(response http.ResponseWriter, request *http.Request) {
@@ -62,6 +65,24 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 		return
 	}
 	email := auth.NormalizeEmail(request.FormValue("email"))
+	if handlers.devAuthBypass {
+		user, token, err := handlers.service.DevelopmentLogin(request.Context(), email)
+		if errors.Is(err, auth.ErrInvalidEmail) {
+			handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address."))
+			return
+		}
+		if err != nil {
+			handlers.logError(request, "development login", err)
+			handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly."))
+			return
+		}
+		if err := handlers.rideService.AcceptInvites(request.Context(), user.ID, user.Email); err != nil {
+			handlers.logError(request, "accept ride invitations", err)
+		}
+		handlers.setSessionCookie(response, token)
+		http.Redirect(response, request, "/manage", http.StatusSeeOther)
+		return
+	}
 	allowed, retryAfter, limitErr := handlers.allow(request,
 		limitCheck{scope: "login:client", identifier: handlers.clientIdentifier(request), policy: loginClientPolicy},
 		limitCheck{scope: "login:email", identifier: email, policy: loginEmailPolicy},
@@ -129,6 +150,11 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		limitCheck{scope: "verify:email", identifier: email},
 	)
 
+	handlers.setSessionCookie(response, token)
+	http.Redirect(response, request, "/manage", http.StatusSeeOther)
+}
+
+func (handlers authHandlers) setSessionCookie(response http.ResponseWriter, token string) {
 	http.SetCookie(response, &http.Cookie{
 		Name:     sessionCookieName,
 		Value:    token,
@@ -139,7 +165,6 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		Secure:   handlers.secureCookies,
 		SameSite: http.SameSiteLaxMode,
 	})
-	http.Redirect(response, request, "/manage", http.StatusSeeOther)
 }
 
 func (handlers authHandlers) managePage(response http.ResponseWriter, request *http.Request) {

@@ -101,6 +101,7 @@ type PublicRide struct {
 	Description string
 	Visibility  Visibility
 	Dates       []RideDate
+	Links       []RideLink
 }
 
 type PublicFilter struct {
@@ -150,11 +151,49 @@ type Store interface {
 type Service struct {
 	store         Store
 	scheduleStore ScheduleStore
+	linkStore     RideLinkStore
 }
 
 func NewService(store Store) *Service {
 	scheduleStore, _ := store.(ScheduleStore)
-	return &Service{store: store, scheduleStore: scheduleStore}
+	linkStore, _ := store.(RideLinkStore)
+	return &Service{store: store, scheduleStore: scheduleStore, linkStore: linkStore}
+}
+
+func (service *Service) ListLinks(ctx context.Context, userID, rideID string, platformAdmin bool) ([]RideLink, error) {
+	if service.linkStore == nil || strings.TrimSpace(rideID) == "" {
+		return nil, ErrInvalidInput
+	}
+	return service.linkStore.ListLinks(ctx, userID, rideID, platformAdmin)
+}
+
+func (service *Service) CreateLink(ctx context.Context, userID, rideID string, input RideLinkInput, platformAdmin bool) (RideLink, error) {
+	if service.linkStore == nil || strings.TrimSpace(rideID) == "" {
+		return RideLink{}, ErrInvalidInput
+	}
+	input, err := normalizeRideLinkInput(input)
+	if err != nil {
+		return RideLink{}, err
+	}
+	return service.linkStore.CreateLink(ctx, userID, rideID, input, platformAdmin)
+}
+
+func (service *Service) UpdateLink(ctx context.Context, userID, rideID, linkID string, input RideLinkInput, platformAdmin bool) (RideLink, error) {
+	if service.linkStore == nil || strings.TrimSpace(rideID) == "" || strings.TrimSpace(linkID) == "" {
+		return RideLink{}, ErrInvalidInput
+	}
+	input, err := normalizeRideLinkInput(input)
+	if err != nil {
+		return RideLink{}, err
+	}
+	return service.linkStore.UpdateLink(ctx, userID, rideID, linkID, input, platformAdmin)
+}
+
+func (service *Service) DeleteLink(ctx context.Context, userID, rideID, linkID string, platformAdmin bool) error {
+	if service.linkStore == nil || strings.TrimSpace(rideID) == "" || strings.TrimSpace(linkID) == "" {
+		return ErrInvalidInput
+	}
+	return service.linkStore.DeleteLink(ctx, userID, rideID, linkID, platformAdmin)
 }
 
 func (service *Service) ListSchedules(ctx context.Context, userID, rideID string, platformAdmin bool) ([]Schedule, error) {

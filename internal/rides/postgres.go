@@ -208,7 +208,11 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 		}
 		ride.Dates = append(ride.Dates, date)
 	}
-	return ride, rows.Err()
+	if err := rows.Err(); err != nil {
+		return PublicRide{}, err
+	}
+	ride.Links, err = store.listPublicLinks(ctx, ride.ID)
+	return ride, err
 }
 
 func (store *PostgresStore) ListPublicDates(ctx context.Context, start, end time.Time, limit int) ([]RideDate, error) {

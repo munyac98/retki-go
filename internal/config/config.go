@@ -27,6 +27,7 @@ type Config struct {
 	LoginCodeTTL        time.Duration `env:"LOGIN_CODE_TTL" envDefault:"10m"`
 	SessionTTL          time.Duration `env:"SESSION_TTL" envDefault:"720h"`
 	SecureCookies       bool          `env:"SECURE_COOKIES" envDefault:"false"`
+	DevAuthBypass       bool          `env:"DEV_AUTH_BYPASS" envDefault:"false"`
 	MapboxPublicToken   string        `env:"MAPBOX_PUBLIC_TOKEN"`
 	MapboxRoutingToken  string        `env:"MAPBOX_ROUTING_TOKEN"`
 	MapboxDirectionsURL string        `env:"MAPBOX_DIRECTIONS_URL" envDefault:"https://api.mapbox.com/directions/v5/mapbox"`
@@ -89,6 +90,9 @@ func Load() (Config, error) {
 	}
 	if cfg.Environment == "production" && cfg.ResendAPIKey == "" {
 		return Config{}, fmt.Errorf("RESEND_API_KEY is required in production")
+	}
+	if cfg.Environment == "production" && cfg.DevAuthBypass {
+		return Config{}, fmt.Errorf("DEV_AUTH_BYPASS must be disabled in production")
 	}
 	if cfg.TraceSampleRatio < 0 || cfg.TraceSampleRatio > 1 {
 		return Config{}, fmt.Errorf("OTEL_TRACE_SAMPLE_RATIO must be between 0 and 1")
