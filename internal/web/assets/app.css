@@ -177,7 +177,10 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 .discovery-map-empty { display: grid; color: var(--muted); place-items: center; }
 .pagination { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
 .pagination:empty { display: none; }
-.pagination a { border: 1px solid var(--border); background: var(--paper); padding: 0.5rem 0.75rem; font-size: 0.8rem; font-weight: 600; }
+/* Links that look like secondary buttons share the button box model. */
+.pagination a, .weekly-calendar__nav a, .ride-download { display: inline-flex; min-height: var(--control-height); align-items: center; justify-content: center; border: 1px solid; border-radius: var(--radius-ui); padding: 0 0.9rem; font-size: 0.875rem; font-weight: 600; transition: background-color 150ms, border-color 150ms; }
+.pagination a { border-color: var(--border); background: var(--paper); }
+.pagination a:hover { border-color: var(--olive); background: var(--highlight); color: var(--ink); }
 
 .weekly-calendar { overflow: hidden; border: 1px solid var(--border); border-radius: 2px; background: var(--paper); box-shadow: 0 18px 55px rgb(17 19 20 / 12%); }
 .weekly-calendar__header { display: grid; gap: 1.5rem; align-items: end; background: var(--ink); padding: 1.5rem; color: white; }
@@ -185,7 +188,8 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 .weekly-calendar__header h1 { margin: 0.35rem 0 0.65rem; font-size: clamp(2.25rem, 6vw, 3rem); }
 .weekly-calendar__header p:last-child { margin-bottom: 0; color: rgb(255 255 255 / 70%); font-size: 0.875rem; font-weight: 500; }
 .weekly-calendar__nav { display: flex; gap: 0.5rem; }
-.weekly-calendar__nav a { border: 1px solid rgb(255 255 255 / 35%); border-radius: var(--radius-ui); padding: 0.55rem 0.75rem; color: white; font-size: 0.8rem; font-weight: 700; }
+.weekly-calendar__nav a { border-color: rgb(255 255 255 / 35%); color: white; }
+.weekly-calendar__nav a:hover { border-color: white; background: rgb(255 255 255 / 10%); color: white; }
 .weekly-calendar__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--olive); }
 .calendar-day { min-width: 0; border-right: 1px solid var(--border); }
 .calendar-day:last-child { border-right: 0; }
@@ -206,7 +210,7 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 #route-map, .route-map-unavailable { position: absolute; inset: 0; width: 100%; height: 100%; }
 .route-map-unavailable { display: grid; background: var(--surface-muted); color: var(--muted); place-items: center; }
 .route-builder-close { position: absolute; top: 1rem; right: 1rem; z-index: 5; display: grid; width: 3rem; height: 3rem; border: 1px solid var(--border); border-radius: 999px; background: var(--paper); font-size: 1.75rem; line-height: 1; box-shadow: 0 5px 16px rgb(17 19 20 / 14%); place-items: center; }
-.route-builder-drawer { position: absolute; top: 1.25rem; bottom: 1.25rem; left: 1.25rem; z-index: 4; width: min(22rem, calc(100vw - 6rem)); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-ui); background: rgb(255 254 249 / 96%); padding: 1.25rem; box-shadow: 0 12px 30px rgb(17 19 20 / 16%); backdrop-filter: blur(8px); }
+.route-builder-drawer { position: absolute; top: 1.25rem; left: 1.25rem; max-height: calc(100dvh - 2.5rem); z-index: 4; width: min(22rem, calc(100vw - 6rem)); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-ui); background: rgb(255 254 249 / 96%); padding: 1.25rem; box-shadow: 0 12px 30px rgb(17 19 20 / 16%); backdrop-filter: blur(8px); }
 .route-builder-drawer h1 { margin-bottom: 0.6rem; font-size: 2rem; }
 .route-builder-drawer > p:not(.eyebrow):not([role="alert"]):not([role="status"]) { color: var(--muted); line-height: 1.45; }
 .route-builder-drawer [role="status"] { margin: 1rem 0; border-block: 1px solid var(--border); padding-block: 0.85rem; font-size: 0.85rem; }
@@ -256,7 +260,8 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 .ride-details dt { color: var(--on-forest-subtle); }
 .ride-details dd { margin: 0; font-weight: 700; }
 .ride-details__notes { margin: 1.25rem 0 0; color: var(--on-forest-muted); font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; }
-.ride-download { align-self: flex-start; margin-top: 1.25rem; border: 1px solid var(--on-forest); border-radius: var(--radius-ui); background: var(--on-forest); padding: 0.6rem 0.9rem; color: var(--forest); font-size: 0.8rem; font-weight: 800; }
+.ride-download { align-self: flex-start; margin-top: 1.25rem; border-color: var(--on-forest); background: var(--on-forest); color: var(--forest); }
+.ride-download:hover { border-color: white; background: white; color: var(--forest); }
 
 .management-body { min-height: 100vh; background: var(--canvas); }
 .management-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: none; width: 15rem; flex-direction: column; border-right: 1px solid var(--border); background: var(--paper); }
@@ -281,6 +286,9 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 .management-panel__header { display: flex; min-height: 4rem; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); padding: var(--panel-inset); }
 .management-panel__header h2 { margin: 0; font-size: 1.45rem; }
 .management-panel__header span { color: var(--muted); font-size: 0.8rem; }
+.management-panel__header > a:not(.button) { font-size: 0.875rem; font-weight: 700; }
+.management-panel__header > a:not(.button):hover { text-decoration: underline; }
+.management-panel:has(> .management-form) { max-width: 48rem; }
 .management-empty { padding: 2rem var(--panel-inset); color: var(--muted); text-align: center; }
 .management-empty .button { margin-top: 0.75rem; }
 .managed-ride-cards { display: grid; gap: 1rem; }
@@ -372,8 +380,8 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 	.discovery-search { margin-inline: -0.25rem; }
 	.discovery-search__form { grid-template-columns: minmax(0, 1fr); }
 	.discovery-search__control { align-items: stretch; }
-	.category-tabs { align-items: flex-start; }
-	.category-tabs > span { width: 100%; margin: 0 0 0.15rem; }
+	.category-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+	.category-tab, .category-tabs > span { flex: none; }
 	.discovery-results { display: block; min-height: 0; margin-inline: -0.25rem; }
 	.discovery-list { overflow: visible; }
 	.discovery-map-shell { display: none; }
@@ -383,9 +391,8 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 	.calendar-day__header { padding: 0.8rem 1rem; }
 	.calendar-day__rides { min-height: 0; padding: 0.75rem 1rem 1rem; }
 	.calendar-day__empty { display: none; }
-	.route-builder-drawer { top: 0.75rem; right: 0.75rem; bottom: auto; left: 0.75rem; width: auto; max-height: 58dvh; }
-	.route-builder-drawer { padding-right: 4.5rem; }
-	.route-builder-close { top: 1.5rem; right: 1.5rem; }
+	.route-builder-drawer { top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 55dvh; border-width: 1px 0 0; border-radius: 0.75rem 0.75rem 0 0; padding: 1rem var(--content-padding-inline) calc(1rem + env(safe-area-inset-bottom)); }
+	.route-builder-drawer h1 { font-size: 1.6rem; }
 	#public-route-map { min-height: 20rem; }
 	.ride-identity { align-items: flex-start; }
 	.ride-identity__mark { width: 4rem; height: 4rem; }
