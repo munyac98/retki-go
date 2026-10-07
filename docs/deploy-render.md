@@ -65,8 +65,11 @@ serving traffic.
 
 Add the custom domain to the web service and create the DNS records Render
 shows. Wait for managed TLS to become active. Then add the exact HTTPS origin
-to the Mapbox token allowlist. Keep `TRUST_PROXY_HEADERS=true` only on Render or
-another proxy that replaces inbound forwarding headers.
+to the Mapbox token allowlist. Keep `TRUST_PROXY_HEADERS=true` on Render so
+per-IP abuse limits use the `CF-Connecting-IP` value written by Cloudflare.
+The application ignores `X-Forwarded-For`, which Render can append to a value
+supplied by the caller. Leave proxy trust disabled on platforms that do not
+overwrite `CF-Connecting-IP` at a trusted edge.
 
 ## 5. Verify the release
 

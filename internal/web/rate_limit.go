@@ -64,14 +64,15 @@ func setRetryAfter(response http.ResponseWriter, wait time.Duration) {
 }
 
 func (handlers authHandlers) clientIdentifier(request *http.Request) string {
-	address := request.RemoteAddr
 	if handlers.trustProxy {
-		if forwarded := strings.TrimSpace(strings.Split(request.Header.Get("X-Forwarded-For"), ",")[0]); forwarded != "" {
-			address = forwarded
+		if forwarded := net.ParseIP(strings.TrimSpace(request.Header.Get("CF-Connecting-IP"))); forwarded != nil {
+			return forwarded.String()
 		}
 	}
+
+	address := request.RemoteAddr
 	if host, _, err := net.SplitHostPort(address); err == nil {
 		return host
 	}
-	return address
+	return strings.TrimSpace(address)
 }

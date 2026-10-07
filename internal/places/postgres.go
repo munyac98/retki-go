@@ -32,7 +32,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		WHERE active AND deleted_at IS NULL
 		  AND (cardinality($1::text[]) = 0 OR category = ANY($1::text[]))
 		  AND ($2 = '' OR (name || ' ' || city || ' ' || address) ILIKE '%' || $2 || '%')
-		  AND ($3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
+		  AND ($7 OR $3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
 		  AND (NOT $7 OR (
 		    ll_to_earth(latitude, longitude) <@ earth_box(ll_to_earth($4, $5), $6 * 1000)
 		    AND earth_distance(ll_to_earth(latitude, longitude), ll_to_earth($4, $5)) <= $6 * 1000
@@ -51,7 +51,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		WHERE active AND deleted_at IS NULL
 		  AND (cardinality($1::text[]) = 0 OR category = ANY($1::text[]))
 		  AND ($2 = '' OR (name || ' ' || city || ' ' || address) ILIKE '%' || $2 || '%')
-		  AND ($3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
+		  AND ($7 OR $3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
 		  AND (NOT $7 OR (
 		    ll_to_earth(latitude, longitude) <@ earth_box(ll_to_earth($4, $5), $6 * 1000)
 		    AND earth_distance(ll_to_earth(latitude, longitude), ll_to_earth($4, $5)) <= $6 * 1000

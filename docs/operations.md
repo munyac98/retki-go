@@ -60,6 +60,12 @@ but does not lose users, rides, routes, or places. PostgreSQL is the system of
 record. Configure the backup/retention option appropriate to the production
 plan, take an export before risky schema work, and test a restore periodically.
 
+Render per-IP limits use the validated `CF-Connecting-IP` header when
+`TRUST_PROXY_HEADERS=true`. Do not replace it with the leftmost
+`X-Forwarded-For` value: Render appends to that header, so a caller can control
+the first entry. If traffic is moved away from Render, verify the new edge
+overwrites `CF-Connecting-IP` before enabling proxy trust.
+
 For an incident:
 
 1. preserve the first useful error, request ID, deploy ID, and start time;
