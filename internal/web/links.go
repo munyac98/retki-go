@@ -88,5 +88,5 @@ func (handlers authHandlers) writeRideLinkError(response http.ResponseWriter, re
 		return
 	}
 	handlers.logError(request, operation, err)
-	writeJSONError(response, http.StatusServiceUnavailable, "Ride links are temporarily unavailable.")
+	writeJSONError(response, http.StatusServiceUnavailable, "Ride links are temporarily unavailable. Try again shortly.")
 }

@@ -11,7 +11,7 @@ func (handlers authHandlers) getMapDefaults(response http.ResponseWriter, reques
 	defaults, err := handlers.mapSettings.Get(request.Context())
 	if err != nil {
 		handlers.logError(request, "load map defaults", err)
-		writeJSONError(response, http.StatusServiceUnavailable, "Map settings are temporarily unavailable.")
+		writeJSONError(response, http.StatusServiceUnavailable, "Map settings are temporarily unavailable. Try again shortly.")
 		return
 	}
 	writeJSON(response, http.StatusOK, defaults)
@@ -30,7 +30,7 @@ func (handlers authHandlers) updateMapDefaults(response http.ResponseWriter, req
 	}
 	defaults, err := handlers.mapSettings.Update(request.Context(), input, user.PlatformRole == "admin")
 	if errors.Is(err, mapsettings.ErrForbidden) {
-		writeJSONError(response, http.StatusForbidden, "Administrator access is required.")
+		writeJSONError(response, http.StatusForbidden, "Only administrators can change map settings.")
 		return
 	}
 	if errors.Is(err, mapsettings.ErrInvalidInput) {
@@ -39,7 +39,7 @@ func (handlers authHandlers) updateMapDefaults(response http.ResponseWriter, req
 	}
 	if err != nil {
 		handlers.logError(request, "update map defaults", err)
-		writeJSONError(response, http.StatusServiceUnavailable, "Map settings are temporarily unavailable.")
+		writeJSONError(response, http.StatusServiceUnavailable, "Map settings are temporarily unavailable. Try again shortly.")
 		return
 	}
 	writeJSON(response, http.StatusOK, defaults)
