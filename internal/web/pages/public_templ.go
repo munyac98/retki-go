@@ -1504,7 +1504,7 @@ func publicPage(title, current string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 119, "</nav><a class=\"button button--secondary site-header__action\" href=\"/login\">Manage</a></div></header><main id=\"main\" class=\"site-frame\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 119, "</nav><a class=\"button button--secondary site-header__action\" href=\"/login\">For organizers</a></div></header><main id=\"main\" class=\"site-frame\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -460,11 +460,16 @@ button.discovery-row { min-height: auto; font-weight: inherit; white-space: norm
 	.route-library-row { align-items: flex-start; }
 }
 
-/* Very small phones: the icon alone identifies the brand so the navigation fits. */
-@media (max-width: 374px) {
+/* Small phones: the icon alone identifies the brand, and the header tightens so everything fits on one line. */
+@media (max-width: 420px) {
 	.site-header .brand-home__name { display: none; }
 	.site-header__inner { gap: 0.5rem; }
 	.site-nav { gap: 0; }
-	.site-nav a { padding-inline: 0.5rem; }
-	.site-header__action { padding-inline: 0.75rem; }
+	.site-nav a { padding-inline: 0.45rem; }
+	.site-header__action { padding-inline: 0.6rem; font-size: var(--text-sm); }
+}
+@media (max-width: 360px) {
+	.site-header__inner { gap: 0.25rem; }
+	.site-nav a { padding-inline: 0.35rem; }
+	.site-header__action { padding-inline: 0.5rem; }
 }
