@@ -43,10 +43,15 @@ make migrate-status    # show applied database migrations
 make db-logs           # follow PostgreSQL logs
 ```
 
-Pull requests and changes merged to `main` run formatting, vet, race-enabled
-tests, and builds in one GitHub Actions job. The workflow does not start
-PostgreSQL or Redis because the focused unit suite uses service boundaries;
-deployment health checks cover connectivity to those managed dependencies.
+New contributors should follow [`docs/onboarding.md`](docs/onboarding.md).
+Database limits, search behavior, geospatial indexing, and retry rules are in
+[`docs/database-performance.md`](docs/database-performance.md).
+Production alerting, recovery, and scaling guidance is in
+[`docs/operations.md`](docs/operations.md).
+
+Pull requests and changes merged to `main` run secret and vulnerability scans,
+formatting, vet, race-enabled tests, a complete PostgreSQL migration check, and
+a production container build.
 
 ## Configuration
 
@@ -99,6 +104,10 @@ make several instances race to migrate the same database. The runtime runs as
 a non-root user and includes CA certificates and timezone data.
 
 ## Render deployment
+
+Follow the step-by-step [`docs/deploy-render.md`](docs/deploy-render.md) runbook
+for account preparation, Blueprint creation, DNS, smoke tests, rollback, and
+routine operations.
 
 The root `render.yaml` provisions Render's smallest always-on web service, its
 smallest non-expiring Postgres database with 1 GB of storage, and a free Key
