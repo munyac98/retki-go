@@ -32,7 +32,7 @@ func (handlers authHandlers) createSchedule(response http.ResponseWriter, reques
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to manage schedules.")
 		return
 	}
-	input, err := decodeScheduleInput(response, request)
+	input, err := decodeJSONBody[rides.ScheduleInput](response, request, maxScheduleJSONBytes)
 	if err != nil {
 		writeJSONError(response, http.StatusBadRequest, "Check the schedule details and try again.")
 		return
@@ -51,7 +51,7 @@ func (handlers authHandlers) updateSchedule(response http.ResponseWriter, reques
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to manage schedules.")
 		return
 	}
-	input, err := decodeScheduleInput(response, request)
+	input, err := decodeJSONBody[rides.ScheduleInput](response, request, maxScheduleJSONBytes)
 	if err != nil {
 		writeJSONError(response, http.StatusBadRequest, "Check the schedule details and try again.")
 		return
@@ -80,16 +80,17 @@ func (handlers authHandlers) archiveSchedule(response http.ResponseWriter, reque
 	response.WriteHeader(http.StatusNoContent)
 }
 
-func decodeScheduleInput(response http.ResponseWriter, request *http.Request) (rides.ScheduleInput, error) {
-	request.Body = http.MaxBytesReader(response, request.Body, maxScheduleJSONBytes)
+func decodeJSONBody[T any](response http.ResponseWriter, request *http.Request, maxBytes int64) (T, error) {
+	var zero T
+	request.Body = http.MaxBytesReader(response, request.Body, maxBytes)
 	decoder := json.NewDecoder(request.Body)
 	decoder.DisallowUnknownFields()
-	var input rides.ScheduleInput
+	var input T
 	if err := decoder.Decode(&input); err != nil {
-		return rides.ScheduleInput{}, err
+		return zero, err
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return rides.ScheduleInput{}, errors.New("request body must contain one JSON value")
+		return zero, errors.New("request body must contain one JSON value")
 	}
 	return input, nil
 }
