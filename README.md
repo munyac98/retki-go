@@ -43,10 +43,17 @@ make migrate-status    # show applied database migrations
 make db-logs           # follow PostgreSQL logs
 ```
 
-Pull requests and changes merged to `main` run formatting, vet, race-enabled
-tests, and builds in one GitHub Actions job. The workflow does not start
-PostgreSQL or Redis because the focused unit suite uses service boundaries;
-deployment health checks cover connectivity to those managed dependencies.
+New contributors should follow [`docs/onboarding.md`](docs/onboarding.md).
+Database limits, search behavior, geospatial indexing, and retry rules are in
+[`docs/database-performance.md`](docs/database-performance.md).
+Production alerting, recovery, and scaling guidance is in
+[`docs/operations.md`](docs/operations.md).
+Routing-provider decisions, quality benchmarks, global scaling, and bulk import
+design are in [`docs/routing-architecture.md`](docs/routing-architecture.md).
+
+Pull requests and changes merged to `main` run secret and vulnerability scans,
+formatting, vet, race-enabled tests, a complete PostgreSQL migration check, and
+a production container build.
 
 ## Configuration
 
@@ -55,8 +62,15 @@ local `DATABASE_URL` and `REDIS_URL`; the application has safe defaults for
 everything else.
 Set `MAPBOX_PUBLIC_TOKEN` to display the route builder. Mapbox public tokens are
 sent to the browser and should be restricted to the application's domains in
-Mapbox. Route snapping is performed server-side through the configurable
-`BROUTER_URL`.
+Mapbox. Route snapping is performed server-side through a configurable routing
+provider. Production uses Mapbox Directions with `MAPBOX_ROUTING_TOKEN` and
+falls back to `BROUTER_URL`; local development uses BRouter by default.
+
+For local Mapbox testing, copy `.env.example` to `.env` and put the public token
+in `MAPBOX_PUBLIC_TOKEN`. `make` loads `.env` and `.env.local` automatically.
+Files whose names begin with `.` are hidden by default; use `ls -la` in a
+terminal or press Command-Shift-Period in Finder to show them. Never put a real
+token in `.env.example`.
 
 For direct execution or deployment, use `.env.example` as a reference and
 provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
@@ -97,3 +111,29 @@ Run `/app/retki-migrate up` as a release or pre-deploy command with
 not coupled to every application startup, so scaling the web process does not
 make several instances race to migrate the same database. The runtime runs as
 a non-root user and includes CA certificates and timezone data.
+
+## Render deployment
+
+Follow the step-by-step [`docs/deploy-render.md`](docs/deploy-render.md) runbook
+for account preparation, Blueprint creation, DNS, smoke tests, rollback, and
+routine operations.
+
+The root `render.yaml` provisions Render's smallest always-on web service, its
+smallest non-expiring Postgres database with 1 GB of storage, and a free Key
+Value instance in Ohio. This keeps the production baseline near $13/month while
+avoiding web cold starts and 30-day database expiry. Rate-limit counters are
+disposable, so Key Value persistence is intentionally disabled. Keeping all
+three resources in one region keeps database and rate-limit traffic on Render's
+private network.
+
+Create a Blueprint from this repository and provide the prompted
+`RESEND_API_KEY`, `MAPBOX_PUBLIC_TOKEN`, and `MAPBOX_ROUTING_TOKEN` values. Render waits for GitHub CI,
+runs migrations as a pre-deploy command, checks `/api/ready`, and only then
+replaces the running version. Failed builds, migrations, or readiness checks
+leave the previous successful deploy serving traffic.
+
+The web process has a 10-connection PostgreSQL pool and a five-second database
+statement timeout. Review pool saturation and slow-query telemetry before
+raising the connection count; each additional web instance creates its own
+pool. Set optional LaunchDarkly and OTLP variables in the Render dashboard when
+those integrations are needed.

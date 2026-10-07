@@ -138,7 +138,11 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/logout", authRoutes.logout)
 		router.NotFound(authRoutes.notFound)
 	}
-	router.Handle("/assets/*", http.FileServer(http.FS(assetFiles)))
+	assetHandler := http.FileServer(http.FS(assetFiles))
+	router.Handle("/assets/*", http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		response.Header().Set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
+		assetHandler.ServeHTTP(response, request)
+	}))
 
 	router.Get("/", func(response http.ResponseWriter, request *http.Request) {
 		http.Redirect(response, request, "/discover", http.StatusTemporaryRedirect)
@@ -161,8 +165,6 @@ func readinessHandler(dependencies Dependencies) http.HandlerFunc {
 			Release: dependencies.Release,
 		}
 		if dependencies.RateLimitReadiness == nil {
-			status = http.StatusServiceUnavailable
-			result.OK = false
 			result.Checks["rateLimitStore"] = "not configured"
 		} else {
 			timeout := dependencies.RateLimitReadinessTimeout
@@ -172,8 +174,6 @@ func readinessHandler(dependencies Dependencies) http.HandlerFunc {
 			ctx, cancel := context.WithTimeout(request.Context(), timeout)
 			defer cancel()
 			if err := dependencies.RateLimitReadiness.Ping(ctx); err != nil {
-				status = http.StatusServiceUnavailable
-				result.OK = false
 				result.Checks["rateLimitStore"] = "unavailable"
 			}
 		}

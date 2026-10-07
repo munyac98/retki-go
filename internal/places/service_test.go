@@ -48,12 +48,13 @@ func TestListPublicNormalizesFilter(t *testing.T) {
 func TestListPublicRejectsInvalidFilters(t *testing.T) {
 	service := NewService(&storeStub{})
 	tests := map[string]Filter{
-		"unknown category": {Categories: []Category{"restaurant"}},
-		"negative offset":  {Offset: -1},
-		"excessive offset": {Offset: 10_001},
-		"long query":       {Query: string(make([]byte, 101))},
-		"NaN latitude":     {Latitude: floatPointer(math.NaN()), Longitude: floatPointer(-79)},
-		"infinite radius":  {Latitude: floatPointer(43), Longitude: floatPointer(-79), RadiusKM: math.Inf(1)},
+		"unknown category":  {Categories: []Category{"restaurant"}},
+		"negative offset":   {Offset: -1},
+		"excessive offset":  {Offset: 10_001},
+		"long query":        {Query: string(make([]byte, 101))},
+		"NaN latitude":      {Latitude: floatPointer(math.NaN()), Longitude: floatPointer(-79)},
+		"radius below five": {Latitude: floatPointer(43), Longitude: floatPointer(-79), RadiusKM: 1},
+		"infinite radius":   {Latitude: floatPointer(43), Longitude: floatPointer(-79), RadiusKM: math.Inf(1)},
 	}
 	for name, filter := range tests {
 		t.Run(name, func(t *testing.T) {

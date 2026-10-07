@@ -64,11 +64,11 @@ func TestPreviewUsesPublicAccessBoundary(t *testing.T) {
 }
 
 type routeEngineStub struct {
-	profile string
+	rideType string
 }
 
-func (engine *routeEngineStub) Snap(_ context.Context, points []Point, profile string) (SnappedRoute, error) {
-	engine.profile = profile
+func (engine *routeEngineStub) Snap(_ context.Context, points []Point, rideType string) (SnappedRoute, error) {
+	engine.rideType = rideType
 	return SnappedRoute{Points: points}, nil
 }
 
@@ -80,8 +80,8 @@ func TestSnapSelectsProfileAndRejectsBadCoordinates(t *testing.T) {
 	if _, err := service.Snap(context.Background(), points, "road"); err != nil {
 		t.Fatalf("Snap() error = %v", err)
 	}
-	if engine.profile != "fastbike" {
-		t.Fatalf("profile = %q, want fastbike", engine.profile)
+	if engine.rideType != "road" {
+		t.Fatalf("ride type = %q, want road", engine.rideType)
 	}
 	points[1].Latitude = 91
 	if _, err := service.Snap(context.Background(), points, "road"); !errors.Is(err, ErrInvalidInput) {

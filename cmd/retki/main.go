@@ -62,9 +62,10 @@ func main() {
 	var databasePool *pgxpool.Pool
 	if cfg.DatabaseURL != "" {
 		databasePool, err = database.Open(context.Background(), database.Config{
-			URL:      cfg.DatabaseURL,
-			MaxConns: cfg.DatabaseMaxConns,
-			MinConns: cfg.DatabaseMinConns,
+			URL:          cfg.DatabaseURL,
+			MaxConns:     cfg.DatabaseMaxConns,
+			MinConns:     cfg.DatabaseMinConns,
+			QueryTimeout: cfg.DatabaseQueryLimit,
 		})
 		if err != nil {
 			logger.Error("database configuration failed", "error", err)
@@ -108,7 +109,26 @@ func main() {
 		})
 		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
-		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewBRouter(cfg.BRouterURL, routingClient))
+		brouter := routelib.NewObservedEngine(
+			"brouter",
+			routelib.NewBRouter(cfg.BRouterURL, routingClient),
+			metrics.RecordRoutingAttempt,
+		)
+		var routingEngine routelib.Engine = brouter
+		if cfg.RoutingProvider == "mapbox" {
+			routingEngine = routelib.NewRideTypeEngine(
+				routelib.NewFallbackEngine(
+					routelib.NewObservedEngine(
+						"mapbox",
+						routelib.NewMapbox(cfg.MapboxDirectionsURL, cfg.MapboxRoutingToken, routingClient),
+						metrics.RecordRoutingAttempt,
+					),
+					brouter,
+				),
+				brouter,
+			)
+		}
+		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routingEngine)
 		placeService = places.NewService(places.NewPostgresStore(databasePool))
 	}
 

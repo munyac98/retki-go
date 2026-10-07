@@ -87,14 +87,19 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 		handlers.unavailable(response, request, "Cycling places could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.Discover(pages.DiscoverView{
+	view := pages.Discover(pages.DiscoverView{
 		Rides:       publicRides,
 		Places:      placePage,
 		Query:       query,
 		Near:        near,
 		Categories:  categories,
 		MapboxToken: handlers.mapboxToken,
-	}))
+	})
+	if pageNumber == 1 && len(request.URL.Query()) == 0 {
+		handlers.renderPublic(response, request, http.StatusOK, view)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, view)
 }
 
 func (handlers authHandlers) publicRidePage(response http.ResponseWriter, request *http.Request) {
@@ -122,20 +127,27 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		}
 	}
 	var selectedRoute *routelib.SavedRoute
+	routeLoadFailed := false
 	if selectedDate != nil && selectedDate.RouteID != "" {
 		route, routeErr := handlers.routeService.Preview(request.Context(), viewerID, ride.Slug, selectedDate.RouteID, platformAdmin)
 		if routeErr != nil {
+			routeLoadFailed = true
 			handlers.logError(request, "load public route preview", routeErr)
 		} else {
 			selectedRoute = &route
 		}
 	}
-	handlers.render(response, request, http.StatusOK, pages.PublicRidePage(pages.PublicRideView{
+	view := pages.PublicRidePage(pages.PublicRideView{
 		Ride:         ride,
 		SelectedDate: selectedDate,
 		Route:        selectedRoute,
 		MapboxToken:  handlers.mapboxToken,
-	}))
+	})
+	if ride.Visibility == rides.VisibilityPublic && !routeLoadFailed {
+		handlers.renderPublic(response, request, http.StatusOK, view)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, view)
 }
 
 func (handlers authHandlers) calendarPage(response http.ResponseWriter, request *http.Request) {
@@ -155,7 +167,7 @@ func (handlers authHandlers) calendarPage(response http.ResponseWriter, request 
 		handlers.unavailable(response, request, "The calendar could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.Calendar(start, dates))
+	handlers.renderPublic(response, request, http.StatusOK, pages.Calendar(start, dates))
 }
 
 func mondayFor(value time.Time) time.Time {

@@ -13,6 +13,7 @@ var (
 	ErrInvalidInput = errors.New("invalid route details")
 	ErrNoRoute      = errors.New("routing engine found no route")
 	ErrUnavailable  = errors.New("routing engine unavailable")
+	ErrUnsupported  = errors.New("routing engine does not support this ride type")
 )
 
 type Point struct {
@@ -22,14 +23,17 @@ type Point struct {
 }
 
 type SnappedRoute struct {
-	Points        []Point `json:"points"`
-	DistanceM     int     `json:"distanceMeters"`
-	ElevationGain int     `json:"elevationGainMeters"`
+	Points             []Point `json:"points"`
+	DistanceM          int     `json:"distanceMeters"`
+	ElevationGain      int     `json:"elevationGainMeters"`
+	ElevationAvailable bool    `json:"elevationAvailable"`
 }
 
 type Engine interface {
 	Snap(context.Context, []Point, string) (SnappedRoute, error)
 }
+
+const MaxRouteWaypoints = 50
 
 type SavedRoute struct {
 	ID             string
@@ -139,8 +143,7 @@ func (service *Service) AttachToDate(ctx context.Context, userID, rideID, dateID
 }
 
 func (service *Service) Snap(ctx context.Context, points []Point, rideType string) (SnappedRoute, error) {
-	profile, valid := routingProfile(rideType)
-	if !valid || len(points) < 2 || len(points) > 10 || service.engine == nil {
+	if !validRideType(rideType) || len(points) < 2 || len(points) > MaxRouteWaypoints || service.engine == nil {
 		return SnappedRoute{}, ErrInvalidInput
 	}
 	for _, point := range points {
@@ -148,7 +151,7 @@ func (service *Service) Snap(ctx context.Context, points []Point, rideType strin
 			return SnappedRoute{}, ErrInvalidInput
 		}
 	}
-	return service.engine.Snap(ctx, points, profile)
+	return service.engine.Snap(ctx, points, rideType)
 }
 
 func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points []Point, platformAdmin bool) (SavedRoute, error) {
@@ -174,19 +177,17 @@ func normalizeMetadata(name, rideType string) (string, string, error) {
 	if name == "" || len(name) > 100 {
 		return "", "", ErrInvalidInput
 	}
-	if _, valid := routingProfile(rideType); !valid {
+	if !validRideType(rideType) {
 		return "", "", ErrInvalidInput
 	}
 	return name, rideType, nil
 }
 
-func routingProfile(rideType string) (string, bool) {
+func validRideType(rideType string) bool {
 	switch rideType {
-	case "road":
-		return "fastbike", true
-	case "gravel", "mountain_bike":
-		return "trekking", true
+	case "road", "gravel", "mountain_bike":
+		return true
 	default:
-		return "", false
+		return false
 	}
 }

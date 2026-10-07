@@ -19,7 +19,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID string, platformAdmin bool) ([]SavedRoute, error) {
 	rows, err := store.pool.Query(ctx, `
 		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
-		       routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
+		       routes.source_type, routes.distance_m, routes.elevation_gain_m,
 		       COALESCE(routes.original_filename, ''),
 		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL)
 		FROM saved_routes routes
@@ -28,6 +28,7 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 		WHERE rides.id = $2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		ORDER BY lower(routes.name), routes.id
+		LIMIT 100
 	`, userID, rideID, platformAdmin)
 	if err != nil {
 		return nil, err
@@ -37,7 +38,7 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 	for rows.Next() {
 		var route SavedRoute
 		if err := rows.Scan(&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-			&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.UsageCount); err != nil {
+			&route.DistanceM, &route.ElevationGainM, &route.Filename, &route.UsageCount); err != nil {
 			return nil, err
 		}
 		result = append(result, route)
@@ -180,8 +181,8 @@ func (store *PostgresStore) GetForDownload(ctx context.Context, viewerID, rideSl
 		  AND (
 		    (rides.visibility IN ('public', 'unlisted') AND rides.published_at IS NOT NULL)
 		    OR $4
-		    OR rides.owner_id::text = $1
-		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id::text = $1)
+		    OR rides.owner_id = NULLIF($1, '')::uuid
+		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = NULLIF($1, '')::uuid)
 		  )
 	`, viewerID, rideSlug, routeID, platformAdmin).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,

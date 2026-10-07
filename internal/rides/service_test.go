@@ -164,6 +164,7 @@ func TestListPublicRejectsInvalidDiscoveryFilters(t *testing.T) {
 		{Latitude: &latitude},
 		{Offset: -1},
 		{Latitude: rideFloatPointer(math.NaN()), Longitude: rideFloatPointer(-79)},
+		{Latitude: rideFloatPointer(43), Longitude: rideFloatPointer(-79), RadiusKM: 1},
 		{Latitude: rideFloatPointer(43), Longitude: rideFloatPointer(-79), RadiusKM: math.Inf(1)},
 	} {
 		if _, err := service.ListPublic(context.Background(), filter); !errors.Is(err, ErrInvalidInput) {
