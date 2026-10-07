@@ -552,7 +552,7 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 	route, err := handlers.routeService.Snap(request.Context(), input.Points, input.RideType)
 	switch {
 	case errors.Is(err, routelib.ErrInvalidInput):
-		writeJSONError(response, http.StatusUnprocessableEntity, "Add between two and fifty valid stops.")
+		writeJSONError(response, http.StatusUnprocessableEntity, "Add between 2 and 50 stops.")
 		return
 	case errors.Is(err, routelib.ErrNoRoute):
 		writeJSONError(response, http.StatusUnprocessableEntity, "No route could be found between those stops.")

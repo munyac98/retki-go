@@ -171,7 +171,7 @@
 
 	map.on("click", (event) => {
 		if (waypoints.length >= 50) {
-			status.textContent = "A route can have up to fifty stops.";
+			status.textContent = "A route can have up to 50 stops.";
 			return;
 		}
 		waypoints.push({ lat: event.lngLat.lat, lng: event.lngLat.lng });

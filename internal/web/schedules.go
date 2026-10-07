@@ -105,7 +105,7 @@ func (handlers authHandlers) writeScheduleError(response http.ResponseWriter, re
 		return
 	}
 	handlers.logError(request, operation, err)
-	writeJSONError(response, http.StatusServiceUnavailable, "Schedules are temporarily unavailable.")
+	writeJSONError(response, http.StatusServiceUnavailable, "Schedules are temporarily unavailable. Try again shortly.")
 }
 
 func writeJSON(response http.ResponseWriter, status int, value any) {
