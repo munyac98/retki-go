@@ -79,11 +79,11 @@
 		renderMarkers();
 		if (waypoints.length < 2) {
 			setRoute([]);
-			status.textContent = "Add another point to create the route.";
+			status.textContent = "Add another stop to create the route.";
 			return;
 		}
 		const currentRequest = ++requestNumber;
-		status.textContent = "Finding a rideable path…";
+		status.textContent = "Calculating route…";
 		save.disabled = true;
 		try {
 			const response = await fetch(root.dataset.snapUrl, {
@@ -126,7 +126,7 @@
 		renderMarkers();
 		distance.textContent = "—";
 		elevation.textContent = "—";
-		status.textContent = "Click the map to place your start.";
+		status.textContent = "Click the map to set a start point.";
 	});
 	updateControls();
 })();

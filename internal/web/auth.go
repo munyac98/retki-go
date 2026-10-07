@@ -92,7 +92,7 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *http.Request) {
 	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 	if err := request.ParseForm(); err != nil {
-		handlers.render(response, request, http.StatusBadRequest, pages.Login("Start again with your email address."))
+		handlers.render(response, request, http.StatusBadRequest, pages.Login("Something went wrong. Enter your email to start again."))
 		return
 	}
 	email := auth.NormalizeEmail(request.FormValue("email"))
@@ -108,7 +108,7 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 	}
 	if !allowed {
 		setRetryAfter(response, retryAfter)
-		handlers.render(response, request, http.StatusTooManyRequests, pages.VerifyLogin(email, "Too many codes were tried. Request a new code later."))
+		handlers.render(response, request, http.StatusTooManyRequests, pages.VerifyLogin(email, "Too many incorrect attempts. Wait a few minutes, then request a new code."))
 		return
 	}
 	user, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
@@ -371,12 +371,12 @@ func (handlers authHandlers) createRideDate(response http.ResponseWriter, reques
 	rideID := chi.URLParam(request, "rideID")
 	input, err := handlers.rideDateInput(response, request)
 	if err != nil {
-		handlers.renderManagedRideError(response, request, user, rideID, "Choose a date, start time, and ride name.")
+		handlers.renderManagedRideError(response, request, user, rideID, "Enter a date, start time, and title.")
 		return
 	}
 	date, err := handlers.rideService.CreateDate(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrInvalidInput) {
-		handlers.renderManagedRideError(response, request, user, rideID, "Choose a date, start time, and ride name.")
+		handlers.renderManagedRideError(response, request, user, rideID, "Enter a date, start time, and title.")
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {
@@ -502,7 +502,7 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 	}
 	if !allowed {
 		setRetryAfter(response, retryAfter)
-		writeJSONError(response, http.StatusTooManyRequests, "Routing is receiving too many changes. Pause briefly and try again.")
+		writeJSONError(response, http.StatusTooManyRequests, "Too many route requests. Wait a moment and try again.")
 		return
 	}
 	rideID := chi.URLParam(request, "rideID")
@@ -530,7 +530,7 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 		writeJSONError(response, http.StatusUnprocessableEntity, "Add between two and ten valid stops.")
 		return
 	case errors.Is(err, routelib.ErrNoRoute):
-		writeJSONError(response, http.StatusUnprocessableEntity, "No rideable route was found between those stops.")
+		writeJSONError(response, http.StatusUnprocessableEntity, "No route could be found between those stops.")
 		return
 	case err != nil:
 		handlers.logError(request, "snap drawn route", err)
@@ -765,12 +765,12 @@ func (handlers authHandlers) updateRideDate(response http.ResponseWriter, reques
 	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
 	input, parseErr := handlers.rideDateInput(response, request)
 	if parseErr != nil {
-		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a date, start time, and ride name.")
+		handlers.renderRideDateError(response, request, user, rideID, dateID, "Enter a date, start time, and title.")
 		return
 	}
 	date, err := handlers.rideService.UpdateDate(request.Context(), user.ID, rideID, dateID, input, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrInvalidInput) {
-		handlers.renderRideDateError(response, request, user, rideID, dateID, "Check the highlighted ride details.")
+		handlers.renderRideDateError(response, request, user, rideID, dateID, "Check the ride details and try again.")
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {
@@ -888,7 +888,7 @@ func (handlers authHandlers) changeRideAccess(response http.ResponseWriter, requ
 	rideID := chi.URLParam(request, "rideID")
 	err := change(user, rideID)
 	if errors.Is(err, rides.ErrInvalidInput) {
-		handlers.renderManagedRideError(response, request, user, rideID, "Enter a valid email address that is not the owner's.")
+		handlers.renderManagedRideError(response, request, user, rideID, "Enter a valid email address. The ride owner cannot be added as a manager.")
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {

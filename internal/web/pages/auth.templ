@@ -14,7 +14,7 @@ templ Login(errorMessage string) {
 </a>
 			<p class="eyebrow">Ride management</p>
 			<h1>Sign in</h1>
-			<p>Use your email to manage rides. Browsing does not require an account.</p>
+			<p>Enter your email and we'll send you a sign-in code. You don't need an account to browse rides.</p>
 			if errorMessage != "" {
 				<p role="alert">{ errorMessage }</p>
 			}
@@ -23,7 +23,7 @@ templ Login(errorMessage string) {
 				<input id="email" name="email" type="email" autocomplete="email" maxlength="254" required autofocus/>
 				<button type="submit">Send code</button>
 			</form>
-			<a class="back-link" href="/discover">← Back to discover</a>
+			<a class="back-link" href="/discover">← Back to Discover</a>
 		</section>
 	}
 }
@@ -63,7 +63,7 @@ templ Manage(email string, managedRides []rides.Ride, showCreate bool, errorMess
 		}
 		if showCreate {
 			<section class="management-panel">
-				<header class="management-panel__header"><div><h2>New ride</h2><span>Start privately, then publish when it is ready.</span></div><a href="/manage">Close</a></header>
+				<header class="management-panel__header"><div><h2>New ride</h2><span>You can change its visibility at any time.</span></div><a href="/manage">Close</a></header>
 				<form class="management-form" method="post" action="/manage/rides">
 					<label for="name">Ride name</label>
 					<input id="name" name="name" maxlength="100" required/>
@@ -81,14 +81,14 @@ templ Manage(email string, managedRides []rides.Ride, showCreate bool, errorMess
 				</form>
 			</section>
 		} else if len(managedRides) == 0 {
-			<section class="management-panel management-empty"><h2>Create your first ride</h2><p>Set it up privately, then publish it when it is ready.</p><a class="button" href="/manage?new=1">Create ride</a></section>
+			<section class="management-panel management-empty"><h2>Create your first ride</h2><p>Add a ride to start scheduling dates and routes.</p><a class="button" href="/manage?new=1">Create ride</a></section>
 		} else {
 			<section class="managed-ride-cards" aria-label="Your rides">
 				for _, ride := range managedRides {
 					<a href={ templ.URL("/manage/rides/" + ride.ID) } class="managed-ride-card">
 						<div><h2>{ ride.Name }</h2><span class={ visibilityClass(ride.Visibility) }>{ string(ride.Visibility) }</span></div>
 						<p>{ locationLabel(ride.City) }</p>
-						<strong>Open calendar →</strong>
+						<strong>Manage ride →</strong>
 					</a>
 				}
 			</section>
@@ -98,6 +98,17 @@ templ Manage(email string, managedRides []rides.Ride, showCreate bool, errorMess
 
 func visibilityClass(visibility rides.Visibility) string {
 	return "status-pill status-pill--" + string(visibility)
+}
+
+func visibilityLabel(visibility rides.Visibility) string {
+	switch visibility {
+	case rides.VisibilityPublic:
+		return "Public"
+	case rides.VisibilityUnlisted:
+		return "Unlisted"
+	default:
+		return "Private"
+	}
 }
 
 func locationLabel(city string) string {
@@ -139,7 +150,7 @@ templ ManagedRide(ride Summary, errorMessage string) {
 			<p role="alert">{ errorMessage }</p>
 		}
 		<section class="workspace-summary">
-			<div><span>Visibility</span><strong>{ ride.Visibility }</strong></div>
+			<div><span>Visibility</span><strong>{ visibilityLabel(rides.Visibility(ride.Visibility)) }</strong></div>
 			<div><span>Public URL</span><a href={ templ.URL("/group-rides/" + ride.Slug) }>/group-rides/{ ride.Slug }</a></div>
 			<div><span>Access</span><strong>{ accessLabel(ride.Owner) }</strong></div>
 		</section>
@@ -161,7 +172,7 @@ templ ManagedRide(ride Summary, errorMessage string) {
 					<form class="inline-create-form" method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/dates") }>
 						<h3>Add a date</h3>
 						<div class="form-row"><label for="date">Date</label><input id="date" name="date" type="date" required/></div>
-						<div class="form-row"><label for="date-name">Ride name</label><input id="date-name" name="name" maxlength="100" required/></div>
+						<div class="form-row"><label for="date-name">Title</label><input id="date-name" name="name" maxlength="100" required/></div>
 						<div class="form-row"><label for="start-time">Start time</label><input id="start-time" name="start_time" type="time" required/></div>
 						<input name="timezone" type="hidden" value="America/Toronto"/><input name="status" type="hidden" value="scheduled"/>
 						<button type="submit">Add date</button>
@@ -186,7 +197,7 @@ templ ManagedRide(ride Summary, errorMessage string) {
 										if route.ElevationGainM > 0 {
 											<span>{ fmt.Sprintf("%d m climbing", route.ElevationGainM) }</span>
 										}
-										<span>Used by { fmt.Sprintf("%d", route.UsageCount) } dates</span>
+										<span>Used by { plural(route.UsageCount, "date", "dates") }</span>
 									</div>
 									<div><a href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/edit") }>Edit</a><a class="danger-link" href={ templ.URL("/manage/rides/" + ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a></div>
 								</article>
@@ -220,15 +231,15 @@ templ rideAccessPanel(ride Summary) {
 	<aside class="management-panel ride-access-panel">
 		<header class="management-panel__header"><div><p class="eyebrow">Ride access</p><h2>Organizers</h2></div></header>
 		<div class="ride-access-panel__body">
-			<p><span>Primary owner</span><strong>{ ride.Access.OwnerEmail }</strong></p>
+			<p><span>Owner</span><strong>{ ride.Access.OwnerEmail }</strong></p>
 			if len(ride.Access.Managers) > 0 {
-				<h3>Additional organizers</h3>
+				<h3>Managers</h3>
 				for _, manager := range ride.Access.Managers {
 					<div class="access-person"><span>{ manager.Email }</span><form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/managers/" + manager.UserID + "/remove") }><button class="button--text danger-link" type="submit">Remove</button></form></div>
 				}
 			}
 			if len(ride.Access.PendingInvites) > 0 {
-				<h3>Pending</h3>
+				<h3>Pending invites</h3>
 				for _, invite := range ride.Access.PendingInvites {
 					<div class="access-person"><span>{ invite.Email }</span><form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/invites/" + invite.ID + "/cancel") }><button class="button--text danger-link" type="submit">Cancel</button></form></div>
 				}
@@ -241,7 +252,7 @@ templ rideAccessPanel(ride Summary) {
 templ EditRoute(route routelib.SavedRoute, errorMessage string) {
 	@managementPage("Edit " + route.Name) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID) }>← Back to route library</a>
-		<header class="management-heading"><div><p class="eyebrow">Route library</p><h1>Edit route</h1><p>This changes its library details only. The mapped path stays exactly as saved.</p></div></header>
+		<header class="management-heading"><div><p class="eyebrow">Route library</p><h1>Edit route</h1><p>Update the route name and type. The route path stays the same.</p></div></header>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
@@ -268,13 +279,13 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 			<p class="eyebrow">Route library</p>
 			<h1>Archive { route.Name }?</h1>
 			if route.UsageCount == 1 {
-				<p>This route is used by 1 ride date. Archiving it will remove the route from that date.</p>
+				<p>This route is used by 1 ride date. Archiving it removes the route from that date.</p>
 			} else if route.UsageCount > 1 {
-				<p>This route is used by { fmt.Sprintf("%d", route.UsageCount) } ride dates. Archiving it will remove the route from those dates.</p>
+				<p>This route is used by { fmt.Sprintf("%d", route.UsageCount) } ride dates. Archiving it removes the route from those dates.</p>
 			} else {
 				<p>This route is not used by any ride dates.</p>
 			}
-			<p>The saved route data remains stored.</p>
+			<p>The route will not be deleted.</p>
 			if errorMessage != "" {
 				<p role="alert">{ errorMessage }</p>
 			}
@@ -286,14 +297,14 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 templ EditRide(ride rides.Ride, canArchive bool, errorMessage string) {
 	@managementPage("Edit " + ride.Name) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + ride.ID) }>← Back to { ride.Name }</a>
-		<header class="management-heading"><div><p class="eyebrow">Ride settings</p><h1>Edit ride</h1><p>The public link stays the same when the name changes.</p></div></header>
+		<header class="management-heading"><div><p class="eyebrow">Ride settings</p><h1>Edit ride</h1><p>Renaming the ride does not change its public link.</p></div></header>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
 		<section class="management-panel form-card">
 			<form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>
-				<div class="form-section"><h2>Public page</h2><p>What riders see when they open this ride.</p><label for="name">Ride name</label><input id="name" name="name" value={ ride.Name } maxlength="100" required autofocus/><label for="city">City</label><input id="city" name="city" value={ ride.City } maxlength="100"/><label for="description">Description</label><textarea id="description" name="description" maxlength="2000">{ ride.Description }</textarea></div>
-				<div class="form-section"><h2>Visibility</h2><label for="visibility">Who can find this ride</label><select id="visibility" name="visibility"><option value="private" selected?={ ride.Visibility == rides.VisibilityPrivate }>Private</option><option value="unlisted" selected?={ ride.Visibility == rides.VisibilityUnlisted }>Unlisted</option><option value="public" selected?={ ride.Visibility == rides.VisibilityPublic }>Public</option></select><p class="field-help">Private rides are visible only to organizers. Unlisted rides work for anyone with the link but stay out of discovery. Public rides appear in discovery.</p></div>
+				<div class="form-section"><h2>Public page</h2><p>Shown to riders on the ride's public page.</p><label for="name">Ride name</label><input id="name" name="name" value={ ride.Name } maxlength="100" required autofocus/><label for="city">City</label><input id="city" name="city" value={ ride.City } maxlength="100"/><label for="description">Description</label><textarea id="description" name="description" maxlength="2000">{ ride.Description }</textarea></div>
+				<div class="form-section"><h2>Visibility</h2><label for="visibility">Who can find this ride</label><select id="visibility" name="visibility"><option value="private" selected?={ ride.Visibility == rides.VisibilityPrivate }>Private</option><option value="unlisted" selected?={ ride.Visibility == rides.VisibilityUnlisted }>Unlisted</option><option value="public" selected?={ ride.Visibility == rides.VisibilityPublic }>Public</option></select><p class="field-help">Private rides are visible only to organizers. Unlisted rides can be viewed by anyone with the link but don't appear in Discover. Public rides appear in Discover.</p></div>
 				<footer class="form-actions">
 					<button type="submit">Save ride</button>
 					if canArchive {
@@ -311,7 +322,7 @@ templ ArchiveRide(ride rides.Ride, errorMessage string) {
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Ride settings</p>
 			<h1>Archive { ride.Name }?</h1>
-			<p>It will disappear from discovery, its public link, and every organizer's workspace. Its dates and routes remain stored.</p>
+			<p>The ride will be removed from Discover, its public link will stop working, and it will be hidden from all organizers. Its dates and routes will not be deleted.</p>
 			if errorMessage != "" {
 				<p role="alert">{ errorMessage }</p>
 			}
@@ -343,15 +354,15 @@ templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
 				<a class="route-builder-close" href={ templ.URL("/manage/rides/" + rideID) } aria-label={ "Close route builder and return to " + rideName }>×</a>
 				<aside class="route-builder-drawer">
 					<p class="eyebrow">Route builder</p>
-					<h1>Shape your route</h1>
-					<p>Click the map to set a start, then add stops. Roads are selected automatically.</p>
+					<h1>Draw a route</h1>
+					<p>Click the map to set a start point, then add stops. The route follows roads automatically.</p>
 					if mapboxToken == "" {
 						<p role="alert">The map is not configured. Set MAPBOX_PUBLIC_TOKEN to use the route builder.</p>
 					} else {
 						if errorMessage != "" {
 							<p role="alert">{ errorMessage }</p>
 						}
-						<p id="route-status" role="status">Click the map to place your start.</p>
+						<p id="route-status" role="status">Click the map to set a start point.</p>
 						<dl class="route-metrics"><div><dt>Distance</dt><dd id="route-distance">—</dd></div><div><dt>Elevation gain</dt><dd id="route-elevation">—</dd></div></dl>
 						<div class="route-actions"><button id="route-undo" class="button--secondary" type="button" disabled>Undo</button><button id="route-clear" class="button--text" type="button" disabled>Clear</button></div>
 						<form method="post" action={ templ.URL("/manage/rides/" + rideID + "/routes/drawn") }><label for="drawn-route-name">Route name</label><input id="drawn-route-name" name="name" maxlength="100" required/><label for="drawn-route-type">Best for</label><select id="drawn-route-type" name="ride_type" required><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select><input id="route-points" name="points" type="hidden"/><button id="route-save" type="submit" disabled>Save route</button></form>
@@ -376,7 +387,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 						<h2>Ride details</h2>
 						<label for="edit-date">Date</label>
 						<input id="edit-date" name="date" type="date" value={ date.Date.Format("2006-01-02") } required/>
-						<label for="edit-name">Ride name</label>
+						<label for="edit-name">Title</label>
 						<input id="edit-name" name="name" value={ date.Name } maxlength="100" required/>
 						<label for="edit-start-time">Start time</label>
 						<input id="edit-start-time" name="start_time" type="time" value={ date.StartTime } required/>
@@ -413,7 +424,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 						}
 					}
 					if len(routes) == 0 {
-						<p>Save a route in the ride library first.</p>
+						<p>Add a route to this ride's library first.</p>
 					} else {
 						<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/route") }>
 							<label for="route-id">Choose a saved route</label>
@@ -438,7 +449,7 @@ templ ArchiveRideDate(date rides.RideDate, errorMessage string) {
 			<p class="eyebrow">Ride date</p>
 			<h1>Archive { date.Name }?</h1>
 			<p>{ date.Date.Format("Monday, January 2, 2006") } at { date.StartTime }</p>
-			<p>This removes an accidental date from the calendar. If the ride actually happened or was cancelled, keep it and update its status instead.</p>
+			<p>Only archive dates that were added by mistake. If the ride was cancelled, change its status to Cancelled instead.</p>
 			if errorMessage != "" {
 				<p role="alert">{ errorMessage }</p>
 			}
@@ -487,7 +498,6 @@ templ managementPage(title string) {
 				<nav class="management-nav" aria-label="Management">
 					<p>Rides</p>
 					<a href="/manage">Your rides</a>
-					<p>Platform</p>
 				</nav>
 				<div class="management-sidebar__footer">
 					<a href="/discover">View public site</a>

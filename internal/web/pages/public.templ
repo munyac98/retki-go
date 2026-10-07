@@ -52,7 +52,7 @@ templ Discover(view DiscoverView) {
 		</section>
 		<section class="discovery-results" aria-label="Discovery results">
 			<div class="discovery-list">
-				<header><h2>Nearby</h2><span>{ fmt.Sprintf("%d results", len(view.Rides) + view.Places.Total) }</span></header>
+				<header><h2>Results</h2><span>{ plural(len(view.Rides) + view.Places.Total, "result", "results") }</span></header>
 				<div class="discovery-list__rows">
 					for _, place := range view.Places.Items {
 						<button class="discovery-row discovery-row--place" type="button" data-place-id={ place.ID }>
@@ -79,8 +79,8 @@ templ Discover(view DiscoverView) {
 									<small>{ ride.Dates[0].Date.Format("Mon") }</small>
 									<strong>{ formatClock(ride.Dates[0].StartTime) }</strong>
 								} else {
-									<small>Ride</small>
-									<strong>Info</strong>
+									<small>Date</small>
+									<strong>TBA</strong>
 								}
 							</span>
 							<span class="discovery-row__body">
@@ -188,7 +188,7 @@ type PublicRideView struct {
 
 templ PublicRidePage(view PublicRideView) {
 	@publicPage(view.Ride.Name) {
-		<a class="back-link" href="/discover">← Back to discover</a>
+		<a class="back-link" href="/discover">← Back to Discover</a>
 		<article class="ride-briefing">
 			<header class="ride-identity">
 				<div class="ride-identity__mark" aria-hidden="true">@groupRideMark(view.Ride.Name)</div>
@@ -223,7 +223,7 @@ templ PublicRidePage(view PublicRideView) {
 						</div>
 					</div>
 					<aside class="ride-details">
-						<p class="ride-details__label">Next ride</p>
+						<p class="ride-details__label">Ride details</p>
 						<h2>{ view.SelectedDate.Name }</h2>
 						<p class="ride-details__date">{ view.SelectedDate.Date.Format("Monday, January 2") } · { view.SelectedDate.StartTime }</p>
 						<dl>
@@ -274,9 +274,9 @@ func groupInitials(name string) string {
 
 templ rideDateCalendar(ride rides.PublicRide, selected *rides.RideDate) {
 	<div class="ride-calendar-list">
-		<header><strong>Upcoming</strong><span>{ fmt.Sprintf("%d dates", len(ride.Dates)) }</span></header>
+		<header><strong>Upcoming</strong><span>{ plural(len(ride.Dates), "date", "dates") }</span></header>
 		if len(ride.Dates) == 0 {
-			<p class="ride-calendar-list__empty">No upcoming rides are listed.</p>
+			<p class="ride-calendar-list__empty">No upcoming rides scheduled.</p>
 		} else {
 			for _, date := range ride.Dates {
 				<a class={ rideCalendarDateClass(date, selected) } href={ templ.URL("/group-rides/" + ride.Slug + "?date=" + date.ID) }>
@@ -296,7 +296,7 @@ func rideCalendarDateClass(date rides.RideDate, selected *rides.RideDate) string
 }
 
 func routeSummary(route *routelib.SavedRoute) string {
-	if route == nil { return "Details not published" }
+	if route == nil { return "No route published" }
 	summary := fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000)
 	if route.ElevationGainM > 0 { summary += fmt.Sprintf(" · %d m climbing", route.ElevationGainM) }
 	return summary
@@ -308,8 +308,8 @@ templ Calendar(start time.Time, dates []rides.RideDate) {
 			<header class="weekly-calendar__header">
 				<div>
 					<p class="eyebrow">Ride calendar</p>
-					<h1 id="weekly-calendar-title">This week</h1>
-					<p>{ start.Format("January 2") } to { start.AddDate(0, 0, 6).Format("January 2, 2006") }</p>
+					<h1 id="weekly-calendar-title">Week of { start.Format("January 2") }</h1>
+					<p>{ start.Format("January 2") } – { start.AddDate(0, 0, 6).Format("January 2, 2006") }</p>
 				</div>
 				<nav class="weekly-calendar__nav" aria-label="Calendar weeks">
 					<a href={ templ.URL("/calendar?week=" + start.AddDate(0, 0, -7).Format("2006-01-02")) }>Previous</a>
@@ -334,7 +334,7 @@ templ Calendar(start time.Time, dates []rides.RideDate) {
 						}
 					}
 					if !hasDateOnDay(dates, start.AddDate(0, 0, offset)) {
-						<p class="calendar-day__empty">Open roads</p>
+						<p class="calendar-day__empty">No rides</p>
 					}
 					</div>
 				</section>
@@ -342,7 +342,7 @@ templ Calendar(start time.Time, dates []rides.RideDate) {
 			</div>
 		</section>
 		if len(dates) == 500 {
-			<p>{ fmt.Sprintf("Showing the first %d rides this week. Narrowing by location comes next.", len(dates)) }</p>
+			<p>{ fmt.Sprintf("Showing the first %d rides this week.", len(dates)) }</p>
 		}
 	}
 }
@@ -352,6 +352,11 @@ func hasDateOnDay(dates []rides.RideDate, day time.Time) bool {
 		if sameDate(date.Date, day) { return true }
 	}
 	return false
+}
+
+func plural(count int, singular, pluralForm string) string {
+	if count == 1 { return "1 " + singular }
+	return fmt.Sprintf("%d %s", count, pluralForm)
 }
 
 func sameDate(left, right time.Time) bool {
@@ -383,7 +388,7 @@ templ publicPage(title string) {
 				<div class="site-frame site-footer__inner">
 					<div class="site-footer__about">
 						<a class="brand-home" href="/discover" aria-label="Cycling directory home">@bikeMark()</a>
-						<p>A local index of group rides and useful cycling places.</p>
+						<p>A local directory of group rides, bike shops, repair stations, and cafés.</p>
 					</div>
 					<nav class="site-footer__nav" aria-label="Footer">
 						<a href="/discover">Discover</a>

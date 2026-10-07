@@ -25,7 +25,7 @@ func (sender *ResendSender) SendLoginCode(_ context.Context, email, code string)
 		From:    sender.from,
 		To:      []string{email},
 		Subject: "Your sign-in code",
-		Text:    fmt.Sprintf("Your sign-in code is %s. It expires in 10 minutes.", code),
+		Text:    fmt.Sprintf("Your sign-in code is %s. It expires in 10 minutes.\n\nIf you didn't request this code, you can ignore this email.", code),
 	})
 	return err
 }
