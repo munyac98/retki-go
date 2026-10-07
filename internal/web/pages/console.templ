@@ -1,0 +1,584 @@
+package pages
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/munyac98/retki-go/internal/rides"
+	routelib "github.com/munyac98/retki-go/internal/routes"
+)
+
+// ConsoleView is everything the organizer console renders for one ride.
+type ConsoleView struct {
+	Email               string
+	Rides               []rides.Ride
+	Ride                rides.Ride
+	Tab                 string
+	CanManageAccess     bool
+	RouteBuilderEnabled bool
+	Dates               []rides.RideDate
+	Schedules           []rides.Schedule
+	Routes              []routelib.SavedRoute
+	Access              *rides.Access
+	Error               string
+}
+
+const consoleDateLimit = 12
+
+templ Console(view ConsoleView) {
+	@consoleShell(view) {
+		if view.Error != "" {
+			<p class="console-alert" role="alert">{ view.Error }</p>
+		}
+		switch view.Tab {
+			case "schedule":
+				@consoleSchedule(view)
+			case "routes":
+				@consoleRoutes(view)
+			case "organizers":
+				@consoleOrganizers(view)
+			case "settings":
+				@consoleSettings(view)
+			default:
+				@consoleOverview(view)
+		}
+	}
+}
+
+templ consoleShell(view ConsoleView) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="robots" content="noindex"/>
+			<title>{ tabTitle(view.Tab) } · { view.Ride.Name } · Retki</title>
+			<link rel="stylesheet" href="/assets/app.css"/>
+			<script src="/assets/console.js" defer></script>
+		</head>
+		<body class="management-body console-body">
+			<a class="skip-link" href="#main">Skip to content</a>
+			<header class="management-mobile-header">
+				<a class="brand-home" href="/manage">@bikeMark()<span class="brand-home__name">Retki</span></a>
+				<details class="management-menu">
+					<summary>Menu</summary>
+					<nav aria-label="Management">
+						for _, ride := range view.Rides {
+							@rideSwitchLink(ride, view.Ride.ID)
+						}
+						<a href="/manage?new=1">New ride</a>
+						<a href="/discover">View public site</a>
+						<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+					</nav>
+				</details>
+			</header>
+			<aside class="management-sidebar">
+				<a class="management-brand" href="/manage">@bikeMark()<span class="brand-home__name">Retki</span></a>
+				<nav class="management-nav console-rides" aria-label="Your rides">
+					<a class="console-rides__heading" href="/manage">Your rides</a>
+					for _, ride := range view.Rides {
+						<a class="console-ride-link" href={ templ.SafeURL("/manage/rides/" + ride.ID) } aria-current={ currentAttr(ride.ID == view.Ride.ID) }>
+							<i aria-hidden="true">{ groupInitials(ride.Name) }</i>
+							<span>{ ride.Name }</span>
+							if ride.Visibility == rides.VisibilityPrivate {
+								<em>Private</em>
+							}
+						</a>
+					}
+					<a class="console-ride-link console-ride-link--new" href="/manage?new=1"><i aria-hidden="true">+</i><span>New ride</span></a>
+				</nav>
+				<div class="management-sidebar__footer">
+					<a href="/discover">View public site</a>
+					<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+					<p class="console-user">{ view.Email }</p>
+				</div>
+			</aside>
+			<main id="main" class="console-main">
+				<header class="console-head">
+					<div class="console-head__title">
+						<h1>{ view.Ride.Name }</h1>
+						<span class={ visibilityClass(view.Ride.Visibility) }>{ visibilityLabel(view.Ride.Visibility) }</span>
+					</div>
+					if view.Ride.Visibility != rides.VisibilityPrivate {
+						<a class="button button--secondary console-head__action" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug) }>View public page</a>
+					}
+					<nav class="console-tabs" aria-label="Ride sections">
+						@consoleTabLink(view, "overview", "", "Overview")
+						@consoleTabLink(view, "schedule", "/schedule", "Schedule")
+						@consoleTabLink(view, "routes", "/routes", "Routes")
+						@consoleTabLink(view, "organizers", "/organizers", "Organizers")
+						@consoleTabLink(view, "settings", "/edit", "Settings")
+					</nav>
+				</header>
+				<div class="console-content">
+					{ children... }
+				</div>
+			</main>
+		</body>
+	</html>
+}
+
+templ rideSwitchLink(ride rides.Ride, currentID string) {
+	<a href={ templ.SafeURL("/manage/rides/" + ride.ID) } aria-current={ currentAttr(ride.ID == currentID) }>{ ride.Name }</a>
+}
+
+templ consoleTabLink(view ConsoleView, tab, suffix, label string) {
+	<a href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + suffix) } aria-current={ currentAttr(view.Tab == tab) }>{ label }</a>
+}
+
+templ consoleOverview(view ConsoleView) {
+	{{ upcoming := upcomingDates(view.Dates) }}
+	<section class="management-panel console-next">
+		if next := nextRide(upcoming); next != nil {
+			<div class="console-next__body">
+				<p class="console-next__kicker">Next ride · { relativeDay(next.Date) }</p>
+				<h2>{ next.Date.Format("Monday, January 2") } at { formatClock(next.StartTime) }</h2>
+				<p>{ dateSummary(*next, view.Routes) }</p>
+			</div>
+			<div class="console-next__actions">
+				<a class="button button--secondary" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates/" + next.ID) }>Edit this date</a>
+				<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates/" + next.ID + "/cancel") }>
+					<input type="hidden" name="from" value="overview"/>
+					<button class="button--danger" type="submit">Cancel this date</button>
+				</form>
+			</div>
+		} else {
+			<div class="console-next__body">
+				<p class="console-next__kicker">Next ride</p>
+				<h2>No upcoming dates</h2>
+				<p>Add a repeat or a one-off date so riders can find this ride.</p>
+			</div>
+			<div class="console-next__actions"><a class="button" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedule") }>Plan dates</a></div>
+		}
+		<dl class="console-stats">
+			<div><dt>Next 4 weeks</dt><dd>{ plural(countWithin(upcoming, 28, "scheduled"), "ride", "rides") }</dd></div>
+			<div><dt>Cancelled</dt><dd>{ fmt.Sprint(countWithin(upcoming, 28, "cancelled")) }</dd></div>
+			<div><dt>Routes</dt><dd>{ fmt.Sprint(len(view.Routes)) }</dd></div>
+			<div><dt>Repeats</dt><dd>{ fmt.Sprint(len(view.Schedules)) }</dd></div>
+		</dl>
+	</section>
+	<section class="management-panel">
+		<header class="management-panel__header">
+			<h2>Upcoming</h2>
+			<a href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedule") }>Manage schedule</a>
+		</header>
+		@datesTable(view, firstN(upcoming, 6), "overview")
+	</section>
+}
+
+templ consoleSchedule(view ConsoleView) {
+	{{ upcoming := upcomingDates(view.Dates) }}
+	<section class="management-panel">
+		<header class="management-panel__header">
+			<h2>Repeats</h2>
+		</header>
+		if len(view.Schedules) == 0 {
+			<p class="console-empty">This ride doesn't repeat yet. Add a repeat and its dates are created automatically.</p>
+		} else {
+			<ul class="console-list">
+				for _, schedule := range view.Schedules {
+					<li class="console-repeat">
+						<span class="console-repeat__icon" aria-hidden="true">@repeatMark()</span>
+						<div>
+							<strong>{ scheduleSummary(schedule) }</strong>
+							<span>{ scheduleDetails(schedule, view.Routes) }</span>
+						</div>
+						<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules/" + schedule.ID + "/archive") }>
+							<button class="button--text danger-link" type="submit">Stop repeating</button>
+						</form>
+					</li>
+				}
+			</ul>
+		}
+		<details class="console-disclosure" open?={ len(view.Schedules) == 0 }>
+			<summary>Add a repeat</summary>
+			<form class="console-form" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules") }>
+				<input name="timezone" type="hidden" value="America/Toronto"/>
+				<div class="console-form__grid">
+					<div class="form-row"><label for="repeat-name">Title</label><input id="repeat-name" name="name" maxlength="100" placeholder={ view.Ride.Name } required/></div>
+					<div class="form-row"><label for="repeat-day">Every</label>
+						<select id="repeat-day" name="day_of_week" required>
+							for day := 0; day < 7; day++ {
+								<option value={ fmt.Sprint(day) }>{ time.Weekday(day).String() }</option>
+							}
+						</select>
+					</div>
+					<div class="form-row"><label for="repeat-time">Start time</label><input id="repeat-time" name="start_time" type="time" required/></div>
+					<div class="form-row"><label for="repeat-start">Starting</label><input id="repeat-start" name="starts_on" type="date"/></div>
+					<div class="form-row"><label for="repeat-meetup">Meeting point</label><input id="repeat-meetup" name="meetup_name" maxlength="150"/></div>
+					<div class="form-row"><label for="repeat-address">Address</label><input id="repeat-address" name="meetup_address" maxlength="300"/></div>
+					<div class="form-row"><label for="repeat-surface">Surface</label>
+						<select id="repeat-surface" name="ride_types">
+							<option value="road">Road</option>
+							<option value="gravel">Gravel</option>
+							<option value="mountain_bike">Mountain bike</option>
+						</select>
+					</div>
+					<div class="form-row"><label for="repeat-drop">Group style</label>
+						<select id="repeat-drop" name="drop_policy">
+							<option value="regroup">Regroup</option>
+							<option value="no_drop">No-drop</option>
+							<option value="drop">Drop ride</option>
+						</select>
+					</div>
+					if len(view.Routes) > 0 {
+						<div class="form-row"><label for="repeat-route">Route</label>
+							<select id="repeat-route" name="route_id">
+								<option value="">No route yet</option>
+								for _, route := range view.Routes {
+									<option value={ route.ID }>{ route.Name }</option>
+								}
+							</select>
+						</div>
+					}
+				</div>
+				<div class="form-row"><label for="repeat-notes">Notes for riders</label><textarea id="repeat-notes" name="notes" maxlength="2000" rows="3"></textarea></div>
+				<button type="submit">Save repeat</button>
+			</form>
+		</details>
+	</section>
+	<section class="management-panel">
+		<header class="management-panel__header">
+			<h2>Dates</h2>
+			<span>Changes to one date don't affect the repeat.</span>
+		</header>
+		@datesTable(view, firstN(upcoming, consoleDateLimit), "schedule")
+		if len(upcoming) > consoleDateLimit {
+			<p class="console-more">{ plural(len(upcoming)-consoleDateLimit, "more date is", "more dates are") } scheduled after these.</p>
+		}
+		<details class="console-disclosure">
+			<summary>Add a one-off date</summary>
+			<form class="console-form" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates") }>
+				<input name="timezone" type="hidden" value="America/Toronto"/>
+				<input name="status" type="hidden" value="scheduled"/>
+				<div class="console-form__grid">
+					<div class="form-row"><label for="date">Date</label><input id="date" name="date" type="date" required/></div>
+					<div class="form-row"><label for="date-name">Title</label><input id="date-name" name="name" maxlength="100" required/></div>
+					<div class="form-row"><label for="start-time">Start time</label><input id="start-time" name="start_time" type="time" required/></div>
+				</div>
+				<button type="submit">Add date</button>
+			</form>
+		</details>
+	</section>
+}
+
+templ datesTable(view ConsoleView, dates []rides.RideDate, from string) {
+	if len(dates) == 0 {
+		<p class="console-empty">No upcoming dates.</p>
+	} else {
+		<div class="console-table-wrap">
+			<table class="console-table">
+				<thead><tr><th scope="col">Date</th><th scope="col" class="hide-sm">Title</th><th scope="col" class="hide-md">Route</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+				<tbody>
+					for _, date := range dates {
+						<tr class={ templ.KV("is-cancelled", date.Status == "cancelled") }>
+							<td class="console-table__date">{ date.Date.Format("Mon, Jan 2") } · { formatClock(date.StartTime) }</td>
+							<td class="hide-sm console-table__title">{ date.Name }</td>
+							<td class="hide-md">{ routeName(view.Routes, date.RouteID) }</td>
+							<td>
+								if date.Status == "cancelled" {
+									<span class="status-pill status-pill--cancelled">Cancelled</span>
+								} else {
+									<span class="status-pill">Scheduled</span>
+								}
+							</td>
+							<td>
+								<div class="console-row-actions">
+									<a class="button button--ghost" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates/" + date.ID) }>Edit</a>
+									if date.Status == "cancelled" {
+										<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates/" + date.ID + "/restore") }><input type="hidden" name="from" value={ from }/><button class="button--ghost" type="submit">Restore</button></form>
+									} else {
+										<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates/" + date.ID + "/cancel") }><input type="hidden" name="from" value={ from }/><button class="button--ghost" type="submit">Cancel</button></form>
+									}
+								</div>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
+templ consoleRoutes(view ConsoleView) {
+	<div class="console-toolbar">
+		if view.RouteBuilderEnabled {
+			<a class="button" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/new") }>Draw a route</a>
+		}
+	</div>
+	if len(view.Routes) == 0 {
+		<section class="management-panel"><p class="console-empty">No routes yet. Draw one on the map or upload a GPX file.</p></section>
+	} else {
+		<div class="console-routes">
+			for _, route := range view.Routes {
+				<article class="management-panel console-route">
+					<strong>{ route.Name }</strong>
+					<span>{ routeStats(route) }</span>
+					<div class="console-row-actions">
+						<a class="button button--ghost" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/edit") }>Edit</a>
+						<a class="button button--ghost danger-link" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a>
+					</div>
+				</article>
+			}
+		</div>
+	}
+	<section class="management-panel">
+		<details class="console-disclosure console-disclosure--flush" open?={ len(view.Routes) == 0 }>
+			<summary>Upload a GPX route</summary>
+			<form class="console-form" method="post" enctype="multipart/form-data" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes") }>
+				<div class="console-form__grid">
+					<div class="form-row"><label for="route-name">Route name</label><input id="route-name" name="name" maxlength="100" required/></div>
+					<div class="form-row"><label for="route-type">Best for</label>
+						<select id="route-type" name="ride_type" required><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select>
+					</div>
+				</div>
+				<div class="form-row"><label for="gpx">GPX file</label><input id="gpx" name="gpx" type="file" accept=".gpx,application/gpx+xml" required/></div>
+				<button type="submit">Save route</button>
+			</form>
+		</details>
+	</section>
+}
+
+templ consoleOrganizers(view ConsoleView) {
+	<section class="management-panel">
+		<header class="management-panel__header">
+			<h2>Organizers</h2>
+			<span>Organizers can edit dates, routes and settings.</span>
+		</header>
+		if view.Access == nil {
+			<p class="console-empty">Only the ride owner can change who organizes this ride.</p>
+		} else {
+			<ul class="console-list">
+				<li class="console-person"><div><strong>{ view.Access.OwnerEmail }</strong><span>Owner</span></div></li>
+				for _, manager := range view.Access.Managers {
+					<li class="console-person">
+						<div><strong>{ manager.Email }</strong><span>Organizer</span></div>
+						<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/managers/" + manager.UserID + "/remove") }><button class="button--text danger-link" type="submit">Remove</button></form>
+					</li>
+				}
+				for _, invite := range view.Access.PendingInvites {
+					<li class="console-person">
+						<div><strong>{ invite.Email }</strong><span>Invitation sent</span></div>
+						<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/invites/" + invite.ID + "/cancel") }><button class="button--text" type="submit">Cancel invitation</button></form>
+					</li>
+				}
+			</ul>
+			<form class="console-form console-invite" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/managers") }>
+				<label for="manager-email">Invite an organizer by email</label>
+				<div class="console-invite__row">
+					<input id="manager-email" name="email" type="email" autocomplete="email" maxlength="254" required/>
+					<button type="submit">Invite</button>
+				</div>
+			</form>
+		}
+	</section>
+}
+
+templ consoleSettings(view ConsoleView) {
+	<section class="management-panel form-card">
+		<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/edit") }>
+			<div class="form-section">
+				<h2>Public page</h2>
+				<p>Shown to riders on the ride's public page. Renaming the ride does not change its public link.</p>
+				<label for="name">Ride name</label>
+				<input id="name" name="name" value={ view.Ride.Name } maxlength="100" required/>
+				<label for="city">City</label>
+				<input id="city" name="city" value={ view.Ride.City } maxlength="100"/>
+				<label for="description">Description</label>
+				<textarea id="description" name="description" maxlength="2000">{ view.Ride.Description }</textarea>
+			</div>
+			<fieldset class="form-section">
+				<legend>Who can see this ride</legend>
+				<div class="choice-cards">
+					@visibilityChoice(view.Ride.Visibility, rides.VisibilityPublic, "Public", "Appears on Discover and the calendar.")
+					@visibilityChoice(view.Ride.Visibility, rides.VisibilityUnlisted, "Unlisted", "Anyone with the link can see it, but it doesn't appear on Discover or the calendar.")
+					@visibilityChoice(view.Ride.Visibility, rides.VisibilityPrivate, "Private", "Only organizers can see it.")
+				</div>
+			</fieldset>
+			<footer class="form-actions"><button type="submit">Save ride</button></footer>
+		</form>
+	</section>
+	if view.CanManageAccess {
+		<section class="management-panel console-danger">
+			<div><strong>Archive this ride</strong><p>The ride will be removed from Discover, its public link will stop working, and it will be hidden from all organizers. Its dates and routes will not be deleted.</p></div>
+			<a class="button button--danger" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/archive") }>Archive ride</a>
+		</section>
+	}
+}
+
+templ visibilityChoice(current, value rides.Visibility, label, help string) {
+	<label class="choice-card">
+		<input type="radio" name="visibility" value={ string(value) } checked?={ current == value }/>
+		<strong>{ label }</strong>
+		<span>{ help }</span>
+	</label>
+}
+
+templ repeatMark() {
+	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"></path></svg>
+}
+
+func currentAttr(active bool) string {
+	if active {
+		return "page"
+	}
+	return ""
+}
+
+func tabTitle(tab string) string {
+	switch tab {
+	case "schedule":
+		return "Schedule"
+	case "routes":
+		return "Routes"
+	case "organizers":
+		return "Organizers"
+	case "settings":
+		return "Settings"
+	default:
+		return "Overview"
+	}
+}
+
+// today is the current calendar date for the rides' region, expressed like the stored ride dates (midnight UTC).
+func today() time.Time {
+	now := time.Now()
+	if location, err := time.LoadLocation("America/Toronto"); err == nil {
+		now = now.In(location)
+	}
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func upcomingDates(dates []rides.RideDate) []rides.RideDate {
+	today := today()
+	var upcoming []rides.RideDate
+	for _, date := range dates {
+		if !date.Date.Before(today) {
+			upcoming = append(upcoming, date)
+		}
+	}
+	sort.SliceStable(upcoming, func(i, j int) bool {
+		if !upcoming[i].Date.Equal(upcoming[j].Date) {
+			return upcoming[i].Date.Before(upcoming[j].Date)
+		}
+		return upcoming[i].StartTime < upcoming[j].StartTime
+	})
+	return upcoming
+}
+
+func nextRide(upcoming []rides.RideDate) *rides.RideDate {
+	for index := range upcoming {
+		if upcoming[index].Status != "cancelled" {
+			return &upcoming[index]
+		}
+	}
+	return nil
+}
+
+func firstN(dates []rides.RideDate, n int) []rides.RideDate {
+	if len(dates) > n {
+		return dates[:n]
+	}
+	return dates
+}
+
+func countWithin(dates []rides.RideDate, days int, status string) int {
+	limit := today().AddDate(0, 0, days)
+	count := 0
+	for _, date := range dates {
+		if date.Date.Before(limit) && (date.Status == status || (status == "scheduled" && date.Status != "cancelled")) {
+			count++
+		}
+	}
+	return count
+}
+
+func relativeDay(day time.Time) string {
+	start := today()
+	switch days := int(day.Sub(start).Hours() / 24); days {
+	case 0:
+		return "today"
+	case 1:
+		return "tomorrow"
+	default:
+		return "in " + plural(days, "day", "days")
+	}
+}
+
+func routeName(routes []routelib.SavedRoute, id string) string {
+	for _, route := range routes {
+		if route.ID == id {
+			return route.Name
+		}
+	}
+	return "No route"
+}
+
+func dateSummary(date rides.RideDate, routes []routelib.SavedRoute) string {
+	parts := []string{}
+	if date.MeetupName != "" {
+		parts = append(parts, date.MeetupName)
+	}
+	if date.RouteID != "" {
+		parts = append(parts, routeName(routes, date.RouteID))
+	}
+	parts = append(parts, dropLabel(date.DropPolicy))
+	return strings.Join(parts, " · ")
+}
+
+func scheduleSummary(schedule rides.Schedule) string {
+	return "Every " + time.Weekday(schedule.DayOfWeek).String() + " at " + formatClock(schedule.StartTime)
+}
+
+func scheduleDetails(schedule rides.Schedule, routes []routelib.SavedRoute) string {
+	parts := []string{}
+	if schedule.MeetupName != "" {
+		parts = append(parts, schedule.MeetupName)
+	}
+	if schedule.RouteID != "" {
+		parts = append(parts, routeName(routes, schedule.RouteID))
+	}
+	for _, rideType := range schedule.RideTypes {
+		parts = append(parts, rideTypeLabel(rideType))
+	}
+	parts = append(parts, dropLabel(schedule.DropPolicy))
+	if schedule.StartsOn != "" {
+		if starts, err := time.Parse("2006-01-02", schedule.StartsOn); err == nil {
+			parts = append(parts, "starting "+starts.Format("January 2"))
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
+func rideTypeLabel(rideType string) string {
+	switch rideType {
+	case "gravel":
+		return "Gravel"
+	case "mountain_bike":
+		return "Mountain bike"
+	default:
+		return "Road"
+	}
+}
+
+func dropLabel(policy string) string {
+	switch policy {
+	case "no_drop":
+		return "No-drop"
+	case "drop":
+		return "Drop ride"
+	default:
+		return "Regroup"
+	}
+}
+
+func routeStats(route routelib.SavedRoute) string {
+	parts := []string{rideTypeLabel(route.RideType), fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000)}
+	if route.ElevationGainM > 0 {
+		parts = append(parts, fmt.Sprintf("%d m climbing", route.ElevationGainM))
+	}
+	parts = append(parts, "Used by "+plural(route.UsageCount, "date", "dates"))
+	return strings.Join(parts, " · ")
+}

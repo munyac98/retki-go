@@ -1,0 +1,205 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/rides"
+	"github.com/munyac98/retki-go/internal/web/pages"
+)
+
+// Console tabs for a single ride. Each tab has its own URL so links, the back button and form errors land in the right place.
+var consoleTabs = map[string]bool{"overview": true, "schedule": true, "routes": true, "organizers": true, "settings": true}
+
+func (handlers authHandlers) consoleTab(tab string) http.HandlerFunc {
+	return func(response http.ResponseWriter, request *http.Request) {
+		user := handlers.currentUser(request)
+		if user == nil {
+			http.Redirect(response, request, "/login", http.StatusSeeOther)
+			return
+		}
+		view, ok := handlers.loadConsole(response, request, user, chi.URLParam(request, "rideID"), tab)
+		if !ok {
+			return
+		}
+		handlers.render(response, request, http.StatusOK, pages.Console(view))
+	}
+}
+
+// renderConsoleError re-renders a console tab with a form error so the organizer stays where they were working.
+func (handlers authHandlers) renderConsoleError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, tab, message string) {
+	view, ok := handlers.loadConsole(response, request, user, rideID, tab)
+	if !ok {
+		return
+	}
+	view.Error = message
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.Console(view))
+}
+
+// loadConsole gathers everything the console needs for one ride. It writes the error response itself and returns false on failure.
+func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, tab string) (pages.ConsoleView, bool) {
+	if !consoleTabs[tab] {
+		handlers.notFound(response, request)
+		return pages.ConsoleView{}, false
+	}
+	ctx, admin := request.Context(), user.PlatformRole == "admin"
+	ride, err := handlers.rideService.GetForUser(ctx, user.ID, rideID, admin)
+	if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
+		handlers.notFound(response, request)
+		return pages.ConsoleView{}, false
+	}
+	if err != nil {
+		handlers.logError(request, "load managed ride", err)
+		handlers.unavailable(response, request, "The ride could not be loaded.")
+		return pages.ConsoleView{}, false
+	}
+	view := pages.ConsoleView{
+		Email: user.Email, Ride: ride, Tab: tab,
+		CanManageAccess:     ride.Owner || admin,
+		RouteBuilderEnabled: handlers.featureEnabled(request, featureflags.RouteBuilder),
+	}
+	if view.Rides, err = handlers.rideService.ListForUser(ctx, user.ID); err != nil {
+		handlers.logError(request, "list managed rides", err)
+		handlers.unavailable(response, request, "Your rides could not be loaded.")
+		return pages.ConsoleView{}, false
+	}
+	if view.Dates, err = handlers.rideService.ListDates(ctx, user.ID, ride.ID, admin); err != nil {
+		handlers.logError(request, "load ride dates", err)
+		handlers.unavailable(response, request, "Ride dates could not be loaded.")
+		return pages.ConsoleView{}, false
+	}
+	if view.Schedules, err = handlers.rideService.ListSchedules(ctx, user.ID, ride.ID, admin); err != nil {
+		handlers.logError(request, "load ride schedules", err)
+		handlers.unavailable(response, request, "The schedule could not be loaded.")
+		return pages.ConsoleView{}, false
+	}
+	if view.Routes, err = handlers.routeService.ListForRide(ctx, user.ID, ride.ID, admin); err != nil {
+		handlers.logError(request, "load route library", err)
+		handlers.unavailable(response, request, "Routes could not be loaded.")
+		return pages.ConsoleView{}, false
+	}
+	// Only owners and administrators may see who has access; managers get a read-only note instead.
+	if view.CanManageAccess {
+		access, accessErr := handlers.rideService.AccessForUser(ctx, user.ID, ride.ID, admin)
+		if accessErr != nil {
+			handlers.logError(request, "load ride access", accessErr)
+			handlers.unavailable(response, request, "Ride access could not be loaded.")
+			return pages.ConsoleView{}, false
+		}
+		view.Access = &access
+	}
+	return view, true
+}
+
+// createScheduleForm adds a repeating schedule from the console's HTML form.
+func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Check the repeat details and try again.")
+		return
+	}
+	day, err := strconv.Atoi(request.FormValue("day_of_week"))
+	if err != nil {
+		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Choose a day of the week.")
+		return
+	}
+	input := rides.ScheduleInput{
+		RouteID:       request.FormValue("route_id"),
+		Name:          request.FormValue("name"),
+		DayOfWeek:     day,
+		WeeksOfMonth:  []int16{}, // every week of the month
+		StartsOn:      request.FormValue("starts_on"),
+		StartTime:     request.FormValue("start_time"),
+		Timezone:      request.FormValue("timezone"),
+		Active:        true,
+		MeetupName:    request.FormValue("meetup_name"),
+		MeetupAddress: request.FormValue("meetup_address"),
+		RideTypes:     request.Form["ride_types"],
+		DropPolicy:    request.FormValue("drop_policy"),
+		Notes:         request.FormValue("notes"),
+	}
+	_, err = handlers.rideService.CreateSchedule(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrInvalidInput) {
+		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Enter a title, day and start time for the repeat.")
+		return
+	}
+	if errors.Is(err, rides.ErrForbidden) {
+		handlers.notFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "create schedule", err)
+		handlers.renderConsoleError(response, request, user, rideID, "schedule", "The repeat could not be saved. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID+"/schedule", http.StatusSeeOther)
+}
+
+// archiveScheduleForm stops a repeat. Dates it already created stay on the calendar.
+func (handlers authHandlers) archiveScheduleForm(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	err := handlers.rideService.ArchiveSchedule(request.Context(), user.ID, rideID, chi.URLParam(request, "scheduleID"), user.PlatformRole == "admin")
+	if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
+		handlers.notFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "archive schedule", err)
+		handlers.renderConsoleError(response, request, user, rideID, "schedule", "The repeat could not be stopped. Try again shortly.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID+"/schedule", http.StatusSeeOther)
+}
+
+// setDateStatus cancels or restores one date in a single click, keeping every other detail of the date.
+func (handlers authHandlers) setDateStatus(status string) http.HandlerFunc {
+	return func(response http.ResponseWriter, request *http.Request) {
+		user := handlers.currentUser(request)
+		if user == nil {
+			http.Redirect(response, request, "/login", http.StatusSeeOther)
+			return
+		}
+		rideID, dateID, admin := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID"), user.PlatformRole == "admin"
+		date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, admin)
+		if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
+			handlers.notFound(response, request)
+			return
+		}
+		if err != nil {
+			handlers.logError(request, "load ride date", err)
+			handlers.unavailable(response, request, "The ride date could not be loaded.")
+			return
+		}
+		_, err = handlers.rideService.UpdateDate(request.Context(), user.ID, rideID, dateID, rides.DateInput{
+			Date: date.Date.Format("2006-01-02"), Name: date.Name, StartTime: date.StartTime, Timezone: date.Timezone,
+			Status: status, MeetupName: date.MeetupName, MeetupAddress: date.MeetupAddress,
+			MeetupLatitude: date.MeetupLatitude, MeetupLongitude: date.MeetupLongitude, RideTypes: date.RideTypes,
+			DropPolicy: date.DropPolicy, PaceKMH: date.PaceKMH, DistanceKM: date.DistanceKM, ElevationM: date.ElevationM, Notes: date.Notes,
+		}, admin)
+		if err != nil {
+			handlers.logError(request, "update ride date status", err)
+			handlers.renderConsoleError(response, request, user, rideID, "schedule", "The date could not be updated. Try again shortly.")
+			return
+		}
+		back := "/manage/rides/" + rideID + "/schedule"
+		if request.FormValue("from") == "overview" {
+			back = "/manage/rides/" + rideID
+		}
+		http.Redirect(response, request, back, http.StatusSeeOther)
+	}
+}
