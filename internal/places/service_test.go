@@ -55,6 +55,7 @@ func TestListPublicRejectsInvalidFilters(t *testing.T) {
 		"NaN latitude":      {Latitude: floatPointer(math.NaN()), Longitude: floatPointer(-79)},
 		"radius below five": {Latitude: floatPointer(43), Longitude: floatPointer(-79), RadiusKM: 1},
 		"infinite radius":   {Latitude: floatPointer(43), Longitude: floatPointer(-79), RadiusKM: math.Inf(1)},
+		"tiny radius":       {Latitude: floatPointer(43), Longitude: floatPointer(-79), RadiusKM: 4},
 	}
 	for name, filter := range tests {
 		t.Run(name, func(t *testing.T) {
