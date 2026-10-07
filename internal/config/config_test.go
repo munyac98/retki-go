@@ -9,6 +9,7 @@ func TestLoadDefaults(t *testing.T) {
 	t.Setenv("APP_ENV", "")
 	t.Setenv("HTTP_ADDR", "")
 	t.Setenv("RELEASE_SHA", "")
+	t.Setenv("RENDER_GIT_COMMIT", "")
 	t.Setenv("HTTP_READ_HEADER_TIMEOUT", "")
 	t.Setenv("HTTP_READ_TIMEOUT", "")
 	t.Setenv("HTTP_WRITE_TIMEOUT", "")
@@ -32,6 +33,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.DatabaseMaxConns != 10 || cfg.DatabaseMinConns != 1 {
 		t.Fatalf("database connections = %d/%d, want 1/10", cfg.DatabaseMinConns, cfg.DatabaseMaxConns)
 	}
+	if cfg.DatabaseQueryLimit != 5*time.Second {
+		t.Fatalf("DatabaseQueryLimit = %v, want 5s", cfg.DatabaseQueryLimit)
+	}
 }
 
 func TestLoadRequiresDatabaseInProduction(t *testing.T) {
@@ -40,6 +44,19 @@ func TestLoadRequiresDatabaseInProduction(t *testing.T) {
 
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() error = nil, want a missing database error")
+	}
+}
+
+func TestLoadUsesRenderCommitAsRelease(t *testing.T) {
+	t.Setenv("RELEASE_SHA", "")
+	t.Setenv("RENDER_GIT_COMMIT", "abc123")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.Release != "abc123" {
+		t.Fatalf("Release = %q, want abc123", cfg.Release)
 	}
 }
 

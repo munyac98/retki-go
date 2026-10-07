@@ -97,3 +97,22 @@ Run `/app/retki-migrate up` as a release or pre-deploy command with
 not coupled to every application startup, so scaling the web process does not
 make several instances race to migrate the same database. The runtime runs as
 a non-root user and includes CA certificates and timezone data.
+
+## Render deployment
+
+The root `render.yaml` provisions a paid Starter web service, private Key Value
+instance, and Render Postgres database in Ohio. Paid services avoid cold starts,
+and keeping all three resources in one region keeps database and rate-limit
+traffic on Render's private network.
+
+Create a Blueprint from this repository and provide the prompted
+`RESEND_API_KEY` and `MAPBOX_PUBLIC_TOKEN` values. Render waits for GitHub CI,
+runs migrations as a pre-deploy command, checks `/api/ready`, and only then
+replaces the running version. Failed builds, migrations, or readiness checks
+leave the previous successful deploy serving traffic.
+
+The web process has a 10-connection PostgreSQL pool and a five-second database
+statement timeout. Review pool saturation and slow-query telemetry before
+raising the connection count; each additional web instance creates its own
+pool. Set optional LaunchDarkly and OTLP variables in the Render dashboard when
+those integrations are needed.

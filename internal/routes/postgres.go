@@ -180,8 +180,8 @@ func (store *PostgresStore) GetForDownload(ctx context.Context, viewerID, rideSl
 		  AND (
 		    (rides.visibility IN ('public', 'unlisted') AND rides.published_at IS NOT NULL)
 		    OR $4
-		    OR rides.owner_id::text = $1
-		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id::text = $1)
+		    OR rides.owner_id = NULLIF($1, '')::uuid
+		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = NULLIF($1, '')::uuid)
 		  )
 	`, viewerID, rideSlug, routeID, platformAdmin).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,

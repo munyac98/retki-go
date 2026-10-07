@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -14,6 +15,7 @@ type Config struct {
 	DatabaseURL        string        `env:"DATABASE_URL"`
 	DatabaseMaxConns   int32         `env:"DATABASE_MAX_CONNS" envDefault:"10"`
 	DatabaseMinConns   int32         `env:"DATABASE_MIN_CONNS" envDefault:"1"`
+	DatabaseQueryLimit time.Duration `env:"DATABASE_QUERY_TIMEOUT" envDefault:"5s"`
 	DatabasePingLimit  time.Duration `env:"DATABASE_PING_TIMEOUT" envDefault:"2s"`
 	RedisURL           string        `env:"REDIS_URL"`
 	RedisPingLimit     time.Duration `env:"REDIS_PING_TIMEOUT" envDefault:"1s"`
@@ -47,14 +49,19 @@ func Load() (Config, error) {
 	if cfg.HTTPAddress == "" {
 		return Config{}, fmt.Errorf("HTTP_ADDR must not be empty")
 	}
+	if cfg.Release == "local" {
+		if renderCommit := os.Getenv("RENDER_GIT_COMMIT"); renderCommit != "" {
+			cfg.Release = renderCommit
+		}
+	}
 	if cfg.Environment == "production" && cfg.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required in production")
 	}
 	if cfg.DatabaseMaxConns < 1 || cfg.DatabaseMinConns < 0 || cfg.DatabaseMinConns > cfg.DatabaseMaxConns {
 		return Config{}, fmt.Errorf("database connection limits are invalid")
 	}
-	if cfg.DatabasePingLimit <= 0 {
-		return Config{}, fmt.Errorf("DATABASE_PING_TIMEOUT must be positive")
+	if cfg.DatabaseQueryLimit <= 0 || cfg.DatabasePingLimit <= 0 {
+		return Config{}, fmt.Errorf("database timeouts must be positive")
 	}
 	if cfg.RedisPingLimit <= 0 {
 		return Config{}, fmt.Errorf("REDIS_PING_TIMEOUT must be positive")

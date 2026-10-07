@@ -1,0 +1,58 @@
+services:
+  - type: web
+    name: retki
+    runtime: docker
+    plan: starter
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    preDeployCommand: /app/retki-migrate up
+    healthCheckPath: /api/ready
+    autoDeployTrigger: checksPass
+    maxShutdownDelaySeconds: 15
+    envVars:
+      - key: APP_ENV
+        value: "production"
+      - key: HTTP_ADDR
+        value: ":10000"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: retki-postgres
+          property: connectionString
+      - key: DATABASE_MAX_CONNS
+        value: "10"
+      - key: DATABASE_MIN_CONNS
+        value: "1"
+      - key: DATABASE_QUERY_TIMEOUT
+        value: "5s"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: retki-rate-limits
+          property: connectionString
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: "sign-in@send.retki.ca"
+      - key: MAPBOX_PUBLIC_TOKEN
+        sync: false
+
+  - type: keyvalue
+    name: retki-rate-limits
+    plan: starter
+    region: ohio
+    maxmemoryPolicy: allkeys-lru
+    persistenceMode: off
+    ipAllowList: []
+
+databases:
+  - name: retki-postgres
+    plan: basic-256mb
+    region: ohio
+    postgresMajorVersion: "17"
+    databaseName: retki
+    user: retki
+    diskSizeGB: 5
+    ipAllowList: []

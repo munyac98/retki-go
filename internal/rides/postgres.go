@@ -168,8 +168,8 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 		  AND (
 		    (rides.visibility IN ('public', 'unlisted') AND rides.published_at IS NOT NULL)
 		    OR $3
-		    OR rides.owner_id::text = $2
-		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id::text = $2)
+		    OR rides.owner_id = NULLIF($2, '')::uuid
+		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = NULLIF($2, '')::uuid)
 		  )
 	`, rideSlug, viewerID, platformAdmin).Scan(
 		&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility,

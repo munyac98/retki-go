@@ -62,9 +62,10 @@ func main() {
 	var databasePool *pgxpool.Pool
 	if cfg.DatabaseURL != "" {
 		databasePool, err = database.Open(context.Background(), database.Config{
-			URL:      cfg.DatabaseURL,
-			MaxConns: cfg.DatabaseMaxConns,
-			MinConns: cfg.DatabaseMinConns,
+			URL:          cfg.DatabaseURL,
+			MaxConns:     cfg.DatabaseMaxConns,
+			MinConns:     cfg.DatabaseMinConns,
+			QueryTimeout: cfg.DatabaseQueryLimit,
 		})
 		if err != nil {
 			logger.Error("database configuration failed", "error", err)
