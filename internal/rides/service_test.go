@@ -3,6 +3,7 @@ package rides
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 	"time"
 )
@@ -162,12 +163,16 @@ func TestListPublicRejectsInvalidDiscoveryFilters(t *testing.T) {
 		{Paces: []string{"sendy"}},
 		{Latitude: &latitude},
 		{Offset: -1},
+		{Latitude: rideFloatPointer(math.NaN()), Longitude: rideFloatPointer(-79)},
+		{Latitude: rideFloatPointer(43), Longitude: rideFloatPointer(-79), RadiusKM: math.Inf(1)},
 	} {
 		if _, err := service.ListPublic(context.Background(), filter); !errors.Is(err, ErrInvalidInput) {
 			t.Fatalf("ListPublic(%#v) error = %v, want ErrInvalidInput", filter, err)
 		}
 	}
 }
+
+func rideFloatPointer(value float64) *float64 { return &value }
 
 func TestArchiveDateRequiresScopedIdentifiers(t *testing.T) {
 	store := &rideStoreStub{}
