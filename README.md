@@ -100,10 +100,13 @@ a non-root user and includes CA certificates and timezone data.
 
 ## Render deployment
 
-The root `render.yaml` provisions a paid Starter web service, private Key Value
-instance, and Render Postgres database in Ohio. Paid services avoid cold starts,
-and keeping all three resources in one region keeps database and rate-limit
-traffic on Render's private network.
+The root `render.yaml` provisions Render's smallest always-on web service, its
+smallest non-expiring Postgres database with 1 GB of storage, and a free Key
+Value instance in Ohio. This keeps the production baseline near $13/month while
+avoiding web cold starts and 30-day database expiry. Rate-limit counters are
+disposable, so Key Value persistence is intentionally disabled. Keeping all
+three resources in one region keeps database and rate-limit traffic on Render's
+private network.
 
 Create a Blueprint from this repository and provide the prompted
 `RESEND_API_KEY` and `MAPBOX_PUBLIC_TOKEN` values. Render waits for GitHub CI,

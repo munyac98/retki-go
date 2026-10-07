@@ -2,7 +2,7 @@ services:
   - type: web
     name: retki
     runtime: docker
-    plan: starter
+    plan: 0.5c-512mb
     region: ohio
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -10,6 +10,14 @@ services:
     healthCheckPath: /api/ready
     autoDeployTrigger: checksPass
     maxShutdownDelaySeconds: 15
+    buildFilter:
+      ignoredPaths:
+        - .github/**
+        - docs/**
+        - README.md
+        - compose.yaml
+        - Makefile
+        - .env.example
     envVars:
       - key: APP_ENV
         value: "production"
@@ -41,7 +49,7 @@ services:
 
   - type: keyvalue
     name: retki-rate-limits
-    plan: starter
+    plan: free
     region: ohio
     maxmemoryPolicy: allkeys-lru
     persistenceMode: off
@@ -49,10 +57,10 @@ services:
 
 databases:
   - name: retki-postgres
-    plan: basic-256mb
+    plan: 0.1c-256mb
     region: ohio
     postgresMajorVersion: "17"
     databaseName: retki
     user: retki
-    diskSizeGB: 5
+    diskSizeGB: 1
     ipAllowList: []
