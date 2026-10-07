@@ -78,3 +78,15 @@ func TestLoadRejectsInvalidTimeout(t *testing.T) {
 		t.Fatal("Load() error = nil, want an invalid timeout error")
 	}
 }
+
+func TestLoadRejectsDevelopmentAuthBypassInProduction(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("DATABASE_URL", "postgres://example.test/retki")
+	t.Setenv("REDIS_URL", "redis://example.test:6379")
+	t.Setenv("RESEND_API_KEY", "re_test")
+	t.Setenv("DEV_AUTH_BYPASS", "true")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want development auth bypass error")
+	}
+}

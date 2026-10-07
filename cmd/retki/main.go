@@ -170,6 +170,7 @@ func main() {
 		SessionTTL:                cfg.SessionTTL,
 		TrustProxyHeaders:         cfg.TrustProxyHeaders,
 		Environment:               cfg.Environment,
+		DevAuthBypass:             cfg.DevAuthBypass,
 		RateLimitReadiness:        rateLimits,
 	})
 	server := &http.Server{

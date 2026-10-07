@@ -40,6 +40,7 @@ type Dependencies struct {
 	SessionTTL                time.Duration
 	TrustProxyHeaders         bool
 	Environment               string
+	DevAuthBypass             bool
 }
 
 type ReadinessChecker interface {
@@ -101,6 +102,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			secureCookies: dependencies.SecureCookies,
 			sessionTTL:    dependencies.SessionTTL,
 			trustProxy:    dependencies.TrustProxyHeaders,
+			devAuthBypass: dependencies.DevAuthBypass,
 		}
 		router.Use(authRoutes.loadUser)
 		router.Get("/login", authRoutes.loginPage)
