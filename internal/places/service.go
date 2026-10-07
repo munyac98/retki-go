@@ -35,6 +35,7 @@ type Place struct {
 
 type Filter struct {
 	Query      string
+	Near       string
 	Categories []Category
 	Limit      int
 	Offset     int
@@ -61,7 +62,8 @@ func NewService(store Store) *Service {
 
 func (service *Service) ListPublic(ctx context.Context, filter Filter) (Page, error) {
 	filter.Query = strings.TrimSpace(filter.Query)
-	if len(filter.Query) > 100 || filter.Offset < 0 {
+	filter.Near = strings.TrimSpace(filter.Near)
+	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 {
 		return Page{}, ErrInvalidFilter
 	}
 	if filter.Limit < 1 || filter.Limit > 100 {

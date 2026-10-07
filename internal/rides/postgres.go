@@ -62,7 +62,7 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideSlug string,
 	return ride, err
 }
 
-func (store *PostgresStore) ListPublic(ctx context.Context, limit int) ([]PublicRide, error) {
+func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter) ([]PublicRide, error) {
 	rows, err := store.pool.Query(ctx, `
 		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description, rides.visibility,
 		       COALESCE(next_date.id::text, ''), COALESCE(next_date.route_id::text, ''),
@@ -83,9 +83,11 @@ func (store *PostgresStore) ListPublic(ctx context.Context, limit int) ([]Public
 			LIMIT 1
 		) next_date ON true
 		WHERE rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
+		  AND ($1 = '' OR rides.name ILIKE '%' || $1 || '%' OR rides.city ILIKE '%' || $1 || '%' OR rides.description ILIKE '%' || $1 || '%')
+		  AND ($2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
 		ORDER BY lower(rides.name), rides.id
-		LIMIT $1
-	`, limit)
+		LIMIT $3
+	`, filter.Query, filter.Near, filter.Limit)
 	if err != nil {
 		return nil, err
 	}

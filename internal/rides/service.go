@@ -88,6 +88,12 @@ type PublicRide struct {
 	Dates       []RideDate
 }
 
+type PublicFilter struct {
+	Query string
+	Near  string
+	Limit int
+}
+
 type CreateInput struct {
 	Name        string
 	City        string
@@ -111,7 +117,7 @@ type Store interface {
 	GetDate(context.Context, string, string, string, bool) (RideDate, error)
 	UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error)
 	ArchiveDate(context.Context, string, string, string, bool) error
-	ListPublic(context.Context, int) ([]PublicRide, error)
+	ListPublic(context.Context, PublicFilter) ([]PublicRide, error)
 	GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error)
 	ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error)
 }
@@ -235,11 +241,16 @@ func (service *Service) ArchiveDate(ctx context.Context, userID, rideID, dateID 
 	return service.store.ArchiveDate(ctx, userID, rideID, dateID, platformAdmin)
 }
 
-func (service *Service) ListPublic(ctx context.Context, limit int) ([]PublicRide, error) {
-	if limit < 1 || limit > 100 {
-		limit = 30
+func (service *Service) ListPublic(ctx context.Context, filter PublicFilter) ([]PublicRide, error) {
+	filter.Query = strings.TrimSpace(filter.Query)
+	filter.Near = strings.TrimSpace(filter.Near)
+	if len(filter.Query) > 100 || len(filter.Near) > 100 {
+		return nil, ErrInvalidInput
 	}
-	return service.store.ListPublic(ctx, limit)
+	if filter.Limit < 1 || filter.Limit > 100 {
+		filter.Limit = 30
+	}
+	return service.store.ListPublic(ctx, filter)
 }
 
 func (service *Service) GetPublicBySlug(ctx context.Context, slug, viewerID string, platformAdmin bool) (PublicRide, error) {

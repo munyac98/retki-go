@@ -40,7 +40,13 @@ func (handlers authHandlers) downloadRoute(response http.ResponseWriter, request
 }
 
 func (handlers authHandlers) discoverPage(response http.ResponseWriter, request *http.Request) {
-	publicRides, err := handlers.rideService.ListPublic(request.Context(), 30)
+	query := request.URL.Query().Get("q")
+	near := request.URL.Query().Get("near")
+	publicRides, err := handlers.rideService.ListPublic(request.Context(), rides.PublicFilter{Query: query, Near: near, Limit: 30})
+	if errors.Is(err, rides.ErrInvalidInput) {
+		http.Error(response, "Invalid discovery search.", http.StatusBadRequest)
+		return
+	}
 	if err != nil {
 		handlers.logError(request, "list public rides", err)
 		http.Error(response, "Rides could not be loaded.", http.StatusServiceUnavailable)
@@ -66,7 +72,8 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 	}
 	const pageSize = 24
 	placePage, err := handlers.places.ListPublic(request.Context(), places.Filter{
-		Query:      request.URL.Query().Get("q"),
+		Query:      query,
+		Near:       near,
 		Categories: categories,
 		Limit:      pageSize,
 		Offset:     (pageNumber - 1) * pageSize,
@@ -83,7 +90,8 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 	handlers.render(response, request, http.StatusOK, pages.Discover(pages.DiscoverView{
 		Rides:       publicRides,
 		Places:      placePage,
-		Query:       request.URL.Query().Get("q"),
+		Query:       query,
+		Near:        near,
 		Categories:  categories,
 		MapboxToken: handlers.mapboxToken,
 	}))

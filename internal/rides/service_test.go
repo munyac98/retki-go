@@ -58,7 +58,7 @@ func (*rideStoreStub) GetDate(context.Context, string, string, string, bool) (Ri
 func (*rideStoreStub) UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error) {
 	return RideDate{}, nil
 }
-func (*rideStoreStub) ListPublic(context.Context, int) ([]PublicRide, error) { return nil, nil }
+func (*rideStoreStub) ListPublic(context.Context, PublicFilter) ([]PublicRide, error) { return nil, nil }
 func (*rideStoreStub) GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error) {
 	return PublicRide{}, nil
 }

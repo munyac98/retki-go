@@ -27,7 +27,8 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		WHERE active AND deleted_at IS NULL
 		  AND (cardinality($1::text[]) = 0 OR category = ANY($1::text[]))
 		  AND ($2 = '' OR name ILIKE '%' || $2 || '%' OR city ILIKE '%' || $2 || '%' OR address ILIKE '%' || $2 || '%')
-	`, categories, filter.Query).Scan(&total)
+		  AND ($3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
+	`, categories, filter.Query, filter.Near).Scan(&total)
 	if err != nil {
 		return Page{}, err
 	}
@@ -38,9 +39,10 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		WHERE active AND deleted_at IS NULL
 		  AND (cardinality($1::text[]) = 0 OR category = ANY($1::text[]))
 		  AND ($2 = '' OR name ILIKE '%' || $2 || '%' OR city ILIKE '%' || $2 || '%' OR address ILIKE '%' || $2 || '%')
+		  AND ($3 = '' OR city ILIKE '%' || $3 || '%' OR address ILIKE '%' || $3 || '%')
 		ORDER BY lower(name), id
-		LIMIT $3 OFFSET $4
-	`, categories, filter.Query, filter.Limit, filter.Offset)
+		LIMIT $4 OFFSET $5
+	`, categories, filter.Query, filter.Near, filter.Limit, filter.Offset)
 	if err != nil {
 		return Page{}, err
 	}
