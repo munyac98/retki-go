@@ -162,7 +162,8 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 
 func (store *PostgresStore) ListPublicDates(ctx context.Context, start, end time.Time, limit int) ([]RideDate, error) {
 	rows, err := store.pool.Query(ctx, `
-		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date,
+		SELECT dates.id::text, dates.ride_id::text, rides.slug, rides.name,
+		       COALESCE(dates.route_id::text, ''), dates.ride_date,
 		       dates.name, to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		       dates.meetup_name, dates.meetup_address, dates.notes
 		FROM ride_dates dates
@@ -180,7 +181,9 @@ func (store *PostgresStore) ListPublicDates(ctx context.Context, start, end time
 	result := make([]RideDate, 0)
 	for rows.Next() {
 		var date RideDate
-		if err := scanRideDate(rows, &date); err != nil {
+		if err := rows.Scan(&date.ID, &date.RideID, &date.RideSlug, &date.GroupName, &date.RouteID, &date.Date,
+			&date.Name, &date.StartTime, &date.Timezone, &date.Status, &date.MeetupName, &date.MeetupAddress,
+			&date.Notes); err != nil {
 			return nil, err
 		}
 		result = append(result, date)

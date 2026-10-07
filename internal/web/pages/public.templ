@@ -324,10 +324,11 @@ templ Calendar(start time.Time, dates []rides.RideDate) {
 					<div class="calendar-day__rides">
 					for _, date := range dates {
 						if sameDate(date.Date, start.AddDate(0, 0, offset)) {
-							<article class="calendar-ride">
-								<p>{ date.StartTime }</p>
+							<a class="calendar-ride" href={ templ.URL("/group-rides/" + date.RideSlug + "?date=" + date.ID) }>
+								<div><p>{ formatClock(date.StartTime) }</p><span aria-hidden="true">→</span></div>
 								<h3>{ date.Name }</h3>
-							</article>
+								<p class="calendar-ride__group">{ date.GroupName }</p>
+							</a>
 						}
 					}
 					if !hasDateOnDay(dates, start.AddDate(0, 0, offset)) {

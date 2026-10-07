@@ -139,8 +139,11 @@ button.discovery-row { min-height: auto; font-weight: inherit; }
 .calendar-day__header h2 { margin: 0.3rem 0 0; color: #112e31; font-size: 1.2rem; }
 .calendar-day__rides { display: grid; align-content: start; gap: 0.5rem; min-height: 15rem; padding: 0.65rem; }
 .calendar-ride { border: 1px solid #c7d3cf; border-top: 3px solid var(--danger); background: #fffdf6; padding: 0.7rem; }
+.calendar-ride:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgb(17 19 20 / 10%); }
+.calendar-ride > div { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .calendar-ride p { margin: 0 0 0.25rem; color: #1a474a; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; }
 .calendar-ride h3 { margin: 0; font-family: Fraunces, Georgia, serif; font-size: 0.95rem; line-height: 1.2; }
+.calendar-ride .calendar-ride__group { margin: 0.3rem 0 0; overflow: hidden; color: #607274; font-size: 0.68rem; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
 .calendar-day__empty { padding: 1rem 0.25rem; color: #7a8886; font-size: 0.75rem; text-align: center; }
 
 .route-builder-body { overflow: hidden; background: #dfe4dc; }
