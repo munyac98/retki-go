@@ -505,7 +505,8 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 		SET ride_date = $5::date, name = $6, start_time = $7::time, timezone = $8,
 		    status = $9, meetup_name = $10, meetup_address = $11,
 		    meetup_latitude = $12, meetup_longitude = $13, ride_types = $14, drop_policy = $15,
-		    pace_kmh = $16, distance_km = $17, elevation_m = $18, notes = $19, updated_at = now()
+		    pace_kmh = $16, distance_km = $17, elevation_m = $18, notes = $19,
+		    inherits_schedule = false, updated_at = now()
 		FROM rides
 		WHERE dates.id = $3 AND dates.ride_id = $2 AND rides.id = $2
 		  AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
@@ -529,7 +530,10 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 func (store *PostgresStore) ArchiveDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) error {
 	command, err := store.pool.Exec(ctx, `
 		UPDATE ride_dates dates
-		SET deleted_at = now(), updated_at = now()
+		SET status = CASE WHEN schedule_id IS NULL THEN status ELSE 'cancelled' END,
+		    deleted_at = CASE WHEN schedule_id IS NULL THEN now() ELSE NULL END,
+		    inherits_schedule = false,
+		    updated_at = now()
 		FROM rides
 		WHERE dates.id = $3 AND dates.ride_id = $2 AND rides.id = $2
 		  AND dates.deleted_at IS NULL AND rides.deleted_at IS NULL
