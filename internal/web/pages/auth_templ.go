@@ -2355,7 +2355,7 @@ func managementPage(title string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 201, "<span>Management</span></a><nav class=\"management-nav\" aria-label=\"Management\"><p>Rides</p><a href=\"/manage\">Your rides</a><p>Platform</p><a href=\"/manage/feedback\">Feedback</a></nav><div class=\"management-sidebar__footer\"><a href=\"/discover\">View public site</a><form method=\"post\" action=\"/logout\"><button type=\"submit\">Sign out</button></form></div></aside><main class=\"management-main site-frame\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 201, "<span>Management</span></a><nav class=\"management-nav\" aria-label=\"Management\"><p>Rides</p><a href=\"/manage\">Your rides</a><p>Platform</p></nav><div class=\"management-sidebar__footer\"><a href=\"/discover\">View public site</a><form method=\"post\" action=\"/logout\"><button type=\"submit\">Sign out</button></form></div></aside><main class=\"management-main site-frame\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

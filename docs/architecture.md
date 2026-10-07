@@ -10,7 +10,6 @@ service reaches parity for the approved scope.
 - group rides, cycling places, ride pages, and upcoming dates
 - user-owned rides and additional ride managers
 - route library and interactive route builder
-- simple user feedback
 - feature flags, health checks, and observability
 - passwordless email sign-in with revocable sessions
 
@@ -18,7 +17,6 @@ service reaches parity for the approved scope.
 
 - removal reports
 - organizer review and access-request workflows
-- feedback statuses that imitate an issue tracker
 - site-wide visual customization other than administrator-controlled map defaults
 - dead experiments and compatibility code without required production data
 

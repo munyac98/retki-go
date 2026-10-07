@@ -11,7 +11,6 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/featureflags"
-	"github.com/munyac98/retki-go/internal/feedback"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
@@ -30,7 +29,6 @@ type Dependencies struct {
 	Auth                      *auth.Service
 	Rides                     *rides.Service
 	Routes                    *routelib.Service
-	Feedback                  *feedback.Service
 	Places                    *places.Service
 	Flags                     *featureflags.Service
 	RateLimits                *ratelimit.Service
@@ -86,12 +84,11 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(security.Handler)
 	router.Use(sameOrigin)
 
-	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Feedback != nil && dependencies.Places != nil {
+	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Places != nil {
 		authRoutes := authHandlers{
 			service:       dependencies.Auth,
 			rideService:   dependencies.Rides,
 			routeService:  dependencies.Routes,
-			feedback:      dependencies.Feedback,
 			places:        dependencies.Places,
 			flags:         dependencies.Flags,
 			rateLimits:    dependencies.RateLimits,
@@ -109,9 +106,6 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/manage", authRoutes.managePage)
 		router.Get("/discover", authRoutes.discoverPage)
 		router.Get("/calendar", authRoutes.calendarPage)
-		router.Get("/feedback", authRoutes.feedbackPage)
-		router.Post("/feedback", authRoutes.submitFeedback)
-		router.Get("/manage/feedback", authRoutes.feedbackInbox)
 		router.Get("/group-rides/{slug}", authRoutes.publicRidePage)
 		router.Get("/group-rides/{slug}/routes/{routeID}.gpx", authRoutes.downloadRoute)
 		router.Post("/manage/rides", authRoutes.createRide)

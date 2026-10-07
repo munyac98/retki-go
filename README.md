@@ -60,7 +60,7 @@ Mapbox. Route snapping is performed server-side through the configurable
 
 For direct execution or deployment, use `.env.example` as a reference and
 provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
-verification, feedback, and routing requests so protection remains consistent
+verification and routing requests so protection remains consistent
 across multiple application instances. Set `TRUST_PROXY_HEADERS=true` only
 behind a trusted reverse proxy that replaces client forwarding headers.
 Session cookies are always secure when `APP_ENV=production`.

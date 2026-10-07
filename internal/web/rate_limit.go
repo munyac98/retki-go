@@ -18,7 +18,6 @@ var (
 	loginClientPolicy = ratelimit.Policy{Rate: 10, Burst: 10, Period: time.Hour}
 	loginEmailPolicy  = ratelimit.Policy{Rate: 5, Burst: 5, Period: time.Hour}
 	verifyPolicy      = ratelimit.Policy{Rate: 20, Burst: 20, Period: 15 * time.Minute}
-	feedbackPolicy    = ratelimit.Policy{Rate: 5, Burst: 5, Period: time.Hour}
 	routingPolicy     = ratelimit.Policy{Rate: 90, Burst: 30, Period: time.Minute}
 )
 
