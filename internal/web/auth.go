@@ -196,12 +196,12 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 		request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin",
 	)
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "load managed ride", err)
-		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The ride could not be loaded.")
 		return
 	}
 	summary := pages.Summary{
@@ -211,14 +211,14 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 	dates, datesErr := handlers.rideService.ListDates(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 	if datesErr != nil {
 		handlers.logError(request, "load ride dates", datesErr)
-		http.Error(response, "Ride dates could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Ride dates could not be loaded.")
 		return
 	}
 	summary.Dates = dates
 	routes, routesErr := handlers.routeService.ListForRide(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 	if routesErr != nil {
 		handlers.logError(request, "load route library", routesErr)
-		http.Error(response, "Routes could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
 	summary.Routes = routes
@@ -227,7 +227,7 @@ func (handlers authHandlers) managedRidePage(response http.ResponseWriter, reque
 		access, accessErr := handlers.rideService.AccessForUser(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 		if accessErr != nil {
 			handlers.logError(request, "load ride access", accessErr)
-			http.Error(response, "Ride access could not be loaded.", http.StatusServiceUnavailable)
+			handlers.unavailable(response, request, "Ride access could not be loaded.")
 			return
 		}
 		summary.Access = &access
@@ -245,12 +245,12 @@ func (handlers authHandlers) editRidePage(response http.ResponseWriter, request 
 		request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin",
 	)
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "load ride settings", err)
-		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The ride could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.EditRide(ride, ride.Owner || user.PlatformRole == "admin", ""))
@@ -280,7 +280,7 @@ func (handlers authHandlers) updateRide(response http.ResponseWriter, request *h
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
@@ -299,12 +299,12 @@ func (handlers authHandlers) renderRideEditError(response http.ResponseWriter, r
 	}
 	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "reload ride settings", err)
-		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The ride could not be loaded.")
 		return
 	}
 	if request.Form != nil {
@@ -326,12 +326,12 @@ func (handlers authHandlers) archiveRidePage(response http.ResponseWriter, reque
 		request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin",
 	)
 	if errors.Is(err, rides.ErrForbidden) || (err == nil && !ride.Owner && user.PlatformRole != "admin") {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "load ride archive confirmation", err)
-		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The ride could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.ArchiveRide(ride, ""))
@@ -346,14 +346,14 @@ func (handlers authHandlers) archiveRide(response http.ResponseWriter, request *
 	rideID := chi.URLParam(request, "rideID")
 	err := handlers.rideService.Archive(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "archive ride", err)
 		ride, loadErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 		if loadErr != nil {
-			http.Error(response, "The ride could not be archived.", http.StatusServiceUnavailable)
+			handlers.unavailable(response, request, "The ride could not be archived.")
 			return
 		}
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRide(ride, "The ride could not be archived. Try again shortly."))
@@ -380,7 +380,7 @@ func (handlers authHandlers) createRideDate(response http.ResponseWriter, reques
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
@@ -400,18 +400,18 @@ func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, requ
 	rideID := chi.URLParam(request, "rideID")
 	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if err != nil {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, chi.URLParam(request, "dateID"), user.PlatformRole == "admin")
 	if err != nil {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	routes, err := handlers.routeService.ListForRide(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if err != nil {
 		handlers.logError(request, "load routes for ride date", err)
-		http.Error(response, "Routes could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, ""))
@@ -447,7 +447,7 @@ func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *
 		return
 	}
 	if errors.Is(err, routelib.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
@@ -465,18 +465,18 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		return
 	}
 	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	rideID := chi.URLParam(request, "rideID")
 	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "load ride for route builder", err)
-		http.Error(response, "The route builder could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, ""))
@@ -551,7 +551,7 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		return
 	}
 	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	rideID := chi.URLParam(request, "rideID")
@@ -572,7 +572,7 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		return
 	}
 	if errors.Is(err, routelib.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
@@ -597,7 +597,7 @@ func (handlers authHandlers) featureEnabled(request *http.Request, key featurefl
 func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, message string) {
 	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if err != nil {
-		http.Error(response, "The route builder could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, message))
@@ -629,7 +629,7 @@ func (handlers authHandlers) attachRoute(response http.ResponseWriter, request *
 		return
 	}
 	if errors.Is(err, routelib.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
@@ -651,12 +651,12 @@ func (handlers authHandlers) archiveRoutePage(response http.ResponseWriter, requ
 		request.Context(), user.ID, rideID, chi.URLParam(request, "routeID"), user.PlatformRole == "admin",
 	)
 	if errors.Is(err, routelib.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "load route archive confirmation", err)
-		http.Error(response, "The route could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The route could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.ArchiveRoute(route, ""))
@@ -672,14 +672,14 @@ func (handlers authHandlers) archiveRoute(response http.ResponseWriter, request 
 	routeID := chi.URLParam(request, "routeID")
 	err := handlers.routeService.Archive(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
 	if errors.Is(err, routelib.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "archive route", err)
 		route, loadErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
 		if loadErr != nil {
-			http.Error(response, "The route could not be archived.", http.StatusServiceUnavailable)
+			handlers.unavailable(response, request, "The route could not be archived.")
 			return
 		}
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRoute(route, "The route could not be archived. Try again shortly."))
@@ -697,12 +697,12 @@ func (handlers authHandlers) editRoutePage(response http.ResponseWriter, request
 	rideID, routeID := chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID")
 	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
 	if errors.Is(err, routelib.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "load route settings", err)
-		http.Error(response, "The route could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The route could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.EditRoute(route, ""))
@@ -727,7 +727,7 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 		return
 	}
 	if errors.Is(err, routelib.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
@@ -741,12 +741,12 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 func (handlers authHandlers) renderRouteEditError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
 	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
 	if errors.Is(err, routelib.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "reload route settings", err)
-		http.Error(response, "The route could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The route could not be loaded.")
 		return
 	}
 	if request.Form != nil {
@@ -774,7 +774,7 @@ func (handlers authHandlers) updateRideDate(response http.ResponseWriter, reques
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
@@ -794,12 +794,12 @@ func (handlers authHandlers) archiveRideDatePage(response http.ResponseWriter, r
 	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
 	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "load ride date archive confirmation", err)
-		http.Error(response, "The ride date could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The ride date could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.ArchiveRideDate(date, ""))
@@ -814,14 +814,14 @@ func (handlers authHandlers) archiveRideDate(response http.ResponseWriter, reque
 	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
 	err := handlers.rideService.ArchiveDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "archive ride date", err)
 		date, loadErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
 		if loadErr != nil {
-			http.Error(response, "The ride date could not be archived.", http.StatusServiceUnavailable)
+			handlers.unavailable(response, request, "The ride date could not be archived.")
 			return
 		}
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRideDate(date, "The ride date could not be archived. Try again shortly."))
@@ -846,12 +846,12 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	date, dateErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
 	if rideErr != nil || dateErr != nil {
-		http.Error(response, "The ride date could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The ride date could not be loaded.")
 		return
 	}
 	routes, routeErr := handlers.routeService.ListForRide(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if routeErr != nil {
-		http.Error(response, "Routes could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, message))
@@ -892,7 +892,7 @@ func (handlers authHandlers) changeRideAccess(response http.ResponseWriter, requ
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
@@ -906,22 +906,22 @@ func (handlers authHandlers) changeRideAccess(response http.ResponseWriter, requ
 func (handlers authHandlers) renderManagedRideError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, message string) {
 	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
 	if err != nil {
-		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The ride could not be loaded.")
 		return
 	}
 	access, err := handlers.rideService.AccessForUser(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 	if err != nil {
-		http.Error(response, "Ride access could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Ride access could not be loaded.")
 		return
 	}
 	dates, datesErr := handlers.rideService.ListDates(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 	if datesErr != nil {
-		http.Error(response, "Ride dates could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Ride dates could not be loaded.")
 		return
 	}
 	routes, routesErr := handlers.routeService.ListForRide(request.Context(), user.ID, ride.ID, user.PlatformRole == "admin")
 	if routesErr != nil {
-		http.Error(response, "Routes could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusUnprocessableEntity, pages.ManagedRide(pages.Summary{
@@ -944,7 +944,7 @@ func (handlers authHandlers) logout(response http.ResponseWriter, request *http.
 	if err == nil {
 		if revokeErr := handlers.service.RevokeToken(request.Context(), cookie.Value); revokeErr != nil {
 			handlers.logError(request, "revoke session", revokeErr)
-			http.Error(response, "Sign-out is temporarily unavailable.", http.StatusServiceUnavailable)
+			handlers.unavailable(response, request, "Sign-out is temporarily unavailable.")
 			return
 		}
 	}

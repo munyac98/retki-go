@@ -23,11 +23,11 @@ func (handlers authHandlers) downloadRoute(response http.ResponseWriter, request
 		chi.URLParam(request, "routeID"), platformAdmin)
 	if err != nil {
 		if errors.Is(err, routelib.ErrForbidden) || errors.Is(err, routelib.ErrInvalidInput) {
-			http.NotFound(response, request)
+			handlers.notFound(response, request)
 			return
 		}
 		handlers.logError(request, "download GPX route", err)
-		http.Error(response, "The route could not be downloaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The route could not be downloaded.")
 		return
 	}
 	response.Header().Set("Content-Type", "application/gpx+xml")
@@ -44,12 +44,12 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 	near := request.URL.Query().Get("near")
 	publicRides, err := handlers.rideService.ListPublic(request.Context(), rides.PublicFilter{Query: query, Near: near, Limit: 30})
 	if errors.Is(err, rides.ErrInvalidInput) {
-		http.Error(response, "Invalid discovery search.", http.StatusBadRequest)
+		handlers.badRequest(response, request, searchFailedHeading, "Try a shorter or different search.")
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "list public rides", err)
-		http.Error(response, "Rides could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Rides could not be loaded.")
 		return
 	}
 
@@ -57,7 +57,7 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 	if rawPage := request.URL.Query().Get("page"); rawPage != "" {
 		pageNumber, err = strconv.Atoi(rawPage)
 		if err != nil || pageNumber < 1 || pageNumber > 10_000 {
-			http.Error(response, "Invalid page.", http.StatusBadRequest)
+			handlers.badRequest(response, request, badLinkHeading, "That page of results doesn't exist.")
 			return
 		}
 	}
@@ -65,7 +65,7 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 	for _, rawCategory := range request.URL.Query()["category"] {
 		category, valid := places.ParseCategory(rawCategory)
 		if !valid {
-			http.Error(response, "Invalid place category.", http.StatusBadRequest)
+			handlers.badRequest(response, request, badLinkHeading, "That category doesn't exist.")
 			return
 		}
 		categories = append(categories, category)
@@ -79,12 +79,12 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 		Offset:     (pageNumber - 1) * pageSize,
 	})
 	if errors.Is(err, places.ErrInvalidFilter) {
-		http.Error(response, "Invalid place search.", http.StatusBadRequest)
+		handlers.badRequest(response, request, searchFailedHeading, "Try a shorter or different search.")
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "list cycling places", err)
-		http.Error(response, "Cycling places could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "Cycling places could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.Discover(pages.DiscoverView{
@@ -104,12 +104,12 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 	}
 	ride, err := handlers.rideService.GetPublicBySlug(request.Context(), chi.URLParam(request, "slug"), viewerID, platformAdmin)
 	if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
-		http.NotFound(response, request)
+		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "load public ride", err)
-		http.Error(response, "The ride could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The ride could not be loaded.")
 		return
 	}
 	var selectedDate *rides.RideDate
@@ -143,7 +143,7 @@ func (handlers authHandlers) calendarPage(response http.ResponseWriter, request 
 	if raw := request.URL.Query().Get("week"); raw != "" {
 		parsed, err := time.Parse("2006-01-02", raw)
 		if err != nil {
-			http.Error(response, "Invalid week.", http.StatusBadRequest)
+			handlers.badRequest(response, request, badLinkHeading, "That week couldn't be found. Check the date in the link.")
 			return
 		}
 		start = mondayFor(parsed)
@@ -152,7 +152,7 @@ func (handlers authHandlers) calendarPage(response http.ResponseWriter, request 
 	dates, err := handlers.rideService.ListPublicDates(request.Context(), start, end, 500)
 	if err != nil {
 		handlers.logError(request, "list public calendar", err)
-		http.Error(response, "The calendar could not be loaded.", http.StatusServiceUnavailable)
+		handlers.unavailable(response, request, "The calendar could not be loaded.")
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.Calendar(start, dates))

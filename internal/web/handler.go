@@ -136,6 +136,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/manage/rides/{rideID}/managers/{managerID}/remove", authRoutes.removeRideManager)
 		router.Post("/manage/rides/{rideID}/invites/{inviteID}/cancel", authRoutes.cancelRideInvite)
 		router.Post("/logout", authRoutes.logout)
+		router.NotFound(authRoutes.notFound)
 	}
 	router.Handle("/assets/*", http.FileServer(http.FS(assetFiles)))
 

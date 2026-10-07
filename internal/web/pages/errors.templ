@@ -1,0 +1,31 @@
+package pages
+
+import "strconv"
+
+type ErrorView struct {
+	Status     int
+	Heading    string
+	Message    string
+	Management bool
+}
+
+templ ErrorPage(view ErrorView) {
+	if view.Management {
+		@managementPage(view.Heading) {
+			@errorCard(view, "/manage", "Back to rides")
+		}
+	} else {
+		@publicPage(view.Heading) {
+			@errorCard(view, "/discover", "Back to Discover")
+		}
+	}
+}
+
+templ errorCard(view ErrorView, backHref, backLabel string) {
+	<section class="management-panel confirm-card" aria-labelledby="error-heading">
+		<p class="eyebrow">Error { strconv.Itoa(view.Status) }</p>
+		<h1 id="error-heading">{ view.Heading }</h1>
+		<p>{ view.Message }</p>
+		<div class="confirm-actions"><a class="button" href={ templ.SafeURL(backHref) }>{ backLabel }</a></div>
+	</section>
+}
