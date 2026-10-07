@@ -3,6 +3,7 @@ package places
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 )
 
@@ -49,7 +50,10 @@ func TestListPublicRejectsInvalidFilters(t *testing.T) {
 	tests := map[string]Filter{
 		"unknown category": {Categories: []Category{"restaurant"}},
 		"negative offset":  {Offset: -1},
+		"excessive offset": {Offset: 10_001},
 		"long query":       {Query: string(make([]byte, 101))},
+		"NaN latitude":     {Latitude: floatPointer(math.NaN()), Longitude: floatPointer(-79)},
+		"infinite radius":  {Latitude: floatPointer(43), Longitude: floatPointer(-79), RadiusKM: math.Inf(1)},
 	}
 	for name, filter := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -60,6 +64,20 @@ func TestListPublicRejectsInvalidFilters(t *testing.T) {
 		})
 	}
 }
+
+func TestListPublicDefaultsLocationRadius(t *testing.T) {
+	store := &storeStub{}
+	service := NewService(store)
+	latitude, longitude := 43.25, -79.87
+	if _, err := service.ListPublic(context.Background(), Filter{Latitude: &latitude, Longitude: &longitude}); err != nil {
+		t.Fatalf("ListPublic() error = %v", err)
+	}
+	if store.filter.RadiusKM != 25 {
+		t.Fatalf("RadiusKM = %v, want 25", store.filter.RadiusKM)
+	}
+}
+
+func floatPointer(value float64) *float64 { return &value }
 
 func TestParseCategory(t *testing.T) {
 	category, valid := ParseCategory(" bike_shop ")

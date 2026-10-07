@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -268,7 +269,7 @@ func (service *Service) ArchiveDate(ctx context.Context, userID, rideID, dateID 
 func (service *Service) ListPublic(ctx context.Context, filter PublicFilter) ([]PublicRide, error) {
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.Near = strings.TrimSpace(filter.Near)
-	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 {
+	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 || filter.Offset > 10_000 {
 		return nil, ErrInvalidInput
 	}
 	if filter.Limit < 1 || filter.Limit > 100 {
@@ -278,10 +279,12 @@ func (service *Service) ListPublic(ctx context.Context, filter PublicFilter) ([]
 		return nil, ErrInvalidInput
 	}
 	if filter.Latitude != nil {
-		if *filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
+		if math.IsNaN(*filter.Latitude) || math.IsInf(*filter.Latitude, 0) ||
+			math.IsNaN(*filter.Longitude) || math.IsInf(*filter.Longitude, 0) ||
+			*filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
 			return nil, ErrInvalidInput
 		}
-		if filter.RadiusKM <= 0 || filter.RadiusKM > 500 {
+		if math.IsNaN(filter.RadiusKM) || math.IsInf(filter.RadiusKM, 0) || filter.RadiusKM <= 0 || filter.RadiusKM > 100 {
 			filter.RadiusKM = 25
 		}
 	}

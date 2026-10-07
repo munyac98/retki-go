@@ -3,6 +3,7 @@ package places
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 )
 
@@ -67,17 +68,19 @@ func NewService(store Store) *Service {
 func (service *Service) ListPublic(ctx context.Context, filter Filter) (Page, error) {
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.Near = strings.TrimSpace(filter.Near)
-	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 {
+	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 || filter.Offset > 10_000 {
 		return Page{}, ErrInvalidFilter
 	}
 	if (filter.Latitude == nil) != (filter.Longitude == nil) {
 		return Page{}, ErrInvalidFilter
 	}
 	if filter.Latitude != nil {
-		if *filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
+		if math.IsNaN(*filter.Latitude) || math.IsInf(*filter.Latitude, 0) ||
+			math.IsNaN(*filter.Longitude) || math.IsInf(*filter.Longitude, 0) ||
+			*filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
 			return Page{}, ErrInvalidFilter
 		}
-		if filter.RadiusKM <= 0 || filter.RadiusKM > 500 {
+		if math.IsNaN(filter.RadiusKM) || math.IsInf(filter.RadiusKM, 0) || filter.RadiusKM <= 0 || filter.RadiusKM > 100 {
 			filter.RadiusKM = 25
 		}
 	}
