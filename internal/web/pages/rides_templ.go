@@ -196,7 +196,7 @@ func Discover(view DiscoverView) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<button class=\"button--text\" type=\"button\" data-change-location>Change</button> <label class=\"visually-hidden\" for=\"radius\">Radius</label> <select id=\"radius\" name=\"radius\" onchange=\"this.form.submit()\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<button class=\"button--text\" type=\"button\" data-change-location>Change</button> <label class=\"visually-hidden\" for=\"radius\">Radius</label> <select id=\"radius\" name=\"radius\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

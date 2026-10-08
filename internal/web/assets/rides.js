@@ -69,36 +69,41 @@
 
 	if (!mapElement || !token || !window.mapboxgl) return;
 	const read = (id) => { try { return JSON.parse(document.getElementById(id)?.textContent || "[]") || []; } catch { return []; } };
-	const rides = read("rides-map-rides");
-	const places = read("rides-map-places").filter((p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+	let rides = read("rides-map-rides");
+	let places = read("rides-map-places").filter((p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
 	const card = document.querySelector("[data-ride-card]");
 	const searchArea = document.querySelector("[data-search-area]");
 	const narrow = () => innerWidth < 760;
+	let spots, spotList, rideData, placeData;
+	// Group rides into meeting spots and build the map's data; called again whenever results change.
+	const rebuild = () => {
 
-	// Rides that leave from the same spot share one marker; clicking it lists them all.
-	const spots = new Map();
-	for (const ride of rides) {
-		const key = `${ride.lat.toFixed(4)},${ride.lng.toFixed(4)}`;
-		if (!spots.has(key)) spots.set(key, { key, lat: ride.lat, lng: ride.lng, meet: ride.meet, rides: [] });
-		spots.get(key).rides.push(ride);
-	}
-	const spotList = [...spots.values()];
-	const rideData = {
-		type: "FeatureCollection",
-		features: spotList.map((spot) => ({
-			type: "Feature",
-			geometry: { type: "Point", coordinates: [spot.lng, spot.lat] },
-			properties: {
-				key: spot.key, count: spot.rides.length,
-				icon: spot.rides.length > 1 ? "spot-multi" : `spot-${spot.rides[0].surface || "road"}`,
-				label: spot.rides.length > 1 ? `${spot.rides.length} rides` : spot.rides[0].group,
-			},
-		})),
+		// Rides that leave from the same spot share one marker; clicking it lists them all.
+		spots = new Map();
+		for (const ride of rides) {
+			const key = `${ride.lat.toFixed(4)},${ride.lng.toFixed(4)}`;
+			if (!spots.has(key)) spots.set(key, { key, lat: ride.lat, lng: ride.lng, meet: ride.meet, rides: [] });
+			spots.get(key).rides.push(ride);
+		}
+		spotList = [...spots.values()];
+		rideData = {
+			type: "FeatureCollection",
+			features: spotList.map((spot) => ({
+				type: "Feature",
+				geometry: { type: "Point", coordinates: [spot.lng, spot.lat] },
+				properties: {
+					key: spot.key, count: spot.rides.length,
+					icon: spot.rides.length > 1 ? "spot-multi" : `spot-${spot.rides[0].surface || "road"}`,
+					label: spot.rides.length > 1 ? `${spot.rides.length} rides` : spot.rides[0].group,
+				},
+			})),
+		};
+		placeData = {
+			type: "FeatureCollection",
+			features: places.map((place, index) => ({ type: "Feature", geometry: { type: "Point", coordinates: [place.longitude, place.latitude] }, properties: { index, icon: `place-${place.category}`, name: place.name } })),
+		};
 	};
-	const placeData = {
-		type: "FeatureCollection",
-		features: places.map((place, index) => ({ type: "Feature", geometry: { type: "Point", coordinates: [place.longitude, place.latitude] }, properties: { index, icon: `place-${place.category}`, name: place.name } })),
-	};
+	rebuild();
 
 	// Marker artwork drawn as images so the map, not the DOM, renders every point.
 	const glyph = (name, color, size, ring) => new Promise((resolve) => {
@@ -207,26 +212,72 @@
 		toggle?.addEventListener("click", () => showPlaces(toggle.getAttribute("aria-pressed") !== "true"));
 		showPlaces(rides.length === 0);
 
+		fitResults(0);
+	});
+
+	const fitResults = (duration) => {
 		const bounds = new mapboxgl.LngLatBounds();
 		spotList.forEach((spot) => bounds.extend([spot.lng, spot.lat]));
 		if (!spotList.length) places.forEach((p) => bounds.extend([p.longitude, p.latitude]));
-		if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: narrow() ? { top: 60, bottom: innerHeight * 0.5, left: 40, right: 40 } : { top: 80, bottom: 80, left: 440, right: 80 }, maxZoom: 13, duration: 0 });
-	});
+		if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: narrow() ? { top: 60, bottom: innerHeight * 0.5, left: 40, right: 40 } : { top: 80, bottom: 80, left: 440, right: 80 }, maxZoom: 13, duration });
+	};
 
 	// Say so when listed rides can't be shown on the map, instead of leaving the map unchanged.
-	const listed = document.querySelectorAll("[data-ride-id]").length;
-	const notice = document.querySelector("[data-map-notice]");
-	if (notice && listed > rides.length) {
+	const updateNotice = () => {
+		const listed = document.querySelectorAll("[data-ride-id]").length;
+		const notice = document.querySelector("[data-map-notice]");
+		if (!notice) return;
+		notice.hidden = listed <= rides.length;
 		notice.textContent = rides.length === 0 ? "These rides don't have a map location yet." : "Some rides in the list don't have a map location yet.";
-		notice.hidden = false;
-	}
+	};
 
 	// List rows open their ride on the map; without JavaScript they link to the ride page.
-	document.querySelectorAll("[data-ride-id]").forEach((row) => {
+	const bindRows = () => document.querySelectorAll("[data-ride-id]").forEach((row) => {
 		const spot = spotList.find((s) => s.rides.some((r) => r.id === row.dataset.rideId));
 		if (!spot) return;
 		row.addEventListener("click", (event) => { event.preventDefault(); openSpot(spot.key, row.dataset.rideId); });
 	});
+	updateNotice();
+	bindRows();
+
+	// Live search: typing or changing a filter updates the list and map in place after a short pause.
+	// The server renders the results, so they match a normal search exactly, and the address bar stays shareable.
+	let pending;
+	let typingTimer;
+	const liveSearch = async () => {
+		const query = new URLSearchParams();
+		for (const [key, value] of new FormData(form)) if (String(value).trim() !== "") query.append(key, value);
+		const url = query.toString() ? "/?" + query : "/";
+		pending?.abort();
+		pending = new AbortController();
+		try {
+			const response = await fetch(url, { signal: pending.signal, headers: { Accept: "text/html" } });
+			if (!response.ok) return;
+			const next = new DOMParser().parseFromString(await response.text(), "text/html");
+			const list = next.querySelector(".map-panel__list");
+			if (list) document.querySelector(".map-panel__list").innerHTML = list.innerHTML;
+			const parse = (id) => { try { return JSON.parse(next.getElementById(id)?.textContent || "[]") || []; } catch { return []; } };
+			rides = parse("rides-map-rides");
+			places = parse("rides-map-places").filter((p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+			rebuild();
+			map.getSource("rides")?.setData(rideData);
+			map.getSource("places")?.setData(placeData);
+			openSpot(null);
+			bindRows();
+			updateNotice();
+			const summary = next.querySelector(".ride-filters > summary");
+			if (summary) form.querySelector(".ride-filters > summary").textContent = summary.textContent;
+			history.replaceState(null, "", url);
+			movedByUser = false;
+			if (searchArea) searchArea.hidden = true;
+			fitResults(400);
+		} catch (error) {
+			if (error.name !== "AbortError") form.submit();
+		}
+	};
+	form?.querySelector("#q")?.addEventListener("input", () => { clearTimeout(typingTimer); typingTimer = setTimeout(liveSearch, 100); });
+	form?.querySelectorAll(".filter-chip input").forEach((chip) => chip.addEventListener("change", liveSearch));
+	form?.querySelector("#radius")?.addEventListener("change", liveSearch);
 
 	// After the rider pans or zooms, offer to search the area they're looking at.
 	map.on("dragstart", () => { movedByUser = true; });

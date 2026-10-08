@@ -76,7 +76,7 @@ templ Discover(view DiscoverView) {
 							}
 							<button class="button--text" type="button" data-change-location>Change</button>
 							<label class="visually-hidden" for="radius">Radius</label>
-							<select id="radius" name="radius" onchange="this.form.submit()">
+							<select id="radius" name="radius">
 								for _, radius := range []int{10, 25, 50, 100} {
 									<option value={ strconv.Itoa(radius) } selected?={ int(view.Filter.RadiusKM) == radius || (view.Filter.RadiusKM == 0 && radius == 25) }>{ strconv.Itoa(radius) } km</option>
 								}
