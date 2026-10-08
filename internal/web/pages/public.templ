@@ -239,15 +239,7 @@ templ publicPage(title, current string) {
 		</head>
 		<body class="public-body">
 			<a class="skip-link" href="#main">Skip to content</a>
-			<header class="site-header">
-				<div class="site-header__inner">
-					<a class="brand-home" href="/">@bikeMark()<span class="brand-home__name">Retki</span></a>
-					<nav class="site-nav" aria-label="Primary">
-						@navLink("/", "Discover", current == "discover")
-					</nav>
-					<a class="button button--secondary site-header__action" href="/login">For organizers</a>
-				</div>
-			</header>
+			@siteHeader(current)
 			<main id="main" class="site-frame">{ children... }</main>
 			<footer class="site-footer">
 				<div class="site-frame site-footer__inner">
@@ -272,6 +264,37 @@ templ publicPage(title, current string) {
 			</footer>
 		</body>
 	</html>
+}
+
+// mapPage is the public layout for full-screen map pages: the site header, then the page fills the rest of the viewport.
+templ mapPage(title string) {
+	<!doctype html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="description" content="Group rides are organised in private chats, Facebook groups and Instagram stories. Retki puts them in one place, so you can just show up."/>
+			<title>{ title } · Retki</title>
+			<link rel="stylesheet" href="/assets/app.css"/>
+		</head>
+		<body class="map-body">
+			<a class="skip-link" href="#main">Skip to content</a>
+			@siteHeader("discover")
+			<main id="main" class="map-main">{ children... }</main>
+		</body>
+	</html>
+}
+
+templ siteHeader(current string) {
+	<header class="site-header">
+				<div class="site-header__inner">
+					<a class="brand-home" href="/">@bikeMark()<span class="brand-home__name">Retki</span></a>
+					<nav class="site-nav" aria-label="Primary">
+						@navLink("/", "Discover", current == "discover")
+					</nav>
+					<a class="button button--secondary site-header__action" href="/login">For organizers</a>
+				</div>
+			</header>
 }
 
 templ navLink(href, label string, active bool) {
