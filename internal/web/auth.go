@@ -203,6 +203,10 @@ func (handlers authHandlers) createRide(response http.ResponseWriter, request *h
 		handlers.renderManageError(response, request, user, "Enter a ride name and check the field limits.")
 		return
 	}
+	if errors.Is(err, rides.ErrIncompleteListing) {
+		handlers.renderManageError(response, request, user, "Add an upcoming date with a start time and meeting point before making this ride public.")
+		return
+	}
 	if err != nil {
 		handlers.logError(request, "create ride", err)
 		handlers.renderManageError(response, request, user, "The ride could not be created. Try again shortly.")
@@ -232,6 +236,10 @@ func (handlers authHandlers) updateRide(response http.ResponseWriter, request *h
 	_, err := handlers.rideService.Update(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderRideEditError(response, request, rideID, "Enter a ride name and check the field limits.")
+		return
+	}
+	if errors.Is(err, rides.ErrIncompleteListing) {
+		handlers.renderRideEditError(response, request, rideID, "Add an upcoming date with a start time and meeting point before making this ride public.")
 		return
 	}
 	if errors.Is(err, rides.ErrForbidden) {

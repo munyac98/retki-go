@@ -116,6 +116,8 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		}
 		router.Get("/calendar", authRoutes.calendarPage)
 		router.Get("/group-rides/{slug}", authRoutes.publicRidePage)
+		router.Get("/group-rides/{slug}/calendar.ics", authRoutes.rideCalendar)
+		router.Get("/group-rides/{slug}/dates/{dateID}.ics", authRoutes.rideDateCalendar)
 		router.Get("/group-rides/{slug}/routes/{routeID}.gpx", authRoutes.downloadRoute)
 		router.Post("/manage/rides", authRoutes.createRide)
 		router.Get("/manage/rides/{rideID}", authRoutes.consoleTab("overview"))
