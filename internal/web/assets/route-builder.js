@@ -18,6 +18,8 @@
 	const pointsInput = document.getElementById("route-points");
 	const rideType = document.getElementById("drawn-route-type");
 	const undo = document.getElementById("route-undo");
+	const reverse = document.getElementById("route-reverse");
+	const closeLoop = document.getElementById("route-loop");
 	const clear = document.getElementById("route-clear");
 	const save = document.getElementById("route-save");
 	const waypoints = [];
@@ -63,6 +65,8 @@
 
 	function updateControls() {
 		undo.disabled = waypoints.length === 0;
+		reverse.disabled = waypoints.length < 2;
+		closeLoop.disabled = waypoints.length < 2 || waypoints.length >= 50;
 		clear.disabled = waypoints.length === 0;
 		save.disabled = routePoints.length < 2;
 	}
@@ -179,6 +183,21 @@
 	undo.addEventListener("click", () => {
 		waypoints.pop();
 		snap();
+	});
+	reverse.addEventListener("click", () => {
+		waypoints.reverse();
+		snap();
+	});
+	closeLoop.addEventListener("click", () => {
+		const first = waypoints[0];
+		const last = waypoints[waypoints.length - 1];
+		if (!first || !last) return;
+		if (Math.abs(first.lat - last.lat) < 0.000001 && Math.abs(first.lng - last.lng) < 0.000001) {
+			status.textContent = "This route already finishes at its start.";
+			return;
+		}
+		waypoints.push({ ...first });
+		snap(true);
 	});
 	clear.addEventListener("click", () => {
 		if (activeRequest) activeRequest.abort();

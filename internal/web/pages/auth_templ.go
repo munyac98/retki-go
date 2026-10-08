@@ -954,7 +954,7 @@ func RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) templ.Comp
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, " <p id=\"route-status\" role=\"status\">Click the map to set a start point.</p><dl class=\"route-metrics\"><div><dt>Distance</dt><dd id=\"route-distance\">—</dd></div><div><dt>Elevation gain</dt><dd id=\"route-elevation\">—</dd></div></dl><div id=\"route-elevation-profile\" class=\"elevation-profile elevation-profile--builder\" role=\"img\" hidden></div><div class=\"route-actions\"><button id=\"route-undo\" class=\"button--secondary\" type=\"button\" disabled>Undo</button><button id=\"route-clear\" class=\"button--text\" type=\"button\" disabled>Clear</button></div><form method=\"post\" action=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, " <p id=\"route-status\" role=\"status\">Click the map to set a start point.</p><dl class=\"route-metrics\"><div><dt>Distance</dt><dd id=\"route-distance\">—</dd></div><div><dt>Elevation gain</dt><dd id=\"route-elevation\">—</dd></div></dl><div id=\"route-elevation-profile\" class=\"elevation-profile elevation-profile--builder\" role=\"img\" hidden></div><div class=\"route-actions\"><button id=\"route-undo\" class=\"button--secondary\" type=\"button\" disabled>Undo</button><button id=\"route-reverse\" class=\"button--secondary\" type=\"button\" disabled>Reverse</button><button id=\"route-loop\" class=\"button--secondary\" type=\"button\" disabled>Close loop</button><button id=\"route-clear\" class=\"button--text\" type=\"button\" disabled>Clear</button></div><form method=\"post\" action=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

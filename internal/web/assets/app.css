@@ -219,7 +219,7 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-metrics dd { margin: 0.2rem 0 0; font-size: 1.25rem; font-weight: 700; }
 .elevation-profile--builder { margin: -0.35rem 0 1rem; border: 1px solid var(--border); border-radius: var(--radius-ui); }
 .elevation-profile--builder svg { height: 5.5rem; }
-.route-actions { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--route); color: white; font-weight: 800; cursor: grab; box-shadow: var(--shadow-overlay); }
 .route-options-fieldset { display: grid; gap: 0.4rem; margin-block: 1rem; border: 0; padding: 0; }
 .route-options-fieldset legend { margin-bottom: 0.25rem; font-weight: 700; }
