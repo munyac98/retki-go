@@ -144,20 +144,34 @@
 		markers.forEach((marker) => marker.remove());
 		markers = waypoints.map((point, index) => {
 			const element = document.createElement("button");
+			let ignoreClickUntil = 0;
 			element.type = "button";
 			element.className = "route-waypoint";
 			const isStart = index === 0;
 			const isFinish = index === waypoints.length - 1 && waypoints.length > 1;
 			const isLoop = isFinish && Math.abs(point.lat - waypoints[0].lat) < 0.000001 && Math.abs(point.lng - waypoints[0].lng) < 0.000001;
 			element.textContent = isStart && isLoop ? "S/F" : isStart ? "S" : isFinish ? "F" : String(index + 1);
-			element.title = isStart && isLoop ? "Start and finish" : isStart ? "Start" : isFinish ? "Finish" : `Stop ${index + 1}`;
+			const label = isStart && isLoop ? "Start and finish" : isStart ? "Start" : isFinish ? "Finish" : `Stop ${index + 1}`;
+			element.title = `${label}. Drag to move or click to remove.`;
+			element.setAttribute("aria-label", element.title);
+			element.addEventListener("click", (event) => {
+				event.stopPropagation();
+				if (Date.now() < ignoreClickUntil) return;
+				rememberForUndo();
+				waypoints.splice(index, 1);
+				snap();
+			});
 			return new mapboxgl.Marker({ element, draggable: true })
 				.setLngLat([point.lng, point.lat])
-				.on("dragstart", rememberForUndo)
+				.on("dragstart", () => {
+					ignoreClickUntil = Number.POSITIVE_INFINITY;
+					rememberForUndo();
+				})
 				.on("dragend", (event) => {
 					const next = event.target.getLngLat();
 					waypoints[index] = { lat: next.lat, lng: next.lng };
 					snap();
+					ignoreClickUntil = Date.now() + 250;
 				})
 				.addTo(map);
 		});
