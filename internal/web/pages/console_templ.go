@@ -1244,9 +1244,9 @@ func consoleRoutes(view ConsoleView) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var63 templ.SafeURL
-			templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/new"))
+			templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL("/manage/rides/" + view.Ride.Slug + "/routes/new"))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/console.templ`, Line: 308, Col: 90}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/console.templ`, Line: 308, Col: 92}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 			if templ_7745c5c3_Err != nil {
@@ -1303,9 +1303,9 @@ func consoleRoutes(view ConsoleView) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var66 templ.SafeURL
-				templ_7745c5c3_Var66, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(routeEditURL(view.Ride.ID, route)))
+				templ_7745c5c3_Var66, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(routeEditURL(view.Ride.Slug, route)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/console.templ`, Line: 320, Col: 93}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/console.templ`, Line: 320, Col: 95}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var66))
 				if templ_7745c5c3_Err != nil {
@@ -1365,11 +1365,11 @@ func consoleRoutes(view ConsoleView) templ.Component {
 	})
 }
 
-func routeEditURL(rideID string, route routelib.SavedRoute) string {
+func routeEditURL(rideSlug string, route routelib.SavedRoute) string {
 	if route.SourceType == "drawn" {
-		return "/manage/rides/" + rideID + "/routes/" + route.ID + "/draw"
+		return "/manage/rides/" + rideSlug + "/routes/" + route.URLSlug() + "/draw"
 	}
-	return "/manage/rides/" + rideID + "/routes/" + route.ID + "/edit"
+	return "/manage/rides/" + rideSlug + "/routes/" + route.ID + "/edit"
 }
 
 func consoleOrganizers(view ConsoleView) templ.Component {

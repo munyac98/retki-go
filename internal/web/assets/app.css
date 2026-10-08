@@ -197,7 +197,7 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .elevation-profile__labels strong { color: var(--ink); font-weight: 650; }
 .elevation-profile__detail { position: absolute; bottom: 0.35rem; border-radius: 3px; background: var(--ink); padding: 0.2rem 0.4rem; color: white; font-size: var(--text-xs); font-weight: 700; line-height: 1.2; pointer-events: none; transform: translateX(-50%); white-space: nowrap; }
 .elevation-profile--public { border-top: 1px solid var(--border); }
-.route-profile-marker { display: block; width: 0.9rem; height: 0.9rem; border: 3px solid white; border-radius: 999px; background: var(--ink); box-shadow: 0 1px 5px rgb(0 0 0 / 35%); }
+.route-profile-marker { display: block; width: 0.9rem; height: 0.9rem; border: 3px solid white; border-radius: 999px; background: var(--route); box-shadow: 0 1px 5px rgb(0 0 0 / 35%); }
 .route-endpoint { display: grid; min-width: 1.8rem; height: 1.8rem; place-items: center; border: 2px solid white; border-radius: 999px; background: var(--ink); padding-inline: 0.25rem; color: white; font-size: 0.65rem; font-weight: 850; box-shadow: 0 1px 5px rgb(0 0 0 / 35%); }
 .public-route-options { display: flex; gap: 0.35rem; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--paper); padding: 0.5rem; scrollbar-width: thin; }
 .public-route-options a { display: grid; flex: 0 0 auto; gap: 0.1rem; border-radius: var(--radius-ui); padding: 0.45rem 0.75rem; color: var(--muted); font-size: var(--text-sm); }
@@ -222,9 +222,12 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-builder-close:hover { background: var(--surface-muted); color: var(--ink); }
 /* The map's zoom controls sit below the close button instead of under it. */
 .route-builder-canvas .mapboxgl-ctrl-top-right { top: 4.5rem; }
-.route-builder-drawer { position: absolute; top: 1.25rem; left: 1.25rem; z-index: 4; width: min(22rem, calc(100vw - 6rem)); max-height: calc(100dvh - 2.5rem); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--paper); padding: 1.25rem; box-shadow: var(--shadow-overlay); }
+.route-builder-drawer { position: absolute; top: 1.25rem; left: 1.25rem; z-index: 4; width: min(24rem, calc(100vw - 6rem)); max-height: calc(100dvh - 2.5rem); overflow-y: auto; border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); border-radius: 1rem; background: color-mix(in srgb, var(--paper) 96%, transparent); padding: 1.25rem; box-shadow: 0 1.25rem 3rem rgb(20 30 25 / 18%); backdrop-filter: blur(12px); }
 .route-builder-drawer h1 { margin-bottom: 0.6rem; font-size: 1.625rem; }
 .route-builder-drawer > p:not(.eyebrow):not([role="alert"]):not([role="status"]) { color: var(--muted); line-height: 1.45; }
+.route-builder-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.route-builder-heading h1 { margin: 0.1rem 0 0.6rem; }
+.route-builder-heading > a { flex: 0 0 auto; padding-top: 0.2rem; color: var(--muted); font-size: var(--text-xs); font-weight: 700; }
 .route-place-search { max-width: none; margin-top: 1rem; }
 .route-place-search > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; }
 .route-place-search input, .route-place-search button { margin: 0; }
@@ -241,6 +244,10 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-left,
 .route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-right { bottom: clamp(7rem, 18dvh, 10rem); }
 .route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.route-variants-callout { display: grid; gap: 0.75rem; margin-bottom: 1rem; border: 1px solid color-mix(in srgb, var(--route) 22%, var(--border)); border-radius: 0.75rem; background: color-mix(in srgb, var(--route) 7%, var(--paper)); padding: 0.85rem; }
+.route-variants-callout h2 { margin: 0; font-size: var(--text-sm); }
+.route-variants-callout p { margin: 0.25rem 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
+.route-variants-callout .button { justify-self: start; min-height: 2rem; padding: 0.35rem 0.65rem; font-size: var(--text-xs); }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--route); color: white; font-weight: 800; cursor: grab; box-shadow: var(--shadow-overlay); }
 .route-guide-editor { display: grid; gap: 0.65rem; margin-bottom: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .route-guide-editor h2 { margin: 0; font-size: var(--text-md); }

@@ -344,12 +344,13 @@ func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, requ
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	rideID := chi.URLParam(request, "rideID")
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	rideRef := chi.URLParam(request, "rideID")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.PlatformRole == "admin")
 	if err != nil {
 		handlers.notFound(response, request)
 		return
 	}
+	rideID := ride.ID
 	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, chi.URLParam(request, "dateID"), user.PlatformRole == "admin")
 	if err != nil {
 		handlers.notFound(response, request)
@@ -421,8 +422,8 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		handlers.notFound(response, request)
 		return
 	}
-	rideID := chi.URLParam(request, "rideID")
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	rideRef := chi.URLParam(request, "rideID")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -432,7 +433,11 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, nil, ""))
+	if rideRef != ride.Slug {
+		http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes/new", http.StatusSeeOther)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, nil, ""))
 }
 
 func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *http.Request) {
@@ -507,7 +512,12 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		handlers.notFound(response, request)
 		return
 	}
-	rideID := chi.URLParam(request, "rideID")
+	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	if rideErr != nil {
+		handlers.notFound(response, request)
+		return
+	}
+	rideID := ride.ID
 	request.Body = http.MaxBytesReader(response, request.Body, maxRouteJSONBytes)
 	if err := request.ParseForm(); err != nil {
 		handlers.renderDrawnRouteError(response, request, user, rideID, "The route is too large or incomplete.")
@@ -533,7 +543,7 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		handlers.renderDrawnRouteError(response, request, user, rideID, "The route could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/routes", http.StatusSeeOther)
+	http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes", http.StatusSeeOther)
 }
 
 func drawnRoutePoints(request *http.Request) ([]routelib.Point, []routelib.Point, error) {
@@ -547,24 +557,42 @@ func drawnRoutePoints(request *http.Request) ([]routelib.Point, []routelib.Point
 	return points, waypoints, nil
 }
 
+func (handlers authHandlers) routeForReference(ctx context.Context, user *auth.User, rideID, routeRef string) (routelib.SavedRoute, error) {
+	routes, err := handlers.routeService.ListForRide(ctx, user.ID, rideID, user.PlatformRole == "admin")
+	if err != nil {
+		return routelib.SavedRoute{}, err
+	}
+	for _, route := range routes {
+		if route.ID == routeRef || route.URLSlug() == routeRef {
+			return handlers.routeService.GetForRide(ctx, user.ID, rideID, route.ID, user.PlatformRole == "admin")
+		}
+	}
+	return routelib.SavedRoute{}, routelib.ErrForbidden
+}
+
 func (handlers authHandlers) editDrawnRoutePage(response http.ResponseWriter, request *http.Request) {
 	user := handlers.currentUser(request)
 	if user == nil {
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	rideID := chi.URLParam(request, "rideID")
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	rideRef := chi.URLParam(request, "rideID")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.PlatformRole == "admin")
 	if err != nil {
 		handlers.notFound(response, request)
 		return
 	}
-	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, chi.URLParam(request, "routeID"), user.PlatformRole == "admin")
+	routeRef := chi.URLParam(request, "routeID")
+	route, err := handlers.routeForReference(request.Context(), user, ride.ID, routeRef)
 	if err != nil || route.SourceType != "drawn" {
 		handlers.notFound(response, request)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, &route, ""))
+	if rideRef != ride.Slug || routeRef != route.URLSlug() {
+		http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes/"+route.URLSlug()+"/draw", http.StatusSeeOther)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, &route, ""))
 }
 
 func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, request *http.Request) {
@@ -573,7 +601,17 @@ func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, requ
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	rideID, routeID := chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID")
+	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	if rideErr != nil {
+		handlers.notFound(response, request)
+		return
+	}
+	route, routeErr := handlers.routeForReference(request.Context(), user, ride.ID, chi.URLParam(request, "routeID"))
+	if routeErr != nil || route.SourceType != "drawn" {
+		handlers.notFound(response, request)
+		return
+	}
+	rideID, routeID := ride.ID, route.ID
 	request.Body = http.MaxBytesReader(response, request.Body, maxRouteJSONBytes)
 	if err := request.ParseForm(); err != nil {
 		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route is too large or incomplete.")
@@ -588,7 +626,7 @@ func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, requ
 		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route could not be updated. Check the route and try again.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/routes", http.StatusSeeOther)
+	http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes", http.StatusSeeOther)
 }
 
 func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
@@ -598,7 +636,7 @@ func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, &route, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, &route, message))
 }
 
 func (handlers authHandlers) featureEnabled(request *http.Request, key featureflags.Key) bool {
@@ -618,7 +656,7 @@ func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter,
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, nil, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, nil, message))
 }
 
 func writeJSONError(response http.ResponseWriter, status int, message string) {

@@ -8,6 +8,7 @@
 		style: "mapbox://styles/mapbox/outdoors-v12",
 		center: [-79.8711, 43.2557],
 		zoom: 11,
+		cooperativeGestures: true,
 	});
 	map.addControl(new mapboxgl.NavigationControl(), "top-right");
 
@@ -44,6 +45,7 @@
 	let routeDistanceMeters = 0;
 	let routeElevationGainMeters = 0;
 	let routeElevationAvailable = false;
+	let routeIsCurrent = false;
 	let elevationMarker = null;
 	let annotationMarkers = [];
 	let annotations = window.RetkiRouteVisuals.normalizeAnnotations(null);
@@ -73,12 +75,19 @@
 	map.on("load", () => {
 		map.addSource("route", { type: "geojson", data: routeFeature });
 		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route");
-		if (restoreDraft() || restoreInitialRoute()) {
+		const restoredSavedRoute = restoreInitialRoute();
+		const restoredDraft = !restoredSavedRoute && restoreDraft();
+		if (restoredSavedRoute || restoredDraft) {
 			renderMarkers();
-			const bounds = waypoints.reduce((value, point) => value.extend([point.lng, point.lat]), new mapboxgl.LngLatBounds());
+			const visiblePoints = routePoints.length >= 2 ? routePoints : waypoints;
+			const bounds = visiblePoints.reduce((value, point) => value.extend([point.lng, point.lat]), new mapboxgl.LngLatBounds());
 			map.fitBounds(bounds, { padding: 80, maxZoom: 14, duration: 0 });
-			snap();
+			if (restoredDraft) snap();
 		}
+	});
+
+	map.on("error", (event) => {
+		if (!map.loaded() && event?.error) status.textContent = "The map could not load. Check the Mapbox token and network connection.";
 	});
 
 	function copyWaypoints() {
@@ -121,10 +130,14 @@
 		if (!initialPayload) return false;
 		try {
 			const route = JSON.parse(initialPayload.textContent);
+			const geometry = Array.isArray(route.Geometry) ? route.Geometry.map((point) => Array.isArray(point)
+				? { lng: Number(point[0]), lat: Number(point[1]), elevation: point.length > 2 ? Number(point[2]) : null }
+				: { lng: Number(point.lng), lat: Number(point.lat), elevation: point.elevation == null ? null : Number(point.elevation) }) : [];
+			if (geometry.length < 2 || geometry.some((point) => !Number.isFinite(point.lat) || !Number.isFinite(point.lng))) return false;
 			let initial = Array.isArray(route.Waypoints) ? route.Waypoints : [];
-			if (initial.length < 2 && Array.isArray(route.Geometry) && route.Geometry.length >= 2) {
-				const step = Math.max(1, Math.ceil(route.Geometry.length / 49));
-				initial = route.Geometry.filter((_, index) => index % step === 0 || index === route.Geometry.length - 1);
+			if (initial.length < 2) {
+				const step = Math.max(1, Math.ceil(geometry.length / 49));
+				initial = geometry.filter((_, index) => index % step === 0 || index === geometry.length - 1);
 			}
 			const normalized = initial.map((point) => Array.isArray(point)
 				? { lng: Number(point[0]), lat: Number(point[1]) }
@@ -133,7 +146,14 @@
 			replaceWaypoints(normalized);
 			annotations = window.RetkiRouteVisuals.normalizeAnnotations(route.Annotations);
 			if (["road", "gravel", "mountain_bike"].includes(route.RideType)) rideType.value = route.RideType;
-			status.textContent = "Saved route loaded. Recalculating route…";
+			routeIsCurrent = true;
+			setRoute(geometry);
+			const elevationAvailable = window.RetkiRouteVisuals.hasElevation(geometry);
+			setMetrics(Number(route.DistanceM) || 0, Number(route.ElevationGainM) || 0, elevationAvailable);
+			routedWaypointCount = waypoints.length;
+			routedRideType = rideType.value;
+			status.textContent = "Saved route ready. Drag a stop to change it, or add another stop.";
+			if (!elevationAvailable) enrichMissingElevation(requestNumber);
 			return true;
 		} catch {
 			return false;
@@ -184,7 +204,7 @@
 		reverse.disabled = waypoints.length < 2;
 		closeLoop.disabled = waypoints.length < 2 || waypoints.length >= 50;
 		clear.disabled = waypoints.length === 0;
-		save.disabled = routePoints.length < 2;
+		save.disabled = routePoints.length < 2 || !routeIsCurrent;
 		annotationButtons.forEach((button) => { button.disabled = routePoints.length < 2; });
 	}
 
@@ -274,6 +294,7 @@
 		routeDistanceMeters = 0;
 		routeElevationGainMeters = 0;
 		routeElevationAvailable = false;
+		routeIsCurrent = false;
 		setRoute([]);
 		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, [], false, focusElevationPoint);
 		focusElevationPoint(null);
@@ -300,8 +321,9 @@
 		const currentRequest = ++requestNumber;
 		const controller = new AbortController();
 		activeRequest = controller;
+		routeIsCurrent = false;
 		status.textContent = "Calculating route…";
-		save.disabled = true;
+		updateControls();
 		try {
 			const response = await fetch(root.dataset.snapUrl, {
 				method: "POST",
@@ -338,15 +360,23 @@
 			}
 			routedWaypointCount = waypoints.length;
 			routedRideType = rideType.value;
+			routeIsCurrent = true;
+			updateControls();
 			status.textContent = "Route ready. Add another stop or save it.";
 			if (!routeElevationAvailable) enrichMissingElevation(currentRequest);
 		} catch (error) {
 			if (error instanceof DOMException && error.name === "AbortError") return;
 			if (currentRequest !== requestNumber) return;
-			resetRoute();
-			distance.textContent = "—";
-			elevation.textContent = "—";
-			status.textContent = error instanceof Error ? error.message : "The route could not be generated.";
+			if (routePoints.length < 2) {
+				resetRoute();
+				distance.textContent = "—";
+				elevation.textContent = "—";
+				status.textContent = error instanceof Error ? error.message : "The route could not be generated.";
+			} else {
+				routeIsCurrent = false;
+				updateControls();
+				status.textContent = "The change could not be routed. The last good route is still shown; undo or move the stop and try again.";
+			}
 		} finally {
 			if (activeRequest === controller) activeRequest = null;
 		}

@@ -305,7 +305,7 @@ templ datesTable(view ConsoleView, dates []rides.RideDate, from string) {
 templ consoleRoutes(view ConsoleView) {
 	<div class="console-toolbar">
 		if view.RouteBuilderEnabled {
-			<a class="button" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/new") }>Draw a route</a>
+			<a class="button" href={ templ.SafeURL("/manage/rides/" + view.Ride.Slug + "/routes/new") }>Draw a route</a>
 		}
 	</div>
 	if len(view.Routes) == 0 {
@@ -317,7 +317,7 @@ templ consoleRoutes(view ConsoleView) {
 					<strong>{ route.Name }</strong>
 					<span>{ routeStats(route) }</span>
 					<div class="console-row-actions">
-						<a class="button button--ghost" href={ templ.SafeURL(routeEditURL(view.Ride.ID, route)) }>Edit</a>
+						<a class="button button--ghost" href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) }>Edit</a>
 						<a class="button button--ghost danger-link" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a>
 					</div>
 				</article>
@@ -341,11 +341,11 @@ templ consoleRoutes(view ConsoleView) {
 	</section>
 }
 
-func routeEditURL(rideID string, route routelib.SavedRoute) string {
+func routeEditURL(rideSlug string, route routelib.SavedRoute) string {
 	if route.SourceType == "drawn" {
-		return "/manage/rides/" + rideID + "/routes/" + route.ID + "/draw"
+		return "/manage/rides/" + rideSlug + "/routes/" + route.URLSlug() + "/draw"
 	}
-	return "/manage/rides/" + rideID + "/routes/" + route.ID + "/edit"
+	return "/manage/rides/" + rideSlug + "/routes/" + route.ID + "/edit"
 }
 
 templ consoleOrganizers(view ConsoleView) {

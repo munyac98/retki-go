@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/gosimple/slug"
 )
 
 var (
@@ -79,6 +81,20 @@ type SavedRoute struct {
 	Filename       string
 	ExternalURL    string
 	UsageCount     int
+}
+
+// URLSlug keeps organizer links readable while retaining a short stable suffix
+// so two routes with the same name never collide.
+func (route SavedRoute) URLSlug() string {
+	base := slug.Make(route.Name)
+	if base == "" {
+		base = "route"
+	}
+	suffix := strings.ReplaceAll(route.ID, "-", "")
+	if len(suffix) > 8 {
+		suffix = suffix[len(suffix)-8:]
+	}
+	return base + "-" + suffix
 }
 
 type Store interface {

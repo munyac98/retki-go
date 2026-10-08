@@ -295,7 +295,8 @@ func (store *PostgresStore) GetForUser(ctx context.Context, userID, rideID strin
 		FROM rides
 		LEFT JOIN ride_managers
 		  ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
-		WHERE rides.id = $2
+		WHERE (rides.id = CASE WHEN $2 ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN $2::uuid ELSE NULL END
+		       OR rides.slug = $2)
 		  AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 	`, userID, rideID, platformAdmin).Scan(
