@@ -235,8 +235,11 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-metrics > div + div { border-left: 1px solid var(--border); padding-left: 0.75rem; }
 .route-metrics dt { color: var(--muted); font-size: var(--text-xs); }
 .route-metrics dd { margin: 0.2rem 0 0; font-size: 1.25rem; font-weight: 700; }
-.elevation-profile--builder { margin: -0.35rem 0 1rem; border: 1px solid var(--border); border-radius: var(--radius-ui); }
-.elevation-profile--builder svg { height: 5.5rem; }
+.elevation-profile--builder { position: absolute; right: 0; bottom: 0; left: 0; z-index: 3; margin: 0; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--route) 8%, var(--paper)); box-shadow: 0 -0.35rem 1.25rem rgb(20 30 25 / 14%); }
+.elevation-profile--builder svg { height: clamp(7rem, 18dvh, 10rem); }
+.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .route-builder-drawer { max-height: calc(100dvh - 11rem); }
+.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-left,
+.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-right { bottom: clamp(7rem, 18dvh, 10rem); }
 .route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--route); color: white; font-weight: 800; cursor: grab; box-shadow: var(--shadow-overlay); }
 .route-guide-editor { display: grid; gap: 0.65rem; margin-bottom: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
@@ -627,6 +630,7 @@ fieldset.form-section legend { float: left; width: 100%; margin: 0 0 0.75rem; pa
 	.site-nav a { padding-inline: 0.55rem; }
 
 	.route-builder-drawer { top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 60dvh; border-width: 1px 0 0; border-radius: 0.75rem 0.75rem 0 0; padding: 1rem var(--content-padding-inline) calc(1rem + env(safe-area-inset-bottom)); }
+	.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .route-builder-drawer { bottom: calc(clamp(7rem, 18dvh, 10rem) + env(safe-area-inset-bottom)); max-height: min(60dvh, calc(100dvh - clamp(7rem, 18dvh, 10rem) - env(safe-area-inset-bottom) - 0.75rem)); }
 	.route-builder-drawer h1 { margin-bottom: 0.25rem; font-size: 1.35rem; }
 	/* On phones the status line already gives the next step, so the eyebrow and intro are dropped to save height. */
 	.route-builder-drawer > .eyebrow, .route-builder-drawer > p:not(.eyebrow):not([role]) { display: none; }
@@ -634,6 +638,8 @@ fieldset.form-section legend { float: left; width: 100%; margin: 0 0 0.75rem; pa
 	/* The sheet covers the bottom of the map, so the Mapbox logo and attribution move to the top left, where Mapbox requires them to stay visible. */
 	.route-builder-canvas .mapboxgl-ctrl-bottom-left { top: 0; bottom: auto; }
 	.route-builder-canvas .mapboxgl-ctrl-bottom-right { top: 2.25rem; right: auto; bottom: auto; left: 0; }
+	.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-left { top: 0; bottom: auto; }
+	.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-right { top: 2.25rem; right: auto; bottom: auto; left: 0; }
 	/* Keep the save form in view: it pins to the bottom of the sheet while the rest scrolls. */
 	.route-builder-drawer form { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); z-index: 1; margin: 0 calc(-1 * var(--content-padding-inline)) calc(-1rem - env(safe-area-inset-bottom)); background: var(--paper); padding: 0.75rem var(--content-padding-inline) calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--border); }
 	#public-route-map { min-height: 20rem; }
