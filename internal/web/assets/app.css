@@ -185,6 +185,14 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .discovery-map-empty { display: grid; color: var(--muted); place-items: center; }
 
 #public-route-map { width: 100%; height: min(52vh, 34rem); min-height: 24rem; }
+.elevation-profile { position: relative; overflow: hidden; background: color-mix(in srgb, var(--route) 8%, var(--paper)); }
+.elevation-profile[hidden] { display: none; }
+.elevation-profile svg { display: block; width: 100%; height: 7rem; }
+.elevation-profile__fill { fill: color-mix(in srgb, var(--route) 24%, transparent); }
+.elevation-profile__line { fill: none; stroke: var(--route); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.elevation-profile__labels { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: space-between; padding: 0.4rem 0.6rem; color: var(--faint); font-size: var(--text-xs); pointer-events: none; }
+.elevation-profile__labels strong { color: var(--ink); font-weight: 650; }
+.elevation-profile--public { border-top: 1px solid var(--border); }
 
 /* Route builder */
 .route-builder-body { overflow: hidden; background: var(--surface-muted); }
@@ -205,6 +213,8 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-metrics > div + div { border-left: 1px solid var(--border); padding-left: 0.75rem; }
 .route-metrics dt { color: var(--muted); font-size: var(--text-xs); }
 .route-metrics dd { margin: 0.2rem 0 0; font-size: 1.25rem; font-weight: 700; }
+.elevation-profile--builder { margin: -0.35rem 0 1rem; border: 1px solid var(--border); border-radius: var(--radius-ui); }
+.elevation-profile--builder svg { height: 5.5rem; }
 .route-actions { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--route); color: white; font-weight: 800; cursor: grab; box-shadow: var(--shadow-overlay); }
 

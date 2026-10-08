@@ -14,6 +14,7 @@
 	const status = document.getElementById("route-status");
 	const distance = document.getElementById("route-distance");
 	const elevation = document.getElementById("route-elevation");
+	const elevationProfile = document.getElementById("route-elevation-profile");
 	const pointsInput = document.getElementById("route-points");
 	const rideType = document.getElementById("drawn-route-type");
 	const undo = document.getElementById("route-undo");
@@ -38,13 +39,7 @@
 
 	map.on("load", () => {
 		map.addSource("route", { type: "geojson", data: routeFeature });
-		map.addLayer({
-			id: "route",
-			type: "line",
-			source: "route",
-			layout: { "line-cap": "round", "line-join": "round" },
-			paint: { "line-color": "#285b4d", "line-width": 5, "line-opacity": 0.95 },
-		});
+		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route");
 	});
 
 	function renderMarkers() {
@@ -87,6 +82,7 @@
 		routeElevationAvailable = elevationAvailable;
 		distance.textContent = `${(distanceMeters / 1000).toFixed(1)} km`;
 		elevation.textContent = elevationAvailable ? `${elevationGainMeters} m` : "—";
+		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, routePoints, elevationAvailable);
 	}
 
 	function resetRoute() {
@@ -96,6 +92,7 @@
 		routeElevationGainMeters = 0;
 		routeElevationAvailable = false;
 		setRoute([]);
+		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, [], false);
 	}
 
 	async function snap(preferIncremental = false) {

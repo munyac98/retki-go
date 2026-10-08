@@ -11,6 +11,7 @@
 		return;
 	}
 	if (!Array.isArray(route.Geometry) || route.Geometry.length < 2) return;
+	const elevationProfile = document.querySelector("#public-route-elevation-profile");
 
 	mapboxgl.accessToken = container.dataset.mapboxToken;
 	const map = new mapboxgl.Map({
@@ -25,13 +26,8 @@
 			type: "geojson",
 			data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.Geometry } },
 		});
-		map.addLayer({
-			id: "ride-route",
-			type: "line",
-			source: "ride-route",
-			layout: { "line-cap": "round", "line-join": "round" },
-			paint: { "line-color": "#285b4d", "line-width": 5, "line-opacity": 0.95 },
-		});
+		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "ride-route", "ride-route");
+		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, route.Geometry);
 		const bounds = route.Geometry.reduce(
 			(current, coordinate) => current.extend(coordinate),
 			new mapboxgl.LngLatBounds(route.Geometry[0], route.Geometry[0]),

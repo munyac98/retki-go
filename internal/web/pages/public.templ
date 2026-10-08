@@ -121,6 +121,7 @@ templ PublicRidePage(view PublicRideView) {
 					<section class="management-panel ride-route" aria-label="Route">
 						if view.Route != nil && view.MapboxToken != "" {
 							<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+							<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
 							@templ.JSONScript("public-route", view.Route)
 							<p class="ride-route__foot"><strong>{ view.Route.Name }</strong> <span>{ routeSummary(view.Route) }</span></p>
 						} else {
@@ -151,6 +152,7 @@ templ PublicRidePage(view PublicRideView) {
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
+			<script src="/assets/route-visuals.js" defer></script>
 			<script src="/assets/public-route-map.js" defer></script>
 		}
 	}
