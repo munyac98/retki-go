@@ -86,6 +86,7 @@ type Store interface {
 	GetForRide(context.Context, string, string, string, bool) (SavedRoute, error)
 	Create(context.Context, string, string, SavedRoute, bool) (SavedRoute, error)
 	Update(context.Context, string, string, string, string, string, bool) (SavedRoute, error)
+	UpdateGPX(context.Context, string, string, string, SavedRoute, bool) (SavedRoute, error)
 	UpdateDrawn(context.Context, string, string, string, SavedRoute, bool) (SavedRoute, error)
 	Archive(context.Context, string, string, string, bool) error
 	AttachToDate(context.Context, string, string, string, string, bool) error
@@ -170,6 +171,28 @@ func (service *Service) UploadGPX(ctx context.Context, userID, rideID, name, rid
 		return SavedRoute{}, err
 	}
 	return service.store.Create(ctx, userID, rideID, SavedRoute{
+		Name: name, RideType: rideType, SourceType: "gpx", Geometry: parsed.Geometry,
+		DistanceM: parsed.DistanceM, ElevationGainM: parsed.ElevationGain, Filename: filename,
+	}, platformAdmin)
+}
+
+func (service *Service) ReplaceGPX(ctx context.Context, userID, rideID, routeID, name, rideType, filename string, data []byte, platformAdmin bool) (SavedRoute, error) {
+	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	name, rideType, err := normalizeMetadata(name, rideType)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	filename = filepath.Base(filename)
+	if filename == "." || len(filename) > 255 {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	parsed, err := parseGPX(data)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	return service.store.UpdateGPX(ctx, userID, rideID, routeID, SavedRoute{
 		Name: name, RideType: rideType, SourceType: "gpx", Geometry: parsed.Geometry,
 		DistanceM: parsed.DistanceM, ElevationGainM: parsed.ElevationGain, Filename: filename,
 	}, platformAdmin)

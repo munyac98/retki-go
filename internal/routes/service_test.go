@@ -50,6 +50,10 @@ func (store *routeStoreStub) Update(_ context.Context, _, _, _ string, name, rid
 	store.updatedType = rideType
 	return SavedRoute{Name: name, RideType: rideType}, nil
 }
+func (store *routeStoreStub) UpdateGPX(_ context.Context, _, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
+	store.created = route
+	return route, nil
+}
 func (store *routeStoreStub) UpdateDrawn(_ context.Context, _, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
 	return route, nil
 }

@@ -317,7 +317,7 @@ templ consoleRoutes(view ConsoleView) {
 					<strong>{ route.Name }</strong>
 					<span>{ routeStats(route) }</span>
 					<div class="console-row-actions">
-						<a class="button button--ghost" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/edit") }>Edit</a>
+						<a class="button button--ghost" href={ templ.SafeURL(routeEditURL(view.Ride.ID, route)) }>Edit</a>
 						<a class="button button--ghost danger-link" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a>
 					</div>
 				</article>
@@ -339,6 +339,13 @@ templ consoleRoutes(view ConsoleView) {
 			</form>
 		</details>
 	</section>
+}
+
+func routeEditURL(rideID string, route routelib.SavedRoute) string {
+	if route.SourceType == "drawn" {
+		return "/manage/rides/" + rideID + "/routes/" + route.ID + "/draw"
+	}
+	return "/manage/rides/" + rideID + "/routes/" + route.ID + "/edit"
 }
 
 templ consoleOrganizers(view ConsoleView) {

@@ -733,15 +733,53 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 		return
 	}
 	rideID, routeID := chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID")
-	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
-	if err := request.ParseForm(); err != nil {
-		handlers.renderRouteEditError(response, request, user, rideID, routeID, "Check the route details and try again.")
+	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	if errors.Is(err, routelib.ErrForbidden) {
+		handlers.notFound(response, request)
 		return
 	}
-	_, err := handlers.routeService.Update(request.Context(), user.ID, rideID, routeID,
-		request.FormValue("name"), request.FormValue("ride_type"), user.PlatformRole == "admin")
+	if err != nil {
+		handlers.logError(request, "load route before update", err)
+		handlers.unavailable(response, request, "The route could not be loaded.")
+		return
+	}
+	if route.SourceType == "gpx" {
+		request.Body = http.MaxBytesReader(response, request.Body, 10<<20)
+		if err = request.ParseMultipartForm(10 << 20); err != nil {
+			handlers.renderRouteEditError(response, request, user, rideID, routeID, "Choose a GPX file smaller than 10 MB.")
+			return
+		}
+		file, header, fileErr := request.FormFile("gpx")
+		if errors.Is(fileErr, http.ErrMissingFile) {
+			_, err = handlers.routeService.Update(request.Context(), user.ID, rideID, routeID,
+				request.FormValue("name"), request.FormValue("ride_type"), user.PlatformRole == "admin")
+		} else if fileErr != nil {
+			err = fileErr
+		} else {
+			defer file.Close()
+			var data []byte
+			data, err = io.ReadAll(io.LimitReader(file, (10<<20)+1))
+			if err == nil && len(data) > 10<<20 {
+				err = routelib.ErrInvalidInput
+			}
+			if err == nil {
+				_, err = handlers.routeService.ReplaceGPX(request.Context(), user.ID, rideID, routeID,
+					request.FormValue("name"), request.FormValue("ride_type"), header.Filename, data, user.PlatformRole == "admin")
+			}
+		}
+	} else {
+		request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
+		if err = request.ParseForm(); err == nil {
+			_, err = handlers.routeService.Update(request.Context(), user.ID, rideID, routeID,
+				request.FormValue("name"), request.FormValue("ride_type"), user.PlatformRole == "admin")
+		}
+	}
 	if errors.Is(err, routelib.ErrInvalidInput) {
-		handlers.renderRouteEditError(response, request, user, rideID, routeID, "Enter a route name and choose what it is best for.")
+		handlers.renderRouteEditError(response, request, user, rideID, routeID, "Enter the route details and choose a valid GPX track.")
+		return
+	}
+	if errors.Is(err, routelib.ErrInvalidGPX) {
+		handlers.renderRouteEditError(response, request, user, rideID, routeID, "Choose a valid GPX track with at least two points.")
 		return
 	}
 	if errors.Is(err, routelib.ErrForbidden) {

@@ -145,6 +145,33 @@ func (store *PostgresStore) Update(ctx context.Context, userID, rideID, routeID,
 	return route, err
 }
 
+func (store *PostgresStore) UpdateGPX(ctx context.Context, userID, rideID, routeID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
+	err := store.pool.QueryRow(ctx, `
+		UPDATE saved_routes routes
+		SET name = $5, ride_type = $6, geometry = $7, distance_m = $8,
+		    elevation_gain_m = $9, original_filename = $10, updated_at = now()
+		FROM rides
+		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
+		  AND routes.source_type = 'gpx' AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+		RETURNING routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
+		          routes.source_type, routes.geometry, COALESCE(routes.annotations, 'null'::jsonb),
+		          routes.distance_m, routes.elevation_gain_m, COALESCE(routes.original_filename, ''),
+		          COALESCE(routes.external_url, '')
+	`, userID, rideID, routeID, platformAdmin, route.Name, route.RideType, route.Geometry,
+		route.DistanceM, route.ElevationGainM, route.Filename).Scan(
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		&route.Geometry, &route.Annotations, &route.DistanceM, &route.ElevationGainM,
+		&route.Filename, &route.ExternalURL,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return SavedRoute{}, ErrForbidden
+	}
+	return route, err
+}
+
 func (store *PostgresStore) Archive(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) error {
 	tx, err := store.pool.Begin(ctx)
 	if err != nil {
