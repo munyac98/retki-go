@@ -172,12 +172,12 @@ templ PublicRidePage(view PublicRideView) {
 				}
 			</aside>
 		</div>
-		<script src="/assets/public-ride.js" defer></script>
+		<script src={ asset("/assets/public-ride.js") } defer></script>
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
-			<script src="/assets/route-visuals.js" defer></script>
-			<script src="/assets/public-route-map.js" defer></script>
+			<script src={ asset("/assets/route-visuals.js") } defer></script>
+			<script src={ asset("/assets/public-route-map.js") } defer></script>
 		}
 	}
 }
@@ -284,7 +284,7 @@ templ publicPage(title, current string) {
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title } · Retki</title>
-			<link rel="stylesheet" href="/assets/app.css"/>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="public-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -325,7 +325,7 @@ templ mapPage(title, current string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="description" content="Group rides are organised in private chats, Facebook groups and Instagram stories. Retki puts them in one place, so you can just show up."/>
 			<title>{ title } · Retki</title>
-			<link rel="stylesheet" href="/assets/app.css"/>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="map-body">
 			<a class="skip-link" href="#main">Skip to content</a>

@@ -56,9 +56,9 @@ templ consoleShell(view ConsoleView) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			<title>{ tabTitle(view.Tab) } · { view.Ride.Name } · Retki</title>
-			<link rel="stylesheet" href="/assets/app.css"/>
-			<script src="/assets/console.js" defer></script>
-			<script src="/assets/meetup.js" defer></script>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
+			<script src={ asset("/assets/console.js") } defer></script>
+			<script src={ asset("/assets/meetup.js") } defer></script>
 		</head>
 		<body class="management-body console-body">
 			<a class="skip-link" href="#main">Skip to content</a>

@@ -175,7 +175,11 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	}
 	assetHandler := http.FileServer(http.FS(assetFiles))
 	router.Handle("/assets/*", http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-		response.Header().Set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
+		if request.URL.Query().Has("v") {
+			response.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			response.Header().Set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
+		}
 		assetHandler.ServeHTTP(response, request)
 	}))
 

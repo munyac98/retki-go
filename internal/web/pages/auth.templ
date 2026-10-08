@@ -213,11 +213,11 @@ templ RouteBuilder(rideID, rideName, mapboxToken string, route *routelib.SavedRo
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			<title>{ routeBuilderHeading(route) }</title>
-			<link rel="stylesheet" href="/assets/app.css"/>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 			<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
-			<script src="/assets/route-visuals.js" defer></script>
-			<script src="/assets/route-builder.js" defer></script>
+			<script src={ asset("/assets/route-visuals.js") } defer></script>
+			<script src={ asset("/assets/route-builder.js") } defer></script>
 		</head>
 		<body class="route-builder-body">
 			<main id="route-builder" class="route-builder-canvas" data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" } data-ride-id={ rideID } data-draft-id={ routeBuilderDraftID(route) }>
@@ -398,7 +398,7 @@ templ page(title string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
-			<link rel="stylesheet" href="/assets/app.css"/>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="auth-body">
 			<main class="auth-shell">
@@ -416,8 +416,8 @@ templ managementPage(title string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
-			<link rel="stylesheet" href="/assets/app.css"/>
-			<script src="/assets/meetup.js" defer></script>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
+			<script src={ asset("/assets/meetup.js") } defer></script>
 		</head>
 		<body class="management-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -445,7 +445,7 @@ templ managementPage(title string) {
 			<main id="main" class="management-main site-frame">
 				{ children... }
 			</main>
-			<script src="/assets/route-options.js" defer></script>
+			<script src={ asset("/assets/route-options.js") } defer></script>
 		</body>
 	</html>
 }
