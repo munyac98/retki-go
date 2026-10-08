@@ -246,6 +246,14 @@
 		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, routePoints, elevationAvailable, focusElevationPoint);
 	}
 
+	async function enrichMissingElevation(currentRequest) {
+		const enriched = await window.RetkiRouteVisuals.enrichElevationFromTerrain(map, routePoints);
+		if (!enriched || currentRequest !== requestNumber) return;
+		setRoute(enriched.points);
+		setMetrics(routeDistanceMeters, enriched.elevationGain, true);
+		status.textContent = "Route ready with elevation. Add another stop or save it.";
+	}
+
 	function resetRoute() {
 		routedWaypointCount = 0;
 		routedRideType = "";
@@ -317,6 +325,7 @@
 			routedWaypointCount = waypoints.length;
 			routedRideType = rideType.value;
 			status.textContent = "Route ready. Add another stop or save it.";
+			if (!routeElevationAvailable) enrichMissingElevation(currentRequest);
 		} catch (error) {
 			if (error instanceof DOMException && error.name === "AbortError") return;
 			if (currentRequest !== requestNumber) return;

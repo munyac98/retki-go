@@ -44,7 +44,7 @@
 		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "ride-route", "ride-route");
 		const annotations = window.RetkiRouteVisuals.addRouteAnnotations(map, route.Geometry, route.Annotations, "ride-route");
 		if (map.getLayer("ride-route-direction")) map.moveLayer("ride-route-direction");
-		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, route.Geometry, true, focusElevationPoint);
+		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, route.Geometry, window.RetkiRouteVisuals.hasElevation(route.Geometry), focusElevationPoint);
 		const usedGuideIDs = [...new Set(annotations.sections.map((section) => section.guideId))];
 		if (routeGuideElement && (usedGuideIDs.length > 0 || annotations.markers.length > 0)) {
 			const title = document.createElement("strong");
@@ -99,5 +99,10 @@
 			new mapboxgl.LngLatBounds(route.Geometry[0], route.Geometry[0]),
 		);
 		map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
+		if (!window.RetkiRouteVisuals.hasElevation(route.Geometry)) {
+			window.RetkiRouteVisuals.enrichElevationFromTerrain(map, route.Geometry).then((enriched) => {
+				if (enriched) window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, enriched.points, true, focusElevationPoint);
+			});
+		}
 	});
 })();

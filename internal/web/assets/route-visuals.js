@@ -5,7 +5,11 @@
 		if (Array.isArray(point)) {
 			return { lng: Number(point[0]), lat: Number(point[1]), elevation: point.length > 2 ? Number(point[2]) : null };
 		}
-		return { lng: Number(point.lng), lat: Number(point.lat), elevation: Number(point.elevation ?? 0) };
+		return { lng: Number(point.lng), lat: Number(point.lat), elevation: point.elevation == null ? null : Number(point.elevation) };
+	}
+
+	function hasElevation(rawPoints) {
+		return rawPoints.length >= 2 && rawPoints.map(normalizePoint).every((point) => Number.isFinite(point.elevation));
 	}
 
 	function distanceMeters(left, right) {
@@ -117,6 +121,68 @@
 			event.preventDefault();
 			showSample(selectedIndex + (event.key === "ArrowRight" ? 1 : -1));
 		});
+	}
+
+	async function enrichElevationFromTerrain(map, rawPoints) {
+		const points = rawPoints.map(normalizePoint);
+		if (points.length < 2 || points.some((point) => !Number.isFinite(point.lng) || !Number.isFinite(point.lat))) return null;
+		if (hasElevation(rawPoints)) return { points, elevationGain: elevationGain(points) };
+		try {
+			if (!map.getSource("retki-terrain-dem")) {
+				map.addSource("retki-terrain-dem", {
+					type: "raster-dem",
+					url: "mapbox://mapbox.mapbox-terrain-dem-v1",
+					tileSize: 512,
+					maxzoom: 14,
+				});
+				map.setTerrain({ source: "retki-terrain-dem", exaggeration: 1 });
+			}
+			await new Promise((resolve) => {
+				const timeout = window.setTimeout(resolve, 8000);
+				map.once("idle", () => {
+					window.clearTimeout(timeout);
+					resolve();
+				});
+			});
+			const stride = Math.max(1, Math.ceil((points.length - 1) / 511));
+			const samples = [];
+			for (let index = 0; index < points.length; index += stride) samples.push(index);
+			if (samples[samples.length - 1] !== points.length - 1) samples.push(points.length - 1);
+			const measured = samples.flatMap((index) => {
+				const elevation = map.queryTerrainElevation([points[index].lng, points[index].lat], { exaggerated: false });
+				return Number.isFinite(elevation) ? [{ index, elevation }] : [];
+			});
+			if (measured.length < 2) return null;
+			const enriched = points.map((point) => ({ ...point }));
+			for (let sampleIndex = 1; sampleIndex < measured.length; sampleIndex++) {
+				const left = measured[sampleIndex - 1];
+				const right = measured[sampleIndex];
+				for (let index = left.index; index <= right.index; index++) {
+					const ratio = right.index === left.index ? 0 : (index - left.index) / (right.index - left.index);
+					enriched[index].elevation = left.elevation + (right.elevation - left.elevation) * ratio;
+				}
+			}
+			for (let index = 0; index < measured[0].index; index++) enriched[index].elevation = measured[0].elevation;
+			for (let index = measured[measured.length - 1].index; index < enriched.length; index++) enriched[index].elevation = measured[measured.length - 1].elevation;
+			return { points: enriched, elevationGain: elevationGain(enriched) };
+		} catch {
+			return null;
+		}
+	}
+
+	function elevationGain(points) {
+		let gain = 0;
+		let baseline = points[0]?.elevation || 0;
+		for (let index = 1; index < points.length; index++) {
+			const difference = points[index].elevation - baseline;
+			if (difference >= 1) {
+				gain += difference;
+				baseline = points[index].elevation;
+			} else if (difference <= -1) {
+				baseline = points[index].elevation;
+			}
+		}
+		return Math.round(gain);
 	}
 
 	function addDirectionalRouteLayers(map, source, prefix, color = "#285b4d") {
@@ -269,5 +335,5 @@
 		return annotations;
 	}
 
-	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide };
+	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, enrichElevationFromTerrain, hasElevation, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide };
 })();
