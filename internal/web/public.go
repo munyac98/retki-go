@@ -135,14 +135,10 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		handlers.unavailable(response, request, "The ride could not be loaded.")
 		return
 	}
-	var selectedDate *rides.RideDate
-	requestedDate := request.URL.Query().Get("date")
-	for index := range ride.Dates {
-		date := &ride.Dates[index]
-		if requestedDate == "" || requestedDate == date.ID {
-			selectedDate = date
-			break
-		}
+	selectedDate, validDate := selectPublicRideDate(ride.Dates, request.URL.Query().Get("date"))
+	if !validDate {
+		handlers.notFound(response, request)
+		return
 	}
 	var selectedRoute *routelib.SavedRoute
 	var routeOptions []routelib.SavedRoute
@@ -176,6 +172,24 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		return
 	}
 	handlers.render(response, request, http.StatusOK, view)
+}
+
+func selectPublicRideDate(dates []rides.RideDate, requested string) (*rides.RideDate, bool) {
+	if requested == "" {
+		if len(dates) == 0 {
+			return nil, true
+		}
+		return &dates[0], true
+	}
+	if _, err := time.Parse("2006-01-02", requested); err != nil {
+		return nil, false
+	}
+	for index := range dates {
+		if dates[index].Date.Format("2006-01-02") == requested {
+			return &dates[index], true
+		}
+	}
+	return nil, false
 }
 
 func mondayFor(value time.Time) time.Time {

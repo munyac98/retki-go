@@ -3,6 +3,9 @@ package web
 import (
 	"net/url"
 	"testing"
+	"time"
+
+	"github.com/munyac98/retki-go/internal/rides"
 )
 
 func TestParseRideFilter(t *testing.T) {
@@ -18,5 +21,19 @@ func TestParseRideFilter(t *testing.T) {
 	}
 	if _, ok := parseRideFilter(url.Values{"day": {"Wednesday"}}); ok {
 		t.Fatal("parseRideFilter(invalid day) accepted invalid input")
+	}
+}
+
+func TestSelectPublicRideDateUsesReadableDate(t *testing.T) {
+	dates := []rides.RideDate{{ID: "internal-uuid", Date: time.Date(2026, 10, 14, 0, 0, 0, 0, time.UTC)}}
+
+	selected, ok := selectPublicRideDate(dates, "2026-10-14")
+	if !ok || selected == nil || selected.ID != "internal-uuid" {
+		t.Fatalf("selectPublicRideDate() = %#v, %v", selected, ok)
+	}
+	for _, value := range []string{"internal-uuid", "2026-14-10", "2026-10-15"} {
+		if _, ok := selectPublicRideDate(dates, value); ok {
+			t.Fatalf("selectPublicRideDate(%q) accepted invalid or missing date", value)
+		}
 	}
 }

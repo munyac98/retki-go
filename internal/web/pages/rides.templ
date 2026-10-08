@@ -156,7 +156,7 @@ templ filterGroup(label, name string, selected []string, options [][2]string) {
 }
 
 templ rideRow(item rideOccurrence) {
-	<a class="ride-row" href={ templ.SafeURL("/group-rides/" + item.Ride.Slug + "?date=" + item.Date.ID) } data-ride-id={ item.Date.ID }>
+	<a class="ride-row" href={ templ.SafeURL(publicRideURL(item.Ride.Slug, item.Date.Date, "")) } data-ride-id={ item.Date.ID }>
 		<span class="ride-row__time">{ formatClock(item.Date.StartTime) }</span>
 		<span class="ride-row__body">
 			<strong>{ item.Ride.Name }</strong>
@@ -320,7 +320,7 @@ func mapRides(days []rideDay) []mapRide {
 				When:  dayHeading(day.Day) + " · " + day.Day.Format("January 2") + " · " + formatClock(item.Date.StartTime),
 				Meet:  item.Date.MeetupName, Facts: facts, Surface: firstOr(item.Date.RideTypes, "road"), Style: dropLabel(item.Date.DropPolicy), StyleTag: dropTagClass(item.Date.DropPolicy),
 				Lat: *item.Date.MeetupLatitude, Lng: *item.Date.MeetupLongitude,
-				URL: "/group-rides/" + item.Ride.Slug + "?date=" + item.Date.ID,
+				URL: publicRideURL(item.Ride.Slug, item.Date.Date, ""),
 			})
 		}
 	}

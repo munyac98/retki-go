@@ -60,6 +60,14 @@ func routeCurrent(route *routelib.SavedRoute, routeID string) string {
 	return "false"
 }
 
+func publicRideURL(slug string, date time.Time, routeID string) string {
+	query := url.Values{"date": {date.Format("2006-01-02")}}
+	if routeID != "" {
+		query.Set("route", routeID)
+	}
+	return "/group-rides/" + slug + "?" + query.Encode()
+}
+
 templ PublicRidePage(view PublicRideView) {
 	@publicPage(view.Ride.Name, "discover") {
 		<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Discover</a> <span aria-hidden="true">/</span> { view.Ride.Name }</nav>
@@ -130,7 +138,7 @@ templ PublicRidePage(view PublicRideView) {
 						if len(view.Routes) > 1 {
 							<nav class="public-route-options" aria-label="Route options">
 								for index, route := range view.Routes {
-									<a href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "?date=" + view.SelectedDate.ID + "&route=" + route.ID) } aria-current={ routeCurrent(view.Route, route.ID) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, route.Name) }</strong><small>{ routeSummary(&route) }</small></a>
+									<a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, route.ID)) } aria-current={ routeCurrent(view.Route, route.ID) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, route.Name) }</strong><small>{ routeSummary(&route) }</small></a>
 								}
 							</nav>
 						}
@@ -153,7 +161,7 @@ templ PublicRidePage(view PublicRideView) {
 					<p class="ride-dates__empty">No upcoming rides are listed.</p>
 				}
 				for _, date := range view.Ride.Dates {
-					<a class={ "ride-date", templ.KV("is-selected", view.SelectedDate != nil && view.SelectedDate.ID == date.ID), templ.KV("is-cancelled", date.Status == "cancelled") } href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "?date=" + date.ID) }>
+					<a class={ "ride-date", templ.KV("is-selected", view.SelectedDate != nil && view.SelectedDate.ID == date.ID), templ.KV("is-cancelled", date.Status == "cancelled") } href={ templ.SafeURL(publicRideURL(view.Ride.Slug, date.Date, "")) }>
 						<span class="ride-date__day"><small>{ date.Date.Format("Mon") }</small>{ date.Date.Format("2") }</span>
 						<span class="ride-date__body"><strong>{ date.Name }</strong><span>{ date.Date.Format("January") } · { formatClock(date.StartTime) }</span></span>
 						if date.Status == "cancelled" {

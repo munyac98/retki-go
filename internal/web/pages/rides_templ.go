@@ -586,9 +586,9 @@ func rideRow(item rideOccurrence) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var23 templ.SafeURL
-		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL("/group-rides/" + item.Ride.Slug + "?date=" + item.Date.ID))
+		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(publicRideURL(item.Ride.Slug, item.Date.Date, "")))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 159, Col: 101}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 159, Col: 92}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 		if templ_7745c5c3_Err != nil {
@@ -601,7 +601,7 @@ func rideRow(item rideOccurrence) templ.Component {
 		var templ_7745c5c3_Var24 string
 		templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.ResolveAttributeValue(item.Date.ID)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 159, Col: 131}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 159, Col: 122}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
 		if templ_7745c5c3_Err != nil {
@@ -856,7 +856,7 @@ func mapRides(days []rideDay) []mapRide {
 				When:  dayHeading(day.Day) + " · " + day.Day.Format("January 2") + " · " + formatClock(item.Date.StartTime),
 				Meet:  item.Date.MeetupName, Facts: facts, Surface: firstOr(item.Date.RideTypes, "road"), Style: dropLabel(item.Date.DropPolicy), StyleTag: dropTagClass(item.Date.DropPolicy),
 				Lat: *item.Date.MeetupLatitude, Lng: *item.Date.MeetupLongitude,
-				URL: "/group-rides/" + item.Ride.Slug + "?date=" + item.Date.ID,
+				URL: publicRideURL(item.Ride.Slug, item.Date.Date, ""),
 			})
 		}
 	}
