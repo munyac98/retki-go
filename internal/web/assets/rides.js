@@ -120,7 +120,7 @@
 	const directionsButton = (lat, lng) => `<a class="button button--secondary" href="${directions(lat, lng)}" target="_blank" rel="noopener">Directions</a>`;
 	const rideDetail = (ride, spot) => `
 		<button class="map-card__close" type="button" aria-label="Close" data-close>×</button>
-		${spot && spot.rides.length > 1 ? `<button class="button--text map-card__back" type="button" data-back>← ${spot.rides.length} rides here</button>` : ""}
+		${spot && spot.rides.length > 1 ? `<button class="button--text map-card__back" type="button" data-back>← Back to all ${spot.rides.length} rides</button>` : ""}
 		<p class="map-card__when">${text(ride.when)}</p>
 		<h2>${text(ride.group)}</h2>
 		<p class="map-card__title">${text(ride.title)}${ride.meet ? ` · from ${text(ride.meet)}` : ""}</p>
