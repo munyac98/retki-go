@@ -4,6 +4,7 @@ import (
 	"errors"
 	"mime"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -40,9 +41,13 @@ func (handlers authHandlers) downloadRoute(response http.ResponseWriter, request
 }
 
 func (handlers authHandlers) discoverPage(response http.ResponseWriter, request *http.Request) {
-	query := request.URL.Query().Get("q")
-	near := request.URL.Query().Get("near")
-	publicRides, err := handlers.rideService.ListPublic(request.Context(), rides.PublicFilter{Query: query, Near: near, Limit: 30})
+	values := request.URL.Query()
+	filter, ok := parseRideFilter(values)
+	if !ok {
+		handlers.badRequest(response, request, badLinkHeading, "That category doesn't exist.")
+		return
+	}
+	publicRides, err := handlers.rideService.ListPublic(request.Context(), filter)
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.badRequest(response, request, searchFailedHeading, "Try a shorter or different search.")
 		return
@@ -52,31 +57,9 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 		handlers.unavailable(response, request, "Rides could not be loaded.")
 		return
 	}
-
-	pageNumber := 1
-	if rawPage := request.URL.Query().Get("page"); rawPage != "" {
-		pageNumber, err = strconv.Atoi(rawPage)
-		if err != nil || pageNumber < 1 || pageNumber > 10_000 {
-			handlers.badRequest(response, request, badLinkHeading, "That page of results doesn't exist.")
-			return
-		}
-	}
-	categories := make([]places.Category, 0, len(request.URL.Query()["category"]))
-	for _, rawCategory := range request.URL.Query()["category"] {
-		category, valid := places.ParseCategory(rawCategory)
-		if !valid {
-			handlers.badRequest(response, request, badLinkHeading, "That category doesn't exist.")
-			return
-		}
-		categories = append(categories, category)
-	}
-	const pageSize = 24
+	// Places are a map layer and a short list beside the rides, near the same search area.
 	placePage, err := handlers.places.ListPublic(request.Context(), places.Filter{
-		Query:      query,
-		Near:       near,
-		Categories: categories,
-		Limit:      pageSize,
-		Offset:     (pageNumber - 1) * pageSize,
+		Query: filter.Query, Near: filter.Near, Latitude: filter.Latitude, Longitude: filter.Longitude, RadiusKM: filter.RadiusKM, Limit: 24,
 	})
 	if errors.Is(err, places.ErrInvalidFilter) {
 		handlers.badRequest(response, request, searchFailedHeading, "Try a shorter or different search.")
@@ -89,17 +72,48 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 	}
 	view := pages.Discover(pages.DiscoverView{
 		Rides:       publicRides,
-		Places:      placePage,
-		Query:       query,
-		Near:        near,
-		Categories:  categories,
+		Places:      placePage.Items,
+		Filter:      filter,
+		PlaceName:   values.Get("place"),
 		MapboxToken: handlers.mapboxToken,
 	})
-	if pageNumber == 1 && len(request.URL.Query()) == 0 {
+	if len(values) == 0 {
 		handlers.renderPublic(response, request, http.StatusOK, view)
 		return
 	}
 	handlers.render(response, request, http.StatusOK, view)
+}
+
+// parseRideFilter reads the Rides page filters from the URL so every filtered view is a shareable link.
+func parseRideFilter(values url.Values) (rides.PublicFilter, bool) {
+	filter := rides.PublicFilter{
+		Query: values.Get("q"), Near: values.Get("near"),
+		RideTypes: values["surface"], Paces: values["pace"], Distances: values["distance"],
+		DropPolicies: values["style"], TimeWindows: values["time"], Limit: 60,
+	}
+	for _, raw := range values["day"] {
+		day, err := strconv.Atoi(raw)
+		if err != nil || day < 0 || day > 6 {
+			return filter, false
+		}
+		filter.Days = append(filter.Days, int16(day))
+	}
+	if rawLat, rawLng := values.Get("lat"), values.Get("lng"); rawLat != "" && rawLng != "" {
+		lat, latErr := strconv.ParseFloat(rawLat, 64)
+		lng, lngErr := strconv.ParseFloat(rawLng, 64)
+		if latErr != nil || lngErr != nil {
+			return filter, false
+		}
+		filter.Latitude, filter.Longitude, filter.Near = &lat, &lng, ""
+		if rawRadius := values.Get("radius"); rawRadius != "" {
+			radius, err := strconv.ParseFloat(rawRadius, 64)
+			if err != nil {
+				return filter, false
+			}
+			filter.RadiusKM = radius
+		}
+	}
+	return filter, true
 }
 
 func (handlers authHandlers) publicRidePage(response http.ResponseWriter, request *http.Request) {
@@ -150,27 +164,12 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 	handlers.render(response, request, http.StatusOK, view)
 }
 
-func (handlers authHandlers) calendarPage(response http.ResponseWriter, request *http.Request) {
-	start := mondayFor(time.Now().UTC())
-	if raw := request.URL.Query().Get("week"); raw != "" {
-		parsed, err := time.Parse("2006-01-02", raw)
-		if err != nil {
-			handlers.badRequest(response, request, badLinkHeading, "That week couldn't be found. Check the date in the link.")
-			return
-		}
-		start = mondayFor(parsed)
-	}
-	end := start.AddDate(0, 0, 7)
-	dates, err := handlers.rideService.ListPublicDates(request.Context(), start, end, 500)
-	if err != nil {
-		handlers.logError(request, "list public calendar", err)
-		handlers.unavailable(response, request, "The calendar could not be loaded.")
-		return
-	}
-	handlers.renderPublic(response, request, http.StatusOK, pages.Calendar(start, dates))
-}
 
 func mondayFor(value time.Time) time.Time {
 	dayOffset := (int(value.Weekday()) + 6) % 7
 	return time.Date(value.Year(), value.Month(), value.Day()-dayOffset, 0, 0, 0, 0, time.UTC)
+}
+
+func (handlers authHandlers) organizersPage(response http.ResponseWriter, request *http.Request) {
+	handlers.renderPublic(response, request, http.StatusOK, pages.Organizers())
 }
