@@ -393,8 +393,8 @@ templ consoleSettings(view ConsoleView) {
 			<fieldset class="form-section">
 				<legend>Who can see this ride</legend>
 				<div class="choice-cards">
-					@visibilityChoice(view.Ride.Visibility, rides.VisibilityPublic, "Public", "Appears on Discover and the calendar.")
-					@visibilityChoice(view.Ride.Visibility, rides.VisibilityUnlisted, "Unlisted", "Anyone with the link can see it, but it doesn't appear on Discover or the calendar.")
+					@visibilityChoice(view.Ride.Visibility, rides.VisibilityPublic, "Public", "Anyone can find it on the rides map and in search.")
+					@visibilityChoice(view.Ride.Visibility, rides.VisibilityUnlisted, "Unlisted", "Anyone with the link can see it, but it doesn't appear on the map or in search.")
 					@visibilityChoice(view.Ride.Visibility, rides.VisibilityPrivate, "Private", "Only organizers can see it.")
 				</div>
 			</fieldset>
@@ -403,7 +403,7 @@ templ consoleSettings(view ConsoleView) {
 	</section>
 	if view.CanManageAccess {
 		<section class="management-panel console-danger">
-			<div><strong>Archive this ride</strong><p>The ride will be removed from Discover, its public link will stop working, and it will be hidden from all organizers. Its dates and routes will not be deleted.</p></div>
+			<div><strong>Archive this ride</strong><p>The ride will be removed from the map and search, its public link will stop working, and it will be hidden from all organizers. Its dates and routes will not be deleted.</p></div>
 			<a class="button button--danger" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/archive") }>Archive ride</a>
 		</section>
 	}

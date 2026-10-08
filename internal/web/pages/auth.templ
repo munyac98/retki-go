@@ -33,7 +33,7 @@ templ Login(errorMessage string) {
 				<input id="email" name="email" type="email" autocomplete="email" maxlength="254" required autofocus/>
 				<button type="submit">Send code</button>
 			</form>
-			<a class="back-link" href="/discover">← Back to Discover</a>
+			<a class="back-link" href="/">← Back to rides</a>
 		</section>
 	}
 }
@@ -182,7 +182,7 @@ templ ArchiveRide(ride rides.Ride, errorMessage string) {
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Ride settings</p>
 			<h1>Archive { ride.Name }?</h1>
-			<p>The ride will be removed from Discover, its public link will stop working, and it will be hidden from all organizers. Its dates and routes will not be deleted.</p>
+			<p>The ride will be removed from the map and search, its public link will stop working, and it will be hidden from all organizers. Its dates and routes will not be deleted.</p>
 			if errorMessage != "" {
 				<p role="alert">{ errorMessage }</p>
 			}

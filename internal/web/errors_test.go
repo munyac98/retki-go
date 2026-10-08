@@ -61,7 +61,7 @@ func TestErrorPagesUseStyledLayout(t *testing.T) {
 			rideErr: rides.ErrForbidden,
 			path:    "/group-rides/missing-ride",
 			status:  http.StatusNotFound,
-			want:    []string{"Page not found", notFoundMessage, `href="/discover"`, `class="site-header"`},
+			want:    []string{"Page not found", notFoundMessage, `Back to rides`, `class="site-header"`},
 		},
 		{
 			name:   "unknown page",
@@ -73,7 +73,7 @@ func TestErrorPagesUseStyledLayout(t *testing.T) {
 			name:   "invalid link",
 			path:   "/?lat=north&lng=1",
 			status: http.StatusBadRequest,
-			want:   []string{"This link isn&#39;t valid", `href="/discover"`},
+			want:   []string{"This link isn&#39;t valid", `Back to rides`},
 		},
 		{
 			name:   "invalid day filter",
@@ -86,7 +86,7 @@ func TestErrorPagesUseStyledLayout(t *testing.T) {
 			rideErr: errors.New("database unavailable"),
 			path:    "/group-rides/breakfast-club",
 			status:  http.StatusServiceUnavailable,
-			want:    []string{"Something went wrong", "The ride could not be loaded.", `href="/discover"`},
+			want:    []string{"Something went wrong", "The ride could not be loaded.", `Back to rides`},
 		},
 	}
 	for _, test := range tests {

@@ -1179,7 +1179,7 @@ func searchPlaceholder(placesMode bool) string {
 	if placesMode {
 		return "Search places"
 	}
-	return "Search rides and places"
+	return "Search rides"
 }
 
 func hasCategory(view DiscoverView, category string) bool {

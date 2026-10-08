@@ -110,7 +110,13 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/login/verify", authRoutes.verifyCode)
 		router.Get("/manage", authRoutes.managePage)
 		router.Get("/", authRoutes.discoverPage)
-		router.Get("/discover", authRoutes.discoverPage)
+		router.Get("/discover", func(response http.ResponseWriter, request *http.Request) {
+			target := "/"
+			if request.URL.RawQuery != "" {
+				target += "?" + request.URL.RawQuery
+			}
+			http.Redirect(response, request, target, http.StatusMovedPermanently)
+		})
 		router.Get("/places", authRoutes.discoverPage)
 		router.Get("/organizers", authRoutes.organizersPage)
 		if dependencies.MapSettings != nil {
