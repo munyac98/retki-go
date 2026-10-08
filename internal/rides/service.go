@@ -12,9 +12,10 @@ import (
 )
 
 var (
-	ErrForbidden     = errors.New("ride access denied")
-	ErrInvalidInput  = errors.New("invalid ride details")
-	ErrSlugCollision = errors.New("ride slug already exists")
+	ErrForbidden         = errors.New("ride access denied")
+	ErrInvalidInput      = errors.New("invalid ride details")
+	ErrIncompleteListing = errors.New("ride needs a complete upcoming date")
+	ErrSlugCollision     = errors.New("ride slug already exists")
 )
 
 type Visibility string
@@ -149,6 +150,7 @@ type Store interface {
 	ListPublic(context.Context, PublicFilter) ([]PublicRide, error)
 	GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error)
 	ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error)
+	HasCompleteUpcomingDate(context.Context, string) (bool, error)
 }
 
 type Service struct {
@@ -236,6 +238,9 @@ func (service *Service) Create(ctx context.Context, userID string, input CreateI
 	if err != nil {
 		return Ride{}, err
 	}
+	if input.Visibility != VisibilityPrivate {
+		return Ride{}, ErrIncompleteListing
+	}
 
 	baseSlug := slug.Make(input.Name)
 	if baseSlug == "" {
@@ -262,6 +267,18 @@ func (service *Service) Update(ctx context.Context, userID, rideID string, input
 	normalized, err := normalizeRideInput(input)
 	if err != nil {
 		return Ride{}, err
+	}
+	if _, err := service.store.GetForUser(ctx, userID, rideID, platformAdmin); err != nil {
+		return Ride{}, err
+	}
+	if normalized.Visibility != VisibilityPrivate {
+		complete, err := service.store.HasCompleteUpcomingDate(ctx, rideID)
+		if err != nil {
+			return Ride{}, err
+		}
+		if !complete {
+			return Ride{}, ErrIncompleteListing
+		}
 	}
 	return service.store.Update(ctx, userID, rideID, normalized, platformAdmin)
 }

@@ -70,13 +70,16 @@ func (*rideStoreStub) GetPublicBySlug(context.Context, string, string, bool) (Pu
 func (*rideStoreStub) ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error) {
 	return nil, nil
 }
+func (*rideStoreStub) HasCompleteUpcomingDate(context.Context, string) (bool, error) {
+	return true, nil
+}
 
 func TestCreateRetriesSlugCollision(t *testing.T) {
 	store := &rideStoreStub{}
 	service := NewService(store)
 
 	ride, err := service.Create(context.Background(), "user-id", CreateInput{
-		Name: "  Breakfast Cycling Club  ", Visibility: VisibilityPublic,
+		Name: "  Breakfast Cycling Club  ", Visibility: VisibilityPrivate,
 	})
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)

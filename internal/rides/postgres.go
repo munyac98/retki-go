@@ -72,8 +72,6 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 	if hasOrigin {
 		latitude, longitude = *filter.Latitude, *filter.Longitude
 	}
-	hasRideFilters := hasOrigin || len(filter.RideTypes) > 0 || len(filter.Days) > 0 || len(filter.Paces) > 0 ||
-		len(filter.Distances) > 0 || len(filter.DropPolicies) > 0 || len(filter.TimeWindows) > 0
 	rows, err := store.pool.Query(ctx, `
 		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description,
 		       rides.tags, COALESCE(rides.image_url, ''), rides.units, rides.visibility,
@@ -132,13 +130,13 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		WHERE rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
 		  AND ($1 = '' OR (rides.name || ' ' || rides.city || ' ' || rides.description || ' ' || array_to_string(rides.tags, ' ')) ILIKE '%' || $1 || '%')
 		  AND ($13 OR $2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
-		  AND (NOT $15 OR next_date.id IS NOT NULL)
+		  AND next_date.id IS NOT NULL
 		ORDER BY CASE WHEN $13 THEN next_date.proximity_km END NULLS LAST, lower(rides.name), rides.id
 		LIMIT $3
 		OFFSET $14
 	`, filter.Query, filter.Near, filter.Limit, filter.RideTypes, filter.Days, filter.Paces,
 		filter.Distances, filter.DropPolicies, filter.TimeWindows, latitude, longitude, filter.RadiusKM,
-		hasOrigin, filter.Offset, hasRideFilters)
+		hasOrigin, filter.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -168,6 +166,23 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		result = append(result, ride)
 	}
 	return result, rows.Err()
+}
+
+func (store *PostgresStore) HasCompleteUpcomingDate(ctx context.Context, rideID string) (bool, error) {
+	var complete bool
+	err := store.pool.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1
+			FROM ride_dates
+			WHERE ride_id = $1
+			  AND deleted_at IS NULL
+			  AND status = 'scheduled'
+			  AND ride_date >= CURRENT_DATE
+			  AND start_time IS NOT NULL
+			  AND (NULLIF(btrim(meetup_name), '') IS NOT NULL OR NULLIF(btrim(meetup_address), '') IS NOT NULL)
+		)
+	`, rideID).Scan(&complete)
+	return complete, err
 }
 
 func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewerID string, platformAdmin bool) (PublicRide, error) {
