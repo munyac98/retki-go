@@ -65,46 +65,57 @@ templ PublicRidePage(view PublicRideView) {
 					<p class="ride-head__description">{ view.Ride.Description }</p>
 				}
 			</div>
-			<button class="button button--secondary" type="button" data-share>Share</button>
 		</header>
 		<div class="ride-grid">
 			<div class="ride-main">
 				if date := view.SelectedDate; date != nil {
 					<article class="management-panel ride-ticket">
-						<div class="ride-ticket__body">
-							if date.Status == "cancelled" {
-								<p class="ride-ticket__kicker ride-ticket__kicker--cancelled">Cancelled</p>
-							} else {
-								<p class="ride-ticket__kicker">Next ride · { relativeDay(date.Date) }</p>
-							}
-							<h2>{ date.Date.Format("Monday, January 2") } at { formatClock(date.StartTime) }</h2>
+						<header class="ride-ticket__head">
+							<div class="ride-ticket__date" aria-hidden="true"><span>{ date.Date.Format("Mon") }</span><strong>{ date.Date.Format("2") }</strong><span>{ date.Date.Format("Jan") }</span></div>
+							<div class="ride-ticket__heading">
+								if date.Status == "cancelled" {
+									<p class="ride-ticket__kicker ride-ticket__kicker--cancelled">Cancelled</p>
+								} else {
+									<p class="ride-ticket__kicker">{ capitalize(relativeDay(date.Date)) }</p>
+								}
+								<h2>{ date.Name }</h2>
+								<p class="ride-ticket__time">{ formatClock(date.StartTime) } · { date.Date.Format("Monday, January 2") }</p>
+							</div>
+						</header>
+						if date.MeetupName != "" || date.MeetupAddress != "" {
+							<div class="ride-ticket__where">
+								if date.MeetupLatitude != nil && date.MeetupLongitude != nil && view.MapboxToken != "" {
+									<a class="ride-ticket__map" href={ templ.SafeURL(directionsURL(*date)) } target="_blank" rel="noopener">
+										<img src={ staticMapURL(*date, view.MapboxToken) } alt="Map of the meeting point" width="240" height="140" loading="lazy"/>
+									</a>
+								}
+								<div class="ride-ticket__place">
+									<h3>Meeting point</h3>
+									<strong>{ firstNonEmpty(date.MeetupName, date.MeetupAddress) }</strong>
+									if date.MeetupName != "" && date.MeetupAddress != "" {
+										<span>{ date.MeetupAddress }</span>
+									}
+								</div>
+							</div>
+						}
+						<div class="ride-ticket__actions">
 							if date.MeetupName != "" || date.MeetupAddress != "" {
-								<p class="ride-ticket__meet">
-									<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg></span>
-									<span>
-										<strong>{ firstNonEmpty(date.MeetupName, date.MeetupAddress) }</strong>
-										if date.MeetupName != "" && date.MeetupAddress != "" {
-											<span>{ date.MeetupAddress }</span>
-										}
-										<a href={ templ.SafeURL(directionsURL(*date)) } target="_blank" rel="noopener">Directions</a>
-									</span>
-								</p>
+								<a class="button" href={ templ.SafeURL(directionsURL(*date)) } target="_blank" rel="noopener">Directions</a>
 							}
 							if view.Route != nil {
-								<div class="ride-ticket__actions">
-									<a class="button" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx") }>Download GPX</a>
-								</div>
+								<a class="button button--secondary" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx") }>Download GPX</a>
 							}
+							<button class="button button--secondary" type="button" data-share>Share</button>
 						</div>
-						<dl class="ride-facts">
-							<div><dt>Distance</dt><dd>{ rideDistance(*date, view.Route) }</dd></div>
-							<div><dt>Climbing</dt><dd>{ rideClimbing(*date, view.Route) }</dd></div>
-							<div><dt>Pace</dt><dd>{ ridePace(*date) }</dd></div>
-							<div><dt>Group style</dt><dd>{ dropLabel(date.DropPolicy) }</dd></div>
-							<div><dt>Surface</dt><dd>{ rideSurface(*date) }</dd></div>
-						</dl>
+						<ul class="ride-stats">
+							<li><span>Distance</span><strong>{ rideDistance(*date, view.Route) }</strong></li>
+							<li><span>Climbing</span><strong>{ rideClimbing(*date, view.Route) }</strong></li>
+							<li><span>Pace</span><strong>{ ridePace(*date) }</strong></li>
+							<li><span>Surface</span><strong>{ rideSurface(*date) }</strong></li>
+							<li><span>Group style</span><strong class={ "tag", dropTagClass(date.DropPolicy) }>{ dropLabel(date.DropPolicy) }</strong></li>
+						</ul>
 						if date.Notes != "" {
-							<p class="ride-ticket__notes">{ date.Notes }</p>
+							<blockquote class="ride-ticket__notes"><span>From the organizer</span><p>{ date.Notes }</p></blockquote>
 						}
 					</article>
 					<section class="management-panel ride-route" aria-label="Route">
@@ -172,6 +183,18 @@ func routeSummary(route *routelib.SavedRoute) string {
 		summary += fmt.Sprintf(" · %d m climbing", route.ElevationGainM)
 	}
 	return summary
+}
+
+func capitalize(value string) string {
+	if value == "" {
+		return value
+	}
+	return strings.ToUpper(value[:1]) + value[1:]
+}
+
+func staticMapURL(date rides.RideDate, token string) string {
+	return fmt.Sprintf("https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/pin-l+16181a(%[1]f,%[2]f)/%[1]f,%[2]f,14.5,0/480x280@2x?access_token=%[3]s",
+		*date.MeetupLongitude, *date.MeetupLatitude, url.QueryEscape(token))
 }
 
 func firstNonEmpty(values ...string) string {
