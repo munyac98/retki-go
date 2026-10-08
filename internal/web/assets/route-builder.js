@@ -18,11 +18,18 @@
 	const pointsInput = document.getElementById("route-points");
 	const rideType = document.getElementById("drawn-route-type");
 	const undo = document.getElementById("route-undo");
+	const redo = document.getElementById("route-redo");
 	const reverse = document.getElementById("route-reverse");
 	const closeLoop = document.getElementById("route-loop");
 	const clear = document.getElementById("route-clear");
 	const save = document.getElementById("route-save");
+	const saveForm = save.closest("form");
+	const placeForm = document.getElementById("route-place-form");
+	const placeSearch = document.getElementById("route-place-search");
+	const draftKey = `retki.route-draft.${root.dataset.rideId}`;
 	const waypoints = [];
+	const history = [];
+	const future = [];
 	let routePoints = [];
 	let markers = [];
 	let requestNumber = 0;
@@ -42,7 +49,48 @@
 	map.on("load", () => {
 		map.addSource("route", { type: "geojson", data: routeFeature });
 		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route");
+		if (restoreDraft()) {
+			renderMarkers();
+			const bounds = waypoints.reduce((value, point) => value.extend([point.lng, point.lat]), new mapboxgl.LngLatBounds());
+			map.fitBounds(bounds, { padding: 80, maxZoom: 14, duration: 0 });
+			snap();
+		}
 	});
+
+	function copyWaypoints() {
+		return waypoints.map((point) => ({ lat: point.lat, lng: point.lng }));
+	}
+
+	function replaceWaypoints(points) {
+		waypoints.splice(0, waypoints.length, ...points.map((point) => ({ lat: point.lat, lng: point.lng })));
+	}
+
+	function rememberForUndo() {
+		history.push(copyWaypoints());
+		if (history.length > 50) history.shift();
+		future.splice(0);
+	}
+
+	function persistDraft() {
+		try {
+			localStorage.setItem(draftKey, JSON.stringify({ version: 1, rideType: rideType.value, waypoints: copyWaypoints() }));
+		} catch { /* Draft recovery is optional when storage is unavailable. */ }
+	}
+
+	function restoreDraft() {
+		try {
+			const draft = JSON.parse(localStorage.getItem(draftKey));
+			if (draft?.version !== 1 || !Array.isArray(draft.waypoints) || draft.waypoints.length === 0 || draft.waypoints.length > 50) return false;
+			const valid = draft.waypoints.every((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng) && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180);
+			if (!valid) return false;
+			replaceWaypoints(draft.waypoints);
+			if (["road", "gravel", "mountain_bike"].includes(draft.rideType)) rideType.value = draft.rideType;
+			status.textContent = "Draft restored. Recalculating route…";
+			return true;
+		} catch {
+			return false;
+		}
+	}
 
 	function renderMarkers() {
 		markers.forEach((marker) => marker.remove());
@@ -54,6 +102,7 @@
 			element.title = index === 0 ? "Start" : `Stop ${index + 1}`;
 			return new mapboxgl.Marker({ element, draggable: true })
 				.setLngLat([point.lng, point.lat])
+				.on("dragstart", rememberForUndo)
 				.on("dragend", (event) => {
 					const next = event.target.getLngLat();
 					waypoints[index] = { lat: next.lat, lng: next.lng };
@@ -64,7 +113,8 @@
 	}
 
 	function updateControls() {
-		undo.disabled = waypoints.length === 0;
+		undo.disabled = history.length === 0;
+		redo.disabled = future.length === 0;
 		reverse.disabled = waypoints.length < 2;
 		closeLoop.disabled = waypoints.length < 2 || waypoints.length >= 50;
 		clear.disabled = waypoints.length === 0;
@@ -108,6 +158,7 @@
 		if (activeRequest) activeRequest.abort();
 		activeRequest = null;
 		renderMarkers();
+		persistDraft();
 		if (waypoints.length < 2) {
 			resetRoute();
 			distance.textContent = "—";
@@ -175,16 +226,29 @@
 			status.textContent = "A route can have up to 50 stops.";
 			return;
 		}
+		rememberForUndo();
 		waypoints.push({ lat: event.lngLat.lat, lng: event.lngLat.lng });
 		snap(true);
 	});
 
-	rideType.addEventListener("change", snap);
+	rideType.addEventListener("change", () => {
+		persistDraft();
+		snap();
+	});
 	undo.addEventListener("click", () => {
-		waypoints.pop();
+		if (history.length === 0) return;
+		future.push(copyWaypoints());
+		replaceWaypoints(history.pop());
+		snap();
+	});
+	redo.addEventListener("click", () => {
+		if (future.length === 0) return;
+		history.push(copyWaypoints());
+		replaceWaypoints(future.pop());
 		snap();
 	});
 	reverse.addEventListener("click", () => {
+		rememberForUndo();
 		waypoints.reverse();
 		snap();
 	});
@@ -196,10 +260,12 @@
 			status.textContent = "This route already finishes at its start.";
 			return;
 		}
+		rememberForUndo();
 		waypoints.push({ ...first });
 		snap(true);
 	});
 	clear.addEventListener("click", () => {
+		rememberForUndo();
 		if (activeRequest) activeRequest.abort();
 		activeRequest = null;
 		waypoints.splice(0);
@@ -209,6 +275,33 @@
 		distance.textContent = "—";
 		elevation.textContent = "—";
 		status.textContent = "Click the map to set a start point.";
+		try { localStorage.removeItem(draftKey); } catch { /* Optional storage. */ }
+	});
+	placeForm.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		const query = placeSearch.value.trim();
+		if (!query) return;
+		if (waypoints.length >= 50) {
+			status.textContent = "A route can have up to 50 stops.";
+			return;
+		}
+		status.textContent = "Finding that place…";
+		try {
+			const response = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(query)}&limit=1&types=address,poi,place,locality,neighborhood&access_token=${encodeURIComponent(root.dataset.mapboxToken)}`);
+			const data = await response.json();
+			const coordinate = data.features?.[0]?.geometry?.coordinates;
+			if (!response.ok || !Array.isArray(coordinate)) throw new Error();
+			rememberForUndo();
+			waypoints.push({ lat: Number(coordinate[1]), lng: Number(coordinate[0]) });
+			placeSearch.value = "";
+			map.flyTo({ center: coordinate, zoom: Math.max(map.getZoom(), 13) });
+			snap(true);
+		} catch {
+			status.textContent = "That place could not be found. Try a more specific address.";
+		}
+	});
+	saveForm.addEventListener("submit", () => {
+		try { localStorage.removeItem(draftKey); } catch { /* Optional storage. */ }
 	});
 	updateControls();
 })();

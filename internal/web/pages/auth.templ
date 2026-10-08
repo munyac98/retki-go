@@ -202,7 +202,7 @@ templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
 			<script src="/assets/route-builder.js" defer></script>
 		</head>
 		<body class="route-builder-body">
-			<main id="route-builder" class="route-builder-canvas" data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" }>
+			<main id="route-builder" class="route-builder-canvas" data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" } data-ride-id={ rideID }>
 				if mapboxToken != "" {
 					<div id="route-map" aria-label="Route map"></div>
 				} else {
@@ -216,13 +216,17 @@ templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
 					if mapboxToken == "" {
 						<p role="alert">The map is not configured. Set MAPBOX_PUBLIC_TOKEN to use the route builder.</p>
 					} else {
+						<form id="route-place-form" class="route-place-search" role="search">
+							<label for="route-place-search">Add a place</label>
+							<div><input id="route-place-search" type="search" maxlength="150" placeholder="Address or landmark" autocomplete="off"/><button class="button--secondary" type="submit">Add</button></div>
+						</form>
 						if errorMessage != "" {
 							<p role="alert">{ errorMessage }</p>
 						}
 						<p id="route-status" role="status">Click the map to set a start point.</p>
 						<dl class="route-metrics"><div><dt>Distance</dt><dd id="route-distance">—</dd></div><div><dt>Elevation gain</dt><dd id="route-elevation">—</dd></div></dl>
 						<div id="route-elevation-profile" class="elevation-profile elevation-profile--builder" role="img" hidden></div>
-						<div class="route-actions"><button id="route-undo" class="button--secondary" type="button" disabled>Undo</button><button id="route-reverse" class="button--secondary" type="button" disabled>Reverse</button><button id="route-loop" class="button--secondary" type="button" disabled>Close loop</button><button id="route-clear" class="button--text" type="button" disabled>Clear</button></div>
+						<div class="route-actions"><button id="route-undo" class="button--secondary" type="button" disabled>Undo</button><button id="route-redo" class="button--secondary" type="button" disabled>Redo</button><button id="route-reverse" class="button--secondary" type="button" disabled>Reverse</button><button id="route-loop" class="button--secondary" type="button" disabled>Close loop</button><button id="route-clear" class="button--text" type="button" disabled>Clear</button></div>
 						<form method="post" action={ templ.URL("/manage/rides/" + rideID + "/routes/drawn") }><label for="drawn-route-name">Route name</label><input id="drawn-route-name" name="name" maxlength="100" required/><label for="drawn-route-type">Best for</label><select id="drawn-route-type" name="ride_type" required><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select><input id="route-points" name="points" type="hidden"/><button id="route-save" type="submit" disabled>Save route</button></form>
 					}
 				</aside>

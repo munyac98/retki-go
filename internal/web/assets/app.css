@@ -210,6 +210,9 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-builder-drawer { position: absolute; top: 1.25rem; left: 1.25rem; z-index: 4; width: min(22rem, calc(100vw - 6rem)); max-height: calc(100dvh - 2.5rem); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--paper); padding: 1.25rem; box-shadow: var(--shadow-overlay); }
 .route-builder-drawer h1 { margin-bottom: 0.6rem; font-size: 1.625rem; }
 .route-builder-drawer > p:not(.eyebrow):not([role="alert"]):not([role="status"]) { color: var(--muted); line-height: 1.45; }
+.route-place-search { max-width: none; margin-top: 1rem; }
+.route-place-search > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; }
+.route-place-search input, .route-place-search button { margin: 0; }
 .route-builder-drawer [role="status"] { margin: 1rem 0; border-block: 1px solid var(--border); padding-block: 0.85rem; font-size: var(--text-sm); }
 .route-builder-drawer form { max-width: none; border-top: 1px solid var(--border); padding-top: 1rem; }
 .route-metrics { display: grid; grid-template-columns: repeat(2, 1fr); margin: 0 0 1rem; border-bottom: 1px solid var(--border); }
