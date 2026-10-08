@@ -47,7 +47,12 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 		handlers.badRequest(response, request, badLinkHeading, "That category doesn't exist.")
 		return
 	}
-	publicRides, err := handlers.rideService.ListPublic(request.Context(), filter)
+	placesMode := request.URL.Path == "/places"
+	var publicRides []rides.PublicRide
+	var err error
+	if !placesMode {
+		publicRides, err = handlers.rideService.ListPublic(request.Context(), filter)
+	}
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.badRequest(response, request, searchFailedHeading, "Try a shorter or different search.")
 		return
@@ -59,7 +64,8 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 	}
 	// Places are a map layer and a short list beside the rides, near the same search area.
 	placePage, err := handlers.places.ListPublic(request.Context(), places.Filter{
-		Query: filter.Query, Near: filter.Near, Latitude: filter.Latitude, Longitude: filter.Longitude, RadiusKM: filter.RadiusKM, Limit: 24,
+		Query: filter.Query, Near: filter.Near, Latitude: filter.Latitude, Longitude: filter.Longitude, RadiusKM: filter.RadiusKM, Limit: placeLimit(placesMode),
+		Categories: placeCategories(values),
 	})
 	if errors.Is(err, places.ErrInvalidFilter) {
 		handlers.badRequest(response, request, searchFailedHeading, "Try a shorter or different search.")
@@ -71,11 +77,13 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 		return
 	}
 	view := pages.Discover(pages.DiscoverView{
-		Rides:       publicRides,
-		Places:      placePage.Items,
-		Filter:      filter,
-		PlaceName:   values.Get("place"),
-		MapboxToken: handlers.mapboxToken,
+		Rides:           publicRides,
+		Places:          placePage.Items,
+		Filter:          filter,
+		PlaceName:       values.Get("place"),
+		PlacesMode:      placesMode,
+		PlaceCategories: values["category"],
+		MapboxToken:     handlers.mapboxToken,
 	})
 	if len(values) == 0 {
 		handlers.renderPublic(response, request, http.StatusOK, view)
@@ -199,4 +207,22 @@ func mondayFor(value time.Time) time.Time {
 
 func (handlers authHandlers) organizersPage(response http.ResponseWriter, request *http.Request) {
 	handlers.renderPublic(response, request, http.StatusOK, pages.Organizers())
+}
+
+func placeLimit(placesMode bool) int {
+	if placesMode {
+		return 100
+	}
+	return 24
+}
+
+// placeCategories reads valid place categories from the URL and ignores unknown ones.
+func placeCategories(values url.Values) []places.Category {
+	var categories []places.Category
+	for _, raw := range values["category"] {
+		if category, ok := places.ParseCategory(raw); ok {
+			categories = append(categories, category)
+		}
+	}
+	return categories
 }

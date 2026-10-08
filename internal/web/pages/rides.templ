@@ -16,6 +16,8 @@ type DiscoverView struct {
 	Places      []places.Place
 	Filter      rides.PublicFilter
 	PlaceName   string
+	PlacesMode  bool
+	PlaceCategories []string
 	MapboxToken string
 }
 
@@ -48,19 +50,22 @@ type mapRide struct {
 templ Discover(view DiscoverView) {
 	{{ days := groupRideDays(view.Rides, 14) }}
 	{{ located := view.Filter.Latitude != nil }}
-	@mapPage("Find a group ride near you") {
+	@mapPage(discoverTitle(view.PlacesMode), discoverSection(view.PlacesMode)) {
 		<div class="map-stage">
 			<div id="rides-map" class="map-stage__map" data-mapbox-token={ view.MapboxToken } aria-label="Map of rides and places"></div>
 			if view.MapboxToken == "" {
 				<div class="map-stage__empty">Map unavailable</div>
 			}
-			<button class="map-layer-toggle" type="button" aria-pressed="false" data-places-toggle>Cafés, shops and repair</button>
+			if !view.PlacesMode {
+				<button class="map-layer-toggle" type="button" aria-pressed="false" data-places-toggle>Cafés, shops and repair</button>
+			}
 			<button class="map-search-area" type="button" hidden data-search-area>Search this area</button>
+			<p class="map-notice" hidden data-map-notice></p>
 			<aside class="map-panel" aria-label="Rides">
-				<form class="map-panel__search" method="get" action="/" id="rides-search">
+				<form class="map-panel__search" method="get" action={ templ.SafeURL(discoverPath(view.PlacesMode)) } id="rides-search">
 					<div class="map-panel__row">
 						<label class="visually-hidden" for="q">Search</label>
-						<input id="q" type="search" name="q" maxlength="100" value={ view.Filter.Query } placeholder="Search rides and places"/>
+						<input id="q" type="search" name="q" maxlength="100" value={ view.Filter.Query } placeholder={ searchPlaceholder(view.PlacesMode) }/>
 						<button type="submit">Search</button>
 					</div>
 					if located {
@@ -75,7 +80,7 @@ templ Discover(view DiscoverView) {
 							}
 							<button class="button--text" type="button" data-change-location>Change</button>
 							<label class="visually-hidden" for="radius">Radius</label>
-							<select id="radius" name="radius" onchange="this.form.submit()">
+							<select id="radius" name="radius">
 								for _, radius := range []int{10, 25, 50, 100} {
 									<option value={ strconv.Itoa(radius) } selected?={ int(view.Filter.RadiusKM) == radius || (view.Filter.RadiusKM == 0 && radius == 25) }>{ strconv.Itoa(radius) } km</option>
 								}
@@ -89,6 +94,9 @@ templ Discover(view DiscoverView) {
 						</div>
 					}
 					<p class="map-panel__error" role="alert" hidden data-location-error></p>
+					if view.PlacesMode {
+						@placeCategoryFilter(view)
+					} else {
 					<details class="ride-filters" open?={ activeFilterCount(view.Filter) > 0 }>
 						<summary>
 							Ride filters
@@ -109,7 +117,21 @@ templ Discover(view DiscoverView) {
 							<a href={ templ.SafeURL(clearFiltersURL(view)) }>Clear all</a>
 						</div>
 					</details>
+					}
 				</form>
+				if view.PlacesMode {
+					<div class="map-panel__list">
+						if len(view.Places) == 0 {
+							<div class="map-panel__empty"><p>No places match this search.</p><a href="/places">Search a wider area</a></div>
+						}
+						for index, place := range view.Places {
+							<button class="place-row" type="button" data-place-index={ strconv.Itoa(index) }>
+								<span class={ "place-pin", "place-pin--" + string(place.Category) }>@placeIcon(place.Category)</span>
+								<span class="place-row__body"><small>{ placeCategory(place.Category) }</small><strong>{ place.Name }</strong><span>{ place.Address }</span></span>
+							</button>
+						}
+					</div>
+				} else {
 				<div class="map-panel__list">
 					if len(days) == 0 {
 						<div class="map-panel__empty">
@@ -130,6 +152,8 @@ templ Discover(view DiscoverView) {
 						</section>
 					}
 				</div>
+				}
+				@mapFooter()
 			</aside>
 			<article class="map-card" hidden data-ride-card aria-live="polite"></article>
 		</div>
@@ -139,7 +163,7 @@ templ Discover(view DiscoverView) {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
 		}
-		<script src="/assets/rides.js" defer></script>
+		<script src={ asset("/assets/rides.js") } defer></script>
 	}
 }
 
@@ -332,4 +356,59 @@ func firstOr(values []string, fallback string) string {
 		return values[0]
 	}
 	return fallback
+}
+
+templ placeCategoryFilter(view DiscoverView) {
+	<fieldset class="filter-group place-filter">
+		<legend class="visually-hidden">Place type</legend>
+		for _, option := range [][2]string{{"bike_shop", "Bike shops"}, {"repair_station", "Repair stations"}, {"cafe", "Cafés"}} {
+			<label class="filter-chip">
+				<input type="checkbox" name="category" value={ option[0] } checked?={ hasCategory(view, option[0]) }/>
+				<span>{ option[1] }</span>
+			</label>
+		}
+	</fieldset>
+}
+
+// mapFooter keeps the site's footer links reachable on the full-screen map pages.
+templ mapFooter() {
+	<footer class="map-footer">
+		<nav aria-label="Footer">
+			<a href="/organizers">Organizers</a>
+			<a href="/login">List your ride</a>
+		</nav>
+		<span>© { time.Now().Format("2006") } Retki</span>
+	</footer>
+}
+
+func discoverTitle(placesMode bool) string {
+	if placesMode {
+		return "Bike shops, repair stations and cafés"
+	}
+	return "Find a group ride near you"
+}
+
+func discoverSection(placesMode bool) string {
+	if placesMode {
+		return "places"
+	}
+	return "discover"
+}
+
+func discoverPath(placesMode bool) string {
+	if placesMode {
+		return "/places"
+	}
+	return "/"
+}
+
+func searchPlaceholder(placesMode bool) string {
+	if placesMode {
+		return "Search places"
+	}
+	return "Search rides"
+}
+
+func hasCategory(view DiscoverView, category string) bool {
+	return view.PlacesMode && contains(view.PlaceCategories, category)
 }

@@ -1,0 +1,15 @@
+package pages
+
+import "context"
+
+type viewerKey struct{}
+
+// WithViewer marks the request as coming from a signed-in organizer, so shared layouts can adapt their navigation.
+func WithViewer(ctx context.Context) context.Context {
+	return context.WithValue(ctx, viewerKey{}, true)
+}
+
+func signedIn(ctx context.Context) bool {
+	value, _ := ctx.Value(viewerKey{}).(bool)
+	return value
+}

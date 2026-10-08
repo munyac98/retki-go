@@ -70,7 +70,7 @@ func publicRideURL(slug string, date time.Time, routeID string) string {
 
 templ PublicRidePage(view PublicRideView) {
 	@publicPage(view.Ride.Name, "discover") {
-		<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Discover</a> <span aria-hidden="true">/</span> { view.Ride.Name }</nav>
+		<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Rides</a> <span aria-hidden="true">/</span> { view.Ride.Name }</nav>
 		<header class="ride-head">
 			<div>
 				if view.Ride.City != "" {
@@ -172,12 +172,12 @@ templ PublicRidePage(view PublicRideView) {
 				}
 			</aside>
 		</div>
-		<script src="/assets/public-ride.js" defer></script>
+		<script src={ asset("/assets/public-ride.js") } defer></script>
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
-			<script src="/assets/route-visuals.js" defer></script>
-			<script src="/assets/public-route-map.js" defer></script>
+			<script src={ asset("/assets/route-visuals.js") } defer></script>
+			<script src={ asset("/assets/public-route-map.js") } defer></script>
 		}
 	}
 }
@@ -284,7 +284,7 @@ templ publicPage(title, current string) {
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title } · Retki</title>
-			<link rel="stylesheet" href="/assets/app.css"/>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="public-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -299,7 +299,8 @@ templ publicPage(title, current string) {
 					<nav class="site-footer__nav" aria-label="Footer">
 						<div>
 							<h2>Explore</h2>
-							<a href="/">Discover</a>
+							<a href="/">Rides</a>
+							<a href="/places">Places</a>
 						</div>
 						<div>
 							<h2>Organizers</h2>
@@ -316,7 +317,7 @@ templ publicPage(title, current string) {
 }
 
 // mapPage is the public layout for full-screen map pages: the site header, then the page fills the rest of the viewport.
-templ mapPage(title string) {
+templ mapPage(title, current string) {
 	<!doctype html>
 	<html lang="en">
 		<head>
@@ -324,11 +325,11 @@ templ mapPage(title string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="description" content="Group rides are organised in private chats, Facebook groups and Instagram stories. Retki puts them in one place, so you can just show up."/>
 			<title>{ title } · Retki</title>
-			<link rel="stylesheet" href="/assets/app.css"/>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="map-body">
 			<a class="skip-link" href="#main">Skip to content</a>
-			@siteHeader("discover")
+			@siteHeader(current)
 			<main id="main" class="map-main">{ children... }</main>
 		</body>
 	</html>
@@ -336,14 +337,37 @@ templ mapPage(title string) {
 
 templ siteHeader(current string) {
 	<header class="site-header">
-				<div class="site-header__inner">
-					<a class="brand-home" href="/">@bikeMark()<span class="brand-home__name">Retki</span></a>
-					<nav class="site-nav" aria-label="Primary">
-						@navLink("/", "Discover", current == "discover")
-					</nav>
-					<a class="button button--secondary site-header__action" href="/login">For organizers</a>
-				</div>
-			</header>
+		<div class="site-header__inner">
+			<a class="brand-home" href="/" aria-label="Retki home">@bikeMark()<span class="brand-home__name">Retki</span></a>
+			<nav class="site-nav" aria-label="Primary">
+				@navLink("/", "Rides", current == "discover")
+				@navLink("/places", "Places", current == "places")
+				@navLink("/organizers", "Organizers", current == "organizers")
+			</nav>
+			<div class="site-header__actions">
+				if signedIn(ctx) {
+					<a class="button" href="/manage">Your rides</a>
+				} else {
+					<a class="site-header__signin" href="/login">Sign in</a>
+					<a class="button" href="/login">List your ride</a>
+				}
+			</div>
+			<details class="site-menu">
+				<summary>Menu</summary>
+				<nav aria-label="Menu">
+					<a href="/" aria-current={ currentAttr(current == "discover") }>Rides</a>
+					<a href="/places" aria-current={ currentAttr(current == "places") }>Places</a>
+					<a href="/organizers" aria-current={ currentAttr(current == "organizers") }>Organizers</a>
+					if signedIn(ctx) {
+						<a href="/manage">Your rides</a>
+					} else {
+						<a href="/login">Sign in</a>
+						<a class="button" href="/login">List your ride</a>
+					}
+				</nav>
+			</details>
+		</div>
+	</header>
 }
 
 templ navLink(href, label string, active bool) {

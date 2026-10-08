@@ -2,8 +2,10 @@ package web
 
 import (
 	"errors"
+	"math"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/munyac98/retki-go/internal/auth"
@@ -61,6 +63,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		Email: user.Email, Ride: ride, Tab: tab,
 		CanManageAccess:     ride.Owner || admin,
 		RouteBuilderEnabled: handlers.featureEnabled(request, featureflags.RouteBuilder),
+		MapboxToken:         handlers.mapboxToken,
 	}
 	if view.Rides, err = handlers.rideService.ListForUser(ctx, user.ID, admin); err != nil {
 		handlers.logError(request, "list managed rides", err)
@@ -114,19 +117,21 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 		return
 	}
 	input := rides.ScheduleInput{
-		RouteID:       request.FormValue("route_id"),
-		Name:          request.FormValue("name"),
-		DayOfWeek:     day,
-		WeeksOfMonth:  []int16{}, // every week of the month
-		StartsOn:      request.FormValue("starts_on"),
-		StartTime:     request.FormValue("start_time"),
-		Timezone:      request.FormValue("timezone"),
-		Active:        true,
-		MeetupName:    request.FormValue("meetup_name"),
-		MeetupAddress: request.FormValue("meetup_address"),
-		RideTypes:     request.Form["ride_types"],
-		DropPolicy:    request.FormValue("drop_policy"),
-		Notes:         request.FormValue("notes"),
+		RouteID:         request.FormValue("route_id"),
+		Name:            request.FormValue("name"),
+		DayOfWeek:       day,
+		WeeksOfMonth:    []int16{}, // every week of the month
+		StartsOn:        request.FormValue("starts_on"),
+		StartTime:       request.FormValue("start_time"),
+		Timezone:        request.FormValue("timezone"),
+		Active:          true,
+		MeetupName:      request.FormValue("meetup_name"),
+		MeetupAddress:   request.FormValue("meetup_address"),
+		MeetupLatitude:  formFloat(request, "meetup_latitude"),
+		MeetupLongitude: formFloat(request, "meetup_longitude"),
+		RideTypes:       request.Form["ride_types"],
+		DropPolicy:      request.FormValue("drop_policy"),
+		Notes:           request.FormValue("notes"),
 	}
 	_, err = handlers.rideService.CreateSchedule(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrInvalidInput) {
@@ -202,4 +207,21 @@ func (handlers authHandlers) setDateStatus(status string) http.HandlerFunc {
 		}
 		http.Redirect(response, request, back, http.StatusSeeOther)
 	}
+}
+
+// formFloat and formInt read optional numeric form fields; blank or invalid values are treated as not provided.
+func formFloat(request *http.Request, name string) *float64 {
+	value, err := strconv.ParseFloat(strings.TrimSpace(request.FormValue(name)), 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		return nil
+	}
+	return &value
+}
+
+func formInt(request *http.Request, name string) *int {
+	value, err := strconv.Atoi(strings.TrimSpace(request.FormValue(name)))
+	if err != nil {
+		return nil
+	}
+	return &value
 }

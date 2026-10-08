@@ -51,7 +51,7 @@ func ErrorPage(view ErrorView) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = errorCard(view, "/manage", "Back to rides").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = errorCard(view, "/manage", "Back to your rides").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -74,7 +74,7 @@ func ErrorPage(view ErrorView) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = errorCard(view, "/discover", "Back to Discover").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = errorCard(view, "/", "Back to rides").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
