@@ -34,6 +34,7 @@
 		style: "mapbox://styles/mapbox/outdoors-v12",
 		center: route.Geometry[0],
 		zoom: 11,
+		cooperativeGestures: true,
 	});
 	map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
 	map.on("load", () => {
@@ -49,7 +50,7 @@
 		if (routeGuideElement && (usedGuideIDs.length > 0 || annotations.markers.length > 0)) {
 			const title = document.createElement("strong");
 			title.className = "public-route-guide__title";
-			title.textContent = "Route guide";
+			title.textContent = "Ride plan";
 			routeGuideElement.append(title);
 			for (const guideID of usedGuideIDs) {
 				const guide = window.RetkiRouteVisuals.routeGuide(annotations, guideID);
@@ -61,13 +62,16 @@
 				item.append(line, document.createTextNode(guide.label));
 				routeGuideElement.append(item);
 			}
-			if (annotations.markers.length > 0) {
+			const usedMarkerTypes = [...new Set(annotations.markers.map((marker) => marker.type))];
+			for (const markerType of usedMarkerTypes) {
+				const definition = window.RetkiRouteVisuals.routeMarker(markerType);
 				const item = document.createElement("span");
 				item.className = "public-route-guide__item";
 				const marker = document.createElement("i");
 				marker.className = "public-route-guide__regroup";
-				marker.textContent = "R";
-				item.append(marker, document.createTextNode("Regroup"));
+				marker.style.backgroundColor = definition.color;
+				marker.textContent = definition.symbol;
+				item.append(marker, document.createTextNode(definition.label));
 				routeGuideElement.append(item);
 			}
 			routeGuideElement.hidden = false;
@@ -76,9 +80,11 @@
 			const point = window.RetkiRouteVisuals.pointAtRouteDistance(route.Geometry, annotation.distanceM);
 			if (!point) continue;
 			const element = document.createElement("span");
+			const marker = window.RetkiRouteVisuals.routeMarker(annotation.type);
 			element.className = "route-regroup-marker";
-			element.textContent = "R";
-			element.title = "Regroup point";
+			element.style.backgroundColor = marker.color;
+			element.textContent = marker.symbol;
+			element.title = annotation.label?.trim() || marker.label;
 			new mapboxgl.Marker({ element }).setLngLat([point.lng, point.lat]).addTo(map);
 		}
 		const start = route.Geometry[0];

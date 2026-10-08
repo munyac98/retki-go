@@ -21,6 +21,10 @@
 	const annotationsInput = document.getElementById("route-annotations");
 	const annotationItems = document.getElementById("route-guide-items");
 	const annotationButtons = [...document.querySelectorAll("[data-route-guide], [data-route-marker]")];
+	const annotationPrompt = document.getElementById("route-guide-prompt");
+	const annotationPromptText = annotationPrompt.querySelector("span");
+	const annotationCancel = document.getElementById("route-guide-cancel");
+	const annotationCount = document.getElementById("route-guide-count");
 	const rideType = document.getElementById("drawn-route-type");
 	const undo = document.getElementById("route-undo");
 	const redo = document.getElementById("route-redo");
@@ -48,6 +52,7 @@
 	let routeIsCurrent = false;
 	let elevationMarker = null;
 	let annotationMarkers = [];
+	let sectionStartMarker = null;
 	let annotations = window.RetkiRouteVisuals.normalizeAnnotations(null);
 	let annotationMode = null;
 	let sectionStartM = null;
@@ -215,11 +220,28 @@
 	function setAnnotationMode(mode) {
 		annotationMode = mode;
 		sectionStartM = null;
+		sectionStartMarker?.remove();
+		sectionStartMarker = null;
 		annotationButtons.forEach((button) => {
 			const buttonMode = button.dataset.routeGuide || button.dataset.routeMarker;
 			button.setAttribute("aria-pressed", String(buttonMode === mode));
 		});
 		map.getCanvas().style.cursor = mode ? "crosshair" : "";
+		if (!mode) {
+			annotationPrompt.hidden = true;
+			return;
+		}
+		const marker = window.RetkiRouteVisuals.routeMarker(mode);
+		const guide = window.RetkiRouteVisuals.routeGuide(annotations, mode);
+		annotationPromptText.textContent = ["REGROUP", "WATER", "CAUTION"].includes(mode)
+			? `Click the route to place a ${marker.label.toLowerCase()} cue.`
+			: `Click the route where the ${guide.label.toLowerCase()} zone begins.`;
+		annotationPrompt.hidden = false;
+	}
+
+	function syncAnnotations() {
+		annotationsInput.value = JSON.stringify(annotations);
+		persistDraft();
 	}
 
 	function renderAnnotations() {
@@ -231,33 +253,68 @@
 		annotationMarkers = annotations.markers.flatMap((annotation) => {
 			const point = window.RetkiRouteVisuals.pointAtRouteDistance(routeFeature.geometry.coordinates, annotation.distanceM);
 			if (!point) return [];
+			const marker = window.RetkiRouteVisuals.routeMarker(annotation.type);
 			const element = document.createElement("span");
 			element.className = "route-regroup-marker";
-			element.textContent = "R";
-			element.title = "Regroup point";
+			element.style.backgroundColor = marker.color;
+			element.textContent = marker.symbol;
+			element.title = annotation.label?.trim() || marker.label;
 			return [new mapboxgl.Marker({ element }).setLngLat([point.lng, point.lat]).addTo(map)];
 		});
 		annotationItems.replaceChildren();
-		for (const section of annotations.sections) {
-			const guide = window.RetkiRouteVisuals.routeGuide(annotations, section.guideId);
-			appendAnnotationItem(section.id, `${guide.label} · ${(section.startM / 1000).toFixed(1)}–${(section.endM / 1000).toFixed(1)} km`);
+		const entries = [
+			...annotations.sections.map((annotation) => ({ kind: "section", distanceM: annotation.startM, annotation })),
+			...annotations.markers.map((annotation) => ({ kind: "marker", distanceM: annotation.distanceM, annotation })),
+		].sort((left, right) => left.distanceM - right.distanceM);
+		annotationCount.textContent = entries.length === 0 ? "No cues" : `${entries.length} ${entries.length === 1 ? "cue" : "cues"}`;
+		if (entries.length === 0) {
+			const empty = document.createElement("li");
+			empty.className = "route-guide-items__empty";
+			empty.textContent = "Add an effort zone or route cue to build the ride plan.";
+			annotationItems.append(empty);
+			return;
 		}
-		for (const marker of annotations.markers) appendAnnotationItem(marker.id, `Regroup · ${(marker.distanceM / 1000).toFixed(1)} km`);
+		entries.forEach(appendAnnotationItem);
 	}
 
-	function appendAnnotationItem(id, label) {
+	function appendAnnotationItem(entry) {
+		const { annotation, kind } = entry;
+		const guide = kind === "section" ? window.RetkiRouteVisuals.routeGuide(annotations, annotation.guideId) : null;
+		const marker = kind === "marker" ? window.RetkiRouteVisuals.routeMarker(annotation.type) : null;
 		const item = document.createElement("li");
-		item.append(document.createTextNode(label));
+		const mark = document.createElement("span");
+		mark.className = "route-guide-item__mark";
+		mark.style.setProperty("--guide-color", guide?.color || marker.color);
+		mark.textContent = marker?.symbol || "";
+		const body = document.createElement("div");
+		body.className = "route-guide-item__body";
+		const summary = document.createElement("span");
+		summary.className = "route-guide-item__summary";
+		summary.textContent = kind === "section"
+			? `${guide.label} · ${(annotation.startM / 1000).toFixed(1)}–${(annotation.endM / 1000).toFixed(1)} km`
+			: `${marker.label} · ${(annotation.distanceM / 1000).toFixed(1)} km`;
+		const note = document.createElement("input");
+		note.type = "text";
+		note.maxLength = 80;
+		note.value = annotation.label || "";
+		note.placeholder = kind === "section" ? "Add instructions (optional)" : "Add a note (optional)";
+		note.setAttribute("aria-label", `${summary.textContent} note`);
+		note.addEventListener("change", () => {
+			annotation.label = note.value.trim();
+			syncAnnotations();
+			renderAnnotations();
+		});
+		body.append(summary, note);
 		const remove = document.createElement("button");
 		remove.type = "button";
 		remove.textContent = "Remove";
 		remove.addEventListener("click", () => {
-			annotations.sections = annotations.sections.filter((section) => section.id !== id);
-			annotations.markers = annotations.markers.filter((marker) => marker.id !== id);
+			annotations.sections = annotations.sections.filter((section) => section.id !== annotation.id);
+			annotations.markers = annotations.markers.filter((markerItem) => markerItem.id !== annotation.id);
 			renderAnnotations();
 			persistDraft();
 		});
-		item.append(remove);
+		item.append(mark, body, remove);
 		annotationItems.append(item);
 	}
 
@@ -385,21 +442,27 @@
 	map.on("click", (event) => {
 		if (annotationMode && routePoints.length >= 2) {
 			const routeM = window.RetkiRouteVisuals.nearestRouteDistance(routeFeature.geometry.coordinates, event.lngLat);
-			if (annotationMode === "REGROUP") {
+			if (["REGROUP", "WATER", "CAUTION"].includes(annotationMode)) {
 				if (annotations.markers.length >= 50) {
-					status.textContent = "A route can have up to 50 regroup points.";
+					status.textContent = "A route can have up to 50 route cues.";
 					return;
 				}
-				annotations.markers.push({ id: annotationID(), type: "REGROUP", distanceM: routeM });
+				const marker = window.RetkiRouteVisuals.routeMarker(annotationMode);
+				annotations.markers.push({ id: annotationID(), type: annotationMode, distanceM: routeM, label: "" });
 				renderAnnotations();
 				persistDraft();
 				setAnnotationMode(null);
-				status.textContent = "Regroup point added.";
+				status.textContent = `${marker.label} cue added.`;
 				return;
 			}
 			if (sectionStartM === null) {
 				sectionStartM = routeM;
-				status.textContent = "Now click where this section ends.";
+				const point = window.RetkiRouteVisuals.pointAtRouteDistance(routeFeature.geometry.coordinates, routeM);
+				const element = document.createElement("span");
+				element.className = "route-selection-marker";
+				element.textContent = "Start";
+				sectionStartMarker = new mapboxgl.Marker({ element }).setLngLat([point.lng, point.lat]).addTo(map);
+				annotationPromptText.textContent = "Start selected. Click the route where this effort zone ends.";
 				return;
 			}
 			if (annotations.sections.length >= 30) {
@@ -408,14 +471,15 @@
 			}
 			const [startM, endM] = [sectionStartM, routeM].sort((left, right) => left - right);
 			if (endM - startM < 10) {
-				status.textContent = "Choose two points farther apart.";
+				annotationPromptText.textContent = "Choose an end point farther along the route.";
 				return;
 			}
-			annotations.sections.push({ id: annotationID(), guideId: annotationMode, startM, endM });
+			const guide = window.RetkiRouteVisuals.routeGuide(annotations, annotationMode);
+			annotations.sections.push({ id: annotationID(), guideId: annotationMode, startM, endM, label: "" });
 			renderAnnotations();
 			persistDraft();
 			setAnnotationMode(null);
-			status.textContent = "Route section added.";
+			status.textContent = `${guide.label} effort zone added.`;
 			return;
 		}
 		if (waypoints.length >= 50) {
@@ -480,12 +544,20 @@
 			const mode = button.dataset.routeGuide || button.dataset.routeMarker;
 			if (annotationMode === mode) {
 				setAnnotationMode(null);
-				status.textContent = "Route guide selection cancelled.";
+				status.textContent = "Ride plan selection cancelled.";
 				return;
 			}
 			setAnnotationMode(mode);
-			status.textContent = mode === "REGROUP" ? "Click the route to place a regroup point." : "Click where this section starts.";
 		});
+	});
+	annotationCancel.addEventListener("click", () => {
+		setAnnotationMode(null);
+		status.textContent = "Ride plan selection cancelled.";
+	});
+	document.addEventListener("keydown", (event) => {
+		if (event.key !== "Escape" || !annotationMode) return;
+		setAnnotationMode(null);
+		status.textContent = "Ride plan selection cancelled.";
 	});
 	placeForm.addEventListener("submit", async (event) => {
 		event.preventDefault();

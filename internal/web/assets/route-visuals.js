@@ -204,13 +204,15 @@
 	}
 
 	function normalizeAnnotations(value) {
+		const defaultGuides = [
+			{ id: "social", color: "#2563eb", label: "Social" },
+			{ id: "tempo", color: "#d97706", label: "Tempo" },
+			{ id: "race", color: "#dc2626", label: "Hard" },
+			{ id: "sprint", color: "#7c3aed", label: "Sprint" },
+		];
 		const defaults = () => ({
 			version: 2,
-			guides: [
-				{ id: "social", color: "#2563eb", label: "Social" },
-				{ id: "race", color: "#dc2626", label: "Race effort" },
-				{ id: "sprint", color: "#f59e0b", label: "Sprint" },
-			],
+			guides: defaultGuides.map((guide) => ({ ...guide })),
 			sections: [], markers: [],
 		});
 		if (!value || value.version !== 2 || !Array.isArray(value.guides) || !Array.isArray(value.sections) || !Array.isArray(value.markers)) {
@@ -220,6 +222,11 @@
 			typeof guide.id === "string" && guide.id.length > 0 && guide.id.length <= 64 &&
 			typeof guide.label === "string" && guide.label.trim().length > 0 && guide.label.trim().length <= 32 &&
 			typeof guide.color === "string" && /^#[0-9a-f]{6}$/i.test(guide.color));
+		for (const guide of defaultGuides) {
+			const existing = guides.findIndex((candidate) => candidate.id === guide.id);
+			if (existing >= 0) guides[existing] = { ...guide };
+			else if (guides.length < 12) guides.push({ ...guide });
+		}
 		const sections = value.sections.slice(0, 30).filter((section) => section &&
 			typeof section.id === "string" && section.id.length > 0 && section.id.length <= 64 &&
 			typeof section.guideId === "string" && section.guideId.length > 0 && section.guideId.length <= 64 &&
@@ -227,13 +234,22 @@
 			(section.label === undefined || (typeof section.label === "string" && section.label.trim().length <= 80)));
 		const markers = value.markers.slice(0, 50).filter((marker) => marker &&
 			typeof marker.id === "string" && marker.id.length > 0 && marker.id.length <= 64 &&
-			marker.type === "REGROUP" && Number.isFinite(marker.distanceM) && marker.distanceM >= 0);
+			["REGROUP", "WATER", "CAUTION"].includes(marker.type) && Number.isFinite(marker.distanceM) && marker.distanceM >= 0 &&
+			(marker.label === undefined || (typeof marker.label === "string" && marker.label.trim().length <= 80)));
 		return { version: 2, guides, sections, markers };
 	}
 
 	function routeGuide(annotations, guideID) {
 		return annotations.guides.find((guide) => guide.id === guideID) ||
 			{ id: guideID, color: "#6b7280", label: "Route section" };
+	}
+
+	function routeMarker(markerType) {
+		return {
+			REGROUP: { label: "Regroup", symbol: "R", color: "#7c3aed" },
+			WATER: { label: "Water", symbol: "W", color: "#0284c7" },
+			CAUTION: { label: "Caution", symbol: "!", color: "#dc2626" },
+		}[markerType] || { label: "Route cue", symbol: "•", color: "#475569" };
 	}
 
 	function pointAtRouteDistance(rawPoints, targetM) {
@@ -335,5 +351,5 @@
 		return annotations;
 	}
 
-	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, enrichElevationFromTerrain, hasElevation, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide };
+	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, enrichElevationFromTerrain, hasElevation, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide, routeMarker };
 })();

@@ -58,6 +58,7 @@ type RouteMarker struct {
 	ID        string  `json:"id"`
 	Type      string  `json:"type"`
 	DistanceM float64 `json:"distanceM"`
+	Label     string  `json:"label,omitempty"`
 }
 
 type RouteAnnotations struct {
@@ -333,12 +334,22 @@ func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
 		}
 	}
 	for _, marker := range annotations.Markers {
-		if len(marker.ID) == 0 || len(marker.ID) > 64 || marker.Type != "REGROUP" || marker.DistanceM < 0 {
+		if len(marker.ID) == 0 || len(marker.ID) > 64 || !validRouteMarkerType(marker.Type) ||
+			marker.DistanceM < 0 || len(strings.TrimSpace(marker.Label)) > 80 {
 			return nil, ErrInvalidInput
 		}
 	}
 	encoded, err := json.Marshal(annotations)
 	return encoded, err
+}
+
+func validRouteMarkerType(markerType string) bool {
+	switch markerType {
+	case "REGROUP", "WATER", "CAUTION":
+		return true
+	default:
+		return false
+	}
 }
 
 func validDrawnPoints(points, waypoints []Point) bool {
