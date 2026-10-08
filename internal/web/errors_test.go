@@ -21,6 +21,10 @@ type authStoreStub struct{ auth.Store }
 type routeStoreStub struct{ routelib.Store }
 type placeStoreStub struct{ places.Store }
 
+func (placeStoreStub) ListPublic(context.Context, places.Filter) (places.Page, error) {
+	return places.Page{}, nil
+}
+
 type rideStoreStub struct {
 	rides.Store
 	publicErr error
@@ -67,15 +71,15 @@ func TestErrorPagesUseStyledLayout(t *testing.T) {
 		},
 		{
 			name:   "invalid link",
-			path:   "/calendar?week=not-a-date",
+			path:   "/?lat=north&lng=1",
 			status: http.StatusBadRequest,
-			want:   []string{"This link isn&#39;t valid", "That week couldn&#39;t be found. Check the date in the link.", `href="/discover"`},
+			want:   []string{"This link isn&#39;t valid", `href="/discover"`},
 		},
 		{
-			name:   "invalid page number",
-			path:   "/discover?page=0",
+			name:   "invalid day filter",
+			path:   "/?day=9",
 			status: http.StatusBadRequest,
-			want:   []string{"This link isn&#39;t valid", "That page of results doesn&#39;t exist."},
+			want:   []string{"This link isn&#39;t valid"},
 		},
 		{
 			name:    "load failure",

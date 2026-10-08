@@ -1889,4 +1889,11 @@ func routeStats(route routelib.SavedRoute) string {
 	return strings.Join(parts, " · ")
 }
 
+func plural(count int, singular, pluralForm string) string {
+	if count == 1 {
+		return fmt.Sprintf("%d %s", count, singular)
+	}
+	return fmt.Sprintf("%d %s", count, pluralForm)
+}
+
 var _ = templruntime.GeneratedTemplate

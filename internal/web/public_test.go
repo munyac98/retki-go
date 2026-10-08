@@ -1,26 +1,22 @@
 package web
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
-func TestOptionalFloat(t *testing.T) {
-	if value, err := optionalFloat(""); err != nil || value != nil {
-		t.Fatalf("optionalFloat(empty) = %v, %v", value, err)
+func TestParseRideFilter(t *testing.T) {
+	filter, ok := parseRideFilter(url.Values{
+		"surface": {"gravel"}, "day": {"0", "6"}, "lat": {"43.25"}, "lng": {"-79.87"}, "radius": {"25"},
+	})
+	if !ok || filter.Latitude == nil || filter.Longitude == nil || *filter.Latitude != 43.25 || *filter.Longitude != -79.87 ||
+		filter.RadiusKM != 25 || len(filter.Days) != 2 || len(filter.RideTypes) != 1 {
+		t.Fatalf("parseRideFilter() = %#v, %v", filter, ok)
 	}
-	value, err := optionalFloat("43.25")
-	if err != nil || value == nil || *value != 43.25 {
-		t.Fatalf("optionalFloat(valid) = %v, %v", value, err)
+	if _, ok := parseRideFilter(url.Values{"lat": {"43.25"}}); ok {
+		t.Fatal("parseRideFilter(single coordinate) accepted invalid input")
 	}
-	if _, err := optionalFloat("Hamilton"); err == nil {
-		t.Fatal("optionalFloat(invalid) error = nil")
-	}
-}
-
-func TestQueryDays(t *testing.T) {
-	days, err := queryDays([]string{"0", "6"})
-	if err != nil || len(days) != 2 || days[0] != 0 || days[1] != 6 {
-		t.Fatalf("queryDays() = %v, %v", days, err)
-	}
-	if _, err := queryDays([]string{"Wednesday"}); err == nil {
-		t.Fatal("queryDays(invalid) error = nil")
+	if _, ok := parseRideFilter(url.Values{"day": {"Wednesday"}}); ok {
+		t.Fatal("parseRideFilter(invalid day) accepted invalid input")
 	}
 }

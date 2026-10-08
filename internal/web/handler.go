@@ -109,12 +109,16 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/login", authRoutes.requestCode)
 		router.Post("/login/verify", authRoutes.verifyCode)
 		router.Get("/manage", authRoutes.managePage)
+		router.Get("/", authRoutes.discoverPage)
 		router.Get("/discover", authRoutes.discoverPage)
+		router.Get("/organizers", authRoutes.organizersPage)
 		if dependencies.MapSettings != nil {
 			router.Get("/api/map-defaults", authRoutes.getMapDefaults)
 			router.Put("/api/admin/map-defaults", authRoutes.updateMapDefaults)
 		}
-		router.Get("/calendar", authRoutes.calendarPage)
+		router.Get("/calendar", func(response http.ResponseWriter, request *http.Request) {
+			http.Redirect(response, request, "/", http.StatusMovedPermanently)
+		})
 		router.Get("/group-rides/{slug}", authRoutes.publicRidePage)
 		router.Get("/group-rides/{slug}/calendar.ics", authRoutes.rideCalendar)
 		router.Get("/group-rides/{slug}/dates/{dateID}.ics", authRoutes.rideDateCalendar)
@@ -166,9 +170,6 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		assetHandler.ServeHTTP(response, request)
 	}))
 
-	router.Get("/", func(response http.ResponseWriter, request *http.Request) {
-		http.Redirect(response, request, "/discover", http.StatusTemporaryRedirect)
-	})
 	router.Get("/api/health", healthHandler(dependencies.Release))
 	router.Get("/api/ready", readinessHandler(dependencies))
 
