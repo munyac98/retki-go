@@ -22,6 +22,7 @@ func (store *PostgresStore) ListSchedules(ctx context.Context, userID, rideID st
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL AND schedules.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		ORDER BY schedules.day_of_week, schedules.start_time, lower(schedules.name), schedules.id
+		LIMIT 200
 	`, userID, rideID, platformAdmin)
 	if err != nil {
 		return nil, err

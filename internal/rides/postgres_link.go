@@ -17,6 +17,7 @@ func (store *PostgresStore) ListLinks(ctx context.Context, userID, rideID string
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		ORDER BY links.sort_order, links.id
+		LIMIT 200
 	`, userID, rideID, platformAdmin)
 	if err != nil {
 		return nil, err
@@ -98,7 +99,7 @@ func scanRideLink(row rideLinkScanner, link *RideLink) error {
 func (store *PostgresStore) listPublicLinks(ctx context.Context, rideID string) ([]RideLink, error) {
 	rows, err := store.pool.Query(ctx, `
 		SELECT id::text, ride_id::text, label, url, link_type, required, sort_order
-		FROM ride_links WHERE ride_id = $1 ORDER BY sort_order, id
+		FROM ride_links WHERE ride_id = $1 ORDER BY sort_order, id LIMIT 200
 	`, rideID)
 	if err != nil {
 		return nil, err
