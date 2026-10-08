@@ -367,7 +367,7 @@ func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, requ
 		handlers.unavailable(response, request, "Route options could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, ""))
+	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.mapboxToken, ""))
 }
 
 func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *http.Request) {
@@ -853,10 +853,14 @@ func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request
 	if err := request.ParseForm(); err != nil {
 		return rides.DateInput{}, err
 	}
+	// Every editable detail is read here; leaving one out would silently reset it on save.
 	return rides.DateInput{
 		Date: request.FormValue("date"), Name: request.FormValue("name"), StartTime: request.FormValue("start_time"),
 		Timezone: request.FormValue("timezone"), Status: request.FormValue("status"), MeetupName: request.FormValue("meetup_name"),
 		MeetupAddress: request.FormValue("meetup_address"), Notes: request.FormValue("notes"),
+		MeetupLatitude: formFloat(request, "meetup_latitude"), MeetupLongitude: formFloat(request, "meetup_longitude"),
+		RideTypes: request.Form["ride_types"], DropPolicy: request.FormValue("drop_policy"),
+		PaceKMH: formFloat(request, "pace_kmh"), DistanceKM: formFloat(request, "distance_km"), ElevationM: formInt(request, "elevation_m"),
 	}, nil
 }
 
@@ -877,7 +881,7 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 		handlers.unavailable(response, request, "Route options could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.mapboxToken, message))
 }
 
 func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, request *http.Request) {

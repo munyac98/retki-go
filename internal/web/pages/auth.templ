@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"strconv"
 	"fmt"
 
 	"github.com/munyac98/retki-go/internal/rides"
@@ -275,7 +276,7 @@ func routeBuilderType(route *routelib.SavedRoute) string {
 	return "road"
 }
 
-templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, alternateRouteIDs []string, errorMessage string) {
+templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, alternateRouteIDs []string, mapboxToken string, errorMessage string) {
 	@managementPage("Edit " + date.Name) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + date.RideID) }>← Back to { rideName }</a>
 		<header class="management-heading"><div><p class="eyebrow">Ride date</p><h1>{ date.Date.Format("Monday, January 2") }</h1><p>Changes here apply only to this date.</p></div></header>
@@ -302,11 +303,30 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 						</select>
 					</div>
 					<div class="form-section">
+						<h2>Ride</h2>
+						<div class="console-form__grid">
+							<div class="form-row"><label for="edit-surface">Surface</label>
+								<select id="edit-surface" name="ride_types">
+									<option value="road" selected?={ firstOr(date.RideTypes, "road") == "road" }>Road</option>
+									<option value="gravel" selected?={ firstOr(date.RideTypes, "road") == "gravel" }>Gravel</option>
+									<option value="mountain_bike" selected?={ firstOr(date.RideTypes, "road") == "mountain_bike" }>Mountain bike</option>
+								</select>
+							</div>
+							<div class="form-row"><label for="edit-style">Group style</label>
+								<select id="edit-style" name="drop_policy">
+									<option value="regroup" selected?={ date.DropPolicy == "regroup" || date.DropPolicy == "" }>Regroup</option>
+									<option value="no_drop" selected?={ date.DropPolicy == "no_drop" }>No-drop</option>
+									<option value="drop" selected?={ date.DropPolicy == "drop" }>Drop ride</option>
+								</select>
+							</div>
+							<div class="form-row"><label for="edit-pace">Pace (km/h)</label><input id="edit-pace" name="pace_kmh" type="number" min="5" max="60" step="0.5" value={ floatValue(date.PaceKMH) }/></div>
+							<div class="form-row"><label for="edit-distance">Distance (km)</label><input id="edit-distance" name="distance_km" type="number" min="1" max="500" step="0.1" value={ floatValue(date.DistanceKM) }/></div>
+							<div class="form-row"><label for="edit-climbing">Climbing (m)</label><input id="edit-climbing" name="elevation_m" type="number" min="0" max="10000" step="1" value={ intValue(date.ElevationM) }/></div>
+						</div>
+					</div>
+					<div class="form-section">
 						<h2>Meetup</h2>
-						<label for="meetup-name">Meetup name</label>
-						<input id="meetup-name" name="meetup_name" value={ date.MeetupName } maxlength="150"/>
-						<label for="meetup-address">Meetup address</label>
-						<input id="meetup-address" name="meetup_address" value={ date.MeetupAddress } maxlength="300"/>
+						@meetupFields("edit", date.MeetupName, date.MeetupAddress, date.MeetupLatitude, date.MeetupLongitude, mapboxToken)
 						<label for="notes">Notes</label>
 						<textarea id="notes" name="notes" maxlength="2000">{ date.Notes }</textarea>
 					</div>
@@ -397,6 +417,7 @@ templ managementPage(title string) {
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
+			<script src="/assets/meetup.js" defer></script>
 		</head>
 		<body class="management-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -427,4 +448,33 @@ templ managementPage(title string) {
 			<script src="/assets/route-options.js" defer></script>
 		</body>
 	</html>
+}
+
+// meetupFields is the meeting point input pair. With JavaScript, the address is looked up on the map and its coordinates are saved too.
+templ meetupFields(prefix, name, address string, latitude, longitude *float64, mapboxToken string) {
+	<div class="meetup-fields" data-geocode={ mapboxToken }>
+		<div class="form-row"><label for={ prefix + "-meetup-name" }>Meeting point</label><input id={ prefix + "-meetup-name" } name="meetup_name" value={ name } maxlength="150" placeholder="Durand Coffee"/></div>
+		<div class="form-row"><label for={ prefix + "-meetup-address" }>Address</label><input id={ prefix + "-meetup-address" } name="meetup_address" value={ address } maxlength="300" autocomplete="street-address" data-geocode-address/></div>
+		<input type="hidden" name="meetup_latitude" value={ floatValue(latitude) } data-geocode-lat/>
+		<input type="hidden" name="meetup_longitude" value={ floatValue(longitude) } data-geocode-lng/>
+		<p class="field-help" data-geocode-status>
+			if latitude != nil {
+				Pinned on the map.
+			}
+		</p>
+	</div>
+}
+
+func floatValue(value *float64) string {
+	if value == nil {
+		return ""
+	}
+	return strconv.FormatFloat(*value, 'f', -1, 64)
+}
+
+func intValue(value *int) string {
+	if value == nil {
+		return ""
+	}
+	return strconv.Itoa(*value)
 }

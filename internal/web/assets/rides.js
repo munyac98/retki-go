@@ -213,6 +213,14 @@
 		if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: narrow() ? { top: 60, bottom: innerHeight * 0.5, left: 40, right: 40 } : { top: 80, bottom: 80, left: 440, right: 80 }, maxZoom: 13, duration: 0 });
 	});
 
+	// Say so when listed rides can't be shown on the map, instead of leaving the map unchanged.
+	const listed = document.querySelectorAll("[data-ride-id]").length;
+	const notice = document.querySelector("[data-map-notice]");
+	if (notice && listed > rides.length) {
+		notice.textContent = rides.length === 0 ? "These rides don't have a map location yet." : "Some rides in the list don't have a map location yet.";
+		notice.hidden = false;
+	}
+
 	// List rows open their ride on the map; without JavaScript they link to the ride page.
 	document.querySelectorAll("[data-ride-id]").forEach((row) => {
 		const spot = spotList.find((s) => s.rides.some((r) => r.id === row.dataset.rideId));

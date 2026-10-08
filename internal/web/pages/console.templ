@@ -23,6 +23,7 @@ type ConsoleView struct {
 	Routes              []routelib.SavedRoute
 	Access              *rides.Access
 	Error               string
+	MapboxToken         string
 }
 
 const consoleDateLimit = 12
@@ -57,6 +58,7 @@ templ consoleShell(view ConsoleView) {
 			<title>{ tabTitle(view.Tab) } · { view.Ride.Name } · Retki</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
 			<script src="/assets/console.js" defer></script>
+			<script src="/assets/meetup.js" defer></script>
 		</head>
 		<body class="management-body console-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -207,8 +209,6 @@ templ consoleSchedule(view ConsoleView) {
 					</div>
 					<div class="form-row"><label for="repeat-time">Start time</label><input id="repeat-time" name="start_time" type="time" required/></div>
 					<div class="form-row"><label for="repeat-start">Starting</label><input id="repeat-start" name="starts_on" type="date"/></div>
-					<div class="form-row"><label for="repeat-meetup">Meeting point</label><input id="repeat-meetup" name="meetup_name" maxlength="150"/></div>
-					<div class="form-row"><label for="repeat-address">Address</label><input id="repeat-address" name="meetup_address" maxlength="300"/></div>
 					<div class="form-row"><label for="repeat-surface">Surface</label>
 						<select id="repeat-surface" name="ride_types">
 							<option value="road">Road</option>
@@ -234,6 +234,7 @@ templ consoleSchedule(view ConsoleView) {
 						</div>
 					}
 				</div>
+				@meetupFields("repeat", "", "", nil, nil, view.MapboxToken)
 				<div class="form-row"><label for="repeat-notes">Notes for riders</label><textarea id="repeat-notes" name="notes" maxlength="2000" rows="3"></textarea></div>
 				<button type="submit">Save repeat</button>
 			</form>

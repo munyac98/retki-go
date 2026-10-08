@@ -410,6 +410,8 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .map-stage .mapboxgl-ctrl-bottom-left { left: 26.5rem; }
 .map-search-area { position: absolute; top: 1rem; left: 50%; z-index: 4; min-height: 2.25rem; transform: translateX(calc(-50% + 13rem)); border-radius: 999px; padding: 0 1rem; font-size: var(--text-sm); box-shadow: var(--shadow-overlay); }
 .map-search-area[hidden] { display: none; }
+.map-notice { position: absolute; bottom: 2.5rem; left: 50%; z-index: 4; max-width: 22rem; margin: 0; transform: translateX(calc(-50% + 13rem)); border: 1px solid var(--border); border-radius: 999px; background: var(--paper); padding: 0.5rem 1rem; color: var(--faint); font-size: var(--text-sm); text-align: center; box-shadow: var(--shadow-overlay); }
+.map-notice[hidden] { display: none; }
 .map-card__back { justify-self: start; color: var(--muted); }
 .map-card__rides { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
 .map-card__rides button { display: grid; width: 100%; min-height: 0; justify-items: start; gap: 0.05rem; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); padding: 0.55rem 0.75rem; color: var(--ink); text-align: left; }
@@ -423,6 +425,7 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 	body.has-ride-card .map-panel { display: none; }
 	.map-layer-toggle { top: 0.75rem; right: 0.75rem; }
 	.map-search-area { top: 0.75rem; left: 0.75rem; transform: none; }
+	.map-notice { top: 3.5rem; bottom: auto; left: 0.75rem; transform: none; }
 	.map-stage .mapboxgl-ctrl-bottom-left { top: 0; bottom: auto; left: 0; }
 	.map-stage .mapboxgl-ctrl-group { display: none; }
 	.map-stage .mapboxgl-ctrl-bottom-right { top: 3.5rem; bottom: auto; }
