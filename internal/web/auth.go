@@ -173,7 +173,7 @@ func (handlers authHandlers) managePage(response http.ResponseWriter, request *h
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID)
+	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID, user.PlatformRole == "admin")
 	if err != nil {
 		handlers.logError(request, "list managed rides", err)
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.Manage(user.Email, nil, false, "Your rides could not be loaded."))
@@ -528,7 +528,7 @@ func (handlers authHandlers) featureEnabled(request *http.Request, key featurefl
 	}
 	subject := featureflags.Subject{Key: "anonymous", Anonymous: true}
 	if user := handlers.currentUser(request); user != nil {
-		subject = featureflags.Subject{Key: user.ID}
+		subject = featureflags.Subject{Key: user.ID, Email: user.Email}
 	}
 	return handlers.flags.Enabled(request.Context(), key, subject)
 }
@@ -843,7 +843,7 @@ func (handlers authHandlers) changeRideAccess(response http.ResponseWriter, requ
 }
 
 func (handlers authHandlers) renderManageError(response http.ResponseWriter, request *http.Request, user *auth.User, message string) {
-	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID)
+	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID, user.PlatformRole == "admin")
 	if err != nil {
 		handlers.logError(request, "reload managed rides", err)
 	}

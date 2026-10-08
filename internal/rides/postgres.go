@@ -18,7 +18,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool}
 }
 
-func (store *PostgresStore) ListForUser(ctx context.Context, userID string) ([]Ride, error) {
+func (store *PostgresStore) ListForUser(ctx context.Context, userID string, platformAdmin bool) ([]Ride, error) {
 	rows, err := store.pool.Query(ctx, `
 		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description,
 		       rides.visibility, rides.published_at IS NOT NULL, rides.owner_id = $1
@@ -26,10 +26,10 @@ func (store *PostgresStore) ListForUser(ctx context.Context, userID string) ([]R
 		LEFT JOIN ride_managers
 		  ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.deleted_at IS NULL
-		  AND (rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($2 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		ORDER BY rides.updated_at DESC, rides.id
 		LIMIT 200
-	`, userID)
+	`, userID, platformAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -64,6 +64,9 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideSlug string,
 }
 
 func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter) ([]PublicRide, error) {
+	if err := store.refreshScheduleHorizon(ctx); err != nil {
+		return nil, err
+	}
 	latitude, longitude := 0.0, 0.0
 	hasOrigin := filter.Latitude != nil && filter.Longitude != nil
 	if hasOrigin {
@@ -72,7 +75,8 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 	hasRideFilters := hasOrigin || len(filter.RideTypes) > 0 || len(filter.Days) > 0 || len(filter.Paces) > 0 ||
 		len(filter.Distances) > 0 || len(filter.DropPolicies) > 0 || len(filter.TimeWindows) > 0
 	rows, err := store.pool.Query(ctx, `
-		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description, rides.visibility,
+		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description,
+		       rides.tags, COALESCE(rides.image_url, ''), rides.units, rides.visibility,
 		       COALESCE(next_date.id::text, ''), COALESCE(next_date.route_id::text, ''),
 		       COALESCE(next_date.ride_date::text, ''), COALESCE(next_date.name, ''),
 		       COALESCE(to_char(next_date.start_time, 'HH24:MI'), ''),
@@ -126,7 +130,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 			LIMIT 1
 		) next_date ON true
 		WHERE rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
-		  AND ($1 = '' OR (rides.name || ' ' || rides.city || ' ' || rides.description) ILIKE '%' || $1 || '%')
+		  AND ($1 = '' OR (rides.name || ' ' || rides.city || ' ' || rides.description || ' ' || array_to_string(rides.tags, ' ')) ILIKE '%' || $1 || '%')
 		  AND ($13 OR $2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
 		  AND (NOT $15 OR next_date.id IS NOT NULL)
 		ORDER BY CASE WHEN $13 THEN next_date.proximity_km END NULLS LAST, lower(rides.name), rides.id
@@ -145,7 +149,8 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		var ride PublicRide
 		var nextDate RideDate
 		var dateValue string
-		if err := rows.Scan(&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility,
+		if err := rows.Scan(&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description,
+			&ride.Tags, &ride.ImageURL, &ride.Units, &ride.Visibility,
 			&nextDate.ID, &nextDate.RouteID, &dateValue, &nextDate.Name, &nextDate.StartTime,
 			&nextDate.Timezone, &nextDate.Status, &nextDate.MeetupName, &nextDate.MeetupAddress,
 			&nextDate.MeetupLatitude, &nextDate.MeetupLongitude, &nextDate.RideTypes, &nextDate.DropPolicy,
@@ -166,9 +171,13 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 }
 
 func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewerID string, platformAdmin bool) (PublicRide, error) {
+	if err := store.refreshScheduleHorizon(ctx); err != nil {
+		return PublicRide{}, err
+	}
 	var ride PublicRide
 	err := store.pool.QueryRow(ctx, `
-		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description, rides.visibility
+		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description,
+		       rides.tags, COALESCE(rides.image_url, ''), rides.units, rides.visibility
 		FROM rides
 		WHERE lower(rides.slug) = lower($1) AND rides.deleted_at IS NULL
 		  AND (
@@ -178,7 +187,8 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = NULLIF($2, '')::uuid)
 		  )
 	`, rideSlug, viewerID, platformAdmin).Scan(
-		&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility,
+		&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description,
+		&ride.Tags, &ride.ImageURL, &ride.Units, &ride.Visibility,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PublicRide{}, ErrForbidden
@@ -217,6 +227,9 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 }
 
 func (store *PostgresStore) ListPublicDates(ctx context.Context, start, end time.Time, limit int) ([]RideDate, error) {
+	if err := store.refreshScheduleHorizon(ctx); err != nil {
+		return nil, err
+	}
 	rows, err := store.pool.Query(ctx, `
 		SELECT dates.id::text, dates.ride_id::text, rides.slug, rides.name,
 		       COALESCE(dates.route_id::text, ''), dates.ride_date,

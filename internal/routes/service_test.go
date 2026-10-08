@@ -63,6 +63,14 @@ func TestPreviewUsesPublicAccessBoundary(t *testing.T) {
 	}
 }
 
+func TestDownloadRejectsExternalRoute(t *testing.T) {
+	store := &routeStoreStub{publicRoute: SavedRoute{ID: "route-1", SourceType: "external", ExternalURL: "https://example.test/route"}}
+	service := NewService(store, nil)
+	if _, _, err := service.DownloadGPX(context.Background(), "viewer", "ride", "route-1", false); !errors.Is(err, ErrUnsupported) {
+		t.Fatalf("DownloadGPX() error = %v, want ErrUnsupported", err)
+	}
+}
+
 type routeEngineStub struct {
 	rideType string
 }
