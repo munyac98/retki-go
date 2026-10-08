@@ -62,7 +62,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		CanManageAccess:     ride.Owner || admin,
 		RouteBuilderEnabled: handlers.featureEnabled(request, featureflags.RouteBuilder),
 	}
-	if view.Rides, err = handlers.rideService.ListForUser(ctx, user.ID); err != nil {
+	if view.Rides, err = handlers.rideService.ListForUser(ctx, user.ID, admin); err != nil {
 		handlers.logError(request, "list managed rides", err)
 		handlers.unavailable(response, request, "Your rides could not be loaded.")
 		return pages.ConsoleView{}, false
