@@ -138,6 +138,22 @@
 		<ul class="map-card__rides">${spot.rides.map((ride) => `<li><button type="button" data-ride="${text(ride.id)}"><strong>${text(ride.label)}</strong><span>${text(ride.group)}</span></button></li>`).join("")}</ul>
 		<div class="map-card__actions">${directionsButton(spot.lat, spot.lng)}</div>`;
 
+	let placePopup;
+	function openPlace(index) {
+		const place = places[index];
+		if (!place) return;
+		openSpot(null);
+		placePopup?.remove();
+		placePopup = new mapboxgl.Popup({ offset: 16, maxWidth: "18rem", className: "retki-popup" }).setLngLat([place.longitude, place.latitude]).setHTML(`
+			<div class="map-popup">
+				<div class="map-popup__head"><span class="place-pin place-pin--${place.category}">${icon(place.category)}</span>
+					<span><small>${text(PLACE_LABELS[place.category])}</small><strong>${text(place.name)}</strong></span></div>
+				${place.address ? `<p>${text(place.address)}${place.city ? `, ${text(place.city)}` : ""}</p>` : ""}
+				${directionsButton(place.latitude, place.longitude)}
+			</div>`).addTo(map);
+		map.easeTo({ center: [place.longitude, place.latitude], zoom: Math.max(map.getZoom(), 14), padding: narrow() ? { bottom: innerHeight * 0.45 } : { left: 420 }, duration: 500 });
+	}
+
 	function openSpot(key, rideId) {
 		const spot = spots.get(key);
 		selectedKey = spot ? key : null;
@@ -187,17 +203,7 @@
 		zoomInto("rides", "ride-clusters");
 		zoomInto("places", "place-clusters");
 		map.on("click", "spots", (event) => { event.originalEvent.handled = true; openSpot(event.features[0].properties.key); });
-		map.on("click", "place-points", (event) => {
-			const place = places[event.features[0].properties.index];
-			openSpot(null);
-			new mapboxgl.Popup({ offset: 16, maxWidth: "18rem", className: "retki-popup" }).setLngLat([place.longitude, place.latitude]).setHTML(`
-				<div class="map-popup">
-					<div class="map-popup__head"><span class="place-pin place-pin--${place.category}">${icon(place.category)}</span>
-						<span><small>${text(PLACE_LABELS[place.category])}</small><strong>${text(place.name)}</strong></span></div>
-					${place.address ? `<p>${text(place.address)}${place.city ? `, ${text(place.city)}` : ""}</p>` : ""}
-					${directionsButton(place.latitude, place.longitude)}
-				</div>`).addTo(map);
-		});
+		map.on("click", "place-points", (event) => openPlace(event.features[0].properties.index));
 		for (const layer of ["ride-clusters", "spots", "place-clusters", "place-points"]) {
 			map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
 			map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
@@ -232,7 +238,11 @@
 	};
 
 	// List rows open their ride on the map; without JavaScript they link to the ride page.
-	const bindRows = () => document.querySelectorAll("[data-ride-id]").forEach((row) => {
+	const bindRows = () => {
+		document.querySelectorAll("[data-place-index]").forEach((row) => row.addEventListener("click", () => openPlace(Number(row.dataset.placeIndex))));
+		bindRideRows();
+	};
+	const bindRideRows = () => document.querySelectorAll("[data-ride-id]").forEach((row) => {
 		const spot = spotList.find((s) => s.rides.some((r) => r.id === row.dataset.rideId));
 		if (!spot) return;
 		row.addEventListener("click", (event) => { event.preventDefault(); openSpot(spot.key, row.dataset.rideId); });
@@ -247,7 +257,8 @@
 	const liveSearch = async () => {
 		const query = new URLSearchParams();
 		for (const [key, value] of new FormData(form)) if (String(value).trim() !== "") query.append(key, value);
-		const url = query.toString() ? "/?" + query : "/";
+		const path = new URL(form.action, location.href).pathname;
+		const url = query.toString() ? `${path}?${query}` : path;
 		pending?.abort();
 		pending = new AbortController();
 		try {

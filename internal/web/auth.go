@@ -976,6 +976,7 @@ func (handlers authHandlers) loadUser(next http.Handler) http.Handler {
 			return
 		}
 		ctx := context.WithValue(request.Context(), userContextKey{}, user)
+		ctx = pages.WithViewer(ctx)
 		next.ServeHTTP(response, request.WithContext(ctx))
 	})
 }
