@@ -164,7 +164,6 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 	handlers.render(response, request, http.StatusOK, view)
 }
 
-
 func mondayFor(value time.Time) time.Time {
 	dayOffset := (int(value.Weekday()) + 6) % 7
 	return time.Date(value.Year(), value.Month(), value.Day()-dayOffset, 0, 0, 0, 0, time.UTC)
