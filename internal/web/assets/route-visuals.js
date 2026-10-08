@@ -137,5 +137,96 @@
 		});
 	}
 
-	window.RetkiRouteVisuals = { addDirectionalRouteLayers, renderElevationProfile };
+	function normalizeAnnotations(value) {
+		if (!value || value.version !== 2 || !Array.isArray(value.guides) || !Array.isArray(value.sections) || !Array.isArray(value.markers)) {
+			return { version: 2, guides: [], sections: [], markers: [] };
+		}
+		const guides = value.guides.slice(0, 12).filter((guide) => guide &&
+			typeof guide.id === "string" && guide.id.length > 0 && guide.id.length <= 64 &&
+			typeof guide.label === "string" && guide.label.trim().length > 0 && guide.label.trim().length <= 32 &&
+			typeof guide.color === "string" && /^#[0-9a-f]{6}$/i.test(guide.color));
+		const sections = value.sections.slice(0, 30).filter((section) => section &&
+			typeof section.id === "string" && section.id.length > 0 && section.id.length <= 64 &&
+			typeof section.guideId === "string" && section.guideId.length > 0 && section.guideId.length <= 64 &&
+			Number.isFinite(section.startM) && section.startM >= 0 && Number.isFinite(section.endM) && section.endM > section.startM &&
+			(section.label === undefined || (typeof section.label === "string" && section.label.trim().length <= 80)));
+		const markers = value.markers.slice(0, 50).filter((marker) => marker &&
+			typeof marker.id === "string" && marker.id.length > 0 && marker.id.length <= 64 &&
+			marker.type === "REGROUP" && Number.isFinite(marker.distanceM) && marker.distanceM >= 0);
+		return { version: 2, guides, sections, markers };
+	}
+
+	function routeGuide(annotations, guideID) {
+		return annotations.guides.find((guide) => guide.id === guideID) ||
+			{ id: guideID, color: "#6b7280", label: "Route section" };
+	}
+
+	function pointAtRouteDistance(rawPoints, targetM) {
+		const points = rawPoints.map(normalizePoint);
+		if (points.length === 0) return null;
+		if (points.length === 1 || targetM <= 0) return points[0];
+		let travelled = 0;
+		for (let index = 1; index < points.length; index++) {
+			const segmentM = distanceMeters(points[index - 1], points[index]);
+			if (travelled + segmentM >= targetM) {
+				const ratio = segmentM === 0 ? 0 : (targetM - travelled) / segmentM;
+				return {
+					lng: points[index - 1].lng + (points[index].lng - points[index - 1].lng) * ratio,
+					lat: points[index - 1].lat + (points[index].lat - points[index - 1].lat) * ratio,
+				};
+			}
+			travelled += segmentM;
+		}
+		return points[points.length - 1];
+	}
+
+	function routeSectionCoordinates(rawPoints, startM, endM) {
+		const points = rawPoints.map(normalizePoint);
+		const start = pointAtRouteDistance(rawPoints, startM);
+		const end = pointAtRouteDistance(rawPoints, endM);
+		if (!start || !end) return [];
+		const result = [[start.lng, start.lat]];
+		let travelled = 0;
+		for (let index = 1; index < points.length; index++) {
+			travelled += distanceMeters(points[index - 1], points[index]);
+			if (travelled > startM && travelled < endM) result.push([points[index].lng, points[index].lat]);
+		}
+		result.push([end.lng, end.lat]);
+		return result;
+	}
+
+	function addRouteAnnotations(map, rawPoints, rawAnnotations, prefix) {
+		const annotations = normalizeAnnotations(rawAnnotations);
+		const features = annotations.sections.flatMap((section) => {
+			const coordinates = routeSectionCoordinates(rawPoints, section.startM, section.endM);
+			if (coordinates.length < 2 || (coordinates.length === 2 && coordinates[0][0] === coordinates[1][0] && coordinates[0][1] === coordinates[1][1])) return [];
+			return [{
+				type: "Feature",
+				properties: { color: routeGuide(annotations, section.guideId).color, label: section.label || "" },
+				geometry: { type: "LineString", coordinates },
+			}];
+		});
+		if (features.length === 0) return annotations;
+		const sourceID = `${prefix}-guide`;
+		map.addSource(sourceID, { type: "geojson", data: { type: "FeatureCollection", features } });
+		map.addLayer({
+			id: `${sourceID}-casing`, type: "line", source: sourceID,
+			layout: { "line-cap": "round", "line-join": "round" },
+			paint: { "line-color": "#ffffff", "line-opacity": 0.94, "line-width": 9 },
+		});
+		map.addLayer({
+			id: `${sourceID}-line`, type: "line", source: sourceID,
+			layout: { "line-cap": "round", "line-join": "round" },
+			paint: { "line-color": ["get", "color"], "line-width": 5 },
+		});
+		map.addLayer({
+			id: `${sourceID}-labels`, type: "symbol", source: sourceID,
+			filter: ["!=", ["get", "label"], ""],
+			layout: { "symbol-placement": "line-center", "text-field": ["get", "label"], "text-size": 12, "text-offset": [0, -1.2], "text-keep-upright": true },
+			paint: { "text-color": "#1f2937", "text-halo-color": "#ffffff", "text-halo-width": 1.25 },
+		});
+		return annotations;
+	}
+
+	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide };
 })();

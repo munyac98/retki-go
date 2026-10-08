@@ -43,6 +43,7 @@ type SavedRoute struct {
 	SourceType     string
 	Geometry       json.RawMessage
 	Waypoints      json.RawMessage
+	Annotations    json.RawMessage
 	DistanceM      int
 	ElevationGainM int
 	Filename       string

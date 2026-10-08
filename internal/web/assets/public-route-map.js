@@ -12,6 +12,7 @@
 	}
 	if (!Array.isArray(route.Geometry) || route.Geometry.length < 2) return;
 	const elevationProfile = document.querySelector("#public-route-elevation-profile");
+	const routeGuideElement = document.querySelector("#public-route-guide");
 	let elevationMarker = null;
 	function focusElevationPoint(point) {
 		if (!point) {
@@ -41,7 +42,45 @@
 			data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.Geometry } },
 		});
 		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "ride-route", "ride-route");
+		const annotations = window.RetkiRouteVisuals.addRouteAnnotations(map, route.Geometry, route.Annotations, "ride-route");
+		if (map.getLayer("ride-route-direction")) map.moveLayer("ride-route-direction");
 		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, route.Geometry, true, focusElevationPoint);
+		const usedGuideIDs = [...new Set(annotations.sections.map((section) => section.guideId))];
+		if (routeGuideElement && (usedGuideIDs.length > 0 || annotations.markers.length > 0)) {
+			const title = document.createElement("strong");
+			title.className = "public-route-guide__title";
+			title.textContent = "Route guide";
+			routeGuideElement.append(title);
+			for (const guideID of usedGuideIDs) {
+				const guide = window.RetkiRouteVisuals.routeGuide(annotations, guideID);
+				const item = document.createElement("span");
+				item.className = "public-route-guide__item";
+				const line = document.createElement("i");
+				line.className = "public-route-guide__line";
+				line.style.setProperty("--guide-color", guide.color);
+				item.append(line, document.createTextNode(guide.label));
+				routeGuideElement.append(item);
+			}
+			if (annotations.markers.length > 0) {
+				const item = document.createElement("span");
+				item.className = "public-route-guide__item";
+				const marker = document.createElement("i");
+				marker.className = "public-route-guide__regroup";
+				marker.textContent = "R";
+				item.append(marker, document.createTextNode("Regroup"));
+				routeGuideElement.append(item);
+			}
+			routeGuideElement.hidden = false;
+		}
+		for (const annotation of annotations.markers) {
+			const point = window.RetkiRouteVisuals.pointAtRouteDistance(route.Geometry, annotation.distanceM);
+			if (!point) continue;
+			const element = document.createElement("span");
+			element.className = "route-regroup-marker";
+			element.textContent = "R";
+			element.title = "Regroup point";
+			new mapboxgl.Marker({ element }).setLngLat([point.lng, point.lat]).addTo(map);
+		}
 		const start = route.Geometry[0];
 		const finish = route.Geometry[route.Geometry.length - 1];
 		const sameEndpoint = Math.abs(start[0] - finish[0]) < 0.00001 && Math.abs(start[1] - finish[1]) < 0.00001;
