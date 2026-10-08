@@ -637,46 +637,80 @@ fieldset.form-section legend { float: left; width: 100%; margin: 0 0 0.75rem; pa
 .console-danger .button { flex: none; }
 
 /*
- * Organizer console accent. Forest green replaces ink for primary actions and selection,
- * amber is the secondary accent, and panels get softer corners. Scoped to .console-body
+ * Organizer accent. Forest green replaces ink for primary actions and selection,
+ * amber is the secondary accent, and panels get softer corners. Scoped to .management-body
  * so public pages keep the shared defaults.
  */
-.console-body { --ride: var(--route); --ride-hover: #1f4a3e; --ride-soft: #e2ece7; --radius-ui: 8px; --console-radius: 12px; --route-ink: #1f4a3e; }
-.console-body .management-panel { overflow: clip; border-radius: var(--console-radius); box-shadow: 0 1px 2px rgb(22 24 26 / 5%), 0 6px 16px rgb(22 24 26 / 4%); }
-.console-body .management-sidebar { background: #f4f6f2; }
-.console-body .management-nav a[aria-current="page"], .console-body .management-nav a[aria-current="page"]:hover { background: var(--ride-soft); color: var(--route-ink); font-weight: 700; }
+.management-body { --ride: var(--route); --ride-hover: #1f4a3e; --ride-soft: #e2ece7; --radius-ui: 8px; --console-radius: 12px; --route-ink: #1f4a3e; }
+.management-body .management-panel { overflow: clip; border-radius: var(--console-radius); box-shadow: 0 1px 2px rgb(22 24 26 / 5%), 0 6px 16px rgb(22 24 26 / 4%); }
+.management-body .management-sidebar { background: #f4f6f2; }
+.management-body .management-nav a[aria-current="page"], .management-body .management-nav a[aria-current="page"]:hover { background: var(--ride-soft); color: var(--route-ink); font-weight: 700; }
 .console-rides a:nth-of-type(5n + 1) i { background: var(--ride-soft); color: var(--route-ink); }
 .console-rides a:nth-of-type(5n + 2) i { background: var(--cafe-soft); color: var(--cafe-ink); }
 .console-rides a:nth-of-type(5n + 3) i { background: var(--bike-shop-soft); color: var(--bike-shop-ink); }
 .console-rides a:nth-of-type(5n + 4) i { background: #e6eef8; color: #2d4f7c; }
 .console-rides a:nth-of-type(5n + 5) i { background: #f7e6df; color: #8a4532; }
-.console-body .console-ride-link[aria-current="page"] i { background: var(--route); color: white; }
-.console-body .console-tabs a[aria-current="page"] { border-bottom-color: var(--route); color: var(--route-ink); }
+.management-body .console-ride-link[aria-current="page"] i { background: var(--route); color: white; }
+.management-body .console-tabs a[aria-current="page"] { border-bottom-color: var(--route); color: var(--route-ink); }
 
 /* The next ride is the one thing an organizer checks most, so it gets the colour. */
-.console-body .console-next { border-color: var(--route); background: var(--route); color: white; }
-.console-body .console-next__kicker { color: var(--highlight); letter-spacing: 0.01em; }
-.console-body .console-next h2 { color: white; }
-.console-body .console-next__body > p:last-child { color: rgb(255 255 255 / 78%); }
-.console-body .console-next .button { border-color: var(--highlight); background: var(--highlight); color: var(--ink); }
-.console-body .console-next .button:hover { border-color: #f2dfb8; background: #f2dfb8; }
-.console-body .console-next .button--secondary { border-color: rgb(255 255 255 / 35%); background: transparent; color: white; }
-.console-body .console-next .button--secondary:hover { border-color: white; background: rgb(255 255 255 / 10%); color: white; }
-.console-body .console-next .button--danger { border-color: transparent; background: transparent; color: rgb(255 255 255 / 82%); }
-.console-body .console-next .button--danger:hover { border-color: transparent; background: rgb(255 255 255 / 10%); color: white; }
-.console-body .console-stats { border-top-color: rgb(255 255 255 / 16%); background: rgb(0 0 0 / 12%); }
-.console-body .console-stats > div + div { border-left-color: rgb(255 255 255 / 12%); }
-.console-body .console-stats dt { color: rgb(255 255 255 / 70%); }
-.console-body .console-stats dd { color: white; font-variant-numeric: tabular-nums; }
+.console-next { border-color: var(--route); background: var(--route); color: white; }
+.console-next__kicker { color: var(--highlight); letter-spacing: 0.01em; }
+.console-next h2 { color: white; }
+.console-next__body > p:last-child { color: rgb(255 255 255 / 78%); }
+.console-next .button { border-color: var(--highlight); background: var(--highlight); color: var(--ink); }
+.console-next .button:hover { border-color: #f2dfb8; background: #f2dfb8; }
+.console-next .button--secondary { border-color: rgb(255 255 255 / 35%); background: transparent; color: white; }
+.console-next .button--secondary:hover { border-color: white; background: rgb(255 255 255 / 10%); color: white; }
+.console-next .button--danger { border-color: transparent; background: transparent; color: rgb(255 255 255 / 82%); }
+.console-next .button--danger:hover { border-color: transparent; background: rgb(255 255 255 / 10%); color: white; }
+.console-stats { border-top-color: rgb(255 255 255 / 16%); background: rgb(0 0 0 / 12%); }
+.console-stats > div + div { border-left-color: rgb(255 255 255 / 12%); }
+.console-stats dt { color: rgb(255 255 255 / 70%); }
+.console-stats dd { color: white; font-variant-numeric: tabular-nums; }
 
-.console-body .status-pill { gap: 0.35rem; background: var(--ride-soft); color: var(--route-ink); }
-.console-body .status-pill::before { content: ""; width: 0.4rem; height: 0.4rem; flex: none; border-radius: 999px; background: currentColor; }
-.console-body .status-pill--unlisted, .console-body .status-pill--cancelled { background: var(--warning-soft); color: var(--warning-ink); }
-.console-body .status-pill--private { background: var(--ride-soft); color: var(--muted); }
-.console-body .console-table th { background: #fafaf7; }
-.console-body .console-table tbody tr:hover { background: #f6f8f5; }
-.console-body .console-repeat__icon, .console-body .console-disclosure > summary::before { background: var(--ride-soft); color: var(--route-ink); }
+.management-body .status-pill { gap: 0.35rem; background: var(--ride-soft); color: var(--route-ink); }
+.management-body .status-pill::before { content: ""; width: 0.4rem; height: 0.4rem; flex: none; border-radius: 999px; background: currentColor; }
+.management-body .status-pill--unlisted, .management-body .status-pill--cancelled { background: var(--warning-soft); color: var(--warning-ink); }
+.management-body .status-pill--private { background: var(--ride-soft); color: var(--muted); }
+.management-body .console-table th { background: #fafaf7; }
+.management-body .console-table tbody tr:hover { background: #f6f8f5; }
+.management-body .console-repeat__icon, .management-body .console-disclosure > summary::before { background: var(--ride-soft); color: var(--route-ink); }
 .console-body .console-route { border-top: 3px solid var(--route); }
+.management-body { --focus-ring: 0 0 0 3px rgb(40 91 77 / 18%); }
+.management-body .management-panel__header { background: #fbfcfa; }
+.management-body .managed-ride-card { overflow: clip; border-radius: var(--console-radius); border-top: 4px solid var(--route); box-shadow: 0 1px 2px rgb(22 24 26 / 5%), 0 6px 16px rgb(22 24 26 / 4%); transition: transform 120ms ease, box-shadow 120ms ease; }
+.management-body .managed-ride-card:nth-child(5n + 2) { border-top-color: var(--cafe); }
+.management-body .managed-ride-card:nth-child(5n + 3) { border-top-color: var(--bike-shop); }
+.management-body .managed-ride-card:nth-child(5n + 4) { border-top-color: #3f6fa8; }
+.management-body .managed-ride-card:nth-child(5n + 5) { border-top-color: #b4553c; }
+.management-body .managed-ride-card:hover { box-shadow: 0 2px 4px rgb(22 24 26 / 6%), 0 10px 24px rgb(22 24 26 / 8%); transform: translateY(-1px); }
+.management-body .choice-card:has(input:checked) { border-color: var(--route); background: var(--ride-soft); }
+.management-body .form-section h2::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 2px; background: var(--route); vertical-align: 0.15em; }
+
+/* Dates read as small calendar tiles, so a schedule scans like a calendar. */
+.console-date { display: inline-flex; align-items: center; gap: 0.65rem; }
+.console-date__tile { display: grid; width: 2.6rem; flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 7px; background: var(--paper); padding-bottom: 0.15rem; font-size: 1rem; font-weight: 750; line-height: 1.2; text-align: center; }
+.console-date__tile small { margin-bottom: 0.1rem; background: var(--route); padding: 0.1rem 0; color: white; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.console-date__text { display: grid; line-height: 1.25; }
+.console-date__text strong { font-weight: 650; }
+.console-date__text span { color: var(--muted); font-size: var(--text-sm); }
+.console-table .is-cancelled .console-date__tile small { background: var(--border-strong); }
+
+/* Organizers get initials avatars; pending invitations are dashed. */
+.console-avatar { display: grid; width: 2.25rem; height: 2.25rem; flex: none; place-items: center; border-radius: 999px; background: var(--ride-soft); color: var(--route-ink); font-size: var(--text-sm); font-weight: 750; }
+.console-person:nth-child(4n + 2) .console-avatar { background: var(--cafe-soft); color: var(--cafe-ink); }
+.console-person:nth-child(4n + 3) .console-avatar { background: var(--bike-shop-soft); color: var(--bike-shop-ink); }
+.console-person:nth-child(4n + 4) .console-avatar { background: #e6eef8; color: #2d4f7c; }
+.console-person--pending .console-avatar, .console-person--pending:nth-child(n) .console-avatar { border: 1.5px dashed var(--border-strong); background: transparent; color: var(--muted); }
+
+/* "Add a repeat", "Add a one-off date": an inviting action row rather than a bare disclosure. */
+.console-body .console-disclosure > summary { border-top: 1px solid var(--border); color: var(--route-ink); }
+.console-body .console-disclosure > summary::before { background: var(--route); color: white; border-radius: 999px; }
+.console-body .console-disclosure > summary:hover { background: #f4f8f6; }
+.console-body .console-empty { padding-block: 1.5rem; text-align: center; }
+.console-body .console-route { gap: 0.5rem; }
+.console-body .console-route:hover { box-shadow: 0 2px 4px rgb(22 24 26 / 6%), 0 10px 24px rgb(22 24 26 / 8%); }
 
 @media (min-width: 640px) {
 	.site-footer__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }

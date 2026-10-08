@@ -275,7 +275,7 @@ templ datesTable(view ConsoleView, dates []rides.RideDate, from string) {
 				<tbody>
 					for _, date := range dates {
 						<tr class={ templ.KV("is-cancelled", date.Status == "cancelled") }>
-							<td class="console-table__date">{ date.Date.Format("Mon, Jan 2") } · { formatClock(date.StartTime) }</td>
+							<td class="console-table__date"><span class="console-date"><span class="console-date__tile"><small>{ date.Date.Format("Jan") }</small> { date.Date.Format("2") }</span><span class="console-date__text"><strong>{ date.Date.Format("Monday") }</strong> <span>{ formatClock(date.StartTime) }</span></span></span></td>
 							<td class="hide-sm console-table__title">{ date.Name }</td>
 							<td class="hide-md">{ routeName(view.Routes, date.RouteID) }</td>
 							<td>
@@ -359,15 +359,17 @@ templ consoleOrganizers(view ConsoleView) {
 			<p class="console-empty">Only the ride owner can change who organizes this ride.</p>
 		} else {
 			<ul class="console-list">
-				<li class="console-person"><div><strong>{ view.Access.OwnerEmail }</strong><span>Owner</span></div></li>
+				<li class="console-person"><span class="console-avatar" aria-hidden="true">{ initial(view.Access.OwnerEmail) }</span><div><strong>{ view.Access.OwnerEmail }</strong><span>Owner</span></div></li>
 				for _, manager := range view.Access.Managers {
 					<li class="console-person">
+						<span class="console-avatar" aria-hidden="true">{ initial(manager.Email) }</span>
 						<div><strong>{ manager.Email }</strong><span>Organizer</span></div>
 						<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/managers/" + manager.UserID + "/remove") }><button class="button--text danger-link" type="submit">Remove</button></form>
 					</li>
 				}
 				for _, invite := range view.Access.PendingInvites {
-					<li class="console-person">
+					<li class="console-person console-person--pending">
+						<span class="console-avatar" aria-hidden="true">{ initial(invite.Email) }</span>
 						<div><strong>{ invite.Email }</strong><span>Invitation sent</span></div>
 						<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/invites/" + invite.ID + "/cancel") }><button class="button--text" type="submit">Cancel invitation</button></form>
 					</li>
@@ -596,4 +598,11 @@ func plural(count int, singular, pluralForm string) string {
 		return fmt.Sprintf("%d %s", count, singular)
 	}
 	return fmt.Sprintf("%d %s", count, pluralForm)
+}
+
+func initial(email string) string {
+	for _, r := range strings.ToUpper(email) {
+		return string(r)
+	}
+	return "?"
 }
