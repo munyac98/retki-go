@@ -164,25 +164,6 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 	handlers.render(response, request, http.StatusOK, view)
 }
 
-func (handlers authHandlers) calendarPage(response http.ResponseWriter, request *http.Request) {
-	start := mondayFor(time.Now().UTC())
-	if raw := request.URL.Query().Get("week"); raw != "" {
-		parsed, err := time.Parse("2006-01-02", raw)
-		if err != nil {
-			handlers.badRequest(response, request, badLinkHeading, "That week couldn't be found. Check the date in the link.")
-			return
-		}
-		start = mondayFor(parsed)
-	}
-	end := start.AddDate(0, 0, 7)
-	dates, err := handlers.rideService.ListPublicDates(request.Context(), start, end, 500)
-	if err != nil {
-		handlers.logError(request, "list public calendar", err)
-		handlers.unavailable(response, request, "The calendar could not be loaded.")
-		return
-	}
-	handlers.renderPublic(response, request, http.StatusOK, pages.Calendar(start, dates))
-}
 
 func mondayFor(value time.Time) time.Time {
 	dayOffset := (int(value.Weekday()) + 6) % 7

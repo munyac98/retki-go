@@ -228,67 +228,6 @@ func rideSurface(date rides.RideDate) string {
 	return strings.Join(labels, ", ")
 }
 
-templ Calendar(start time.Time, dates []rides.RideDate) {
-	@publicPage("Cycling calendar", "calendar") {
-		<section class="weekly-calendar" aria-labelledby="weekly-calendar-title">
-			<header class="weekly-calendar__header">
-				<div>
-					<p class="eyebrow">Ride calendar</p>
-					<h1 id="weekly-calendar-title">Week of { start.Format("January 2") }</h1>
-					<p>{ start.Format("January 2") } – { start.AddDate(0, 0, 6).Format("January 2, 2006") }</p>
-				</div>
-				<nav class="weekly-calendar__nav" aria-label="Calendar weeks">
-					<a href={ templ.URL("/calendar?week=" + start.AddDate(0, 0, -7).Format("2006-01-02")) }>Previous</a>
-					<a href={ templ.URL("/calendar?week=" + start.AddDate(0, 0, 7).Format("2006-01-02")) }>Next</a>
-				</nav>
-			</header>
-			<div class="weekly-calendar__days">
-			for offset := 0; offset < 7; offset++ {
-				<section class="calendar-day">
-					<header class="calendar-day__header">
-						<p>{ start.AddDate(0, 0, offset).Format("Monday") }</p>
-						<h2>{ start.AddDate(0, 0, offset).Format("Jan 2") }</h2>
-					</header>
-					<div class="calendar-day__rides">
-					for _, date := range dates {
-						if sameDate(date.Date, start.AddDate(0, 0, offset)) {
-							<a class="calendar-ride" href={ templ.URL("/group-rides/" + date.RideSlug + "?date=" + date.ID) }>
-								<div><p>{ formatClock(date.StartTime) }</p><span aria-hidden="true">→</span></div>
-								<h3>{ date.Name }</h3>
-								<p class="calendar-ride__group">{ date.GroupName }</p>
-							</a>
-						}
-					}
-					if !hasDateOnDay(dates, start.AddDate(0, 0, offset)) {
-						<p class="calendar-day__empty">No rides</p>
-					}
-					</div>
-				</section>
-			}
-			</div>
-		</section>
-		if len(dates) == 500 {
-			<p>{ fmt.Sprintf("Showing the first %d rides this week.", len(dates)) }</p>
-		}
-	}
-}
-
-func hasDateOnDay(dates []rides.RideDate, day time.Time) bool {
-	for _, date := range dates {
-		if sameDate(date.Date, day) { return true }
-	}
-	return false
-}
-
-func plural(count int, singular, pluralForm string) string {
-	if count == 1 { return "1 " + singular }
-	return fmt.Sprintf("%d %s", count, pluralForm)
-}
-
-func sameDate(left, right time.Time) bool {
-	return left.Year() == right.Year() && left.Month() == right.Month() && left.Day() == right.Day()
-}
-
 templ publicPage(title, current string) {
 	<!doctype html>
 	<html lang="en">
@@ -305,7 +244,6 @@ templ publicPage(title, current string) {
 					<a class="brand-home" href="/">@bikeMark()<span class="brand-home__name">Retki</span></a>
 					<nav class="site-nav" aria-label="Primary">
 						@navLink("/", "Discover", current == "discover")
-						@navLink("/calendar", "Calendar", current == "calendar")
 					</nav>
 					<a class="button button--secondary site-header__action" href="/login">For organizers</a>
 				</div>
@@ -321,7 +259,6 @@ templ publicPage(title, current string) {
 						<div>
 							<h2>Explore</h2>
 							<a href="/">Discover</a>
-							<a href="/calendar">Calendar</a>
 						</div>
 						<div>
 							<h2>Organizers</h2>

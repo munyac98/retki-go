@@ -71,9 +71,9 @@ func TestErrorPagesUseStyledLayout(t *testing.T) {
 		},
 		{
 			name:   "invalid link",
-			path:   "/calendar?week=not-a-date",
+			path:   "/?lat=north&lng=1",
 			status: http.StatusBadRequest,
-			want:   []string{"This link isn&#39;t valid", "That week couldn&#39;t be found. Check the date in the link.", `href="/discover"`},
+			want:   []string{"This link isn&#39;t valid", `href="/discover"`},
 		},
 		{
 			name:   "invalid day filter",

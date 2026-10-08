@@ -116,7 +116,9 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			router.Get("/api/map-defaults", authRoutes.getMapDefaults)
 			router.Put("/api/admin/map-defaults", authRoutes.updateMapDefaults)
 		}
-		router.Get("/calendar", authRoutes.calendarPage)
+		router.Get("/calendar", func(response http.ResponseWriter, request *http.Request) {
+			http.Redirect(response, request, "/", http.StatusMovedPermanently)
+		})
 		router.Get("/group-rides/{slug}", authRoutes.publicRidePage)
 		router.Get("/group-rides/{slug}/routes/{routeID}.gpx", authRoutes.downloadRoute)
 		router.Post("/manage/rides", authRoutes.createRide)
