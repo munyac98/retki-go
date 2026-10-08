@@ -624,6 +624,48 @@ fieldset.form-section legend { float: left; width: 100%; margin: 0 0 0.75rem; pa
 .console-danger p { margin: 0.2rem 0 0; color: var(--muted); font-size: var(--text-sm); }
 .console-danger .button { flex: none; }
 
+/*
+ * Organizer console accent. Forest green replaces ink for primary actions and selection,
+ * amber is the secondary accent, and panels get softer corners. Scoped to .console-body
+ * so public pages keep the shared defaults.
+ */
+.console-body { --ride: var(--route); --ride-hover: #1f4a3e; --ride-soft: #e2ece7; --radius-ui: 8px; --console-radius: 12px; --route-ink: #1f4a3e; }
+.console-body .management-panel { overflow: clip; border-radius: var(--console-radius); box-shadow: 0 1px 2px rgb(22 24 26 / 5%), 0 6px 16px rgb(22 24 26 / 4%); }
+.console-body .management-sidebar { background: #f4f6f2; }
+.console-body .management-nav a[aria-current="page"], .console-body .management-nav a[aria-current="page"]:hover { background: var(--ride-soft); color: var(--route-ink); font-weight: 700; }
+.console-rides a:nth-of-type(5n + 1) i { background: var(--ride-soft); color: var(--route-ink); }
+.console-rides a:nth-of-type(5n + 2) i { background: var(--cafe-soft); color: var(--cafe-ink); }
+.console-rides a:nth-of-type(5n + 3) i { background: var(--bike-shop-soft); color: var(--bike-shop-ink); }
+.console-rides a:nth-of-type(5n + 4) i { background: #e6eef8; color: #2d4f7c; }
+.console-rides a:nth-of-type(5n + 5) i { background: #f7e6df; color: #8a4532; }
+.console-body .console-ride-link[aria-current="page"] i { background: var(--route); color: white; }
+.console-body .console-tabs a[aria-current="page"] { border-bottom-color: var(--route); color: var(--route-ink); }
+
+/* The next ride is the one thing an organizer checks most, so it gets the colour. */
+.console-body .console-next { border-color: var(--route); background: var(--route); color: white; }
+.console-body .console-next__kicker { color: var(--highlight); letter-spacing: 0.01em; }
+.console-body .console-next h2 { color: white; }
+.console-body .console-next__body > p:last-child { color: rgb(255 255 255 / 78%); }
+.console-body .console-next .button { border-color: var(--highlight); background: var(--highlight); color: var(--ink); }
+.console-body .console-next .button:hover { border-color: #f2dfb8; background: #f2dfb8; }
+.console-body .console-next .button--secondary { border-color: rgb(255 255 255 / 35%); background: transparent; color: white; }
+.console-body .console-next .button--secondary:hover { border-color: white; background: rgb(255 255 255 / 10%); color: white; }
+.console-body .console-next .button--danger { border-color: transparent; background: transparent; color: rgb(255 255 255 / 82%); }
+.console-body .console-next .button--danger:hover { border-color: transparent; background: rgb(255 255 255 / 10%); color: white; }
+.console-body .console-stats { border-top-color: rgb(255 255 255 / 16%); background: rgb(0 0 0 / 12%); }
+.console-body .console-stats > div + div { border-left-color: rgb(255 255 255 / 12%); }
+.console-body .console-stats dt { color: rgb(255 255 255 / 70%); }
+.console-body .console-stats dd { color: white; font-variant-numeric: tabular-nums; }
+
+.console-body .status-pill { gap: 0.35rem; background: var(--ride-soft); color: var(--route-ink); }
+.console-body .status-pill::before { content: ""; width: 0.4rem; height: 0.4rem; flex: none; border-radius: 999px; background: currentColor; }
+.console-body .status-pill--unlisted, .console-body .status-pill--cancelled { background: var(--warning-soft); color: var(--warning-ink); }
+.console-body .status-pill--private { background: var(--ride-soft); color: var(--muted); }
+.console-body .console-table th { background: #fafaf7; }
+.console-body .console-table tbody tr:hover { background: #f6f8f5; }
+.console-body .console-repeat__icon, .console-body .console-disclosure > summary::before { background: var(--ride-soft); color: var(--route-ink); }
+.console-body .console-route { border-top: 3px solid var(--route); }
+
 @media (min-width: 640px) {
 	.site-footer__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 
