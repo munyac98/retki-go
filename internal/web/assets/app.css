@@ -348,6 +348,8 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 /* Map-first Rides page: the map fills the screen; a floating panel holds search, filters and the ride list. */
 .map-body { display: flex; height: 100dvh; flex-direction: column; overflow: hidden; }
 .map-body .site-header { position: relative; }
+/* The map is full-bleed, so the header spans the full width and lines up with the panel and map controls below it. */
+.map-body .site-header__inner { max-width: none; padding-inline: 1rem; }
 .map-main { position: relative; flex: 1; min-height: 0; }
 .map-stage, .map-stage__map { position: absolute; inset: 0; }
 .map-stage__map { background: var(--surface-muted); }
