@@ -23,7 +23,10 @@
 		if (!elevationMarker) {
 			const element = document.createElement("span");
 			element.className = "route-profile-marker";
-			elevationMarker = new mapboxgl.Marker({ element }).addTo(map);
+			elevationMarker = new mapboxgl.Marker({ element })
+				.setLngLat([point.lng, point.lat])
+				.addTo(map);
+			return;
 		}
 		elevationMarker.setLngLat([point.lng, point.lat]);
 	}

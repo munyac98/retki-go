@@ -750,8 +750,13 @@ func (handlers authHandlers) editRoutePage(response http.ResponseWriter, request
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	rideID, routeID := chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID")
-	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	if err != nil {
+		handlers.notFound(response, request)
+		return
+	}
+	routeID := chi.URLParam(request, "routeID")
+	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, ride.ID, routeID, user.PlatformRole == "admin")
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -770,7 +775,12 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	rideID, routeID := chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	if err != nil {
+		handlers.notFound(response, request)
+		return
+	}
+	rideID, routeID := ride.ID, chi.URLParam(request, "routeID")
 	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
@@ -829,7 +839,7 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 		handlers.renderRouteEditError(response, request, user, rideID, routeID, "The route could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/routes", http.StatusSeeOther)
+	http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes", http.StatusSeeOther)
 }
 
 func (handlers authHandlers) renderRouteEditError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
