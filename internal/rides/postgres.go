@@ -28,6 +28,7 @@ func (store *PostgresStore) ListForUser(ctx context.Context, userID string) ([]R
 		WHERE rides.deleted_at IS NULL
 		  AND (rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		ORDER BY rides.updated_at DESC, rides.id
+		LIMIT 200
 	`, userID)
 	if err != nil {
 		return nil, err
@@ -340,6 +341,7 @@ func (store *PostgresStore) AccessForUser(ctx context.Context, requesterID, ride
 		JOIN users ON users.id = ride_managers.user_id
 		WHERE ride_managers.ride_id = $1 AND users.deleted_at IS NULL
 		ORDER BY lower(users.email)
+		LIMIT 200
 	`, rideID)
 	if err != nil {
 		return Access{}, err
@@ -361,6 +363,7 @@ func (store *PostgresStore) AccessForUser(ctx context.Context, requesterID, ride
 		FROM ride_manager_invites
 		WHERE ride_id = $1 AND accepted_at IS NULL
 		ORDER BY lower(email)
+		LIMIT 200
 	`, rideID)
 	if err != nil {
 		return Access{}, err
@@ -484,6 +487,7 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		ORDER BY dates.ride_date, dates.start_time, dates.id
+		LIMIT 500
 	`, userID, rideID, platformAdmin)
 	if err != nil {
 		return nil, err
