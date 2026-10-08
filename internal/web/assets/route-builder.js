@@ -39,6 +39,21 @@
 	let routeDistanceMeters = 0;
 	let routeElevationGainMeters = 0;
 	let routeElevationAvailable = false;
+	let elevationMarker = null;
+
+	function focusElevationPoint(point) {
+		if (!point) {
+			elevationMarker?.remove();
+			elevationMarker = null;
+			return;
+		}
+		if (!elevationMarker) {
+			const element = document.createElement("span");
+			element.className = "route-profile-marker";
+			elevationMarker = new mapboxgl.Marker({ element }).addTo(map);
+		}
+		elevationMarker.setLngLat([point.lng, point.lat]);
+	}
 
 	const routeFeature = {
 		type: "Feature",
@@ -136,7 +151,7 @@
 		routeElevationAvailable = elevationAvailable;
 		distance.textContent = `${(distanceMeters / 1000).toFixed(1)} km`;
 		elevation.textContent = elevationAvailable ? `${elevationGainMeters} m` : "—";
-		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, routePoints, elevationAvailable);
+		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, routePoints, elevationAvailable, focusElevationPoint);
 	}
 
 	function resetRoute() {
@@ -146,7 +161,8 @@
 		routeElevationGainMeters = 0;
 		routeElevationAvailable = false;
 		setRoute([]);
-		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, [], false);
+		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, [], false, focusElevationPoint);
+		focusElevationPoint(null);
 	}
 
 	async function snap(preferIncremental = false) {

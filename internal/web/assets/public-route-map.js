@@ -12,6 +12,20 @@
 	}
 	if (!Array.isArray(route.Geometry) || route.Geometry.length < 2) return;
 	const elevationProfile = document.querySelector("#public-route-elevation-profile");
+	let elevationMarker = null;
+	function focusElevationPoint(point) {
+		if (!point) {
+			elevationMarker?.remove();
+			elevationMarker = null;
+			return;
+		}
+		if (!elevationMarker) {
+			const element = document.createElement("span");
+			element.className = "route-profile-marker";
+			elevationMarker = new mapboxgl.Marker({ element }).addTo(map);
+		}
+		elevationMarker.setLngLat([point.lng, point.lat]);
+	}
 
 	mapboxgl.accessToken = container.dataset.mapboxToken;
 	const map = new mapboxgl.Map({
@@ -27,7 +41,7 @@
 			data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.Geometry } },
 		});
 		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "ride-route", "ride-route");
-		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, route.Geometry);
+		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, route.Geometry, true, focusElevationPoint);
 		const bounds = route.Geometry.reduce(
 			(current, coordinate) => current.extend(coordinate),
 			new mapboxgl.LngLatBounds(route.Geometry[0], route.Geometry[0]),
