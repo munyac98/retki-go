@@ -55,6 +55,7 @@ templ Discover(view DiscoverView) {
 				<div class="map-stage__empty">Map unavailable</div>
 			}
 			<button class="map-layer-toggle" type="button" aria-pressed="false" data-places-toggle>Cafés, shops and repair</button>
+			<button class="map-search-area" type="button" hidden data-search-area>Search this area</button>
 			<aside class="map-panel" aria-label="Rides">
 				<form class="map-panel__search" method="get" action="/" id="rides-search">
 					<div class="map-panel__row">
@@ -67,7 +68,11 @@ templ Discover(view DiscoverView) {
 						<input type="hidden" name="lng" value={ fmt.Sprint(*view.Filter.Longitude) }/>
 						<input type="hidden" name="place" value={ view.PlaceName }/>
 						<div class="map-panel__near">
-							<span>Near <strong>{ placeLabel(view.PlaceName) }</strong></span>
+							if view.PlaceName == "this map area" {
+								<span><strong>In this map area</strong></span>
+							} else {
+								<span>Near <strong>{ placeLabel(view.PlaceName) }</strong></span>
+							}
 							<button class="button--text" type="button" data-change-location>Change</button>
 							<label class="visually-hidden" for="radius">Radius</label>
 							<select id="radius" name="radius" onchange="this.form.submit()">

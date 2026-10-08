@@ -72,102 +72,167 @@
 	const rides = read("rides-map-rides");
 	const places = read("rides-map-places").filter((p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
 	const card = document.querySelector("[data-ride-card]");
+	const searchArea = document.querySelector("[data-search-area]");
 	const narrow = () => innerWidth < 760;
+
+	// Rides that leave from the same spot share one marker; clicking it lists them all.
+	const spots = new Map();
+	for (const ride of rides) {
+		const key = `${ride.lat.toFixed(4)},${ride.lng.toFixed(4)}`;
+		if (!spots.has(key)) spots.set(key, { key, lat: ride.lat, lng: ride.lng, meet: ride.meet, rides: [] });
+		spots.get(key).rides.push(ride);
+	}
+	const spotList = [...spots.values()];
+	const rideData = {
+		type: "FeatureCollection",
+		features: spotList.map((spot) => ({
+			type: "Feature",
+			geometry: { type: "Point", coordinates: [spot.lng, spot.lat] },
+			properties: {
+				key: spot.key, count: spot.rides.length,
+				icon: spot.rides.length > 1 ? "spot-multi" : `spot-${spot.rides[0].surface || "road"}`,
+				label: spot.rides.length > 1 ? `${spot.rides.length} rides` : spot.rides[0].group,
+			},
+		})),
+	};
+	const placeData = {
+		type: "FeatureCollection",
+		features: places.map((place, index) => ({ type: "Feature", geometry: { type: "Point", coordinates: [place.longitude, place.latitude] }, properties: { index, icon: `place-${place.category}`, name: place.name } })),
+	};
+
+	// Marker artwork drawn as images so the map, not the DOM, renders every point.
+	const glyph = (name, color, size, ring) => new Promise((resolve) => {
+		const inner = ICONS[name] ? `<g transform="translate(${size / 2 - 9} ${size / 2 - 9}) scale(0.75)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</g>` : "";
+		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size * 2}" height="${size * 2}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 1.5}" fill="${color}" stroke="#fff" stroke-width="${ring}"/>${inner}</svg>`;
+		const image = new Image();
+		image.onload = () => resolve(image);
+		image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+	});
+	const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+	const ink = css("--ink") || "#16181a";
 
 	mapboxgl.accessToken = token;
 	const map = new mapboxgl.Map({ container: mapElement, style: "mapbox://styles/mapbox/outdoors-v12", center: [-79.87, 43.25], zoom: 10.5 });
 	map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
+	let selectedKey = null;
+	let movedByUser = false;
 
-	// Ride pins: surface icon, day and time; the selected ride is solid and the rest dim.
-	const pins = new Map();
-	let selected = null;
-	for (const ride of rides) {
-		const el = document.createElement("button");
-		el.type = "button";
-		el.className = "ride-pin";
-		el.setAttribute("aria-label", `${ride.group}, ${ride.label}`);
-		el.innerHTML = `<span class="ride-pin__tag"><i>${icon(ride.surface)}</i>${text(ride.label)}<b class="ride-pin__more" hidden></b></span>`;
-		el.addEventListener("click", (event) => { event.stopPropagation(); select(ride.id, false); });
-		pins.set(ride.id, new mapboxgl.Marker({ element: el, anchor: "bottom" }).setLngLat([ride.lng, ride.lat]).addTo(map));
-	}
+	const directionsButton = (lat, lng) => `<a class="button button--secondary" href="${directions(lat, lng)}" target="_blank" rel="noopener">Directions</a>`;
+	const rideDetail = (ride, spot) => `
+		<button class="map-card__close" type="button" aria-label="Close" data-close>×</button>
+		${spot && spot.rides.length > 1 ? `<button class="button--text map-card__back" type="button" data-back>← Back to all ${spot.rides.length} rides</button>` : ""}
+		<p class="map-card__when">${text(ride.when)}</p>
+		<h2>${text(ride.group)}</h2>
+		<p class="map-card__title">${text(ride.title)}${ride.meet ? ` · from ${text(ride.meet)}` : ""}</p>
+		<div class="tags">${ride.facts.map((f) => `<span class="tag">${text(f)}</span>`).join("")}<span class="tag ${text(ride.styleTag)}">${text(ride.style)}</span></div>
+		<div class="map-card__actions"><a class="button" href="${text(ride.url)}">View ride</a>${directionsButton(ride.lat, ride.lng)}</div>`;
+	const spotList_ = (spot) => `
+		<button class="map-card__close" type="button" aria-label="Close" data-close>×</button>
+		<p class="map-card__when">${text(spot.meet || "Meeting point")}</p>
+		<h2>${spot.rides.length} rides leave from here</h2>
+		<ul class="map-card__rides">${spot.rides.map((ride) => `<li><button type="button" data-ride="${text(ride.id)}"><strong>${text(ride.label)}</strong><span>${text(ride.group)}</span></button></li>`).join("")}</ul>
+		<div class="map-card__actions">${directionsButton(spot.lat, spot.lng)}</div>`;
 
-	// Place badges with designed popups.
-	const placeMarkers = places.map((place) => {
-		const el = document.createElement("button");
-		el.type = "button";
-		el.className = `place-pin place-pin--${place.category}`;
-		el.setAttribute("aria-label", `${PLACE_LABELS[place.category] || "Place"}: ${place.name}`);
-		el.innerHTML = icon(place.category);
-		const popup = new mapboxgl.Popup({ offset: 18, maxWidth: "18rem", className: "retki-popup" }).setHTML(`
-			<div class="map-popup">
-				<div class="map-popup__head"><span class="place-pin place-pin--${place.category}">${icon(place.category)}</span>
-					<span><small>${text(PLACE_LABELS[place.category])}</small><strong>${text(place.name)}</strong></span></div>
-				${place.address ? `<p>${text(place.address)}${place.city ? `, ${text(place.city)}` : ""}</p>` : ""}
-				<a class="button button--secondary" href="${directions(place.latitude, place.longitude)}" target="_blank" rel="noopener">Directions</a>
-			</div>`);
-		popup.on("open", () => selected && select(null));
-		return new mapboxgl.Marker({ element: el }).setLngLat([place.longitude, place.latitude]).setPopup(popup);
-	});
-	const toggle = document.querySelector("[data-places-toggle]");
-	const showPlaces = (on) => { toggle?.setAttribute("aria-pressed", String(on)); placeMarkers.forEach((m) => on ? m.addTo(map) : m.remove()); };
-	toggle?.addEventListener("click", () => showPlaces(toggle.getAttribute("aria-pressed") !== "true"));
-	showPlaces(rides.length === 0);
-
-	// Merge pins that would overlap on screen; the earliest (or selected) ride stays and shows "+N".
-	const declutter = () => {
-		const placed = [];
-		const order = [...pins.keys()].sort((a, b) => (a === selected ? -1 : b === selected ? 1 : 0));
-		for (const id of order) {
-			const marker = pins.get(id), el = marker.getElement();
-			const p = map.project(marker.getLngLat());
-			const box = { l: p.x - 48, r: p.x + 48, t: p.y - 38, b: p.y };
-			const hit = placed.find((o) => !(box.r < o.box.l || o.box.r < box.l || box.b < o.box.t || o.box.b < box.t));
-			if (hit) { el.style.visibility = "hidden"; hit.count++; } else { el.style.visibility = ""; placed.push({ el, box, count: 0 }); }
-		}
-		for (const { el, count } of placed) {
-			const more = el.querySelector(".ride-pin__more");
-			more.textContent = count ? `+${count}` : "";
-			more.hidden = !count;
-		}
-	};
-
-	function select(id, fromList) {
-		selected = id;
-		const ride = rides.find((r) => r.id === id);
-		for (const [key, marker] of pins) {
-			marker.getElement().classList.toggle("is-active", key === id);
-			marker.getElement().classList.toggle("is-dim", Boolean(id) && key !== id);
-		}
-		document.querySelectorAll("[data-ride-id]").forEach((row) => row.classList.toggle("is-active", row.dataset.rideId === id));
-		document.body.classList.toggle("has-ride-card", Boolean(ride));
-		placeMarkers.forEach((m) => m.getPopup()?.isOpen() && m.togglePopup());
-		if (!ride) { card.hidden = true; declutter(); return; }
+	function openSpot(key, rideId) {
+		const spot = spots.get(key);
+		selectedKey = spot ? key : null;
+		if (map.getLayer("spot-selected")) map.setFilter("spot-selected", ["==", ["get", "key"], selectedKey || ""]);
+		document.querySelectorAll("[data-ride-id]").forEach((row) => row.classList.toggle("is-active", Boolean(spot) && spot.rides.some((r) => r.id === row.dataset.rideId) && (!rideId || row.dataset.rideId === rideId)));
+		document.body.classList.toggle("has-ride-card", Boolean(spot));
+		if (!spot) { card.hidden = true; return; }
+		const ride = rideId ? spot.rides.find((r) => r.id === rideId) : spot.rides.length === 1 ? spot.rides[0] : null;
+		card.innerHTML = ride ? rideDetail(ride, spot) : spotList_(spot);
 		card.hidden = false;
-		card.innerHTML = `
-			<button class="map-card__close" type="button" aria-label="Close" data-close>×</button>
-			<p class="map-card__when">${text(ride.when)}</p>
-			<h2>${text(ride.group)}</h2>
-			<p class="map-card__title">${text(ride.title)}${ride.meet ? ` · from ${text(ride.meet)}` : ""}</p>
-			<div class="tags">${ride.facts.map((f) => `<span class="tag">${text(f)}</span>`).join("")}<span class="tag ${text(ride.styleTag)}">${text(ride.style)}</span></div>
-			<div class="map-card__actions"><a class="button" href="${text(ride.url)}">View ride</a><a class="button button--secondary" href="${directions(ride.lat, ride.lng)}" target="_blank" rel="noopener">Directions</a></div>`;
-		card.querySelector("[data-close]").addEventListener("click", () => select(null));
-		map.easeTo({ center: [ride.lng, ride.lat], zoom: Math.max(map.getZoom(), 12.5), padding: narrow() ? { bottom: innerHeight * 0.45 } : { left: 420, right: 380 }, duration: 500 });
-		declutter();
-		if (fromList) card.focus?.();
+		card.querySelector("[data-close]").addEventListener("click", () => openSpot(null));
+		card.querySelector("[data-back]")?.addEventListener("click", () => openSpot(key));
+		card.querySelectorAll("[data-ride]").forEach((button) => button.addEventListener("click", () => openSpot(key, button.dataset.ride)));
+		movedByUser = false;
+		map.easeTo({ center: [spot.lng, spot.lat], zoom: Math.max(map.getZoom(), 13), padding: narrow() ? { bottom: innerHeight * 0.45 } : { left: 420, right: 380 }, duration: 500 });
 	}
 
-	// With JavaScript, list rows select the ride on the map; the ride page is one click away in the card.
-	document.querySelectorAll("[data-ride-id]").forEach((row) => {
-		if (!pins.has(row.dataset.rideId)) return;
-		row.addEventListener("click", (event) => { event.preventDefault(); select(row.dataset.rideId, true); });
-	});
-	map.on("click", () => selected && select(null));
-	map.on("moveend", declutter);
-	map.on("load", () => {
+	map.on("load", async () => {
+		const images = [
+			["spot-road", "road", ink, 34, 2.5], ["spot-gravel", "gravel", ink, 34, 2.5], ["spot-mountain_bike", "mountain_bike", ink, 34, 2.5], ["spot-multi", "", ink, 34, 2.5],
+			["place-cafe", "cafe", css("--cafe"), 26, 2], ["place-bike_shop", "bike_shop", css("--bike-shop"), 26, 2], ["place-repair_station", "repair_station", css("--repair"), 26, 2],
+		];
+		for (const [name, icon_, color, size, ring] of images) map.addImage(name, await glyph(icon_, color, size, ring), { pixelRatio: 2 });
+		const font = ["DIN Pro Bold", "Arial Unicode MS Bold"];
+
+		map.addSource("places", { type: "geojson", data: placeData, cluster: true, clusterRadius: 40, clusterMaxZoom: 14 });
+		map.addLayer({ id: "place-clusters", type: "circle", source: "places", filter: ["has", "point_count"], layout: { visibility: "none" }, paint: { "circle-color": "#ffffff", "circle-stroke-color": css("--border-strong"), "circle-stroke-width": 1.5, "circle-radius": ["step", ["get", "point_count"], 13, 10, 17, 50, 22] } });
+		map.addLayer({ id: "place-cluster-count", type: "symbol", source: "places", filter: ["has", "point_count"], layout: { visibility: "none", "text-field": ["get", "point_count_abbreviated"], "text-font": font, "text-size": 12 }, paint: { "text-color": ink } });
+		map.addLayer({ id: "place-points", type: "symbol", source: "places", filter: ["!", ["has", "point_count"]], layout: { visibility: "none", "icon-image": ["get", "icon"], "icon-allow-overlap": true, "text-field": ["step", ["zoom"], "", 14, ["get", "name"]], "text-font": font, "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true }, paint: { "text-color": css("--faint"), "text-halo-color": "#ffffff", "text-halo-width": 1.5 } });
+
+		map.addSource("rides", { type: "geojson", data: rideData, cluster: true, clusterRadius: 50, clusterMaxZoom: 13, clusterProperties: { rides: ["+", ["get", "count"]] } });
+		map.addLayer({ id: "ride-clusters", type: "circle", source: "rides", filter: ["has", "point_count"], paint: { "circle-color": ink, "circle-opacity": 0.92, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5, "circle-radius": ["step", ["get", "rides"], 17, 10, 21, 50, 27, 200, 33] } });
+		map.addLayer({ id: "ride-cluster-count", type: "symbol", source: "rides", filter: ["has", "point_count"], layout: { "text-field": ["to-string", ["get", "rides"]], "text-font": font, "text-size": 13 }, paint: { "text-color": "#ffffff" } });
+		map.addLayer({ id: "spot-selected", type: "circle", source: "rides", filter: ["==", ["get", "key"], ""], paint: { "circle-radius": 24, "circle-color": css("--highlight"), "circle-opacity": 0.9 } });
+		map.addLayer({ id: "spots", type: "symbol", source: "rides", filter: ["!", ["has", "point_count"]], layout: {
+			"icon-image": ["get", "icon"], "icon-allow-overlap": true,
+			"text-field": ["step", ["zoom"], "", 12, ["get", "label"]], "text-font": font, "text-size": 12, "text-offset": [0, 1.45], "text-anchor": "top", "text-optional": true, "text-max-width": 10,
+		}, paint: { "text-color": ink, "text-halo-color": "#ffffff", "text-halo-width": 1.6 } });
+		map.addLayer({ id: "spot-count", type: "symbol", source: "rides", filter: [">", ["get", "count"], 1], layout: { "text-field": ["to-string", ["get", "count"]], "text-font": font, "text-size": 12, "text-allow-overlap": true }, paint: { "text-color": "#ffffff" } });
+
+		const zoomInto = (source, layer) => map.on("click", layer, (event) => {
+			const feature = event.features[0];
+			map.getSource(source).getClusterExpansionZoom(feature.properties.cluster_id, (error, zoom) => {
+				if (!error) map.easeTo({ center: feature.geometry.coordinates, zoom: zoom + 0.5 });
+			});
+		});
+		zoomInto("rides", "ride-clusters");
+		zoomInto("places", "place-clusters");
+		map.on("click", "spots", (event) => { event.originalEvent.handled = true; openSpot(event.features[0].properties.key); });
+		map.on("click", "place-points", (event) => {
+			const place = places[event.features[0].properties.index];
+			openSpot(null);
+			new mapboxgl.Popup({ offset: 16, maxWidth: "18rem", className: "retki-popup" }).setLngLat([place.longitude, place.latitude]).setHTML(`
+				<div class="map-popup">
+					<div class="map-popup__head"><span class="place-pin place-pin--${place.category}">${icon(place.category)}</span>
+						<span><small>${text(PLACE_LABELS[place.category])}</small><strong>${text(place.name)}</strong></span></div>
+					${place.address ? `<p>${text(place.address)}${place.city ? `, ${text(place.city)}` : ""}</p>` : ""}
+					${directionsButton(place.latitude, place.longitude)}
+				</div>`).addTo(map);
+		});
+		for (const layer of ["ride-clusters", "spots", "place-clusters", "place-points"]) {
+			map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
+			map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
+		}
+		map.on("click", (event) => { if (!event.originalEvent.handled && !map.queryRenderedFeatures(event.point, { layers: ["spots", "ride-clusters", "place-points", "place-clusters"] }).length) openSpot(null); });
+
+		const toggle = document.querySelector("[data-places-toggle]");
+		const showPlaces = (on) => {
+			toggle?.setAttribute("aria-pressed", String(on));
+			for (const layer of ["place-clusters", "place-cluster-count", "place-points"]) map.setLayoutProperty(layer, "visibility", on ? "visible" : "none");
+		};
+		toggle?.addEventListener("click", () => showPlaces(toggle.getAttribute("aria-pressed") !== "true"));
+		showPlaces(rides.length === 0);
+
 		const bounds = new mapboxgl.LngLatBounds();
-		rides.forEach((r) => bounds.extend([r.lng, r.lat]));
-		if (!rides.length) places.forEach((p) => bounds.extend([p.longitude, p.latitude]));
+		spotList.forEach((spot) => bounds.extend([spot.lng, spot.lat]));
+		if (!spotList.length) places.forEach((p) => bounds.extend([p.longitude, p.latitude]));
 		if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: narrow() ? { top: 60, bottom: innerHeight * 0.5, left: 40, right: 40 } : { top: 80, bottom: 80, left: 440, right: 80 }, maxZoom: 13, duration: 0 });
-		declutter();
+	});
+
+	// List rows open their ride on the map; without JavaScript they link to the ride page.
+	document.querySelectorAll("[data-ride-id]").forEach((row) => {
+		const spot = spotList.find((s) => s.rides.some((r) => r.id === row.dataset.rideId));
+		if (!spot) return;
+		row.addEventListener("click", (event) => { event.preventDefault(); openSpot(spot.key, row.dataset.rideId); });
+	});
+
+	// After the rider pans or zooms, offer to search the area they're looking at.
+	map.on("dragstart", () => { movedByUser = true; });
+	map.on("zoomstart", (event) => { if (event.originalEvent) movedByUser = true; });
+	map.on("moveend", () => { if (movedByUser && searchArea) searchArea.hidden = false; });
+	searchArea?.addEventListener("click", () => {
+		const center = map.getCenter(), corner = map.getBounds().getNorthEast();
+		const radius = Math.min(100, Math.max(5, Math.round(center.distanceTo(corner) / 1000)));
+		const next = new URLSearchParams(location.search);
+		next.delete("near");
+		next.set("lat", center.lat.toFixed(5));
+		next.set("lng", center.lng.toFixed(5));
+		next.set("radius", String(radius));
+		next.set("place", "this map area");
+		location.assign("/?" + next.toString());
 	});
 })();
