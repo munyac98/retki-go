@@ -17,6 +17,9 @@
 	const elevationProfile = document.getElementById("route-elevation-profile");
 	const pointsInput = document.getElementById("route-points");
 	const waypointsInput = document.getElementById("route-waypoints");
+	const annotationsInput = document.getElementById("route-annotations");
+	const annotationItems = document.getElementById("route-guide-items");
+	const annotationButtons = [...document.querySelectorAll("[data-route-guide], [data-route-marker]")];
 	const rideType = document.getElementById("drawn-route-type");
 	const undo = document.getElementById("route-undo");
 	const redo = document.getElementById("route-redo");
@@ -42,6 +45,10 @@
 	let routeElevationGainMeters = 0;
 	let routeElevationAvailable = false;
 	let elevationMarker = null;
+	let annotationMarkers = [];
+	let annotations = window.RetkiRouteVisuals.normalizeAnnotations(null);
+	let annotationMode = null;
+	let sectionStartM = null;
 
 	function focusElevationPoint(point) {
 		if (!point) {
@@ -90,17 +97,18 @@
 
 	function persistDraft() {
 		try {
-			localStorage.setItem(draftKey, JSON.stringify({ version: 1, rideType: rideType.value, waypoints: copyWaypoints() }));
+			localStorage.setItem(draftKey, JSON.stringify({ version: 2, rideType: rideType.value, waypoints: copyWaypoints(), annotations }));
 		} catch { /* Draft recovery is optional when storage is unavailable. */ }
 	}
 
 	function restoreDraft() {
 		try {
 			const draft = JSON.parse(localStorage.getItem(draftKey));
-			if (draft?.version !== 1 || !Array.isArray(draft.waypoints) || draft.waypoints.length === 0 || draft.waypoints.length > 50) return false;
+			if (![1, 2].includes(draft?.version) || !Array.isArray(draft.waypoints) || draft.waypoints.length === 0 || draft.waypoints.length > 50) return false;
 			const valid = draft.waypoints.every((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng) && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180);
 			if (!valid) return false;
 			replaceWaypoints(draft.waypoints);
+			if (draft.version === 2) annotations = window.RetkiRouteVisuals.normalizeAnnotations(draft.annotations);
 			if (["road", "gravel", "mountain_bike"].includes(draft.rideType)) rideType.value = draft.rideType;
 			status.textContent = "Draft restored. Recalculating route…";
 			return true;
@@ -123,6 +131,7 @@
 				: { lng: Number(point.lng), lat: Number(point.lat) });
 			if (normalized.length < 2 || normalized.length > 50 || normalized.some((point) => !Number.isFinite(point.lat) || !Number.isFinite(point.lng))) return false;
 			replaceWaypoints(normalized);
+			annotations = window.RetkiRouteVisuals.normalizeAnnotations(route.Annotations);
 			if (["road", "gravel", "mountain_bike"].includes(route.RideType)) rideType.value = route.RideType;
 			status.textContent = "Saved route loaded. Recalculating route…";
 			return true;
@@ -162,6 +171,60 @@
 		closeLoop.disabled = waypoints.length < 2 || waypoints.length >= 50;
 		clear.disabled = waypoints.length === 0;
 		save.disabled = routePoints.length < 2;
+		annotationButtons.forEach((button) => { button.disabled = routePoints.length < 2; });
+	}
+
+	function annotationID() {
+		return globalThis.crypto?.randomUUID?.() || `route-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+	}
+
+	function setAnnotationMode(mode) {
+		annotationMode = mode;
+		sectionStartM = null;
+		annotationButtons.forEach((button) => {
+			const buttonMode = button.dataset.routeGuide || button.dataset.routeMarker;
+			button.setAttribute("aria-pressed", String(buttonMode === mode));
+		});
+		map.getCanvas().style.cursor = mode ? "crosshair" : "";
+	}
+
+	function renderAnnotations() {
+		annotationsInput.value = JSON.stringify(annotations);
+		if (!map.getSource("route")) return;
+		window.RetkiRouteVisuals.addRouteAnnotations(map, routeFeature.geometry.coordinates, annotations, "route");
+		if (map.getLayer("route-direction")) map.moveLayer("route-direction");
+		annotationMarkers.forEach((marker) => marker.remove());
+		annotationMarkers = annotations.markers.flatMap((annotation) => {
+			const point = window.RetkiRouteVisuals.pointAtRouteDistance(routeFeature.geometry.coordinates, annotation.distanceM);
+			if (!point) return [];
+			const element = document.createElement("span");
+			element.className = "route-regroup-marker";
+			element.textContent = "R";
+			element.title = "Regroup point";
+			return [new mapboxgl.Marker({ element }).setLngLat([point.lng, point.lat]).addTo(map)];
+		});
+		annotationItems.replaceChildren();
+		for (const section of annotations.sections) {
+			const guide = window.RetkiRouteVisuals.routeGuide(annotations, section.guideId);
+			appendAnnotationItem(section.id, `${guide.label} · ${(section.startM / 1000).toFixed(1)}–${(section.endM / 1000).toFixed(1)} km`);
+		}
+		for (const marker of annotations.markers) appendAnnotationItem(marker.id, `Regroup · ${(marker.distanceM / 1000).toFixed(1)} km`);
+	}
+
+	function appendAnnotationItem(id, label) {
+		const item = document.createElement("li");
+		item.append(document.createTextNode(label));
+		const remove = document.createElement("button");
+		remove.type = "button";
+		remove.textContent = "Remove";
+		remove.addEventListener("click", () => {
+			annotations.sections = annotations.sections.filter((section) => section.id !== id);
+			annotations.markers = annotations.markers.filter((marker) => marker.id !== id);
+			renderAnnotations();
+			persistDraft();
+		});
+		item.append(remove);
+		annotationItems.append(item);
 	}
 
 	function setRoute(points) {
@@ -171,6 +234,7 @@
 		if (source) source.setData(routeFeature);
 		pointsInput.value = JSON.stringify(points);
 		updateControls();
+		renderAnnotations();
 	}
 
 	function setMetrics(distanceMeters, elevationGainMeters, elevationAvailable) {
@@ -266,6 +330,41 @@
 	}
 
 	map.on("click", (event) => {
+		if (annotationMode && routePoints.length >= 2) {
+			const routeM = window.RetkiRouteVisuals.nearestRouteDistance(routeFeature.geometry.coordinates, event.lngLat);
+			if (annotationMode === "REGROUP") {
+				if (annotations.markers.length >= 50) {
+					status.textContent = "A route can have up to 50 regroup points.";
+					return;
+				}
+				annotations.markers.push({ id: annotationID(), type: "REGROUP", distanceM: routeM });
+				renderAnnotations();
+				persistDraft();
+				setAnnotationMode(null);
+				status.textContent = "Regroup point added.";
+				return;
+			}
+			if (sectionStartM === null) {
+				sectionStartM = routeM;
+				status.textContent = "Now click where this section ends.";
+				return;
+			}
+			if (annotations.sections.length >= 30) {
+				status.textContent = "A route can have up to 30 guide sections.";
+				return;
+			}
+			const [startM, endM] = [sectionStartM, routeM].sort((left, right) => left - right);
+			if (endM - startM < 10) {
+				status.textContent = "Choose two points farther apart.";
+				return;
+			}
+			annotations.sections.push({ id: annotationID(), guideId: annotationMode, startM, endM });
+			renderAnnotations();
+			persistDraft();
+			setAnnotationMode(null);
+			status.textContent = "Route section added.";
+			return;
+		}
 		if (waypoints.length >= 50) {
 			status.textContent = "A route can have up to 50 stops.";
 			return;
@@ -313,6 +412,8 @@
 		if (activeRequest) activeRequest.abort();
 		activeRequest = null;
 		waypoints.splice(0);
+		annotations = window.RetkiRouteVisuals.normalizeAnnotations(null);
+		setAnnotationMode(null);
 		requestNumber++;
 		resetRoute();
 		renderMarkers();
@@ -320,6 +421,18 @@
 		elevation.textContent = "—";
 		status.textContent = "Click the map to set a start point.";
 		try { localStorage.removeItem(draftKey); } catch { /* Optional storage. */ }
+	});
+	annotationButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			const mode = button.dataset.routeGuide || button.dataset.routeMarker;
+			if (annotationMode === mode) {
+				setAnnotationMode(null);
+				status.textContent = "Route guide selection cancelled.";
+				return;
+			}
+			setAnnotationMode(mode);
+			status.textContent = mode === "REGROUP" ? "Click the route to place a regroup point." : "Click where this section starts.";
+		});
 	});
 	placeForm.addEventListener("submit", async (event) => {
 		event.preventDefault();
@@ -347,5 +460,6 @@
 	saveForm.addEventListener("submit", () => {
 		try { localStorage.removeItem(draftKey); } catch { /* Optional storage. */ }
 	});
+	renderAnnotations();
 	updateControls();
 })();

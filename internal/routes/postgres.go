@@ -76,8 +76,8 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
 	err := store.pool.QueryRow(ctx, `
 		INSERT INTO saved_routes
-		    (ride_id, created_by, name, ride_type, source_type, geometry, waypoints, distance_m, elevation_gain_m, original_filename)
-		SELECT rides.id, $1, $4, $5, $6, $7, $8, $9, $10, $11
+		    (ride_id, created_by, name, ride_type, source_type, geometry, waypoints, annotations, distance_m, elevation_gain_m, original_filename)
+		SELECT rides.id, $1, $4, $5, $6, $7, $8, $9, $10, $11, $12
 		FROM rides
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
@@ -86,7 +86,7 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, r
 		          COALESCE(annotations, 'null'::jsonb),
 		          distance_m, elevation_gain_m, COALESCE(original_filename, ''), COALESCE(external_url, '')
 	`, userID, rideID, platformAdmin, route.Name, route.RideType, route.SourceType, route.Geometry,
-		route.Waypoints, route.DistanceM, route.ElevationGainM, route.Filename).Scan(
+		route.Waypoints, route.Annotations, route.DistanceM, route.ElevationGainM, route.Filename).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
 		&route.Geometry, &route.Waypoints, &route.Annotations, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
 	)
@@ -99,8 +99,8 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, r
 func (store *PostgresStore) UpdateDrawn(ctx context.Context, userID, rideID, routeID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
 	err := store.pool.QueryRow(ctx, `
 		UPDATE saved_routes routes
-		SET name = $5, ride_type = $6, geometry = $7, waypoints = $8,
-		    distance_m = $9, elevation_gain_m = $10, updated_at = now()
+		SET name = $5, ride_type = $6, geometry = $7, waypoints = $8, annotations = $9,
+		    distance_m = $10, elevation_gain_m = $11, updated_at = now()
 		FROM rides
 		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
 		  AND routes.source_type = 'drawn' AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
@@ -111,7 +111,7 @@ func (store *PostgresStore) UpdateDrawn(ctx context.Context, userID, rideID, rou
 		          routes.source_type, routes.geometry, routes.waypoints, COALESCE(routes.annotations, 'null'::jsonb), routes.distance_m,
 		          routes.elevation_gain_m, COALESCE(routes.original_filename, ''), COALESCE(routes.external_url, '')
 	`, userID, rideID, routeID, platformAdmin, route.Name, route.RideType, route.Geometry,
-		route.Waypoints, route.DistanceM, route.ElevationGainM).Scan(
+		route.Waypoints, route.Annotations, route.DistanceM, route.ElevationGainM).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
 		&route.Geometry, &route.Waypoints, &route.Annotations, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
 	)

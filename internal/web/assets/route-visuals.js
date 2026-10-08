@@ -138,8 +138,17 @@
 	}
 
 	function normalizeAnnotations(value) {
+		const defaults = () => ({
+			version: 2,
+			guides: [
+				{ id: "social", color: "#2563eb", label: "Social" },
+				{ id: "race", color: "#dc2626", label: "Race effort" },
+				{ id: "sprint", color: "#f59e0b", label: "Sprint" },
+			],
+			sections: [], markers: [],
+		});
 		if (!value || value.version !== 2 || !Array.isArray(value.guides) || !Array.isArray(value.sections) || !Array.isArray(value.markers)) {
-			return { version: 2, guides: [], sections: [], markers: [] };
+			return defaults();
 		}
 		const guides = value.guides.slice(0, 12).filter((guide) => guide &&
 			typeof guide.id === "string" && guide.id.length > 0 && guide.id.length <= 64 &&
@@ -180,6 +189,32 @@
 		return points[points.length - 1];
 	}
 
+	function nearestRouteDistance(rawPoints, target) {
+		const points = rawPoints.map(normalizePoint);
+		if (points.length < 2) return 0;
+		let bestDistance = Infinity;
+		let bestRouteM = 0;
+		let travelled = 0;
+		for (let index = 1; index < points.length; index++) {
+			const start = points[index - 1];
+			const end = points[index];
+			const dx = end.lng - start.lng;
+			const dy = end.lat - start.lat;
+			const denominator = dx * dx + dy * dy;
+			const ratio = denominator === 0 ? 0 : Math.max(0, Math.min(1,
+				((target.lng - start.lng) * dx + (target.lat - start.lat) * dy) / denominator));
+			const projected = { lng: start.lng + dx * ratio, lat: start.lat + dy * ratio };
+			const distance = distanceMeters(target, projected);
+			const segmentM = distanceMeters(start, end);
+			if (distance < bestDistance) {
+				bestDistance = distance;
+				bestRouteM = travelled + segmentM * ratio;
+			}
+			travelled += segmentM;
+		}
+		return Math.round(bestRouteM);
+	}
+
 	function routeSectionCoordinates(rawPoints, startM, endM) {
 		const points = rawPoints.map(normalizePoint);
 		const start = pointAtRouteDistance(rawPoints, startM);
@@ -206,9 +241,15 @@
 				geometry: { type: "LineString", coordinates },
 			}];
 		});
-		if (features.length === 0) return annotations;
 		const sourceID = `${prefix}-guide`;
-		map.addSource(sourceID, { type: "geojson", data: { type: "FeatureCollection", features } });
+		const data = { type: "FeatureCollection", features };
+		const existingSource = map.getSource(sourceID);
+		if (existingSource) {
+			existingSource.setData(data);
+			return annotations;
+		}
+		if (features.length === 0) return annotations;
+		map.addSource(sourceID, { type: "geojson", data });
 		map.addLayer({
 			id: `${sourceID}-casing`, type: "line", source: sourceID,
 			layout: { "line-cap": "round", "line-join": "round" },
@@ -228,5 +269,5 @@
 		return annotations;
 	}
 
-	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide };
+	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide };
 })();

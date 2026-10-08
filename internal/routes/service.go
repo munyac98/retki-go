@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -34,6 +35,35 @@ type Engine interface {
 }
 
 const MaxRouteWaypoints = 50
+
+var routeGuideColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+type RouteGuide struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Color string `json:"color"`
+}
+
+type RouteSection struct {
+	ID      string  `json:"id"`
+	GuideID string  `json:"guideId"`
+	Label   string  `json:"label,omitempty"`
+	StartM  float64 `json:"startM"`
+	EndM    float64 `json:"endM"`
+}
+
+type RouteMarker struct {
+	ID        string  `json:"id"`
+	Type      string  `json:"type"`
+	DistanceM float64 `json:"distanceM"`
+}
+
+type RouteAnnotations struct {
+	Version  int            `json:"version"`
+	Guides   []RouteGuide   `json:"guides"`
+	Sections []RouteSection `json:"sections"`
+	Markers  []RouteMarker  `json:"markers"`
+}
 
 type SavedRoute struct {
 	ID             string
@@ -193,7 +223,7 @@ func (service *Service) Snap(ctx context.Context, points []Point, rideType strin
 	return service.engine.Snap(ctx, points, rideType)
 }
 
-func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points, waypoints []Point, platformAdmin bool) (SavedRoute, error) {
+func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, platformAdmin bool) (SavedRoute, error) {
 	var err error
 	name, rideType, err = normalizeMetadata(name, rideType)
 	if err != nil || !validDrawnPoints(points, waypoints) {
@@ -207,14 +237,18 @@ func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rid
 	if err != nil {
 		return SavedRoute{}, err
 	}
+	annotations, err = normalizeAnnotations(annotations)
+	if err != nil {
+		return SavedRoute{}, err
+	}
 	distance, elevation := routeMetrics(points)
 	return service.store.Create(ctx, userID, rideID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData,
+		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, platformAdmin)
 }
 
-func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID, name, rideType string, points, waypoints []Point, platformAdmin bool) (SavedRoute, error) {
+func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, platformAdmin bool) (SavedRoute, error) {
 	name, rideType, err := normalizeMetadata(name, rideType)
 	if err != nil || strings.TrimSpace(routeID) == "" || !validDrawnPoints(points, waypoints) {
 		return SavedRoute{}, ErrInvalidInput
@@ -227,11 +261,45 @@ func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID
 	if err != nil {
 		return SavedRoute{}, err
 	}
+	annotations, err = normalizeAnnotations(annotations)
+	if err != nil {
+		return SavedRoute{}, err
+	}
 	distance, elevation := routeMetrics(points)
 	return service.store.UpdateDrawn(ctx, userID, rideID, routeID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData,
+		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, platformAdmin)
+}
+
+func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
+	if len(raw) == 0 {
+		raw = json.RawMessage(`{"version":2,"guides":[],"sections":[],"markers":[]}`)
+	}
+	var annotations RouteAnnotations
+	if err := json.Unmarshal(raw, &annotations); err != nil || annotations.Version != 2 ||
+		len(annotations.Guides) > 12 || len(annotations.Sections) > 30 || len(annotations.Markers) > 50 {
+		return nil, ErrInvalidInput
+	}
+	for _, guide := range annotations.Guides {
+		if len(guide.ID) == 0 || len(guide.ID) > 64 || len(strings.TrimSpace(guide.Label)) == 0 ||
+			len(strings.TrimSpace(guide.Label)) > 32 || !routeGuideColor.MatchString(guide.Color) {
+			return nil, ErrInvalidInput
+		}
+	}
+	for _, section := range annotations.Sections {
+		if len(section.ID) == 0 || len(section.ID) > 64 || len(section.GuideID) == 0 || len(section.GuideID) > 64 ||
+			len(strings.TrimSpace(section.Label)) > 80 || section.StartM < 0 || section.EndM <= section.StartM {
+			return nil, ErrInvalidInput
+		}
+	}
+	for _, marker := range annotations.Markers {
+		if len(marker.ID) == 0 || len(marker.ID) > 64 || marker.Type != "REGROUP" || marker.DistanceM < 0 {
+			return nil, ErrInvalidInput
+		}
+	}
+	encoded, err := json.Marshal(annotations)
+	return encoded, err
 }
 
 func validDrawnPoints(points, waypoints []Point) bool {

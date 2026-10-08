@@ -239,6 +239,16 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .elevation-profile--builder svg { height: 5.5rem; }
 .route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--route); color: white; font-weight: 800; cursor: grab; box-shadow: var(--shadow-overlay); }
+.route-guide-editor { display: grid; gap: 0.65rem; margin-bottom: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.route-guide-editor h2 { margin: 0; font-size: var(--text-md); }
+.route-guide-editor p { margin: 0.15rem 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
+.route-guide-modes { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.route-guide-modes button { min-height: 2rem; border: 1px solid var(--border); background: var(--paper); padding: 0 0.6rem; color: var(--ink); font-size: var(--text-xs); }
+.route-guide-modes button[data-route-guide]::before { content: ""; display: inline-block; width: 0.7rem; height: 0.25rem; margin-right: 0.35rem; border-radius: 999px; background: var(--guide-color); vertical-align: middle; }
+.route-guide-modes button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: white; }
+.route-guide-editor ul { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.route-guide-editor li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--muted); font-size: var(--text-xs); }
+.route-guide-editor li button { min-height: auto; border: 0; background: transparent; padding: 0.2rem; color: var(--muted); font-size: var(--text-xs); }
 .route-options-fieldset { display: grid; gap: 0.4rem; margin-block: 1rem; border: 0; padding: 0; }
 .route-options-fieldset legend { margin-bottom: 0.25rem; font-weight: 700; }
 .route-options-fieldset > p { margin: 0 0 0.35rem; color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }

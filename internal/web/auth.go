@@ -519,7 +519,7 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		return
 	}
 	_, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, rideID, request.FormValue("name"),
-		request.FormValue("ride_type"), points, waypoints, user.PlatformRole == "admin")
+		request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), user.PlatformRole == "admin")
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.renderDrawnRouteError(response, request, user, rideID, "Enter a route name, choose a ride type, and draw at least two points.")
 		return
@@ -582,7 +582,7 @@ func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, requ
 	points, waypoints, err := drawnRoutePoints(request)
 	if err == nil {
 		_, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, rideID, routeID, request.FormValue("name"),
-			request.FormValue("ride_type"), points, waypoints, user.PlatformRole == "admin")
+			request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), user.PlatformRole == "admin")
 	}
 	if err != nil {
 		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route could not be updated. Check the route and try again.")
