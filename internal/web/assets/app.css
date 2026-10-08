@@ -407,22 +407,33 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .ride-head__description { max-width: 42rem; margin: 0.5rem 0 0; color: var(--muted); line-height: 1.55; white-space: pre-wrap; }
 .ride-grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; }
 .ride-main { display: grid; gap: 1.25rem; min-width: 0; }
-.ride-ticket__body { display: grid; gap: 0.75rem; padding: 1.5rem var(--panel-inset); }
+.ride-ticket { overflow: hidden; }
+.ride-ticket__head { display: flex; align-items: center; gap: 1rem; padding: 1.25rem var(--panel-inset) 0; }
+.ride-ticket__date { display: grid; width: 4rem; flex: none; justify-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); line-height: 1.1; }
+.ride-ticket__date span { width: 100%; padding: 0.2rem 0; color: var(--muted); font-size: var(--text-2xs); font-weight: 700; text-align: center; text-transform: uppercase; }
+.ride-ticket__date span:first-child { background: var(--ink); color: #fff; }
+.ride-ticket__date strong { font-size: 1.5rem; }
+.ride-ticket__heading { display: grid; gap: 0.15rem; min-width: 0; }
 .ride-ticket__kicker { margin: 0; color: var(--faint); font-size: var(--text-sm); font-weight: 700; }
 .ride-ticket__kicker--cancelled { color: var(--danger); }
-.ride-ticket h2 { margin: 0; font-size: clamp(1.5rem, 2vw + 1rem, 2rem); }
-.ride-ticket__meet { display: flex; gap: 0.6rem; margin: 0; }
-.ride-ticket__meet > span:first-child svg { width: 1.2rem; height: 1.2rem; margin-top: 0.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ride-ticket__meet > span:last-child { display: grid; gap: 0.1rem; }
-.ride-ticket__meet span span { color: var(--muted); }
-.ride-ticket__meet a { justify-self: start; font-size: var(--text-md); font-weight: 700; text-decoration: underline; }
-.ride-ticket__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.ride-facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--border); }
-.ride-facts > div { min-width: 0; padding: 0.85rem var(--panel-inset); }
-.ride-facts > div + div { border-left: 1px solid var(--border); }
-.ride-facts dt { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
-.ride-facts dd { margin: 0.15rem 0 0; font-weight: 700; }
-.ride-ticket__notes { margin: 0; border-top: 1px solid var(--border); padding: 1rem var(--panel-inset); color: var(--faint); line-height: 1.55; white-space: pre-wrap; }
+.ride-ticket__heading h2 { margin: 0; font-size: 1.375rem; }
+.ride-ticket__time { margin: 0; color: var(--muted); font-size: var(--text-md); }
+.ride-ticket__where { display: flex; align-items: center; gap: 1rem; margin: 1.25rem var(--panel-inset) 0; }
+.ride-ticket__map { flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
+.ride-ticket__map img { display: block; width: 12rem; height: 7rem; object-fit: cover; }
+.ride-ticket__place { display: grid; gap: 0.1rem; min-width: 0; }
+.ride-ticket__place h3 { margin: 0 0 0.15rem; color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.ride-ticket__place strong { font-size: 1rem; }
+.ride-ticket__place span { color: var(--muted); font-size: var(--text-md); }
+.ride-ticket__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 1.25rem var(--panel-inset); }
+.ride-stats { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin: 0; border-top: 1px solid var(--border); padding: 1rem var(--panel-inset); list-style: none; }
+.ride-stats li { display: grid; gap: 0.1rem; }
+.ride-stats span { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.ride-stats strong { font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.ride-stats strong.tag { justify-self: start; height: 1.6rem; font-size: var(--text-sm); }
+.ride-ticket__notes { margin: 0 var(--panel-inset) var(--panel-inset); border-left: 3px solid var(--highlight); border-radius: 0 6px 6px 0; background: var(--surface-muted); padding: 0.75rem 1rem; }
+.ride-ticket__notes span { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.ride-ticket__notes p { margin: 0.2rem 0 0; color: var(--ink); line-height: 1.5; white-space: pre-wrap; }
 .ride-route { overflow: hidden; }
 .ride-route #public-route-map { height: min(52vh, 28rem); min-height: 18rem; }
 .ride-route__foot { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0; border-top: 1px solid var(--border); padding: 0.85rem var(--panel-inset); font-size: var(--text-md); }
@@ -440,12 +451,10 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .ride-date__body span { color: var(--muted); font-size: var(--text-sm); }
 .ride-date.is-cancelled .ride-date__body strong { color: var(--muted); text-decoration: line-through; }
 @media (max-width: 899px) {
+	.ride-ticket__where { flex-direction: column; align-items: stretch; }
+	.ride-ticket__map img { width: 100%; height: 9rem; }
 	.ride-grid { grid-template-columns: minmax(0, 1fr); }
 	.ride-dates { position: static; }
-	.ride-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.ride-facts > div:nth-child(odd) { border-left: 0; }
-	.ride-facts > div:nth-child(n+3) { border-top: 1px solid var(--border); }
-	.ride-facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 /* Organizer console: the same tokens in a denser, tool-like register (sans headings, tables, tabs). */
