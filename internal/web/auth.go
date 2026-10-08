@@ -432,7 +432,7 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, ""))
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, nil, ""))
 }
 
 func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *http.Request) {
@@ -513,13 +513,13 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		handlers.renderDrawnRouteError(response, request, user, rideID, "The route is too large or incomplete.")
 		return
 	}
-	var points []routelib.Point
-	if err := json.Unmarshal([]byte(request.FormValue("points")), &points); err != nil {
+	points, waypoints, err := drawnRoutePoints(request)
+	if err != nil {
 		handlers.renderDrawnRouteError(response, request, user, rideID, "Draw a route before saving it.")
 		return
 	}
-	_, err := handlers.routeService.SaveDrawn(request.Context(), user.ID, rideID, request.FormValue("name"),
-		request.FormValue("ride_type"), points, user.PlatformRole == "admin")
+	_, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, rideID, request.FormValue("name"),
+		request.FormValue("ride_type"), points, waypoints, user.PlatformRole == "admin")
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.renderDrawnRouteError(response, request, user, rideID, "Enter a route name, choose a ride type, and draw at least two points.")
 		return
@@ -534,6 +534,71 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		return
 	}
 	http.Redirect(response, request, "/manage/rides/"+rideID+"/routes", http.StatusSeeOther)
+}
+
+func drawnRoutePoints(request *http.Request) ([]routelib.Point, []routelib.Point, error) {
+	var points, waypoints []routelib.Point
+	if err := json.Unmarshal([]byte(request.FormValue("points")), &points); err != nil {
+		return nil, nil, err
+	}
+	if err := json.Unmarshal([]byte(request.FormValue("waypoints")), &waypoints); err != nil {
+		return nil, nil, err
+	}
+	return points, waypoints, nil
+}
+
+func (handlers authHandlers) editDrawnRoutePage(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID := chi.URLParam(request, "rideID")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	if err != nil {
+		handlers.notFound(response, request)
+		return
+	}
+	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, chi.URLParam(request, "routeID"), user.PlatformRole == "admin")
+	if err != nil || route.SourceType != "drawn" {
+		handlers.notFound(response, request)
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, &route, ""))
+}
+
+func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, request *http.Request) {
+	user := handlers.currentUser(request)
+	if user == nil {
+		http.Redirect(response, request, "/login", http.StatusSeeOther)
+		return
+	}
+	rideID, routeID := chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID")
+	request.Body = http.MaxBytesReader(response, request.Body, maxRouteJSONBytes)
+	if err := request.ParseForm(); err != nil {
+		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route is too large or incomplete.")
+		return
+	}
+	points, waypoints, err := drawnRoutePoints(request)
+	if err == nil {
+		_, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, rideID, routeID, request.FormValue("name"),
+			request.FormValue("ride_type"), points, waypoints, user.PlatformRole == "admin")
+	}
+	if err != nil {
+		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route could not be updated. Check the route and try again.")
+		return
+	}
+	http.Redirect(response, request, "/manage/rides/"+rideID+"/routes", http.StatusSeeOther)
+}
+
+func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
+	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	route, routeErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	if rideErr != nil || routeErr != nil {
+		handlers.unavailable(response, request, "The route builder could not be loaded.")
+		return
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, &route, message))
 }
 
 func (handlers authHandlers) featureEnabled(request *http.Request, key featureflags.Key) bool {
@@ -553,7 +618,7 @@ func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter,
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Name, handlers.mapboxToken, nil, message))
 }
 
 func writeJSONError(response http.ResponseWriter, status int, message string) {

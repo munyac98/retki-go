@@ -51,7 +51,7 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 	var route SavedRoute
 	err := store.pool.QueryRow(ctx, `
 		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
-		       routes.source_type, routes.geometry, routes.distance_m, routes.elevation_gain_m,
+		       routes.source_type, routes.geometry, COALESCE(routes.waypoints, '[]'::jsonb), routes.distance_m, routes.elevation_gain_m,
 		       COALESCE(routes.original_filename, ''),
 		       COALESCE(routes.external_url, ''),
 		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL)
@@ -64,7 +64,7 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 		  ))
 	`, userID, rideID, routeID, platformAdmin).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount,
+		&route.Geometry, &route.Waypoints, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SavedRoute{}, ErrForbidden
@@ -75,18 +75,43 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
 	err := store.pool.QueryRow(ctx, `
 		INSERT INTO saved_routes
-		    (ride_id, created_by, name, ride_type, source_type, geometry, distance_m, elevation_gain_m, original_filename)
-		SELECT rides.id, $1, $4, $5, $6, $7, $8, $9, $10
+		    (ride_id, created_by, name, ride_type, source_type, geometry, waypoints, distance_m, elevation_gain_m, original_filename)
+		SELECT rides.id, $1, $4, $5, $6, $7, $8, $9, $10, $11
 		FROM rides
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
-		RETURNING id::text, ride_id::text, name, ride_type, source_type, geometry,
+		RETURNING id::text, ride_id::text, name, ride_type, source_type, geometry, COALESCE(waypoints, '[]'::jsonb),
 		          distance_m, elevation_gain_m, COALESCE(original_filename, ''), COALESCE(external_url, '')
 	`, userID, rideID, platformAdmin, route.Name, route.RideType, route.SourceType, route.Geometry,
-		route.DistanceM, route.ElevationGainM, route.Filename).Scan(
+		route.Waypoints, route.DistanceM, route.ElevationGainM, route.Filename).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-		&route.Geometry, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
+		&route.Geometry, &route.Waypoints, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return SavedRoute{}, ErrForbidden
+	}
+	return route, err
+}
+
+func (store *PostgresStore) UpdateDrawn(ctx context.Context, userID, rideID, routeID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
+	err := store.pool.QueryRow(ctx, `
+		UPDATE saved_routes routes
+		SET name = $5, ride_type = $6, geometry = $7, waypoints = $8,
+		    distance_m = $9, elevation_gain_m = $10, updated_at = now()
+		FROM rides
+		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
+		  AND routes.source_type = 'drawn' AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
+		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
+		  ))
+		RETURNING routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
+		          routes.source_type, routes.geometry, routes.waypoints, routes.distance_m,
+		          routes.elevation_gain_m, COALESCE(routes.original_filename, ''), COALESCE(routes.external_url, '')
+	`, userID, rideID, routeID, platformAdmin, route.Name, route.RideType, route.Geometry,
+		route.Waypoints, route.DistanceM, route.ElevationGainM).Scan(
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		&route.Geometry, &route.Waypoints, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SavedRoute{}, ErrForbidden

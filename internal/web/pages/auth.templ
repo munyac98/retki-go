@@ -135,6 +135,9 @@ templ EditRoute(route routelib.SavedRoute, errorMessage string) {
 			<p role="alert">{ errorMessage }</p>
 		}
 		<section class="management-panel form-card">
+			if route.SourceType == "drawn" {
+				<a class="button button--secondary" href={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/draw") }>Edit route map</a>
+			}
 			<form class="management-form" method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/edit") }>
 				<label for="route-name">Route name</label>
 				<input id="route-name" name="name" value={ route.Name } maxlength="100" required autofocus/>
@@ -187,14 +190,28 @@ templ ArchiveRide(ride rides.Ride, errorMessage string) {
 	}
 }
 
-templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
+func routeBuilderAction(rideID string, route *routelib.SavedRoute) string {
+	if route != nil {
+		return "/manage/rides/" + rideID + "/routes/" + route.ID + "/draw"
+	}
+	return "/manage/rides/" + rideID + "/routes/drawn"
+}
+
+func routeBuilderDraftID(route *routelib.SavedRoute) string {
+	if route != nil {
+		return route.ID
+	}
+	return "new"
+}
+
+templ RouteBuilder(rideID, rideName, mapboxToken string, route *routelib.SavedRoute, errorMessage string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
-			<title>Build a route</title>
+			<title>{ routeBuilderHeading(route) }</title>
 			<link rel="stylesheet" href="/assets/app.css"/>
 			<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
@@ -202,7 +219,10 @@ templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
 			<script src="/assets/route-builder.js" defer></script>
 		</head>
 		<body class="route-builder-body">
-			<main id="route-builder" class="route-builder-canvas" data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" } data-ride-id={ rideID }>
+			<main id="route-builder" class="route-builder-canvas" data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" } data-ride-id={ rideID } data-draft-id={ routeBuilderDraftID(route) }>
+				if route != nil {
+					@templ.JSONScript("route-initial", route)
+				}
 				if mapboxToken != "" {
 					<div id="route-map" aria-label="Route map"></div>
 				} else {
@@ -211,7 +231,7 @@ templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
 				<a class="route-builder-close" href={ templ.URL("/manage/rides/" + rideID) } aria-label={ "Close route builder and return to " + rideName }>×</a>
 				<aside class="route-builder-drawer">
 					<p class="eyebrow">Route builder</p>
-					<h1>Draw a route</h1>
+					<h1>{ routeBuilderHeading(route) }</h1>
 					<p>Click the map to set a start point, then add stops. The route follows roads automatically.</p>
 					if mapboxToken == "" {
 						<p role="alert">The map is not configured. Set MAPBOX_PUBLIC_TOKEN to use the route builder.</p>
@@ -227,12 +247,27 @@ templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
 						<dl class="route-metrics"><div><dt>Distance</dt><dd id="route-distance">—</dd></div><div><dt>Elevation gain</dt><dd id="route-elevation">—</dd></div></dl>
 						<div id="route-elevation-profile" class="elevation-profile elevation-profile--builder" role="img" hidden></div>
 						<div class="route-actions"><button id="route-undo" class="button--secondary" type="button" disabled>Undo</button><button id="route-redo" class="button--secondary" type="button" disabled>Redo</button><button id="route-reverse" class="button--secondary" type="button" disabled>Reverse</button><button id="route-loop" class="button--secondary" type="button" disabled>Close loop</button><button id="route-clear" class="button--text" type="button" disabled>Clear</button></div>
-						<form method="post" action={ templ.URL("/manage/rides/" + rideID + "/routes/drawn") }><label for="drawn-route-name">Route name</label><input id="drawn-route-name" name="name" maxlength="100" required/><label for="drawn-route-type">Best for</label><select id="drawn-route-type" name="ride_type" required><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select><input id="route-points" name="points" type="hidden"/><button id="route-save" type="submit" disabled>Save route</button></form>
+						<form method="post" action={ templ.URL(routeBuilderAction(rideID, route)) }><label for="drawn-route-name">Route name</label><input id="drawn-route-name" name="name" value={ routeBuilderName(route) } maxlength="100" required/><label for="drawn-route-type">Best for</label><select id="drawn-route-type" name="ride_type" required><option value="road" selected?={ routeBuilderType(route) == "road" }>Road</option><option value="gravel" selected?={ routeBuilderType(route) == "gravel" }>Gravel</option><option value="mountain_bike" selected?={ routeBuilderType(route) == "mountain_bike" }>Mountain bike</option></select><input id="route-points" name="points" type="hidden"/><input id="route-waypoints" name="waypoints" type="hidden"/><button id="route-save" type="submit" disabled>Save route</button></form>
 					}
 				</aside>
 			</main>
 		</body>
 	</html>
+}
+
+func routeBuilderHeading(route *routelib.SavedRoute) string {
+	if route != nil { return "Edit route" }
+	return "Draw a route"
+}
+
+func routeBuilderName(route *routelib.SavedRoute) string {
+	if route != nil { return route.Name }
+	return ""
+}
+
+func routeBuilderType(route *routelib.SavedRoute) string {
+	if route != nil { return route.RideType }
+	return "road"
 }
 
 templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, alternateRouteIDs []string, errorMessage string) {

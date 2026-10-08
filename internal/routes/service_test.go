@@ -50,6 +50,9 @@ func (store *routeStoreStub) Update(_ context.Context, _, _, _ string, name, rid
 	store.updatedType = rideType
 	return SavedRoute{Name: name, RideType: rideType}, nil
 }
+func (store *routeStoreStub) UpdateDrawn(_ context.Context, _, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
+	return route, nil
+}
 func (store *routeStoreStub) GetForDownload(_ context.Context, _, slug, routeID string, _ bool) (SavedRoute, error) {
 	store.publicSlug = slug
 	store.publicRouteID = routeID
@@ -114,7 +117,7 @@ func TestSaveDrawnPersistsCalculatedRoute(t *testing.T) {
 		{Latitude: 43.26, Longitude: -79.85, Elevation: 125},
 	}
 
-	if _, err := service.SaveDrawn(context.Background(), "user", "ride", " Waterfront ", "gravel", points, false); err != nil {
+	if _, err := service.SaveDrawn(context.Background(), "user", "ride", " Waterfront ", "gravel", points, points, false); err != nil {
 		t.Fatalf("SaveDrawn() error = %v", err)
 	}
 	if store.created.Name != "Waterfront" || store.created.SourceType != "drawn" || store.created.DistanceM <= 0 || store.created.ElevationGainM != 25 {

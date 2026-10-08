@@ -42,6 +42,7 @@ type SavedRoute struct {
 	RideType       string
 	SourceType     string
 	Geometry       json.RawMessage
+	Waypoints      json.RawMessage
 	DistanceM      int
 	ElevationGainM int
 	Filename       string
@@ -54,6 +55,7 @@ type Store interface {
 	GetForRide(context.Context, string, string, string, bool) (SavedRoute, error)
 	Create(context.Context, string, string, SavedRoute, bool) (SavedRoute, error)
 	Update(context.Context, string, string, string, string, string, bool) (SavedRoute, error)
+	UpdateDrawn(context.Context, string, string, string, SavedRoute, bool) (SavedRoute, error)
 	Archive(context.Context, string, string, string, bool) error
 	AttachToDate(context.Context, string, string, string, string, bool) error
 	DateOptionIDs(context.Context, string, string, string, bool) ([]string, error)
@@ -190,21 +192,57 @@ func (service *Service) Snap(ctx context.Context, points []Point, rideType strin
 	return service.engine.Snap(ctx, points, rideType)
 }
 
-func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points []Point, platformAdmin bool) (SavedRoute, error) {
+func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points, waypoints []Point, platformAdmin bool) (SavedRoute, error) {
 	var err error
 	name, rideType, err = normalizeMetadata(name, rideType)
-	if err != nil || len(points) < 2 || len(points) > 10000 {
+	if err != nil || !validDrawnPoints(points, waypoints) {
 		return SavedRoute{}, ErrInvalidInput
 	}
 	geometry, err := encodeGeometry(points)
 	if err != nil {
 		return SavedRoute{}, err
 	}
+	waypointData, err := json.Marshal(waypoints)
+	if err != nil {
+		return SavedRoute{}, err
+	}
 	distance, elevation := routeMetrics(points)
 	return service.store.Create(ctx, userID, rideID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry,
+		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, platformAdmin)
+}
+
+func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID, name, rideType string, points, waypoints []Point, platformAdmin bool) (SavedRoute, error) {
+	name, rideType, err := normalizeMetadata(name, rideType)
+	if err != nil || strings.TrimSpace(routeID) == "" || !validDrawnPoints(points, waypoints) {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	geometry, err := encodeGeometry(points)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	waypointData, err := json.Marshal(waypoints)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	distance, elevation := routeMetrics(points)
+	return service.store.UpdateDrawn(ctx, userID, rideID, routeID, SavedRoute{
+		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData,
+		DistanceM: distance, ElevationGainM: elevation,
+	}, platformAdmin)
+}
+
+func validDrawnPoints(points, waypoints []Point) bool {
+	if len(points) < 2 || len(points) > 10000 || len(waypoints) < 2 || len(waypoints) > MaxRouteWaypoints {
+		return false
+	}
+	for _, point := range append(points, waypoints...) {
+		if !validPoint(point) {
+			return false
+		}
+	}
+	return true
 }
 
 func normalizeMetadata(name, rideType string) (string, string, error) {

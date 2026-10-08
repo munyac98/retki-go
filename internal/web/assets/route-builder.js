@@ -16,6 +16,7 @@
 	const elevation = document.getElementById("route-elevation");
 	const elevationProfile = document.getElementById("route-elevation-profile");
 	const pointsInput = document.getElementById("route-points");
+	const waypointsInput = document.getElementById("route-waypoints");
 	const rideType = document.getElementById("drawn-route-type");
 	const undo = document.getElementById("route-undo");
 	const redo = document.getElementById("route-redo");
@@ -26,7 +27,8 @@
 	const saveForm = save.closest("form");
 	const placeForm = document.getElementById("route-place-form");
 	const placeSearch = document.getElementById("route-place-search");
-	const draftKey = `retki.route-draft.${root.dataset.rideId}`;
+	const draftKey = `retki.route-draft.${root.dataset.rideId}.${root.dataset.draftId}`;
+	const initialPayload = document.getElementById("route-initial");
 	const waypoints = [];
 	const history = [];
 	const future = [];
@@ -64,7 +66,7 @@
 	map.on("load", () => {
 		map.addSource("route", { type: "geojson", data: routeFeature });
 		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route");
-		if (restoreDraft()) {
+		if (restoreDraft() || restoreInitialRoute()) {
 			renderMarkers();
 			const bounds = waypoints.reduce((value, point) => value.extend([point.lng, point.lat]), new mapboxgl.LngLatBounds());
 			map.fitBounds(bounds, { padding: 80, maxZoom: 14, duration: 0 });
@@ -107,6 +109,28 @@
 		}
 	}
 
+	function restoreInitialRoute() {
+		if (!initialPayload) return false;
+		try {
+			const route = JSON.parse(initialPayload.textContent);
+			let initial = Array.isArray(route.Waypoints) ? route.Waypoints : [];
+			if (initial.length < 2 && Array.isArray(route.Geometry) && route.Geometry.length >= 2) {
+				const step = Math.max(1, Math.ceil(route.Geometry.length / 49));
+				initial = route.Geometry.filter((_, index) => index % step === 0 || index === route.Geometry.length - 1);
+			}
+			const normalized = initial.map((point) => Array.isArray(point)
+				? { lng: Number(point[0]), lat: Number(point[1]) }
+				: { lng: Number(point.lng), lat: Number(point.lat) });
+			if (normalized.length < 2 || normalized.length > 50 || normalized.some((point) => !Number.isFinite(point.lat) || !Number.isFinite(point.lng))) return false;
+			replaceWaypoints(normalized);
+			if (["road", "gravel", "mountain_bike"].includes(route.RideType)) rideType.value = route.RideType;
+			status.textContent = "Saved route loaded. Recalculating route…";
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
 	function renderMarkers() {
 		markers.forEach((marker) => marker.remove());
 		markers = waypoints.map((point, index) => {
@@ -128,6 +152,7 @@
 				})
 				.addTo(map);
 		});
+		waypointsInput.value = JSON.stringify(waypoints);
 	}
 
 	function updateControls() {
