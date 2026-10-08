@@ -676,17 +676,32 @@ fieldset.form-section legend { float: left; width: 100%; margin: 0 0 0.75rem; pa
 .management-body .console-table th { background: #fafaf7; }
 .management-body .console-table tbody tr:hover { background: #f6f8f5; }
 .management-body .console-repeat__icon, .management-body .console-disclosure > summary::before { background: var(--ride-soft); color: var(--route-ink); }
-.console-body .console-route { border-top: 3px solid var(--route); }
 .management-body { --focus-ring: 0 0 0 3px rgb(40 91 77 / 18%); }
 .management-body .management-panel__header { background: #fbfcfa; }
-.management-body .managed-ride-card { overflow: clip; border-radius: var(--console-radius); border-top: 4px solid var(--route); box-shadow: 0 1px 2px rgb(22 24 26 / 5%), 0 6px 16px rgb(22 24 26 / 4%); transition: transform 120ms ease, box-shadow 120ms ease; }
-.management-body .managed-ride-card:nth-child(5n + 2) { border-top-color: var(--cafe); }
-.management-body .managed-ride-card:nth-child(5n + 3) { border-top-color: var(--bike-shop); }
-.management-body .managed-ride-card:nth-child(5n + 4) { border-top-color: #3f6fa8; }
-.management-body .managed-ride-card:nth-child(5n + 5) { border-top-color: #b4553c; }
+.management-body .managed-ride-card { overflow: clip; border-radius: var(--console-radius); box-shadow: 0 1px 2px rgb(22 24 26 / 5%), 0 6px 16px rgb(22 24 26 / 4%); transition: transform 120ms ease, box-shadow 120ms ease; }
 .management-body .managed-ride-card:hover { box-shadow: 0 2px 4px rgb(22 24 26 / 6%), 0 10px 24px rgb(22 24 26 / 8%); transform: translateY(-1px); }
 .management-body .choice-card:has(input:checked) { border-color: var(--route); background: var(--ride-soft); }
 .management-body .form-section h2::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 2px; background: var(--route); vertical-align: 0.15em; }
+
+/* Organizer forms: grouped cards, filled fields, and chips for short choices instead of dropdowns. */
+.management-body input:not([type="radio"], [type="checkbox"], [type="file"]), .management-body select, .management-body textarea { border-color: transparent; background-color: #f2f3ef; }
+.management-body input:not([type="radio"], [type="checkbox"], [type="file"]):hover, .management-body select:hover, .management-body textarea:hover { border-color: transparent; background-color: #eaece6; }
+.management-body input:not([type="radio"], [type="checkbox"], [type="file"]):focus, .management-body select:focus, .management-body textarea:focus { border-color: var(--route); background-color: var(--paper); }
+.management-body .field-help:empty { display: none; }
+.form-group { display: grid; gap: 0.9rem; min-width: 0; margin: 0; border: 1px solid var(--border); border-radius: var(--console-radius, 12px); background: var(--paper); padding: 1rem 1.1rem 1.15rem; }
+.form-group > legend { float: left; width: 100%; margin: 0; padding: 0; color: var(--route-ink, var(--route)); font-size: var(--text-xs); font-weight: 750; letter-spacing: 0.07em; text-transform: uppercase; }
+fieldset.form-row { min-width: 0; margin: 0; border: 0; padding: 0; }
+fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; padding: 0; font-size: var(--text-md); font-weight: 600; line-height: 1.25; }
+.choice-chips { display: flex; clear: both; flex-wrap: wrap; gap: 0.4rem; }
+.choice-chips label { position: relative; margin: 0; cursor: pointer; }
+.choice-chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice-chips span { display: inline-flex; min-height: 2.35rem; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 999px; background: var(--paper); padding: 0 0.95rem; color: var(--faint); font-size: var(--text-sm); font-weight: 650; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+.choice-chips label:hover span { border-color: var(--border-strong); color: var(--ink); }
+.choice-chips input:checked + span { border-color: var(--route); background: var(--route); color: white; }
+.choice-chips input:focus-visible + span { outline: 2px solid var(--route); outline-offset: 2px; }
+.choice-chips--days span { width: 3rem; padding: 0; }
+.console-body .console-disclosure .console-form { max-width: 46rem; gap: 1rem; border-top: 0; padding-top: 0.25rem; }
+.console-body .console-disclosure .console-form > button[type="submit"] { min-width: 9rem; }
 
 /* Dates read as small calendar tiles, so a schedule scans like a calendar. */
 .console-date { display: inline-flex; align-items: center; gap: 0.65rem; }
