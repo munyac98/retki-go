@@ -7,6 +7,15 @@ import (
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
+func routeIDSelected(routeIDs []string, routeID string) bool {
+	for _, selected := range routeIDs {
+		if selected == routeID {
+			return true
+		}
+	}
+	return false
+}
+
 templ Login(errorMessage string) {
 	@page("Sign in") {
 		<section class="auth-card">
@@ -222,7 +231,7 @@ templ RouteBuilder(rideID, rideName, mapboxToken, errorMessage string) {
 	</html>
 }
 
-templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, errorMessage string) {
+templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, alternateRouteIDs []string, errorMessage string) {
 	@managementPage("Edit " + date.Name) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + date.RideID) }>← Back to { rideName }</a>
 		<header class="management-heading"><div><p class="eyebrow">Ride date</p><h1>{ date.Date.Format("Monday, January 2") }</h1><p>Changes here apply only to this date.</p></div></header>
@@ -261,7 +270,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 				</form>
 			</section>
 			<aside class="management-panel route-assignment">
-				<header class="management-panel__header"><h2>Route</h2></header>
+				<header class="management-panel__header"><h2>Route options</h2></header>
 				<div>
 					if date.RouteID == "" {
 						<p>No route attached.</p>
@@ -276,13 +285,23 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 						<p>Add a route to this ride's library first.</p>
 					} else {
 						<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/route") }>
-							<label for="route-id">Choose a saved route</label>
+							<label for="route-id">Main route</label>
 							<select id="route-id" name="route_id" required>
 								for _, route := range routes {
 									<option value={ route.ID } selected?={ route.ID == date.RouteID }>{ route.Name }</option>
 								}
 							</select>
-							<button type="submit">Use route</button>
+							<fieldset class="route-options-fieldset">
+								<legend>Alternate routes</legend>
+								<p>Offer up to five choices for different pace groups or distances.</p>
+								for _, route := range routes {
+									<label class="route-option-check">
+										<input type="checkbox" name="alternate_route_id" value={ route.ID } checked?={ routeIDSelected(alternateRouteIDs, route.ID) } disabled?={ route.ID == date.RouteID }/>
+										<span><strong>{ route.Name }</strong><small>{ fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000) }</small></span>
+									</label>
+								}
+							</fieldset>
+							<button type="submit">Save route options</button>
 						</form>
 					}
 				</div>
@@ -361,6 +380,7 @@ templ managementPage(title string) {
 			<main id="main" class="management-main site-frame">
 				{ children... }
 			</main>
+			<script src="/assets/route-options.js" defer></script>
 		</body>
 	</html>
 }

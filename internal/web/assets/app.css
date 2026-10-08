@@ -193,6 +193,10 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .elevation-profile__labels { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: space-between; padding: 0.4rem 0.6rem; color: var(--faint); font-size: var(--text-xs); pointer-events: none; }
 .elevation-profile__labels strong { color: var(--ink); font-weight: 650; }
 .elevation-profile--public { border-top: 1px solid var(--border); }
+.public-route-options { display: flex; gap: 0.35rem; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--paper); padding: 0.5rem; scrollbar-width: thin; }
+.public-route-options a { flex: 0 0 auto; border-radius: var(--radius-ui); padding: 0.45rem 0.75rem; color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
+.public-route-options a:hover { background: var(--surface-muted); color: var(--ink); }
+.public-route-options a[aria-current="page"] { background: var(--ink); color: white; }
 
 /* Route builder */
 .route-builder-body { overflow: hidden; background: var(--surface-muted); }
@@ -217,6 +221,15 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .elevation-profile--builder svg { height: 5.5rem; }
 .route-actions { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .route-waypoint { width: 2rem; height: 2rem; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--route); color: white; font-weight: 800; cursor: grab; box-shadow: var(--shadow-overlay); }
+.route-options-fieldset { display: grid; gap: 0.4rem; margin-block: 1rem; border: 0; padding: 0; }
+.route-options-fieldset legend { margin-bottom: 0.25rem; font-weight: 700; }
+.route-options-fieldset > p { margin: 0 0 0.35rem; color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }
+.route-option-check { display: flex; align-items: center; gap: 0.65rem; margin: 0; border: 1px solid var(--border); border-radius: var(--radius-ui); padding: 0.65rem 0.75rem; cursor: pointer; }
+.route-option-check:has(input:checked) { border-color: var(--route); background: var(--highlight); }
+.route-option-check:has(input:disabled) { opacity: 0.5; cursor: default; }
+.route-option-check input { width: auto; margin: 0; }
+.route-option-check span { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.route-option-check small { flex: 0 0 auto; color: var(--muted); font-weight: 500; }
 
 /* Management */
 .management-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: none; width: 15rem; flex-direction: column; border-right: 1px solid var(--border); background: var(--paper); }

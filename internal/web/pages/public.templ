@@ -49,7 +49,15 @@ type PublicRideView struct {
 	Ride         rides.PublicRide
 	SelectedDate *rides.RideDate
 	Route        *routelib.SavedRoute
+	Routes       []routelib.SavedRoute
 	MapboxToken  string
+}
+
+func routeCurrent(route *routelib.SavedRoute, routeID string) string {
+	if route != nil && route.ID == routeID {
+		return "page"
+	}
+	return "false"
 }
 
 templ PublicRidePage(view PublicRideView) {
@@ -119,6 +127,13 @@ templ PublicRidePage(view PublicRideView) {
 						}
 					</article>
 					<section class="management-panel ride-route" aria-label="Route">
+						if len(view.Routes) > 1 {
+							<nav class="public-route-options" aria-label="Route options">
+								for index, route := range view.Routes {
+									<a href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "?date=" + view.SelectedDate.ID + "&route=" + route.ID) } aria-current={ routeCurrent(view.Route, route.ID) }>{ fmt.Sprintf("%c · %s", 'A'+index, route.Name) }</a>
+								}
+							</nav>
+						}
 						if view.Route != nil && view.MapboxToken != "" {
 							<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
 							<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>

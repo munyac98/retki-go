@@ -361,7 +361,13 @@ func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, requ
 		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, ""))
+	alternateRouteIDs, err := handlers.routeService.DateOptionIDs(request.Context(), user.ID, rideID, date.ID, user.PlatformRole == "admin")
+	if err != nil {
+		handlers.logError(request, "load alternate routes for ride date", err)
+		handlers.unavailable(response, request, "Route options could not be loaded.")
+		return
+	}
+	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, ""))
 }
 
 func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *http.Request) {
@@ -569,8 +575,8 @@ func (handlers authHandlers) attachRoute(response http.ResponseWriter, request *
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a route from this ride's library.")
 		return
 	}
-	err := handlers.routeService.AttachToDate(request.Context(), user.ID, rideID, dateID,
-		request.FormValue("route_id"), user.PlatformRole == "admin")
+	err := handlers.routeService.SetDateOptions(request.Context(), user.ID, rideID, dateID,
+		request.FormValue("route_id"), request.Form["alternate_route_id"], user.PlatformRole == "admin")
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a route from this ride's library.")
 		return
@@ -801,7 +807,12 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, message))
+	alternateRouteIDs, optionErr := handlers.routeService.DateOptionIDs(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+	if optionErr != nil {
+		handlers.unavailable(response, request, "Route options could not be loaded.")
+		return
+	}
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, message))
 }
 
 func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, request *http.Request) {

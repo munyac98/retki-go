@@ -22,6 +22,15 @@ type routeStoreStub struct {
 func (*routeStoreStub) ListForRide(context.Context, string, string, bool) ([]SavedRoute, error) {
 	return nil, nil
 }
+func (*routeStoreStub) DateOptionIDs(context.Context, string, string, string, bool) ([]string, error) {
+	return nil, nil
+}
+func (*routeStoreStub) SetDateOptions(context.Context, string, string, string, string, []string, bool) error {
+	return nil
+}
+func (*routeStoreStub) ListForPublicDate(context.Context, string, string, string, bool) ([]SavedRoute, error) {
+	return nil, nil
+}
 func (store *routeStoreStub) GetForRide(context.Context, string, string, string, bool) (SavedRoute, error) {
 	return store.managedRoute, nil
 }

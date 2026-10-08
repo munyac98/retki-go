@@ -56,6 +56,9 @@ type Store interface {
 	Update(context.Context, string, string, string, string, string, bool) (SavedRoute, error)
 	Archive(context.Context, string, string, string, bool) error
 	AttachToDate(context.Context, string, string, string, string, bool) error
+	DateOptionIDs(context.Context, string, string, string, bool) ([]string, error)
+	SetDateOptions(context.Context, string, string, string, string, []string, bool) error
+	ListForPublicDate(context.Context, string, string, string, bool) ([]SavedRoute, error)
 	GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error)
 }
 
@@ -144,6 +147,35 @@ func (service *Service) AttachToDate(ctx context.Context, userID, rideID, dateID
 		return ErrInvalidInput
 	}
 	return service.store.AttachToDate(ctx, userID, rideID, dateID, routeID, platformAdmin)
+}
+
+func (service *Service) DateOptionIDs(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) ([]string, error) {
+	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(dateID) == "" {
+		return nil, ErrInvalidInput
+	}
+	return service.store.DateOptionIDs(ctx, userID, rideID, dateID, platformAdmin)
+}
+
+func (service *Service) SetDateOptions(ctx context.Context, userID, rideID, dateID, primaryRouteID string, alternateRouteIDs []string, platformAdmin bool) error {
+	if strings.TrimSpace(dateID) == "" || strings.TrimSpace(primaryRouteID) == "" || len(alternateRouteIDs) > 5 {
+		return ErrInvalidInput
+	}
+	seen := map[string]bool{primaryRouteID: true}
+	for index, routeID := range alternateRouteIDs {
+		alternateRouteIDs[index] = strings.TrimSpace(routeID)
+		if alternateRouteIDs[index] == "" || seen[alternateRouteIDs[index]] {
+			return ErrInvalidInput
+		}
+		seen[alternateRouteIDs[index]] = true
+	}
+	return service.store.SetDateOptions(ctx, userID, rideID, dateID, primaryRouteID, alternateRouteIDs, platformAdmin)
+}
+
+func (service *Service) ListForPublicDate(ctx context.Context, viewerID, rideSlug, dateID string, platformAdmin bool) ([]SavedRoute, error) {
+	if strings.TrimSpace(rideSlug) == "" || strings.TrimSpace(dateID) == "" {
+		return nil, ErrInvalidInput
+	}
+	return service.store.ListForPublicDate(ctx, viewerID, rideSlug, dateID, platformAdmin)
 }
 
 func (service *Service) Snap(ctx context.Context, points []Point, rideType string) (SnappedRoute, error) {

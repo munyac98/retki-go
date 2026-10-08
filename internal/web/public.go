@@ -145,20 +145,30 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		}
 	}
 	var selectedRoute *routelib.SavedRoute
+	var routeOptions []routelib.SavedRoute
 	routeLoadFailed := false
 	if selectedDate != nil && selectedDate.RouteID != "" {
-		route, routeErr := handlers.routeService.Preview(request.Context(), viewerID, ride.Slug, selectedDate.RouteID, platformAdmin)
+		var routeErr error
+		routeOptions, routeErr = handlers.routeService.ListForPublicDate(request.Context(), viewerID, ride.Slug, selectedDate.ID, platformAdmin)
 		if routeErr != nil {
 			routeLoadFailed = true
 			handlers.logError(request, "load public route preview", routeErr)
-		} else {
-			selectedRoute = &route
+		} else if len(routeOptions) > 0 {
+			requestedRoute := request.URL.Query().Get("route")
+			selectedRoute = &routeOptions[0]
+			for index := range routeOptions {
+				if routeOptions[index].ID == requestedRoute {
+					selectedRoute = &routeOptions[index]
+					break
+				}
+			}
 		}
 	}
 	view := pages.PublicRidePage(pages.PublicRideView{
 		Ride:         ride,
 		SelectedDate: selectedDate,
 		Route:        selectedRoute,
+		Routes:       routeOptions,
 		MapboxToken:  handlers.mapboxToken,
 	})
 	if ride.Visibility == rides.VisibilityPublic && !routeLoadFailed {
