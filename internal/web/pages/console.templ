@@ -198,31 +198,40 @@ templ consoleSchedule(view ConsoleView) {
 			<summary>Add a repeat</summary>
 			<form class="console-form" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules") }>
 				<input name="timezone" type="hidden" value="America/Toronto"/>
-				<div class="console-form__grid">
+				<fieldset class="form-group">
+					<legend>When</legend>
 					<div class="form-row"><label for="repeat-name">Title</label><input id="repeat-name" name="name" maxlength="100" placeholder={ view.Ride.Name } required/></div>
-					<div class="form-row"><label for="repeat-day">Every</label>
-						<select id="repeat-day" name="day_of_week" required>
-							for day := 0; day < 7; day++ {
-								<option value={ fmt.Sprint(day) }>{ time.Weekday(day).String() }</option>
+					<fieldset class="form-row">
+						<legend>Every</legend>
+						<div class="choice-chips choice-chips--days">
+							for _, day := range weekdaysFromMonday() {
+								<label title={ day.String() }><input type="radio" name="day_of_week" value={ fmt.Sprint(int(day)) } required/><span>{ day.String()[:3] }</span></label>
 							}
-						</select>
+						</div>
+					</fieldset>
+					<div class="console-form__grid">
+						<div class="form-row"><label for="repeat-time">Start time</label><input id="repeat-time" name="start_time" type="time" required/></div>
+						<div class="form-row"><label for="repeat-start">Starting</label><input id="repeat-start" name="starts_on" type="date"/></div>
 					</div>
-					<div class="form-row"><label for="repeat-time">Start time</label><input id="repeat-time" name="start_time" type="time" required/></div>
-					<div class="form-row"><label for="repeat-start">Starting</label><input id="repeat-start" name="starts_on" type="date"/></div>
-					<div class="form-row"><label for="repeat-surface">Surface</label>
-						<select id="repeat-surface" name="ride_types">
-							<option value="road">Road</option>
-							<option value="gravel">Gravel</option>
-							<option value="mountain_bike">Mountain bike</option>
-						</select>
-					</div>
-					<div class="form-row"><label for="repeat-drop">Group style</label>
-						<select id="repeat-drop" name="drop_policy">
-							<option value="regroup">Regroup</option>
-							<option value="no_drop">No-drop</option>
-							<option value="drop">Drop ride</option>
-						</select>
-					</div>
+				</fieldset>
+				<fieldset class="form-group">
+					<legend>Ride</legend>
+					<fieldset class="form-row">
+						<legend>Surface</legend>
+						<div class="choice-chips">
+							<label><input type="radio" name="ride_types" value="road" checked/><span>Road</span></label>
+							<label><input type="radio" name="ride_types" value="gravel"/><span>Gravel</span></label>
+							<label><input type="radio" name="ride_types" value="mountain_bike"/><span>Mountain bike</span></label>
+						</div>
+					</fieldset>
+					<fieldset class="form-row">
+						<legend>Group style</legend>
+						<div class="choice-chips">
+							<label><input type="radio" name="drop_policy" value="regroup" checked/><span>Regroup</span></label>
+							<label><input type="radio" name="drop_policy" value="no_drop"/><span>No-drop</span></label>
+							<label><input type="radio" name="drop_policy" value="drop"/><span>Drop ride</span></label>
+						</div>
+					</fieldset>
 					if len(view.Routes) > 0 {
 						<div class="form-row"><label for="repeat-route">Route</label>
 							<select id="repeat-route" name="route_id">
@@ -233,9 +242,12 @@ templ consoleSchedule(view ConsoleView) {
 							</select>
 						</div>
 					}
-				</div>
-				@meetupFields("repeat", "", "", nil, nil, view.MapboxToken)
-				<div class="form-row"><label for="repeat-notes">Notes for riders</label><textarea id="repeat-notes" name="notes" maxlength="2000" rows="3"></textarea></div>
+				</fieldset>
+				<fieldset class="form-group">
+					<legend>Where</legend>
+					@meetupFields("repeat", "", "", nil, nil, view.MapboxToken)
+					<div class="form-row"><label for="repeat-notes">Notes for riders</label><textarea id="repeat-notes" name="notes" maxlength="2000" rows="3"></textarea></div>
+				</fieldset>
 				<button type="submit">Save repeat</button>
 			</form>
 		</details>
@@ -605,4 +617,8 @@ func initial(email string) string {
 		return string(r)
 	}
 	return "?"
+}
+
+func weekdaysFromMonday() []time.Weekday {
+	return []time.Weekday{time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday, time.Saturday, time.Sunday}
 }
