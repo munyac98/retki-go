@@ -113,8 +113,11 @@
 			const element = document.createElement("button");
 			element.type = "button";
 			element.className = "route-waypoint";
-			element.textContent = index === 0 ? "S" : String(index + 1);
-			element.title = index === 0 ? "Start" : `Stop ${index + 1}`;
+			const isStart = index === 0;
+			const isFinish = index === waypoints.length - 1 && waypoints.length > 1;
+			const isLoop = isFinish && Math.abs(point.lat - waypoints[0].lat) < 0.000001 && Math.abs(point.lng - waypoints[0].lng) < 0.000001;
+			element.textContent = isStart && isLoop ? "S/F" : isStart ? "S" : isFinish ? "F" : String(index + 1);
+			element.title = isStart && isLoop ? "Start and finish" : isStart ? "Start" : isFinish ? "Finish" : `Stop ${index + 1}`;
 			return new mapboxgl.Marker({ element, draggable: true })
 				.setLngLat([point.lng, point.lat])
 				.on("dragstart", rememberForUndo)

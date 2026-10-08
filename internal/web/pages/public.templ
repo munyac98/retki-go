@@ -130,7 +130,7 @@ templ PublicRidePage(view PublicRideView) {
 						if len(view.Routes) > 1 {
 							<nav class="public-route-options" aria-label="Route options">
 								for index, route := range view.Routes {
-									<a href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "?date=" + view.SelectedDate.ID + "&route=" + route.ID) } aria-current={ routeCurrent(view.Route, route.ID) }>{ fmt.Sprintf("%c · %s", 'A'+index, route.Name) }</a>
+									<a href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "?date=" + view.SelectedDate.ID + "&route=" + route.ID) } aria-current={ routeCurrent(view.Route, route.ID) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, route.Name) }</strong><small>{ routeSummary(&route) }</small></a>
 								}
 							</nav>
 						}

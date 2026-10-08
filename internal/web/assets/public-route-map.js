@@ -42,6 +42,19 @@
 		});
 		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "ride-route", "ride-route");
 		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, route.Geometry, true, focusElevationPoint);
+		const start = route.Geometry[0];
+		const finish = route.Geometry[route.Geometry.length - 1];
+		const sameEndpoint = Math.abs(start[0] - finish[0]) < 0.00001 && Math.abs(start[1] - finish[1]) < 0.00001;
+		const endpoints = sameEndpoint
+			? [{ coordinate: start, label: "S/F", title: "Start and finish" }]
+			: [{ coordinate: start, label: "S", title: "Start" }, { coordinate: finish, label: "F", title: "Finish" }];
+		for (const endpoint of endpoints) {
+			const element = document.createElement("span");
+			element.className = "route-endpoint";
+			element.textContent = endpoint.label;
+			element.title = endpoint.title;
+			new mapboxgl.Marker({ element }).setLngLat(endpoint.coordinate).addTo(map);
+		}
 		const bounds = route.Geometry.reduce(
 			(current, coordinate) => current.extend(coordinate),
 			new mapboxgl.LngLatBounds(route.Geometry[0], route.Geometry[0]),
