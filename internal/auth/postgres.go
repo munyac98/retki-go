@@ -26,6 +26,9 @@ func (store *PostgresStore) IssueLoginCode(ctx context.Context, email string, co
 		return "", err
 	}
 	defer tx.Rollback(ctx)
+	if err := cleanupStaleAuthentication(ctx, tx); err != nil {
+		return "", err
+	}
 
 	if _, err := tx.Exec(ctx, `
 		UPDATE login_codes
@@ -47,6 +50,34 @@ func (store *PostgresStore) IssueLoginCode(ctx context.Context, email string, co
 		return "", err
 	}
 	return id, nil
+}
+
+func cleanupStaleAuthentication(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM login_codes
+		WHERE id IN (
+			SELECT id FROM login_codes
+			WHERE expires_at < now() - INTERVAL '7 days'
+			   OR consumed_at < now() - INTERVAL '7 days'
+			ORDER BY expires_at
+			LIMIT 200
+		)
+	`); err != nil {
+		return fmt.Errorf("clean stale login codes: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM sessions
+		WHERE token_hash IN (
+			SELECT token_hash FROM sessions
+			WHERE expires_at < now() - INTERVAL '30 days'
+			   OR revoked_at < now() - INTERVAL '30 days'
+			ORDER BY expires_at
+			LIMIT 200
+		)
+	`); err != nil {
+		return fmt.Errorf("clean stale sessions: %w", err)
+	}
+	return nil
 }
 
 func (store *PostgresStore) InvalidateLoginCode(ctx context.Context, id string) error {
