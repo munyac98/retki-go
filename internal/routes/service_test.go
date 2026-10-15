@@ -138,8 +138,22 @@ func TestNormalizeAnnotationsValidatesRouteAppearance(t *testing.T) {
 	if _, err := normalizeAnnotations(valid); err != nil {
 		t.Fatalf("normalizeAnnotations() valid appearance error = %v", err)
 	}
+	styled := json.RawMessage(`{"version":2,"appearance":{"color":"#2563eb","width":7,"directionIcon":"arrow","gradient":"sunset","pattern":"dashed"},"guides":[],"sections":[],"markers":[]}`)
+	normalized, err := normalizeAnnotations(styled)
+	if err != nil {
+		t.Fatalf("styled appearance error = %v", err)
+	}
+	var decoded RouteAnnotations
+	if err := json.Unmarshal(normalized, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded.Appearance.Gradient != "sunset" || decoded.Appearance.Pattern != "dashed" {
+		t.Fatalf("appearance lost on normalization: %+v", decoded.Appearance)
+	}
 
 	invalid := []json.RawMessage{
+		json.RawMessage(`{"version":2,"appearance":{"color":"#2563eb","width":7,"directionIcon":"arrow","gradient":"javascript:bad"},"guides":[],"sections":[],"markers":[]}`),
+		json.RawMessage(`{"version":2,"appearance":{"color":"#2563eb","width":7,"directionIcon":"arrow","pattern":"invalid"},"guides":[],"sections":[],"markers":[]}`),
 		json.RawMessage(`{"version":2,"appearance":{"color":"blue","width":7,"directionIcon":"arrow"},"guides":[],"sections":[],"markers":[]}`),
 		json.RawMessage(`{"version":2,"appearance":{"color":"#2563eb","width":12,"directionIcon":"arrow"},"guides":[],"sections":[],"markers":[]}`),
 		json.RawMessage(`{"version":2,"appearance":{"color":"#2563eb","width":7,"directionIcon":"sparkles"},"guides":[],"sections":[],"markers":[]}`),

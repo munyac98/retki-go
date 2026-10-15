@@ -308,6 +308,18 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-stop-actions button:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
 .route-waypoint { position: relative; min-width: 0; min-height: 0; cursor: grab; }
 .route-waypoint::after { position: absolute; inset: -0.45rem; content: ""; }
+.route-waypoint.is-selected { outline: 3px solid var(--ink); outline-offset: 4px; }
+.route-selected-stop { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; border: 1px solid var(--route); border-radius: 0.65rem; background: var(--highlight); padding: 0.65rem; font-size: var(--text-xs); }
+.route-selected-stop > div { display: flex; gap: 0.25rem; }
+.route-selected-stop button { flex: 1; min-height: 2.25rem; border: 1px solid var(--border); background: var(--paper); padding: 0.3rem 0.4rem; color: var(--ink); font-size: var(--text-xs); }
+.route-line-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-block: -0.25rem 1rem; }
+.route-line-options label { min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-xs); }
+.route-line-options select { min-height: 2.25rem; margin: 0.3rem 0 0; font-size: var(--text-xs); }
+@media (max-width: 759px) {
+	.route-builder-canvas .route-builder-drawer { max-height: 42dvh; }
+	.route-builder-body .route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .route-builder-drawer { max-height: min(42dvh, calc(100dvh - clamp(7rem, 18dvh, 10rem) - env(safe-area-inset-bottom) - 8rem)); }
+	.route-builder-drawer .route-save-form { position: static; margin: 0; padding: 0.75rem 0; box-shadow: none; }
+}
 .route-waypoint--via { display: grid; width: 1.1rem; height: 1.1rem; place-items: center; border: 1.5px solid white; border-radius: 50%; background: var(--route); padding: 0; color: white; font-size: 0.55rem; font-weight: 800; line-height: 1; box-shadow: 0 1px 4px rgb(0 0 0 / 32%); }
 .route-guide-editor { display: grid; gap: 0.65rem; margin-bottom: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .route-guide-editor h2 { margin: 0; font-size: var(--text-md); }

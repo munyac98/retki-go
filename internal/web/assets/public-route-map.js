@@ -43,6 +43,7 @@
 	map.on("load", () => {
 		map.addSource("ride-route", {
 			type: "geojson",
+			lineMetrics: true,
 			data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.Geometry } },
 		});
 		const normalizedAnnotations = window.RetkiRouteVisuals.normalizeAnnotations(route.Annotations);

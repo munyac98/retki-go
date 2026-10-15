@@ -31,6 +31,12 @@
 	const routeColor = document.getElementById("route-color");
 	const routeWidth = document.getElementById("route-width");
 	const routeDirection = document.getElementById("route-direction");
+	const routePattern = document.getElementById("route-pattern");
+	const routeGradient = document.getElementById("route-gradient");
+	const selectedStopPanel = document.getElementById("route-selected-stop");
+	let selectedStop = null;
+	let appearanceHistoryActive = false;
+	let suppressMapClickUntil = 0;
 	const undo = document.getElementById("route-undo");
 	const redo = document.getElementById("route-redo");
 	const reverse = document.getElementById("route-reverse");
@@ -114,8 +120,9 @@
 	}
 
 	map.on("style.load", () => {
-		if (!map.getSource("route")) map.addSource("route", { type: "geojson", data: routeFeature });
+		if (!map.getSource("route")) map.addSource("route", { type: "geojson", lineMetrics: true, data: routeFeature });
 		if (!map.getLayer("route-line")) window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route", annotations.appearance);
+		if (!map.getLayer("route-hit-area")) map.addLayer({ id: "route-hit-area", type: "line", source: "route", paint: { "line-width": 24, "line-opacity": 0 } });
 		renderAnnotations();
 		applyTerrain();
 	});
@@ -151,13 +158,53 @@
 	}
 
 	function replaceWaypoints(points) {
+		selectStop(null);
 		waypoints.splice(0, waypoints.length, ...points.map((point) => ({ lat: point.lat, lng: point.lng })));
 	}
 
+	function selectStop(index) {
+		selectedStop = index != null && waypoints[index] ? index : null;
+		selectedStopPanel.hidden = selectedStop === null;
+		markers.forEach((marker, markerIndex) => marker.getElement().classList.toggle("is-selected", markerIndex === selectedStop));
+		if (selectedStop === null) return;
+		document.getElementById("route-selected-label").textContent = selectedStop === 0 ? "Start" : selectedStop === waypoints.length - 1 ? "Finish" : `Stop ${selectedStop}`;
+		document.getElementById("route-stop-start").disabled = selectedStop === 0;
+		document.getElementById("route-stop-finish").disabled = selectedStop === waypoints.length - 1;
+	}
+	function editSelectedStop(action) {
+		if (selectedStop === null) return;
+		rememberForUndo();
+		const [point] = waypoints.splice(selectedStop, 1);
+		if (action === "start") waypoints.unshift(point);
+		if (action === "finish") waypoints.push(point);
+		selectStop(null);
+		snap();
+	}
+	document.getElementById("route-stop-start").addEventListener("click", () => editSelectedStop("start"));
+	document.getElementById("route-stop-finish").addEventListener("click", () => editSelectedStop("finish"));
+	document.getElementById("route-stop-remove").addEventListener("click", () => editSelectedStop("remove"));
+	document.getElementById("route-stop-dismiss").addEventListener("click", () => selectStop(null));
+
 	function rememberForUndo() {
-		history.push(copyWaypoints());
+		history.push(editorSnapshot());
 		if (history.length > 50) history.shift();
 		future.splice(0);
+	}
+
+	function editorSnapshot() {
+		return { waypoints: copyWaypoints(), points: routePoints, annotations: structuredClone(annotations),
+			distance: routeDistanceMeters, elevation: routeElevationGainMeters, elevationAvailable: routeElevationAvailable,
+			current: routeIsCurrent, rideType: rideType.value };
+	}
+	function restoreSnapshot(snapshot) {
+		activeRequest?.abort(); activeRequest = null; requestNumber++;
+		replaceWaypoints(snapshot.waypoints);
+		annotations = structuredClone(snapshot.annotations); rideType.value = snapshot.rideType;
+		routeIsCurrent = snapshot.current;
+		routedWaypointCount = snapshot.current ? waypoints.length : 0; routedRideType = snapshot.rideType;
+		setRoute(snapshot.points); setMetrics(snapshot.distance, snapshot.elevation, snapshot.elevationAvailable);
+		renderMarkers(); syncAppearanceControls(); persistDraft();
+		status.textContent = snapshot.current ? "Route restored." : "Stops restored. Move a stop to recalculate.";
 	}
 
 	function renderStopList() {
@@ -254,23 +301,22 @@
 			element.className = "route-waypoint";
 			const isStart = index === 0;
 			const isFinish = index === waypoints.length - 1 && waypoints.length > 1;
-			const isLoop = isFinish && Math.abs(point.lat - waypoints[0].lat) < 0.000001 && Math.abs(point.lng - waypoints[0].lng) < 0.000001;
+			const last = waypoints[waypoints.length - 1];
+			const isLoop = waypoints.length > 1 && Math.abs(last.lat - waypoints[0].lat) < 0.000001 && Math.abs(last.lng - waypoints[0].lng) < 0.000001;
 			if (isStart && isLoop) window.RetkiRouteVisuals.decorateEndpointMarker(element, "loop");
 			else if (isStart) window.RetkiRouteVisuals.decorateEndpointMarker(element, "start");
-			else if (isFinish) window.RetkiRouteVisuals.decorateEndpointMarker(element, "finish");
+			else if (isFinish) window.RetkiRouteVisuals.decorateEndpointMarker(element, isLoop ? "loop" : "finish");
 			else {
 				element.classList.add("route-waypoint--via");
-				element.textContent = String(index + 1);
+				element.textContent = String(index);
 			}
-			const label = isStart && isLoop ? "Start and finish" : isStart ? "Start" : isFinish ? "Finish" : `Stop ${index + 1}`;
-			element.title = `${label}. Drag to move or click to remove.`;
+			const label = (isStart || isFinish) && isLoop ? "Start and finish" : isStart ? "Start" : isFinish ? "Finish" : `Stop ${index}`;
+			element.title = `${label}. Drag to move or click to select.`;
 			element.setAttribute("aria-label", element.title);
 			element.addEventListener("click", (event) => {
 				event.stopPropagation();
 				if (Date.now() < ignoreClickUntil) return;
-				rememberForUndo();
-				waypoints.splice(index, 1);
-				snap();
+				selectStop(index);
 			});
 			return new mapboxgl.Marker({ element, draggable: true })
 				.setLngLat([point.lng, point.lat])
@@ -288,6 +334,7 @@
 		});
 		waypointsInput.value = JSON.stringify(waypoints);
 		renderStopList();
+		selectStop(selectedStop);
 	}
 
 	function updateControls() {
@@ -336,17 +383,24 @@
 		routeColor.value = annotations.appearance.color;
 		routeWidth.value = String(annotations.appearance.width);
 		routeDirection.value = annotations.appearance.directionIcon;
+		routePattern.value = annotations.appearance.pattern;
+		routeGradient.value = annotations.appearance.gradient;
 		window.RetkiRouteVisuals.applyRouteAppearance(map, "route", annotations.appearance);
 	}
 
-	function updateAppearance() {
+	function updateAppearance(event) {
+		if (!appearanceHistoryActive) rememberForUndo();
+		appearanceHistoryActive = event?.type === "input";
 		annotations.appearance = {
 			color: routeColor.value,
 			width: Number(routeWidth.value),
 			directionIcon: routeDirection.value,
+			pattern: routePattern.value,
+			gradient: routeGradient.value,
 		};
 		window.RetkiRouteVisuals.applyRouteAppearance(map, "route", annotations.appearance);
 		syncAnnotations();
+		updateControls();
 	}
 
 	function renderAnnotations() {
@@ -544,7 +598,71 @@
 		}
 	}
 
+	// Insert into the existing leg rather than appending to the finish.
+	function insertionIndex(coordinate) {
+		const distance = window.RetkiRouteVisuals.nearestRouteDistance(routeFeature.geometry.coordinates, coordinate);
+		for (let index = 1; index < waypoints.length - 1; index++) {
+			const waypointDistance = window.RetkiRouteVisuals.nearestRouteDistance(routeFeature.geometry.coordinates, waypoints[index]);
+			if (waypointDistance > distance + 1) return index;
+		}
+		return waypoints.length - 1;
+	}
+	function routeHit(point) {
+		return map.getLayer("route-hit-area") && map.queryRenderedFeatures(point, { layers: ["route-hit-area"] }).length > 0;
+	}
+	let lineDrag = null;
+	function beginLineDrag(event) {
+		if (annotationMode || activeRequest || !routeIsCurrent || waypoints.length >= 50 || !routeHit(event.point)) return;
+		if (event.originalEvent?.button != null && event.originalEvent.button !== 0) return;
+		if (event.originalEvent?.target?.closest?.(".mapboxgl-marker")) return;
+		if (event.points && event.points.length !== 1) return;
+		event.preventDefault();
+		lineDrag = { start: event.point, index: insertionIndex(event.lngLat), coordinate: event.lngLat, moved: false, panEnabled: map.dragPan.isEnabled() };
+		map.dragPan.disable();
+	}
+	function moveLineDrag(event) {
+		if (!lineDrag) return;
+		lineDrag.coordinate = event.lngLat;
+		lineDrag.moved ||= Math.hypot(event.point.x - lineDrag.start.x, event.point.y - lineDrag.start.y) > 5;
+		if (!lineDrag.moved) return;
+		if (!lineDrag.marker) {
+			const element = document.createElement("span"); element.className = "route-waypoint route-waypoint--via is-selected";
+			lineDrag.marker = new mapboxgl.Marker({ element }).setLngLat(event.lngLat).addTo(map);
+		}
+		lineDrag.marker.setLngLat(event.lngLat);
+		map.getCanvas().style.cursor = "grabbing";
+	}
+	function finishLineDrag() {
+		if (!lineDrag) return;
+		const drag = lineDrag; lineDrag = null;
+		drag.marker?.remove();
+		if (drag.panEnabled) map.dragPan.enable();
+		map.getCanvas().style.cursor = "";
+		if (!drag.moved) return;
+		suppressMapClickUntil = Date.now() + 400;
+		rememberForUndo();
+		waypoints.splice(drag.index, 0, { lat: drag.coordinate.lat, lng: drag.coordinate.lng });
+		selectStop(drag.index);
+		snap();
+	}
+	map.on("mousedown", beginLineDrag);
+	map.on("touchstart", beginLineDrag);
+	map.on("mousemove", moveLineDrag);
+	map.on("touchmove", moveLineDrag);
+	map.on("mouseup", finishLineDrag);
+	map.on("touchend", finishLineDrag);
+	window.addEventListener("mouseup", finishLineDrag);
+	function cancelLineDrag() {
+		if (!lineDrag) return;
+		lineDrag.marker?.remove(); if (lineDrag.panEnabled) map.dragPan.enable(); lineDrag = null;
+		map.getCanvas().style.cursor = "";
+	}
+	window.addEventListener("touchcancel", cancelLineDrag);
+	window.addEventListener("blur", cancelLineDrag);
+	map.on("mouseenter", "route-hit-area", () => { if (!annotationMode) map.getCanvas().style.cursor = "grab"; });
+	map.on("mouseleave", "route-hit-area", () => { if (!annotationMode && !lineDrag) map.getCanvas().style.cursor = ""; });
 	map.on("click", (event) => {
+		if (Date.now() < suppressMapClickUntil) return;
 		if (annotationMode && routePoints.length >= 2) {
 			const routeM = window.RetkiRouteVisuals.nearestRouteDistance(routeFeature.geometry.coordinates, event.lngLat);
 			if (["REGROUP", "WATER", "CAUTION"].includes(annotationMode)) {
@@ -592,8 +710,11 @@
 			return;
 		}
 		rememberForUndo();
-		waypoints.push({ lat: event.lngLat.lat, lng: event.lngLat.lng });
-		snap(true);
+		const insert = routeIsCurrent && routeHit(event.point);
+		const index = insert ? insertionIndex(event.lngLat) : waypoints.length;
+		waypoints.splice(index, 0, { lat: event.lngLat.lat, lng: event.lngLat.lng });
+		selectStop(null);
+		snap(!insert);
 	});
 
 	rideType.addEventListener("change", () => {
@@ -601,19 +722,20 @@
 		snap();
 	});
 	routeColor.addEventListener("input", updateAppearance);
+	routeColor.addEventListener("change", updateAppearance);
 	routeWidth.addEventListener("change", updateAppearance);
 	routeDirection.addEventListener("change", updateAppearance);
+	routePattern.addEventListener("change", updateAppearance);
+	routeGradient.addEventListener("change", updateAppearance);
 	undo.addEventListener("click", () => {
 		if (history.length === 0) return;
-		future.push(copyWaypoints());
-		replaceWaypoints(history.pop());
-		snap();
+		future.push(editorSnapshot());
+		restoreSnapshot(history.pop());
 	});
 	redo.addEventListener("click", () => {
 		if (future.length === 0) return;
-		history.push(copyWaypoints());
-		replaceWaypoints(future.pop());
-		snap();
+		history.push(editorSnapshot());
+		restoreSnapshot(future.pop());
 	});
 	reverse.addEventListener("click", () => {
 		rememberForUndo();
@@ -664,11 +786,16 @@
 		status.textContent = "Ride plan selection cancelled.";
 	});
 	document.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && lineDrag) { cancelLineDrag(); return; }
 		const editable = event.target instanceof HTMLElement && (event.target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName));
 		if (!editable && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
 			event.preventDefault();
 			(event.shiftKey ? redo : undo).click();
 			return;
+		}
+		if (!editable && event.key === "Escape" && selectedStop !== null) selectStop(null);
+		if (!editable && ["Delete", "Backspace"].includes(event.key) && selectedStop !== null) {
+			event.preventDefault(); editSelectedStop("remove"); return;
 		}
 		if (event.key !== "Escape" || !annotationMode) return;
 		setAnnotationMode(null);

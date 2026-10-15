@@ -189,6 +189,8 @@
 	function normalizeAppearance(value) {
 		const appearance = value && typeof value === "object" ? value : {};
 		return {
+			pattern: ["solid", "dashed", "dotted"].includes(appearance.pattern) ? appearance.pattern : "solid",
+			gradient: ["sunset", "ocean", "forest"].includes(appearance.gradient) ? appearance.gradient : "none",
 			color: typeof appearance.color === "string" && /^#[0-9a-f]{6}$/i.test(appearance.color)
 				? appearance.color : defaultAppearance.color,
 			width: [3, 4, 5, 6, 7, 8, 9].includes(Number(appearance.width))
@@ -202,12 +204,19 @@
 		return { chevron: "❯", arrow: "➤", triangle: "▶" }[icon] || "";
 	}
 
+	function gradientPaint(appearance) {
+		const colors = { sunset: ["#7c3aed", "#db2777", "#f97316"], ocean: ["#0f766e", "#0284c7", "#312e81"], forest: ["#14532d", "#16a34a", "#a3e635"] }[appearance.gradient];
+		return colors ? ["interpolate", ["linear"], ["line-progress"], 0, colors[0], 0.5, colors[1], 1, colors[2]] : null;
+	}
+
 	function applyRouteAppearance(map, prefix, rawAppearance) {
 		const appearance = normalizeAppearance(rawAppearance);
 		if (map.getLayer(`${prefix}-casing`)) map.setPaintProperty(`${prefix}-casing`, "line-width", appearance.width + 4);
 		if (map.getLayer(`${prefix}-line`)) {
 			map.setPaintProperty(`${prefix}-line`, "line-color", appearance.color);
 			map.setPaintProperty(`${prefix}-line`, "line-width", appearance.width);
+			map.setPaintProperty(`${prefix}-line`, "line-dasharray", appearance.pattern === "dashed" ? [2, 1.5] : appearance.pattern === "dotted" ? [0, 1.5] : null);
+			map.setPaintProperty(`${prefix}-line`, "line-gradient", gradientPaint(appearance));
 		}
 		if (map.getLayer(`${prefix}-direction`)) {
 			map.setLayoutProperty(`${prefix}-direction`, "visibility", appearance.directionIcon === "none" ? "none" : "visible");
@@ -227,12 +236,15 @@
 		map.addLayer({
 			id: `${prefix}-line`, type: "line", source,
 			layout: { "line-cap": "round", "line-join": "round" },
-			paint: { "line-color": appearance.color, "line-width": appearance.width, "line-opacity": 0.98 },
+			paint: { "line-color": appearance.color, "line-width": appearance.width, "line-opacity": 0.98,
+				...(appearance.pattern !== "solid" ? { "line-dasharray": appearance.pattern === "dashed" ? [2, 1.5] : [0, 1.5] } : {}),
+				...(gradientPaint(appearance) ? { "line-gradient": gradientPaint(appearance) } : {}),
+			},
 		});
 		map.addLayer({
 			id: `${prefix}-direction`, type: "symbol", source,
 			layout: {
-				"symbol-placement": "line", "symbol-spacing": 72,
+				"symbol-placement": "line", "symbol-spacing": 115,
 				"text-field": directionSymbol(appearance.directionIcon),
 				"text-size": appearance.directionIcon === "chevron" ? 22 : 17,
 				"text-rotation-alignment": "map", "text-pitch-alignment": "map",
@@ -325,28 +337,36 @@
 		return points[points.length - 1];
 	}
 
+	const routeDistanceIndexes = new WeakMap();
 	function nearestRouteDistance(rawPoints, target) {
-		const points = rawPoints.map(normalizePoint);
+		let index = routeDistanceIndexes.get(rawPoints);
+		if (!index) {
+			const points = rawPoints.map(normalizePoint);
+			const distances = [0];
+			for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + distanceMeters(points[i - 1], points[i]));
+			index = { points, distances }; routeDistanceIndexes.set(rawPoints, index);
+		}
+		const { points, distances } = index;
 		if (points.length < 2) return 0;
 		let bestDistance = Infinity;
 		let bestRouteM = 0;
-		let travelled = 0;
+		const longitudeScale = Math.cos(target.lat * Math.PI / 180);
+		const longitudeDelta = (value) => ((value + 540) % 360) - 180;
 		for (let index = 1; index < points.length; index++) {
 			const start = points[index - 1];
 			const end = points[index];
-			const dx = end.lng - start.lng;
+			const dx = longitudeDelta(end.lng - start.lng) * longitudeScale;
 			const dy = end.lat - start.lat;
 			const denominator = dx * dx + dy * dy;
 			const ratio = denominator === 0 ? 0 : Math.max(0, Math.min(1,
-				((target.lng - start.lng) * dx + (target.lat - start.lat) * dy) / denominator));
-			const projected = { lng: start.lng + dx * ratio, lat: start.lat + dy * ratio };
-			const distance = distanceMeters(target, projected);
-			const segmentM = distanceMeters(start, end);
+				(longitudeDelta(target.lng - start.lng) * longitudeScale * dx + (target.lat - start.lat) * dy) / denominator));
+			const offsetX = longitudeDelta(target.lng - start.lng) * longitudeScale - dx * ratio;
+			const offsetY = target.lat - start.lat - dy * ratio;
+			const distance = offsetX * offsetX + offsetY * offsetY;
 			if (distance < bestDistance) {
 				bestDistance = distance;
-				bestRouteM = travelled + segmentM * ratio;
+				bestRouteM = distances[index - 1] + (distances[index] - distances[index - 1]) * ratio;
 			}
-			travelled += segmentM;
 		}
 		return Math.round(bestRouteM);
 	}

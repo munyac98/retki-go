@@ -98,6 +98,9 @@ The query limits, indexes, pagination rules, and retry policy are documented in
 - `docker compose down -v` also deletes the local database volume. Use it only
   when you intentionally want a clean database.
 
+For map editing controls and the browser verification checklist, see
+[Route builder](route-builder.md).
+
 Configuration variables are listed in `.env.example`. Production-only
 requirements are described in [`deploy-render.md`](deploy-render.md).
 Operational ownership and first-response steps are in
