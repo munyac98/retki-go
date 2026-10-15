@@ -37,6 +37,7 @@ type Config struct {
 	RoutingProvider      string        `env:"ROUTING_PROVIDER" envDefault:"brouter"`
 	BRouterURL           string        `env:"BROUTER_URL" envDefault:"https://brouter.de/brouter"`
 	RoutingTimeout       time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
+	SurfaceURL           string        `env:"SURFACE_ANALYSIS_URL"`
 	OTLPEndpoint         string        `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
 	TraceSampleRatio     float64       `env:"OTEL_TRACE_SAMPLE_RATIO" envDefault:"0.1"`
 	TelemetryShutdown    time.Duration `env:"OTEL_SHUTDOWN_TIMEOUT" envDefault:"5s"`

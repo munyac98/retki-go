@@ -42,7 +42,36 @@ kept in this browser for recovery after a refresh. Save options to keep them
 across browsers and devices. Assign saved options together from the ride date
 editor so riders can choose the version that suits their group.
 
-## Verification
+## Surface estimates
+
+**Check surfaces** matches the active route to Valhalla map data and colors the
+matched sections as gravel, compacted ground, dirt/path, paved, rough pavement,
+or unknown. The breakdown shows distance and percentage for each category.
+The check leaves route geometry unchanged and runs separately from routing.
+Save the route to include the report in its public preview. Recalculating a
+route clears the old report; rerun the check after editing the path.
+
+This is an estimate from map attributes, not a field survey. Valhalla can derive
+attributes from road classifications where explicit surface tags are missing;
+gravel, compacted ground, and other unpaved surfaces are kept distinct. The
+matcher rejects substantial deviations from the drawn route rather than
+labeling an unrelated nearby road.
+
+Set `SURFACE_ANALYSIS_URL` to a Valhalla base URL that supports
+[`trace_attributes`](https://github.com/valhalla/valhalla-docs/blob/master/map-matching/api-reference.md).
+It is disabled by default. Clicking the check sends route coordinates to this
+provider, including those of private rides; choose an appropriate provider
+before enabling it. A private/self-hosted or contracted service is appropriate
+for production. The public demo is suitable only for explicitly approved,
+limited development checks.
+
+Checks have a 12-second deadline, a six-per-minute per-user limit (burst two),
+two concurrent provider slots, a bounded 24-hour success cache, and bounded
+geometry/response sizes. Provider failures never prevent route editing or saving.
+Reports include the provider, check time, and geometry fingerprint; saved
+reports with a mismatched geometry fingerprint are discarded.
+
+## Verification checklist
 
 When changing the map, check selection versus deletion, line insertion on the
 correct leg, a single routing request per drag, immediate undo, theme reloads,

@@ -38,6 +38,7 @@ type Dependencies struct {
 	Metrics                   observability.Metrics
 	MapboxPublicToken         string
 	Geocoder                  CoordinateGeocoder
+	SurfaceAnalyzer           *routelib.SurfaceAnalyzer
 	SecureCookies             bool
 	SessionTTL                time.Duration
 	TrustProxyHeaders         bool
@@ -95,21 +96,22 @@ func NewHandler(dependencies Dependencies) http.Handler {
 
 	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Places != nil {
 		authRoutes := authHandlers{
-			service:       dependencies.Auth,
-			rideService:   dependencies.Rides,
-			routeService:  dependencies.Routes,
-			places:        dependencies.Places,
-			mapSettings:   dependencies.MapSettings,
-			flags:         dependencies.Flags,
-			rateLimits:    dependencies.RateLimits,
-			metrics:       dependencies.Metrics,
-			mapboxToken:   dependencies.MapboxPublicToken,
-			geocoder:      dependencies.Geocoder,
-			logger:        dependencies.Logger,
-			secureCookies: dependencies.SecureCookies,
-			sessionTTL:    dependencies.SessionTTL,
-			trustProxy:    dependencies.TrustProxyHeaders,
-			devAuthBypass: dependencies.DevAuthBypass,
+			service:         dependencies.Auth,
+			rideService:     dependencies.Rides,
+			routeService:    dependencies.Routes,
+			places:          dependencies.Places,
+			mapSettings:     dependencies.MapSettings,
+			flags:           dependencies.Flags,
+			rateLimits:      dependencies.RateLimits,
+			metrics:         dependencies.Metrics,
+			mapboxToken:     dependencies.MapboxPublicToken,
+			geocoder:        dependencies.Geocoder,
+			surfaceAnalyzer: dependencies.SurfaceAnalyzer,
+			logger:          dependencies.Logger,
+			secureCookies:   dependencies.SecureCookies,
+			sessionTTL:      dependencies.SessionTTL,
+			trustProxy:      dependencies.TrustProxyHeaders,
+			devAuthBypass:   dependencies.DevAuthBypass,
 		}
 		router.Use(authRoutes.loadUser)
 		router.Get("/login", authRoutes.loginPage)
@@ -175,6 +177,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/manage/rides/{rideID}/routes/{routeID}/draw", authRoutes.editDrawnRoutePage)
 		router.Post("/manage/rides/{rideID}/routes/{routeID}/draw", authRoutes.updateDrawnRoute)
 		router.Post("/api/manage/rides/{rideID}/routes/snap", authRoutes.snapRoute)
+		router.Post("/api/manage/rides/{rideID}/routes/surface", authRoutes.analyzeSurface)
 		router.Get("/api/manage/rides/{rideID}/routes", authRoutes.builderRoutes)
 		router.Get("/api/manage/rides/{rideID}/routes/{routeID}", authRoutes.builderRoutes)
 		router.Post("/api/manage/rides/{rideID}/routes", authRoutes.builderRoutes)

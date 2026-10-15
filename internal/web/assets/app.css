@@ -315,6 +315,16 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-line-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-block: -0.25rem 1rem; }
 .route-line-options label { min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-xs); }
 .route-line-options select { min-height: 2.25rem; margin: 0.3rem 0 0; font-size: var(--text-xs); }
+.route-surface-editor { display: grid; gap: 0.6rem; margin-bottom: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.route-surface-editor header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.route-surface-editor h2 { margin: 0; font-size: var(--text-sm); }
+.route-surface-editor header button { min-height: 2.1rem; padding: 0.35rem 0.6rem; font-size: var(--text-xs); }
+.route-surface-editor p, .route-surface-editor small, .route-surface-summary small { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
+#route-surface-summary, .route-surface-summary { display: grid; gap: 0.4rem; font-size: var(--text-xs); }
+.route-surface-summary { margin-block: 0.75rem; border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.75rem; }
+.route-surface-summary[hidden] { display: none; }
+.route-surface-row { display: flex; justify-content: space-between; gap: 0.75rem; }
+.route-surface-row > span:first-child::before { display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.4rem; border-radius: 50%; background: var(--surface-color); content: ""; }
 @media (max-width: 759px) {
 	.route-builder-canvas .route-builder-drawer { max-height: 42dvh; }
 	.route-builder-body .route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .route-builder-drawer { max-height: min(42dvh, calc(100dvh - clamp(7rem, 18dvh, 10rem) - env(safe-area-inset-bottom) - 8rem)); }

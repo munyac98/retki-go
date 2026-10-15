@@ -302,7 +302,8 @@
 			typeof marker.id === "string" && marker.id.length > 0 && marker.id.length <= 64 &&
 			["REGROUP", "WATER", "CAUTION"].includes(marker.type) && Number.isFinite(marker.distanceM) && marker.distanceM >= 0 &&
 			(marker.label === undefined || (typeof marker.label === "string" && marker.label.trim().length <= 80)));
-		return { version: 2, appearance: normalizeAppearance(value.appearance), guides, sections, markers };
+		const surface = value.surface?.provider === "valhalla" && Array.isArray(value.surface.segments) ? value.surface : null;
+		return { version: 2, appearance: normalizeAppearance(value.appearance), guides, sections, markers, ...(surface ? { surface } : {}) };
 	}
 
 	function routeGuide(annotations, guideID) {
@@ -425,5 +426,36 @@
 		return annotations;
 	}
 
-	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, applyRouteAppearance, decorateEndpointMarker, enrichElevationFromTerrain, hasElevation, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide, routeMarker };
+	const surfaceDefinitions = {
+		gravel: { label: "Gravel", color: "#b45309" }, compacted: { label: "Compacted", color: "#a16207" },
+		dirt: { label: "Dirt / path", color: "#7c3f27" }, paved: { label: "Paved", color: "#0284c7" },
+		rough: { label: "Rough pavement", color: "#7c3aed" }, unknown: { label: "Unknown", color: "#737373" },
+	};
+	function renderRouteSurfaces(map, rawAnnotations, prefix, container, visible = true) {
+		const report = rawAnnotations?.surface;
+		const features = report && visible ? report.segments.filter((segment) => surfaceDefinitions[segment.kind] && Array.isArray(segment.geometry) && segment.geometry.length >= 2).map((segment) => ({ type: "Feature", properties: { color: surfaceDefinitions[segment.kind].color, kind: segment.kind }, geometry: { type: "LineString", coordinates: segment.geometry } })) : [];
+		const sourceID = `${prefix}-surfaces`;
+		const data = { type: "FeatureCollection", features };
+		if (map.getSource(sourceID)) map.getSource(sourceID).setData(data);
+		else map.addSource(sourceID, { type: "geojson", data });
+		if (!map.getLayer(`${sourceID}-line`)) map.addLayer({ id: `${sourceID}-line`, type: "line", source: sourceID,
+			layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 7, "line-opacity": 0.95 } }, map.getLayer(`${prefix}-direction`) ? `${prefix}-direction` : undefined);
+		if (!container) return;
+		container.replaceChildren();
+		if (!report) { container.textContent = "Not checked yet."; return; }
+		container.hidden = false;
+		const title = document.createElement("strong"); title.textContent = "Mapped surface estimate"; container.append(title);
+		for (const [kind, definition] of Object.entries(surfaceDefinitions)) {
+			const meters = report.totals?.[kind] || 0; if (meters <= 0) continue;
+			const row = document.createElement("div"); row.className = "route-surface-row";
+			const label = document.createElement("span"); label.textContent = definition.label; label.style.setProperty("--surface-color", definition.color);
+			const value = document.createElement("span"); value.textContent = `${(meters / 1000).toFixed(1)} km · ${Math.round(meters / report.totalMeters * 100)}%`;
+			row.append(label, value); container.append(row);
+		}
+		const note = document.createElement("small");
+		const checked = new Date(report.checkedAt);
+		note.textContent = `Valhalla / OpenStreetMap estimate${Number.isNaN(checked.getTime()) ? "" : ` · Checked ${checked.toLocaleDateString()}`}`;
+		container.append(note);
+	}
+	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, applyRouteAppearance, decorateEndpointMarker, enrichElevationFromTerrain, hasElevation, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, renderRouteSurfaces, routeGuide, routeMarker };
 })();

@@ -49,6 +49,7 @@
 		const normalizedAnnotations = window.RetkiRouteVisuals.normalizeAnnotations(route.Annotations);
 		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "ride-route", "ride-route", normalizedAnnotations.appearance);
 		const annotations = window.RetkiRouteVisuals.addRouteAnnotations(map, route.Geometry, normalizedAnnotations, "ride-route");
+		if (normalizedAnnotations.surface) window.RetkiRouteVisuals.renderRouteSurfaces(map, normalizedAnnotations, "ride-route", document.getElementById("public-route-surface-summary"));
 		if (map.getLayer("ride-route-direction")) map.moveLayer("ride-route-direction");
 		window.RetkiRouteVisuals.renderElevationProfile(elevationProfile, route.Geometry, window.RetkiRouteVisuals.hasElevation(route.Geometry), focusElevationPoint);
 		const usedGuideIDs = [...new Set(annotations.sections.map((section) => section.guideId))];

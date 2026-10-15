@@ -33,6 +33,10 @@
 	const routeDirection = document.getElementById("route-direction");
 	const routePattern = document.getElementById("route-pattern");
 	const routeGradient = document.getElementById("route-gradient");
+	const surfaceCheck = document.getElementById("route-surface-check");
+	const surfaceVisible = document.getElementById("route-surface-visible");
+	const surfaceSummary = document.getElementById("route-surface-summary");
+	let surfaceRequest = null;
 	const selectedStopPanel = document.getElementById("route-selected-stop");
 	const selectedStopHome = selectedStopPanel.parentElement;
 	selectedStopPanel.addEventListener("click", (event) => event.stopPropagation());
@@ -172,7 +176,7 @@
 				}
 				if (!Array.isArray(route.Geometry) || route.Geometry.length < 2) throw new Error("This option has no editable geometry.");
 			}
-			activeRequest?.abort(); activeRequest = null; requestNumber++; setAnnotationMode(null);
+			activeRequest?.abort(); activeRequest = null; surfaceRequest?.abort(); surfaceRequest = null; requestNumber++; setAnnotationMode(null);
 			activeVariantKey = key; draftKey = `retki.route-draft.${root.dataset.rideId}.${key}`;
 			saveForm.action = entry.id ? `/manage/rides/${root.dataset.rideId}/routes/${entry.id}/draw` : `/manage/rides/${root.dataset.rideId}/routes/drawn`;
 			nameInput.value = entry.name;
@@ -360,7 +364,7 @@
 			current: routeIsCurrent, rideType: rideType.value };
 	}
 	function restoreSnapshot(snapshot) {
-		activeRequest?.abort(); activeRequest = null; requestNumber++;
+		activeRequest?.abort(); activeRequest = null; surfaceRequest?.abort(); surfaceRequest = null; requestNumber++;
 		replaceWaypoints(snapshot.waypoints);
 		annotations = structuredClone(snapshot.annotations); rideType.value = snapshot.rideType;
 		routeIsCurrent = snapshot.current;
@@ -509,6 +513,7 @@
 	}
 
 	function updateControls() {
+		surfaceCheck.disabled = !routeIsCurrent || routePoints.length < 2 || Boolean(surfaceRequest) || switchingVariant;
 		fitButton.disabled = waypoints.length === 0;
 		undo.disabled = history.length === 0;
 		redo.disabled = future.length === 0;
@@ -578,6 +583,7 @@
 	function renderAnnotations() {
 		annotationsInput.value = JSON.stringify(annotations);
 		if (!map.getSource("route")) return;
+		window.RetkiRouteVisuals.renderRouteSurfaces(map, annotations, "route", surfaceSummary, surfaceVisible.checked);
 		window.RetkiRouteVisuals.addRouteAnnotations(map, routeFeature.geometry.coordinates, annotations, "route");
 		if (map.getLayer("route-direction")) map.moveLayer("route-direction");
 		annotationMarkers.forEach((marker) => marker.remove());
@@ -689,6 +695,7 @@
 	}
 
 	async function snap(preferIncremental = false) {
+		surfaceRequest?.abort(); surfaceRequest = null;
 		const incremental = preferIncremental &&
 			activeRequest === null &&
 			routedWaypointCount === waypoints.length - 1 &&
@@ -730,6 +737,7 @@
 			if (currentRequest !== requestNumber) return;
 			if (!response.ok) throw new Error(result?.error || "The route could not be generated.");
 			if (!result || !Array.isArray(result.points)) throw new Error("The route could not be generated.");
+			delete annotations.surface;
 			if (incremental) {
 				const firstNewPoint = result.points[0];
 				const lastExistingPoint = routePoints[routePoints.length - 1];
@@ -900,6 +908,21 @@
 	routeDirection.addEventListener("change", updateAppearance);
 	routePattern.addEventListener("change", updateAppearance);
 	routeGradient.addEventListener("change", updateAppearance);
+	surfaceVisible.addEventListener("change", () => window.RetkiRouteVisuals.renderRouteSurfaces(map, annotations, "route", surfaceSummary, surfaceVisible.checked));
+	surfaceCheck.addEventListener("click", async () => {
+		if (surfaceCheck.disabled) return;
+		const controller = new AbortController(); surfaceRequest = controller;
+		const version = requestNumber; const option = activeVariantKey;
+		updateControls(); surfaceSummary.textContent = "Checking mapped surfaces… You can keep using the map.";
+		try {
+			const response = await fetch(`${libraryURL}/surface`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ points: routePoints }), signal: controller.signal });
+			const result = await response.json();
+			if (version !== requestNumber || option !== activeVariantKey) return;
+			if (!response.ok) throw new Error(result.error || "Surface data could not be loaded.");
+			rememberForUndo(); annotations.surface = result; renderAnnotations(); persistDraft(); stashVariant();
+		} catch (error) { if (error.name !== "AbortError" && version === requestNumber && option === activeVariantKey) surfaceSummary.textContent = error.message; }
+		finally { if (surfaceRequest === controller) surfaceRequest = null; updateControls(); }
+	});
 	undo.addEventListener("click", () => {
 		if (history.length === 0) return;
 		future.push(editorSnapshot());

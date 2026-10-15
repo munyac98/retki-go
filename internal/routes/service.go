@@ -70,6 +70,7 @@ type RouteAppearance struct {
 }
 
 type RouteAnnotations struct {
+	Surface    *SurfaceReport   `json:"surface,omitempty"`
 	Version    int              `json:"version"`
 	Appearance *RouteAppearance `json:"appearance,omitempty"`
 	Guides     []RouteGuide     `json:"guides"`
@@ -286,7 +287,7 @@ func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rid
 	if err != nil {
 		return SavedRoute{}, err
 	}
-	annotations, err = normalizeAnnotations(annotations)
+	annotations, err = normalizeDrawnAnnotations(annotations, points)
 	if err != nil {
 		return SavedRoute{}, err
 	}
@@ -310,7 +311,7 @@ func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID
 	if err != nil {
 		return SavedRoute{}, err
 	}
-	annotations, err = normalizeAnnotations(annotations)
+	annotations, err = normalizeDrawnAnnotations(annotations, points)
 	if err != nil {
 		return SavedRoute{}, err
 	}
@@ -327,7 +328,7 @@ func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
 	}
 	var annotations RouteAnnotations
 	if err := json.Unmarshal(raw, &annotations); err != nil || annotations.Version != 2 ||
-		len(annotations.Guides) > 12 || len(annotations.Sections) > 30 || len(annotations.Markers) > 50 {
+		!validSurfaceReport(annotations.Surface) || len(annotations.Guides) > 12 || len(annotations.Sections) > 30 || len(annotations.Markers) > 50 {
 		return nil, ErrInvalidInput
 	}
 	if annotations.Appearance != nil && (!routeGuideColor.MatchString(annotations.Appearance.Color) ||

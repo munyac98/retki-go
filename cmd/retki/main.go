@@ -160,7 +160,12 @@ func main() {
 		coordinateGeocoder = geocoding.NewMapbox(cfg.MapboxGeocodingURL, geocodingToken, &http.Client{Timeout: cfg.GeocodingTimeout})
 	}
 
+	var surfaceAnalyzer *routelib.SurfaceAnalyzer
+	if cfg.SurfaceURL != "" {
+		surfaceAnalyzer = routelib.NewSurfaceAnalyzer(cfg.SurfaceURL, &http.Client{Timeout: 12 * time.Second})
+	}
 	applicationHandler := web.NewHandler(web.Dependencies{
+		SurfaceAnalyzer:           surfaceAnalyzer,
 		Logger:                    logger,
 		Release:                   cfg.Release,
 		Readiness:                 databasePool,

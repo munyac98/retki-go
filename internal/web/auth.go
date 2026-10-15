@@ -34,21 +34,22 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
-	service       *auth.Service
-	rideService   *rides.Service
-	routeService  *routelib.Service
-	places        *places.Service
-	mapSettings   *mapsettings.Service
-	flags         *featureflags.Service
-	rateLimits    *ratelimit.Service
-	metrics       observability.Metrics
-	mapboxToken   string
-	geocoder      CoordinateGeocoder
-	logger        *slog.Logger
-	secureCookies bool
-	sessionTTL    time.Duration
-	trustProxy    bool
-	devAuthBypass bool
+	service         *auth.Service
+	rideService     *rides.Service
+	routeService    *routelib.Service
+	places          *places.Service
+	mapSettings     *mapsettings.Service
+	flags           *featureflags.Service
+	rateLimits      *ratelimit.Service
+	metrics         observability.Metrics
+	mapboxToken     string
+	geocoder        CoordinateGeocoder
+	surfaceAnalyzer *routelib.SurfaceAnalyzer
+	logger          *slog.Logger
+	secureCookies   bool
+	sessionTTL      time.Duration
+	trustProxy      bool
+	devAuthBypass   bool
 }
 
 func (handlers authHandlers) loginPage(response http.ResponseWriter, request *http.Request) {
