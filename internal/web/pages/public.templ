@@ -119,7 +119,7 @@ templ PublicRidePage(view PublicRideView) {
 								<a class="button" href={ templ.SafeURL(directionsURL(*date)) } target="_blank" rel="noopener">Directions</a>
 							}
 							if view.Route != nil {
-								<a class="button button--secondary" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx") }>Download GPX</a>
+								<a class="button button--secondary" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx?variant=" + view.Route.VariantID) }>Download GPX</a>
 							}
 							<button class="button button--secondary" type="button" data-share>Share</button>
 						</div>
@@ -142,6 +142,13 @@ templ PublicRidePage(view PublicRideView) {
 								}
 							</nav>
 						}
+                        if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
+                            <nav class="public-route-options" aria-label="Route variants">
+                                for index, variant := range view.Route.VariantOptions() {
+                                    <a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID) + "&variant=" + variant.ID) } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
+                                }
+                            </nav>
+                        }
 						if view.Route != nil && view.MapboxToken != "" {
 							<div id="public-route-surface-summary" class="route-surface-summary" hidden></div><div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
 							<div id="public-route-guide" class="public-route-guide" aria-label="Route guide" hidden></div>

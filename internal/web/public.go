@@ -21,7 +21,7 @@ func (handlers authHandlers) downloadRoute(response http.ResponseWriter, request
 		viewerID, platformAdmin = user.ID, user.PlatformRole == "admin"
 	}
 	route, data, err := handlers.routeService.DownloadGPX(request.Context(), viewerID, chi.URLParam(request, "slug"),
-		chi.URLParam(request, "routeID"), platformAdmin)
+		chi.URLParam(request, "routeID"), platformAdmin, request.URL.Query().Get("variant"))
 	if err != nil {
 		if errors.Is(err, routelib.ErrForbidden) || errors.Is(err, routelib.ErrInvalidInput) || errors.Is(err, routelib.ErrUnsupported) {
 			handlers.notFound(response, request)
@@ -167,6 +167,14 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 				}
 			}
 		}
+	}
+	if selectedRoute != nil && request.URL.Query().Get("variant") != "" {
+		variant, err := selectedRoute.WithVariant(request.URL.Query().Get("variant"))
+		if err != nil {
+			handlers.notFound(response, request)
+			return
+		}
+		selectedRoute = &variant
 	}
 	view := pages.PublicRidePage(pages.PublicRideView{
 		Ride:         ride,

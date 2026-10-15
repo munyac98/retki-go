@@ -10,8 +10,8 @@ import (
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
-// builderRoutes keeps route-option editing in the map workspace. Every request
-// authorizes the parent ride; geometry is fetched only for the selected option.
+// builderRoutes saves route documents with their variants atomically. Every
+// request authorizes the parent ride before accessing its route library.
 func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request *http.Request) {
 	response.Header().Set("Cache-Control", "no-store")
 	user := handlers.currentUser(request)
@@ -65,6 +65,7 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 		Points      []routelib.Point `json:"points"`
 		Waypoints   []routelib.Point `json:"waypoints"`
 		Annotations json.RawMessage  `json:"annotations"`
+		Variants    json.RawMessage  `json:"variants"`
 	}](response, request, maxRouteJSONBytes)
 	if err != nil {
 		writeJSONError(response, http.StatusBadRequest, "Check the route and try again.")
@@ -78,10 +79,10 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 			writeJSONError(response, http.StatusNotFound, "Route not found.")
 			return
 		}
-		route, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, ride.ID, existing.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, admin)
+		route, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, ride.ID, existing.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, admin, input.Variants)
 		status = http.StatusOK
 	} else {
-		route, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, ride.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, admin)
+		route, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, ride.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, admin, input.Variants)
 	}
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		writeJSONError(response, http.StatusUnprocessableEntity, "Enter a name and complete the route before saving.")

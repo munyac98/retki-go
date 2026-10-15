@@ -88,38 +88,53 @@
 	const nameInput = document.getElementById("drawn-route-name");
 	const libraryURL = `/api/manage/rides/${root.dataset.rideId}/routes`;
 	const variants = new Map();
-	const workspaceKey = `retki.route-options.${root.dataset.rideId}`;
-	let activeVariantKey = root.dataset.draftId;
+	let documentID = root.dataset.draftId === "new" ? null : root.dataset.draftId;
+	let workspaceKey = `retki.route-variants.${root.dataset.rideId}.${documentID || "new"}`;
+	let documentBaseline = "";
+	let initializingWorkspace = true;
+	let activeVariantKey = "variant-a";
 	let savingVariant = false;
 	let switchingVariant = false;
-	variants.set(activeVariantKey, { id: activeVariantKey === "new" ? null : activeVariantKey, name: nameInput.value || "Main route", editURL: location.pathname });
-	function variantFingerprint(snapshot, name) {
-		return JSON.stringify({ name, waypoints: snapshot?.waypoints || waypoints, rideType: snapshot?.rideType || rideType.value, annotations: snapshot?.annotations || annotations });
+	variants.set(activeVariantKey, { name: nameInput.value || "Full route" });
+	function variantDocument() {
+		return { version: 1, activeVariantId: activeVariantKey, variants: [...variants].map(([id, entry]) => ({
+			id, name: entry.name, sourceVariantId: entry.sourceVariantId,
+			path: { points: entry.snapshot.points, waypoints: entry.snapshot.waypoints, rideType: entry.snapshot.rideType, annotations: entry.snapshot.annotations },
+			distanceMeters: entry.snapshot.distance, elevationGainMeters: entry.snapshot.elevation,
+		})) };
 	}
 	function persistUnsavedOptions() {
+		if (initializingWorkspace || [...variants.values()].some((entry) => !entry.snapshot)) return;
 		try {
-			const copies = [...variants.entries()].filter(([, entry]) => !entry.id && entry.snapshot).slice(0, 12)
-				.map(([key, entry]) => ({ key, name: entry.name, snapshot: entry.snapshot }));
-			localStorage.setItem(workspaceKey, JSON.stringify(copies));
-		} catch { status.textContent = "Browser storage is full. Keep this tab open and save your route options."; }
+			localStorage.setItem(workspaceKey, JSON.stringify({ baseline: documentBaseline, document: variantDocument(), incomplete: [...variants].filter(([, entry]) => !entry.snapshot.current).map(([key]) => key) }));
+		} catch { status.textContent = "Browser storage is full. Keep this tab open and save your variants."; }
+	}
+	function readVariantDocument(doc, saved = false, incomplete = []) {
+		if (doc?.version !== 1 || !Array.isArray(doc.variants) || !doc.variants.length || doc.variants.length > 12) return false;
+		const entries = new Map();
+		const validPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
+		for (const v of doc.variants) {
+			const path = v.path;
+			if (typeof v.id !== "string" || !v.id || v.id.length > 64 || entries.has(v.id) ||
+				!Array.isArray(path?.points) || path.points.length < (saved ? 2 : 0) || path.points.length > 10000 || !path.points.every(validPoint) ||
+				!Array.isArray(path.waypoints) || path.waypoints.length < (saved ? 2 : 0) || path.waypoints.length > 50 || !path.waypoints.every(validPoint) ||
+				!["road", "gravel", "mountain_bike"].includes(path.rideType)) return false;
+			const snapshot = { ...path, annotations: window.RetkiRouteVisuals.normalizeAnnotations(path.annotations), distance: v.distanceMeters,
+				elevation: v.elevationGainMeters, elevationAvailable: window.RetkiRouteVisuals.hasElevation(path.points), current: !incomplete.includes(v.id) && path.points.length >= 2 && path.waypoints.length >= 2 };
+			entries.set(v.id, { name: String(v.name || "Route variant").slice(0,100), sourceVariantId: v.sourceVariantId, snapshot });
+		}
+		if (!entries.has(doc.activeVariantId)) return false;
+		variants.clear(); entries.forEach((entry,key) => variants.set(key,entry)); activeVariantKey = doc.activeVariantId;
+		nameInput.value = variants.get(activeVariantKey).name;
+		restoreSnapshot(variants.get(activeVariantKey).snapshot);
+		return true;
 	}
 	function restoreUnsavedOptions() {
 		try {
-			const copies = JSON.parse(localStorage.getItem(workspaceKey) || "[]");
-			if (!Array.isArray(copies)) return;
-			for (const copy of copies.slice(0,12)) {
-				const snapshot = copy.snapshot;
-				const validPoint = (point) => Number.isFinite(point?.lat) && Number.isFinite(point?.lng) && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180;
-				if (typeof copy.key !== "string" || !copy.key.startsWith("option-") || variants.has(copy.key) ||
-					!Array.isArray(snapshot?.points) || snapshot.points.length < 2 || snapshot.points.length > 100000 || !snapshot.points.every(validPoint) ||
-					!Array.isArray(snapshot.waypoints) || snapshot.waypoints.length < 2 || snapshot.waypoints.length > 50 || !snapshot.waypoints.every(validPoint) ||
-					!["road", "gravel", "mountain_bike"].includes(snapshot.rideType)) continue;
-				snapshot.annotations = window.RetkiRouteVisuals.normalizeAnnotations(snapshot.annotations);
-				variants.set(copy.key, { id: null, name: String(copy.name || "Route option").slice(0,100), snapshot });
-			}
-		} catch { /* Optional recovery; server-saved routes remain available. */ }
+			const recovery = JSON.parse(localStorage.getItem(workspaceKey) || "null");
+			if (recovery?.baseline === documentBaseline && readVariantDocument(recovery.document, false, Array.isArray(recovery.incomplete) ? recovery.incomplete : [])) status.textContent = "Your unsaved route variants were restored.";
+		} catch { /* Optional browser recovery. Never mix documents or load ride-wide legacy copies. */ }
 	}
-
 	function stashVariant() {
 		const entry = variants.get(activeVariantKey);
 		if (!entry) return;
@@ -129,31 +144,34 @@
 	}
 	function renderVariants() {
 		variantList.replaceChildren();
-		for (const [key, entry] of variants) {
+		const entries = [...variants];
+		entries.forEach(([key, entry], index) => {
 			const button = document.createElement("button"); button.type = "button";
-			button.setAttribute("aria-pressed", String(key === activeVariantKey));
-			button.dataset.variantKey = key;
-			const title = document.createElement("strong"); title.textContent = key === activeVariantKey ? nameInput.value || entry.name : entry.name;
+			button.setAttribute("aria-pressed", String(key === activeVariantKey)); button.dataset.variantKey = key;
+			const label = String.fromCharCode(65 + index);
+			const title = document.createElement("strong"); title.textContent = `${label} · ${key === activeVariantKey ? nameInput.value || entry.name : entry.name}`;
+			const swatch = document.createElement("span"); swatch.className = "route-variant-swatch";
+			swatch.style.backgroundColor = (key === activeVariantKey ? annotations : entry.snapshot?.annotations)?.appearance.color || "#345b50";
 			const detail = document.createElement("small");
-			const meters = key === activeVariantKey ? routeDistanceMeters : entry.snapshot?.distance ?? entry.distance ?? 0;
-			const dirty = entry.id && entry.savedFingerprint && entry.savedFingerprint !== variantFingerprint(key === activeVariantKey ? null : entry.snapshot, key === activeVariantKey ? nameInput.value : entry.name);
-			detail.textContent = `${(meters / 1000).toFixed(1)} km${!entry.id ? " · Unsaved option" : dirty ? " · Unsaved changes" : ""}`;
-			button.append(title, detail); button.disabled = savingVariant || switchingVariant;
+			const meters = key === activeVariantKey ? routeDistanceMeters : entry.snapshot?.distance || 0;
+			const delta = meters - routeDistanceMeters;
+			const sourceIndex = entries.findIndex(([id]) => id === entry.sourceVariantId);
+			detail.textContent = `${(meters / 1000).toFixed(1)} km${sourceIndex < 0 ? " · Original" : ` · Copy of ${String.fromCharCode(65 + sourceIndex)}`}${key === activeVariantKey || Math.abs(delta) < 50 ? "" : ` · ${delta > 0 ? "+" : ""}${(delta / 1000).toFixed(1)} km`}`;
+			button.append(swatch, title, detail); button.disabled = savingVariant || switchingVariant;
 			button.addEventListener("click", () => switchVariant(key)); variantList.append(button);
-		}
-		duplicateButton.disabled = !routeIsCurrent || routePoints.length < 2 || savingVariant || switchingVariant || [...variants.values()].filter((entry) => entry.snapshot).length >= 12;
+		});
+		compareToggle.closest("label").hidden = variants.size < 2;
+		duplicateButton.textContent = `Duplicate as route ${String.fromCharCode(65 + variants.size)}`;
+		duplicateButton.disabled = !routeIsCurrent || routePoints.length < 2 || savingVariant || switchingVariant || variants.size >= 12;
 	}
 	function renderComparison() {
 		if (!map.getSource("route")) return;
 		const features = [];
 		if (compareToggle.checked) {
 			for (const [key, entry] of variants) {
-				if (features.length >= 12) break;
-				if (key === activeVariantKey) continue;
-				const coordinates = entry.snapshot?.points?.map((point) => [point.lng, point.lat]) || entry.loadedRoute?.Geometry;
-				if (!coordinates?.length) continue;
-				const color = entry.snapshot?.annotations.appearance.color || window.RetkiRouteVisuals.normalizeAnnotations(entry.loadedRoute?.Annotations).appearance.color;
-				features.push({ type: "Feature", properties: { color, name: entry.name }, geometry: { type: "LineString", coordinates } });
+				if (key === activeVariantKey || !entry.snapshot?.points?.length) continue;
+				const coordinates = entry.snapshot.points.map((point) => [point.lng, point.lat]);
+				features.push({ type: "Feature", properties: { color: entry.snapshot.annotations.appearance.color, name: entry.name }, geometry: { type: "LineString", coordinates } });
 			}
 		}
 		const data = { type: "FeatureCollection", features };
@@ -162,72 +180,30 @@
 		if (!map.getLayer("route-options-line")) map.addLayer({ id: "route-options-line", type: "line", source: "route-options", paint: { "line-color": ["get", "color"], "line-width": 5, "line-opacity": 0.55, "line-dasharray": [2, 2] } }, "route-casing");
 		if (!map.getLayer("route-options-label")) map.addLayer({ id: "route-options-label", type: "symbol", source: "route-options", layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 12 }, paint: { "text-color": ["get", "color"], "text-halo-color": "white", "text-halo-width": 2 } });
 	}
-	async function switchVariant(key) {
+	function switchVariant(key) {
 		if (key === activeVariantKey || savingVariant || switchingVariant) return;
-		const entry = variants.get(key); if (!entry) return;
-		stashVariant(); switchingVariant = true; renderVariants();
-		try {
-			let route = entry.loadedRoute;
-			if (!entry.snapshot) {
-				if (!route) {
-					const response = await fetch(`${libraryURL}/${entry.id}`, { headers: { Accept: "application/json" } });
-					if (!response.ok) throw new Error("This route option could not be loaded. Your current changes are still here.");
-					route = await response.json(); entry.loadedRoute = route;
-				}
-				if (!Array.isArray(route.Geometry) || route.Geometry.length < 2) throw new Error("This option has no editable geometry.");
-			}
-			activeRequest?.abort(); activeRequest = null; surfaceRequest?.abort(); surfaceRequest = null; requestNumber++; setAnnotationMode(null);
-			activeVariantKey = key; draftKey = `retki.route-draft.${root.dataset.rideId}.${key}`;
-			saveForm.action = entry.id ? `/manage/rides/${root.dataset.rideId}/routes/${entry.id}/draw` : `/manage/rides/${root.dataset.rideId}/routes/drawn`;
-			nameInput.value = entry.name;
-			if (entry.snapshot) restoreSnapshot(entry.snapshot);
-			else if (!restoreInitialRoute(route)) throw new Error("The route option could not be restored.");
-			if (entry.id && !entry.savedFingerprint) entry.savedFingerprint = variantFingerprint(null, nameInput.value);
-			history.splice(0, history.length, ...(entry.undo || [])); future.splice(0, future.length, ...(entry.redo || []));
-			syncAppearanceControls(); renderMarkers(); updateControls(); renderComparison();
-			if (entry.id && entry.editURL) window.history.replaceState(null, "", entry.editURL);
-			status.textContent = `${entry.name} ready. Changes apply to this option.`;
-		} catch (error) { status.textContent = error.message; }
-		finally { switchingVariant = false; updateControls(); }
+		const entry = variants.get(key); if (!entry?.snapshot) return;
+		stashVariant(); switchingVariant = true;
+		activeVariantKey = key; setAnnotationMode(null); nameInput.value = entry.name;
+		restoreSnapshot(entry.snapshot);
+		history.splice(0, history.length, ...(entry.undo || [])); future.splice(0, future.length, ...(entry.redo || []));
+		switchingVariant = false; syncAppearanceControls(); updateControls(); renderComparison(); persistUnsavedOptions();
+		status.textContent = `${entry.name} ready. Changes apply to this variant.`;
 	}
-	duplicateButton.addEventListener("click", async () => {
+	duplicateButton.addEventListener("click", () => {
 		if (duplicateButton.disabled) return;
 		stashVariant();
-		const source = variants.get(activeVariantKey);
-		const key = `option-${annotationID()}`;
+		const sourceVariantId = activeVariantKey;
+		const key = `variant-${annotationID()}`;
 		const snapshot = editorSnapshot(); snapshot.annotations = structuredClone(snapshot.annotations);
 		snapshot.annotations.appearance.color = ["#2563eb", "#f97316", "#8b5cf6", "#059669"][variants.size % 4];
-		variants.set(key, { id: null, name: `${source.name} · Option ${variants.size + 1}`.slice(0,100), snapshot, undo: [], redo: [] });
-		compareToggle.checked = true; await switchVariant(key); persistDraft();
-		status.textContent = "Copy ready. Edit this option; the original is preserved. Save when ready.";
+		variants.set(key, { name: "Route option", sourceVariantId, snapshot, undo: [], redo: [] });
+		compareToggle.checked = true; switchVariant(key); persistDraft();
+		status.textContent = "Copy ready. Edit it normally; route A is preserved. Save keeps all variants together.";
 	});
-	compareToggle.addEventListener("change", async () => {
-		if (compareToggle.checked) {
-			let loaded = 0;
-			for (const [key, entry] of variants) {
-				if (!compareToggle.checked || loaded >= 12) break;
-				if (key === activeVariantKey) continue;
-				loaded++;
-				if (entry.snapshot || entry.loadedRoute || !entry.id) continue;
-				try {
-					const response = await fetch(`${libraryURL}/${entry.id}`, { headers: { Accept: "application/json" } });
-					if (response.ok) entry.loadedRoute = await response.json();
-				} catch { status.textContent = "Some route options could not be loaded for comparison."; }
-			}
-		}
-		renderComparison();
-	});
-	nameInput.addEventListener("input", renderVariants);
+	compareToggle.addEventListener("change", renderComparison);
+	nameInput.addEventListener("input", () => { stashVariant(); renderVariants(); renderComparison(); });
 	window.addEventListener("pagehide", stashVariant);
-	async function loadVariantLibrary() {
-		try {
-			const response = await fetch(libraryURL, { headers: { Accept: "application/json" } });
-			if (!response.ok) throw new Error();
-			const entries = await response.json();
-			for (const route of entries) if (!variants.has(route.ID)) variants.set(route.ID, { id: route.ID, name: route.Name, distance: route.DistanceM, editURL: route.editURL });
-			renderVariants();
-		} catch { status.textContent = "The current route is ready. Other saved options could not be loaded."; }
-	}
 
 	function focusElevationPoint(point) {
 		if (!point) {
@@ -301,9 +277,19 @@
 			fitRoute(0);
 			if (restoredDraft) snap();
 		}
-		const initialEntry = variants.get(activeVariantKey);
-		if (initialEntry.id) initialEntry.savedFingerprint = variantFingerprint(null, nameInput.value);
-		restoreUnsavedOptions(); stashVariant(); renderVariants(); loadVariantLibrary();
+		let saved = null;
+		try { saved = initialPayload && JSON.parse(initialPayload.textContent); } catch { /* No saved document. */ }
+		documentBaseline = JSON.stringify(saved ? [saved.Geometry, saved.Annotations, saved.Variants, saved.Name] : null);
+		if (saved?.Variants?.version === 1) {
+			const primary = saved.Variants.variants?.[0];
+			if (primary) {
+				primary.name = saved.Name;
+				primary.path = editorSnapshot(); primary.distanceMeters = routeDistanceMeters; primary.elevationGainMeters = routeElevationGainMeters;
+			}
+			readVariantDocument(saved.Variants, true);
+		}
+		else stashVariant();
+		restoreUnsavedOptions(); initializingWorkspace = false; stashVariant(); renderVariants(); renderComparison();
 	});
 
 	map.on("error", (event) => {
@@ -404,6 +390,7 @@
 	function persistDraft() {
 		try {
 			localStorage.setItem(draftKey, JSON.stringify({ version: 2, rideType: rideType.value, waypoints: copyWaypoints(), annotations }));
+			if (!initializingWorkspace && !switchingVariant && variants.get(activeVariantKey)?.snapshot) stashVariant();
 		} catch { /* Draft recovery is optional when storage is unavailable. */ }
 	}
 
@@ -1021,33 +1008,37 @@
 		}
 	});
 	function savePayload() {
-		return { name: nameInput.value.trim(), rideType: rideType.value, points: routePoints, waypoints: copyWaypoints(), annotations };
+		stashVariant();
+		const base = variants.values().next().value;
+		return { name: base.name.trim(), rideType: base.snapshot.rideType, points: base.snapshot.points, waypoints: base.snapshot.waypoints, annotations: base.snapshot.annotations, variants: variantDocument() };
 	}
 	saveForm.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		if (save.disabled || !saveForm.reportValidity()) return;
-		const entry = variants.get(activeVariantKey);
+		stashVariant();
+		if ([...variants.values()].some((entry) => !entry.snapshot.current || entry.snapshot.points.length < 2)) {
+			status.textContent = "Complete each variant before saving. All variants are saved together."; return;
+		}
 		const body = JSON.stringify(savePayload());
-		const fingerprint = variantFingerprint(null, nameInput.value);
-		const oldKey = activeVariantKey; const oldDraftKey = draftKey;
-		savingVariant = true; updateControls(); status.textContent = "Saving route option…";
+		if (new TextEncoder().encode(body).length > 1048576) {
+			status.textContent = "These variants exceed the 1 MiB save limit. Shorten the geometry before saving."; return;
+		}
+		const oldDraftKey = draftKey, oldWorkspaceKey = workspaceKey;
+		savingVariant = true; updateControls(); status.textContent = "Saving route and variants…";
 		try {
-			const response = await fetch(entry.id ? `${libraryURL}/${entry.id}` : libraryURL, {
-				method: entry.id ? "PUT" : "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body,
+			const response = await fetch(documentID ? `${libraryURL}/${documentID}` : libraryURL, {
+				method: documentID ? "PUT" : "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body,
 			});
 			const result = await response.json();
 			if (!response.ok) throw new Error(result.error || "The route could not be saved. Your changes are still here.");
-			entry.id = result.route.ID; entry.name = nameInput.value; entry.editURL = result.editURL;
-			entry.savedFingerprint = fingerprint; entry.loadedRoute = result.route;
-			variants.delete(oldKey); variants.set(entry.id, entry); activeVariantKey = entry.id;
-			saveForm.action = result.editURL;
-			draftKey = `retki.route-draft.${root.dataset.rideId}.${entry.id}`;
+			documentID = result.route.ID; saveForm.action = result.editURL;
+			draftKey = `retki.route-draft.${root.dataset.rideId}.${documentID}`;
+			workspaceKey = `retki.route-variants.${root.dataset.rideId}.${documentID}`;
+			documentBaseline = JSON.stringify([result.route.Geometry, result.route.Annotations, result.route.Variants, result.route.Name]);
 			window.history.replaceState(null, "", result.editURL);
-			try { localStorage.removeItem(oldDraftKey); } catch { /* Optional storage. */ }
+			try { localStorage.removeItem(oldDraftKey); localStorage.removeItem(oldWorkspaceKey); } catch { /* Optional storage. */ }
 			const unchanged = JSON.stringify(savePayload()) === body;
-			if (unchanged) setMetrics(result.route.DistanceM, result.route.ElevationGainM, routeElevationAvailable);
-			stashVariant();
-			status.textContent = unchanged ? "Route option saved. Keep editing or switch to another option." : "Route saved. You have newer changes to save.";
+			status.textContent = unchanged ? "Route and all variants saved." : "Route saved. You have newer changes to save.";
 		} catch (error) { status.textContent = error.message; persistDraft(); }
 		finally { savingVariant = false; updateControls(); renderComparison(); }
 	});

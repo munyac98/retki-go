@@ -28,19 +28,22 @@ Route color, width, direction symbols, solid/dashed/dotted patterns, and
 Sunset/Ocean/Forest gradients save with the route and appear in public previews.
 Effort zones and Regroup/Water/Caution cues add rider instructions to the route.
 
-Use **Duplicate route** to create an alternative from the current geometry.
-The copy opens immediately with a different color; edit its stops to skip a
-climb, shorten the ride, or change the finish. The original remains available
-in **Route options**. Switch between options without leaving the map; each has
-its own geometry and undo history. **Compare options on the map** shows the
-other options as labeled, dashed lines. Up to twelve options can be compared
-at once; saved geometry loads only when needed.
+Use **Duplicate as route B** to copy the current route. The copy opens with a
+different color; edit its stops normally. A/B variants belong to this route,
+not the ride's route library. Each retains its own geometry, appearance, cues,
+surface report, and undo history while the editor is open. The list shows copy
+lineage and distance differences. **Compare variants on the map** shows the
+others as labeled, dashed lines. Duplication and switching do not call routing.
 
-**Save route** saves the active option and keeps the builder open. Copies save
-as new routes; they do not overwrite their source. Unsaved copies are also
-kept in this browser for recovery after a refresh. Save options to keep them
-across browsers and devices. Assign saved options together from the ride date
-editor so riders can choose the version that suits their group.
+**Save route** saves all variants together in one route document. Route A remains
+the primary public route; saving while editing B never replaces A's geometry.
+Riders can select a saved variant in the public preview and download its GPX.
+Up to twelve variants and 30,000 combined geometry points are supported within
+the existing 1 MiB save limit. Complete each variant before saving.
+
+Unsaved variants recover in the same browser and route when the server document
+has not changed. Save to keep them across devices. Previously created independent
+routes remain in the route library; they are not guessed into variant families.
 
 ## Surface estimates
 

@@ -87,6 +87,8 @@ type SavedRoute struct {
 	Geometry       json.RawMessage
 	Waypoints      json.RawMessage
 	Annotations    json.RawMessage
+	Variants       json.RawMessage
+	VariantID      string `json:",omitempty"`
 	DistanceM      int
 	ElevationGainM int
 	Filename       string
@@ -123,13 +125,19 @@ type Store interface {
 	GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error)
 }
 
-func (service *Service) DownloadGPX(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool) (SavedRoute, []byte, error) {
+func (service *Service) DownloadGPX(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool, variantID ...string) (SavedRoute, []byte, error) {
 	route, err := service.Preview(ctx, viewerID, rideSlug, routeID, platformAdmin)
 	if err != nil {
 		return SavedRoute{}, nil, err
 	}
 	if route.SourceType == "external" || len(route.Geometry) == 0 {
 		return SavedRoute{}, nil, ErrUnsupported
+	}
+	if len(variantID) > 0 && variantID[0] != "" {
+		route, err = route.WithVariant(variantID[0])
+		if err != nil {
+			return SavedRoute{}, nil, err
+		}
 	}
 	data, err := encodeGPX(route)
 	return route, data, err
@@ -273,7 +281,7 @@ func (service *Service) Snap(ctx context.Context, points []Point, rideType strin
 	return service.engine.Snap(ctx, points, rideType)
 }
 
-func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, platformAdmin bool) (SavedRoute, error) {
+func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, platformAdmin bool, variants ...json.RawMessage) (SavedRoute, error) {
 	var err error
 	name, rideType, err = normalizeMetadata(name, rideType)
 	if err != nil || !validDrawnPoints(points, waypoints) {
@@ -291,14 +299,18 @@ func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rid
 	if err != nil {
 		return SavedRoute{}, err
 	}
+	variantData, err := normalizeVariants(variants, name, rideType, points, waypoints, annotations)
+	if err != nil {
+		return SavedRoute{}, err
+	}
 	distance, elevation := routeMetrics(points)
 	return service.store.Create(ctx, userID, rideID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations,
+		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, platformAdmin)
 }
 
-func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, platformAdmin bool) (SavedRoute, error) {
+func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, platformAdmin bool, variants ...json.RawMessage) (SavedRoute, error) {
 	name, rideType, err := normalizeMetadata(name, rideType)
 	if err != nil || strings.TrimSpace(routeID) == "" || !validDrawnPoints(points, waypoints) {
 		return SavedRoute{}, ErrInvalidInput
@@ -315,9 +327,13 @@ func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID
 	if err != nil {
 		return SavedRoute{}, err
 	}
+	variantData, err := normalizeVariants(variants, name, rideType, points, waypoints, annotations)
+	if err != nil {
+		return SavedRoute{}, err
+	}
 	distance, elevation := routeMetrics(points)
 	return service.store.UpdateDrawn(ctx, userID, rideID, routeID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations,
+		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, platformAdmin)
 }
