@@ -88,6 +88,27 @@ For an incident:
 - Remove optional LaunchDarkly and telemetry services when their operational
   value does not justify their cost.
 
+## Meeting-point coordinate backfill
+
+New and edited dates or repeats geocode an address only when both coordinates
+are absent. To repair older rows, first inspect the bounded candidate count:
+
+```sh
+go run ./cmd/backfillcoordinates --limit 500
+```
+
+Then run the explicit write mode during a quiet period:
+
+```sh
+go run ./cmd/backfillcoordinates --apply --confirm BACKFILL_MEETING_COORDINATES --limit 500
+```
+
+Provide `DATABASE_URL` and either `MAPBOX_GEOCODING_TOKEN` or the server-only
+`MAPBOX_ROUTING_TOKEN`. The command processes rows sequentially, caches repeated
+addresses, never logs addresses or tokens, and leaves addresses it cannot
+resolve unchanged. Repeat until the dry run reports zero candidates, while
+watching Mapbox usage and command logs.
+
 ## Routing signals
 
 When OTLP export is configured, the application records provider attempts,

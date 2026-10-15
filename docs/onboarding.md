@@ -29,6 +29,7 @@ Redis URLs. To enable maps, copy `.env.example` to `.env` and set:
 ```sh
 MAPBOX_PUBLIC_TOKEN=pk_your_development_token
 MAPBOX_ROUTING_TOKEN=your_server_side_routing_token
+MAPBOX_GEOCODING_TOKEN=your_optional_server_side_geocoding_token
 ROUTING_PROVIDER=mapbox
 ```
 
@@ -37,6 +38,12 @@ to browser users by design, so restrict it in Mapbox to
 `http://localhost:3001` and the production origins. Keep the routing token and
 other private credentials server-side. Never commit either local environment
 file or put a real token in `.env.example`.
+
+The server uses `MAPBOX_GEOCODING_TOKEN`, falling back to the server-only
+`MAPBOX_ROUTING_TOKEN`, for best-effort meeting-point geocoding when JavaScript
+or an API client submits an address without coordinates. Never expose this token
+to browser code. Override `MAPBOX_GEOCODING_URL` or `GEOCODING_TIMEOUT` only for
+testing or a provider-compatible proxy.
 
 Request a login code from the application. Development codes are written to the
 application terminal. Seeded accounts and their roles are listed in the root

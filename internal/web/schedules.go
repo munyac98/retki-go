@@ -37,6 +37,7 @@ func (handlers authHandlers) createSchedule(response http.ResponseWriter, reques
 		writeJSONError(response, http.StatusBadRequest, "Check the schedule details and try again.")
 		return
 	}
+	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
 	schedule, err := handlers.rideService.CreateSchedule(request.Context(), user.ID, chi.URLParam(request, "rideID"), input, user.PlatformRole == "admin")
 	if err != nil {
 		handlers.writeScheduleError(response, request, "create schedule", err)
@@ -56,6 +57,7 @@ func (handlers authHandlers) updateSchedule(response http.ResponseWriter, reques
 		writeJSONError(response, http.StatusBadRequest, "Check the schedule details and try again.")
 		return
 	}
+	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
 	schedule, err := handlers.rideService.UpdateSchedule(request.Context(), user.ID, chi.URLParam(request, "rideID"),
 		chi.URLParam(request, "scheduleID"), input, user.PlatformRole == "admin")
 	if err != nil {

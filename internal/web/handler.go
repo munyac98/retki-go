@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/geocoding"
 	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
@@ -36,11 +37,16 @@ type Dependencies struct {
 	RateLimits                *ratelimit.Service
 	Metrics                   observability.Metrics
 	MapboxPublicToken         string
+	Geocoder                  CoordinateGeocoder
 	SecureCookies             bool
 	SessionTTL                time.Duration
 	TrustProxyHeaders         bool
 	Environment               string
 	DevAuthBypass             bool
+}
+
+type CoordinateGeocoder interface {
+	Lookup(context.Context, string) (geocoding.Coordinates, error)
 }
 
 type ReadinessChecker interface {
@@ -98,6 +104,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			rateLimits:    dependencies.RateLimits,
 			metrics:       dependencies.Metrics,
 			mapboxToken:   dependencies.MapboxPublicToken,
+			geocoder:      dependencies.Geocoder,
 			logger:        dependencies.Logger,
 			secureCookies: dependencies.SecureCookies,
 			sessionTTL:    dependencies.SessionTTL,

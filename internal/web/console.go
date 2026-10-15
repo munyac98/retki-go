@@ -133,6 +133,7 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 		DropPolicy:      request.FormValue("drop_policy"),
 		Notes:           request.FormValue("notes"),
 	}
+	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
 	_, err = handlers.rideService.CreateSchedule(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Enter a title, day and start time for the repeat.")

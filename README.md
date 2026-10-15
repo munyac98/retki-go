@@ -62,7 +62,10 @@ local `DATABASE_URL` and `REDIS_URL`; the application has safe defaults for
 everything else.
 Set `MAPBOX_PUBLIC_TOKEN` to display the route builder. Mapbox public tokens are
 sent to the browser and should be restricted to the application's domains in
-Mapbox. Route snapping is performed server-side through a configurable routing
+Mapbox. The server uses `MAPBOX_GEOCODING_TOKEN` (or the server-only routing
+token when it is unset) to geocode meeting-point addresses when a browser does
+not submit coordinates; successful lookups are cached in-process for 24 hours.
+Route snapping is performed server-side through a configurable routing
 provider. Production uses Mapbox Directions with `MAPBOX_ROUTING_TOKEN` and
 falls back to `BROUTER_URL`; local development uses BRouter by default.
 

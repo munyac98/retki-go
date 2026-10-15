@@ -15,6 +15,7 @@ import (
 	"github.com/munyac98/retki-go/internal/config"
 	"github.com/munyac98/retki-go/internal/database"
 	"github.com/munyac98/retki-go/internal/featureflags"
+	"github.com/munyac98/retki-go/internal/geocoding"
 	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
@@ -150,6 +151,14 @@ func main() {
 			logger.Warn("feature flag client shutdown failed", "error", err)
 		}
 	}()
+	var coordinateGeocoder web.CoordinateGeocoder
+	geocodingToken := cfg.MapboxGeocodingToken
+	if geocodingToken == "" {
+		geocodingToken = cfg.MapboxRoutingToken
+	}
+	if geocodingToken != "" {
+		coordinateGeocoder = geocoding.NewMapbox(cfg.MapboxGeocodingURL, geocodingToken, &http.Client{Timeout: cfg.GeocodingTimeout})
+	}
 
 	applicationHandler := web.NewHandler(web.Dependencies{
 		Logger:                    logger,
@@ -166,6 +175,7 @@ func main() {
 		RateLimits:                rateLimits,
 		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,
+		Geocoder:                  coordinateGeocoder,
 		SecureCookies:             cfg.SecureCookies || cfg.Environment == "production",
 		SessionTTL:                cfg.SessionTTL,
 		TrustProxyHeaders:         cfg.TrustProxyHeaders,

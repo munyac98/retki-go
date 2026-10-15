@@ -43,6 +43,7 @@ type authHandlers struct {
 	rateLimits    *ratelimit.Service
 	metrics       observability.Metrics
 	mapboxToken   string
+	geocoder      CoordinateGeocoder
 	logger        *slog.Logger
 	secureCookies bool
 	sessionTTL    time.Duration
@@ -321,6 +322,7 @@ func (handlers authHandlers) createRideDate(response http.ResponseWriter, reques
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Enter a date, start time, and title.")
 		return
 	}
+	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
 	date, err := handlers.rideService.CreateDate(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Enter a date, start time, and title.")
@@ -872,6 +874,7 @@ func (handlers authHandlers) updateRideDate(response http.ResponseWriter, reques
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "Enter a date, start time, and title.")
 		return
 	}
+	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
 	date, err := handlers.rideService.UpdateDate(request.Context(), user.ID, rideID, dateID, input, user.PlatformRole == "admin")
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "Check the ride details and try again.")
