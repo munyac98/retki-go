@@ -26,6 +26,9 @@
 	const annotationCancel = document.getElementById("route-guide-cancel");
 	const annotationCount = document.getElementById("route-guide-count");
 	const rideType = document.getElementById("drawn-route-type");
+	const routeColor = document.getElementById("route-color");
+	const routeWidth = document.getElementById("route-width");
+	const routeDirection = document.getElementById("route-direction");
 	const undo = document.getElementById("route-undo");
 	const redo = document.getElementById("route-redo");
 	const reverse = document.getElementById("route-reverse");
@@ -82,9 +85,10 @@
 
 	map.on("load", () => {
 		map.addSource("route", { type: "geojson", data: routeFeature });
-		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route");
+		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route", annotations.appearance);
 		const restoredSavedRoute = restoreInitialRoute();
 		const restoredDraft = !restoredSavedRoute && restoreDraft();
+		syncAppearanceControls();
 		if (restoredSavedRoute || restoredDraft) {
 			renderMarkers();
 			const visiblePoints = routePoints.length >= 2 ? routePoints : waypoints;
@@ -129,7 +133,8 @@
 			if (["road", "gravel", "mountain_bike"].includes(draft.rideType)) rideType.value = draft.rideType;
 			status.textContent = "Draft restored. Recalculating route…";
 			return true;
-		} catch {
+		} catch (error) {
+			console.error("Could not restore the route draft", error);
 			return false;
 		}
 	}
@@ -163,7 +168,8 @@
 			status.textContent = "Saved route ready. Drag a stop to change it, or add another stop.";
 			if (!elevationAvailable) enrichMissingElevation(requestNumber);
 			return true;
-		} catch {
+		} catch (error) {
+			console.error("Could not restore the saved route", error);
 			return false;
 		}
 	}
@@ -178,7 +184,13 @@
 			const isStart = index === 0;
 			const isFinish = index === waypoints.length - 1 && waypoints.length > 1;
 			const isLoop = isFinish && Math.abs(point.lat - waypoints[0].lat) < 0.000001 && Math.abs(point.lng - waypoints[0].lng) < 0.000001;
-			element.textContent = isStart && isLoop ? "S/F" : isStart ? "S" : isFinish ? "F" : String(index + 1);
+			if (isStart && isLoop) window.RetkiRouteVisuals.decorateEndpointMarker(element, "loop");
+			else if (isStart) window.RetkiRouteVisuals.decorateEndpointMarker(element, "start");
+			else if (isFinish) window.RetkiRouteVisuals.decorateEndpointMarker(element, "finish");
+			else {
+				element.classList.add("route-waypoint--via");
+				element.textContent = String(index + 1);
+			}
 			const label = isStart && isLoop ? "Start and finish" : isStart ? "Start" : isFinish ? "Finish" : `Stop ${index + 1}`;
 			element.title = `${label}. Drag to move or click to remove.`;
 			element.setAttribute("aria-label", element.title);
@@ -245,6 +257,23 @@
 	function syncAnnotations() {
 		annotationsInput.value = JSON.stringify(annotations);
 		persistDraft();
+	}
+
+	function syncAppearanceControls() {
+		routeColor.value = annotations.appearance.color;
+		routeWidth.value = String(annotations.appearance.width);
+		routeDirection.value = annotations.appearance.directionIcon;
+		window.RetkiRouteVisuals.applyRouteAppearance(map, "route", annotations.appearance);
+	}
+
+	function updateAppearance() {
+		annotations.appearance = {
+			color: routeColor.value,
+			width: Number(routeWidth.value),
+			directionIcon: routeDirection.value,
+		};
+		window.RetkiRouteVisuals.applyRouteAppearance(map, "route", annotations.appearance);
+		syncAnnotations();
 	}
 
 	function renderAnnotations() {
@@ -498,6 +527,9 @@
 		persistDraft();
 		snap();
 	});
+	routeColor.addEventListener("input", updateAppearance);
+	routeWidth.addEventListener("change", updateAppearance);
+	routeDirection.addEventListener("change", updateAppearance);
 	undo.addEventListener("click", () => {
 		if (history.length === 0) return;
 		future.push(copyWaypoints());
@@ -533,6 +565,7 @@
 		activeRequest = null;
 		waypoints.splice(0);
 		annotations = window.RetkiRouteVisuals.normalizeAnnotations(null);
+		syncAppearanceControls();
 		setAnnotationMode(null);
 		requestNumber++;
 		resetRoute();

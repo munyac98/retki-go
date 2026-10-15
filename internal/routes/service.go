@@ -61,11 +61,18 @@ type RouteMarker struct {
 	Label     string  `json:"label,omitempty"`
 }
 
+type RouteAppearance struct {
+	Color         string `json:"color"`
+	Width         int    `json:"width"`
+	DirectionIcon string `json:"directionIcon"`
+}
+
 type RouteAnnotations struct {
-	Version  int            `json:"version"`
-	Guides   []RouteGuide   `json:"guides"`
-	Sections []RouteSection `json:"sections"`
-	Markers  []RouteMarker  `json:"markers"`
+	Version    int              `json:"version"`
+	Appearance *RouteAppearance `json:"appearance,omitempty"`
+	Guides     []RouteGuide     `json:"guides"`
+	Sections   []RouteSection   `json:"sections"`
+	Markers    []RouteMarker    `json:"markers"`
 }
 
 type SavedRoute struct {
@@ -321,6 +328,11 @@ func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
 		len(annotations.Guides) > 12 || len(annotations.Sections) > 30 || len(annotations.Markers) > 50 {
 		return nil, ErrInvalidInput
 	}
+	if annotations.Appearance != nil && (!routeGuideColor.MatchString(annotations.Appearance.Color) ||
+		annotations.Appearance.Width < 3 || annotations.Appearance.Width > 9 ||
+		!validDirectionIcon(annotations.Appearance.DirectionIcon)) {
+		return nil, ErrInvalidInput
+	}
 	for _, guide := range annotations.Guides {
 		if len(guide.ID) == 0 || len(guide.ID) > 64 || len(strings.TrimSpace(guide.Label)) == 0 ||
 			len(strings.TrimSpace(guide.Label)) > 32 || !routeGuideColor.MatchString(guide.Color) {
@@ -341,6 +353,15 @@ func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
 	}
 	encoded, err := json.Marshal(annotations)
 	return encoded, err
+}
+
+func validDirectionIcon(icon string) bool {
+	switch icon {
+	case "chevron", "arrow", "triangle", "none":
+		return true
+	default:
+		return false
+	}
 }
 
 func validRouteMarkerType(markerType string) bool {

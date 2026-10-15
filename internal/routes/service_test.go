@@ -133,6 +133,24 @@ func TestSaveDrawnPersistsCalculatedRoute(t *testing.T) {
 	}
 }
 
+func TestNormalizeAnnotationsValidatesRouteAppearance(t *testing.T) {
+	valid := json.RawMessage(`{"version":2,"appearance":{"color":"#2563eb","width":7,"directionIcon":"arrow"},"guides":[],"sections":[],"markers":[]}`)
+	if _, err := normalizeAnnotations(valid); err != nil {
+		t.Fatalf("normalizeAnnotations() valid appearance error = %v", err)
+	}
+
+	invalid := []json.RawMessage{
+		json.RawMessage(`{"version":2,"appearance":{"color":"blue","width":7,"directionIcon":"arrow"},"guides":[],"sections":[],"markers":[]}`),
+		json.RawMessage(`{"version":2,"appearance":{"color":"#2563eb","width":12,"directionIcon":"arrow"},"guides":[],"sections":[],"markers":[]}`),
+		json.RawMessage(`{"version":2,"appearance":{"color":"#2563eb","width":7,"directionIcon":"sparkles"},"guides":[],"sections":[],"markers":[]}`),
+	}
+	for _, raw := range invalid {
+		if _, err := normalizeAnnotations(raw); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("normalizeAnnotations(%s) error = %v, want ErrInvalidInput", raw, err)
+		}
+	}
+}
+
 func TestArchiveRequiresScopedIdentifiers(t *testing.T) {
 	store := &routeStoreStub{}
 	service := NewService(store, nil)

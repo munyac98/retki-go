@@ -1,5 +1,6 @@
 (() => {
 	const svgNS = "http://www.w3.org/2000/svg";
+	const defaultAppearance = { color: "#285b4d", width: 6, directionIcon: "arrow" };
 
 	function normalizePoint(point) {
 		if (Array.isArray(point)) {
@@ -185,22 +186,74 @@
 		return Math.round(gain);
 	}
 
-	function addDirectionalRouteLayers(map, source, prefix, color = "#285b4d") {
+	function normalizeAppearance(value) {
+		const appearance = value && typeof value === "object" ? value : {};
+		return {
+			color: typeof appearance.color === "string" && /^#[0-9a-f]{6}$/i.test(appearance.color)
+				? appearance.color : defaultAppearance.color,
+			width: [3, 4, 5, 6, 7, 8, 9].includes(Number(appearance.width))
+				? Number(appearance.width) : defaultAppearance.width,
+			directionIcon: ["chevron", "arrow", "triangle", "none"].includes(appearance.directionIcon)
+				? appearance.directionIcon : defaultAppearance.directionIcon,
+		};
+	}
+
+	function directionSymbol(icon) {
+		return { chevron: "❯", arrow: "➤", triangle: "▶" }[icon] || "";
+	}
+
+	function applyRouteAppearance(map, prefix, rawAppearance) {
+		const appearance = normalizeAppearance(rawAppearance);
+		if (map.getLayer(`${prefix}-casing`)) map.setPaintProperty(`${prefix}-casing`, "line-width", appearance.width + 4);
+		if (map.getLayer(`${prefix}-line`)) {
+			map.setPaintProperty(`${prefix}-line`, "line-color", appearance.color);
+			map.setPaintProperty(`${prefix}-line`, "line-width", appearance.width);
+		}
+		if (map.getLayer(`${prefix}-direction`)) {
+			map.setLayoutProperty(`${prefix}-direction`, "visibility", appearance.directionIcon === "none" ? "none" : "visible");
+			map.setLayoutProperty(`${prefix}-direction`, "text-field", directionSymbol(appearance.directionIcon));
+			map.setLayoutProperty(`${prefix}-direction`, "text-size", appearance.directionIcon === "chevron" ? 22 : 17);
+		}
+		return appearance;
+	}
+
+	function addDirectionalRouteLayers(map, source, prefix, rawAppearance) {
+		const appearance = normalizeAppearance(rawAppearance);
+		map.addLayer({
+			id: `${prefix}-casing`, type: "line", source,
+			layout: { "line-cap": "round", "line-join": "round" },
+			paint: { "line-color": "#ffffff", "line-width": appearance.width + 4, "line-opacity": 0.88 },
+		});
 		map.addLayer({
 			id: `${prefix}-line`, type: "line", source,
 			layout: { "line-cap": "round", "line-join": "round" },
-			paint: { "line-color": color, "line-width": 6, "line-opacity": 0.95 },
+			paint: { "line-color": appearance.color, "line-width": appearance.width, "line-opacity": 0.98 },
 		});
 		map.addLayer({
 			id: `${prefix}-direction`, type: "symbol", source,
 			layout: {
-				"symbol-placement": "line", "symbol-spacing": 90,
-				"text-field": "›", "text-size": 20,
+				"symbol-placement": "line", "symbol-spacing": 72,
+				"text-field": directionSymbol(appearance.directionIcon),
+				"text-size": appearance.directionIcon === "chevron" ? 22 : 17,
 				"text-rotation-alignment": "map", "text-pitch-alignment": "map",
-				"text-keep-upright": false,
+				"text-keep-upright": false, "visibility": appearance.directionIcon === "none" ? "none" : "visible",
 			},
-			paint: { "text-color": "#ffffff", "text-halo-color": color, "text-halo-width": 1 },
+			paint: { "text-color": "#ffffff", "text-halo-color": "rgba(0,0,0,0.82)", "text-halo-width": 1.6 },
 		});
+	}
+
+	function decorateEndpointMarker(element, kind) {
+		element.classList.add("route-endpoint-icon", `route-endpoint-icon--${kind}`);
+		const svg = document.createElementNS(svgNS, "svg");
+		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("aria-hidden", "true");
+		const icon = document.createElementNS(svgNS, "path");
+		icon.setAttribute("d", kind === "start"
+			? "M9 7.25 17 12l-8 4.75Z"
+			: kind === "finish" ? "M7 4v16M8 5h9l-2.2 3L17 11H8"
+				: "M18.5 8.5A7 7 0 1 0 19 15M18.5 8.5V4.8M18.5 8.5h-3.7");
+		svg.append(icon);
+		element.replaceChildren(svg);
 	}
 
 	function normalizeAnnotations(value) {
@@ -212,6 +265,7 @@
 		];
 		const defaults = () => ({
 			version: 2,
+			appearance: { ...defaultAppearance },
 			guides: defaultGuides.map((guide) => ({ ...guide })),
 			sections: [], markers: [],
 		});
@@ -236,7 +290,7 @@
 			typeof marker.id === "string" && marker.id.length > 0 && marker.id.length <= 64 &&
 			["REGROUP", "WATER", "CAUTION"].includes(marker.type) && Number.isFinite(marker.distanceM) && marker.distanceM >= 0 &&
 			(marker.label === undefined || (typeof marker.label === "string" && marker.label.trim().length <= 80)));
-		return { version: 2, guides, sections, markers };
+		return { version: 2, appearance: normalizeAppearance(value.appearance), guides, sections, markers };
 	}
 
 	function routeGuide(annotations, guideID) {
@@ -351,5 +405,5 @@
 		return annotations;
 	}
 
-	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, enrichElevationFromTerrain, hasElevation, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide, routeMarker };
+	window.RetkiRouteVisuals = { addDirectionalRouteLayers, addRouteAnnotations, applyRouteAppearance, decorateEndpointMarker, enrichElevationFromTerrain, hasElevation, nearestRouteDistance, normalizeAnnotations, pointAtRouteDistance, renderElevationProfile, routeGuide, routeMarker };
 })();
