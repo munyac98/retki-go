@@ -241,6 +241,11 @@ templ RouteBuilder(rideID, rideSlug, rideName, mapboxToken string, route *routel
 					<div class="route-map-unavailable">Map unavailable</div>
 				}
 				<a class="route-builder-close" href={ templ.URL("/manage/rides/" + rideSlug) } aria-label={ "Close route builder and return to " + rideName }>×</a>
+				<div class="route-map-tools" aria-label="Map presentation">
+					<label for="route-map-style">Map<select id="route-map-style"><option value="outdoors">Outdoors</option><option value="streets">Streets</option><option value="satellite">Satellite</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+					<button id="route-map-terrain" type="button" aria-pressed="false" title="Show the landscape in 3D">3D terrain</button>
+					<button id="route-map-fit" type="button" title="Fit the whole route on screen">Fit route</button>
+				</div>
 				<aside class="route-builder-drawer">
 					<div class="route-builder-heading"><div><p class="eyebrow">Route builder</p><h1>{ routeBuilderHeading(route) }</h1></div><a href={ templ.URL("/manage/rides/" + rideSlug + "/routes") }>All routes</a></div>
 					<p class="route-builder-intro">Click the map to set a start point, then add stops. The route follows roads automatically.</p>

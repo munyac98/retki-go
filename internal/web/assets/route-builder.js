@@ -42,6 +42,14 @@
 	const placeSearch = document.getElementById("route-place-search");
 	const draftKey = `retki.route-draft.${root.dataset.rideId}.${root.dataset.draftId}`;
 	const initialPayload = document.getElementById("route-initial");
+	const mapStyle = document.getElementById("route-map-style");
+	const terrainButton = document.getElementById("route-map-terrain");
+	const fitButton = document.getElementById("route-map-fit");
+	const mapStyles = {
+		outdoors: "mapbox://styles/mapbox/outdoors-v12", streets: "mapbox://styles/mapbox/streets-v12",
+		satellite: "mapbox://styles/mapbox/satellite-streets-v12", light: "mapbox://styles/mapbox/light-v11", dark: "mapbox://styles/mapbox/dark-v11",
+	};
+	let terrainEnabled = false;
 	const waypoints = [];
 	const history = [];
 	const future = [];
@@ -85,17 +93,51 @@
 		geometry: { type: "LineString", coordinates: [] },
 	};
 
+	function fitRoute(duration = 450) {
+		const points = routePoints.length >= 2 ? routePoints : waypoints;
+		if (!points.length) return;
+		const bounds = points.reduce((value, point) => value.extend([point.lng, point.lat]), new mapboxgl.LngLatBounds());
+		const drawer = document.querySelector(".route-builder-drawer").getBoundingClientRect();
+		const profile = elevationProfile.hidden ? 0 : elevationProfile.getBoundingClientRect().height;
+		const mobile = innerWidth < 760;
+		const padding = mobile
+			? { top: 115, right: 35, bottom: Math.min(innerHeight * 0.72, innerHeight - drawer.top + 20), left: 35 }
+			: { top: 90, right: 90, bottom: profile + 45, left: drawer.right + 35 };
+		map.fitBounds(bounds, { padding, maxZoom: 15, duration, pitch: terrainEnabled ? 55 : 0, bearing: map.getBearing() });
+	}
+
+	function applyTerrain() {
+		if (terrainEnabled && !map.getSource("route-presentation-dem")) {
+			map.addSource("route-presentation-dem", { type: "raster-dem", url: "mapbox://mapbox.mapbox-terrain-dem-v1", tileSize: 512, maxzoom: 14 });
+		}
+		map.setTerrain(terrainEnabled ? { source: "route-presentation-dem", exaggeration: 1 } : null);
+	}
+
+	map.on("style.load", () => {
+		if (!map.getSource("route")) map.addSource("route", { type: "geojson", data: routeFeature });
+		if (!map.getLayer("route-line")) window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route", annotations.appearance);
+		renderAnnotations();
+		applyTerrain();
+	});
+	mapStyle.addEventListener("change", () => {
+		const style = mapStyles[mapStyle.value];
+		if (style) map.setStyle(style);
+	});
+	terrainButton.addEventListener("click", () => {
+		terrainEnabled = !terrainEnabled;
+		terrainButton.setAttribute("aria-pressed", String(terrainEnabled));
+		if (map.getLayer("route-line")) applyTerrain();
+		map.easeTo({ pitch: terrainEnabled ? 55 : 0, duration: 500 });
+	});
+	fitButton.addEventListener("click", () => fitRoute());
+
 	map.on("load", () => {
-		map.addSource("route", { type: "geojson", data: routeFeature });
-		window.RetkiRouteVisuals.addDirectionalRouteLayers(map, "route", "route", annotations.appearance);
 		const restoredSavedRoute = restoreInitialRoute();
 		const restoredDraft = !restoredSavedRoute && restoreDraft();
 		syncAppearanceControls();
 		if (restoredSavedRoute || restoredDraft) {
 			renderMarkers();
-			const visiblePoints = routePoints.length >= 2 ? routePoints : waypoints;
-			const bounds = visiblePoints.reduce((value, point) => value.extend([point.lng, point.lat]), new mapboxgl.LngLatBounds());
-			map.fitBounds(bounds, { padding: 80, maxZoom: 14, duration: 0 });
+			fitRoute(0);
 			if (restoredDraft) snap();
 		}
 	});
@@ -249,6 +291,7 @@
 	}
 
 	function updateControls() {
+		fitButton.disabled = waypoints.length === 0;
 		undo.disabled = history.length === 0;
 		redo.disabled = future.length === 0;
 		reverse.disabled = waypoints.length < 2;
@@ -621,6 +664,12 @@
 		status.textContent = "Ride plan selection cancelled.";
 	});
 	document.addEventListener("keydown", (event) => {
+		const editable = event.target instanceof HTMLElement && (event.target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName));
+		if (!editable && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+			event.preventDefault();
+			(event.shiftKey ? redo : undo).click();
+			return;
+		}
 		if (event.key !== "Escape" || !annotationMode) return;
 		setAnnotationMode(null);
 		status.textContent = "Ride plan selection cancelled.";
