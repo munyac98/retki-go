@@ -66,7 +66,7 @@ jobs:
         run: go test -race ./...
 
       - name: Build
-        run: go build ./cmd/retki ./cmd/migrate
+        run: go build ./cmd/retki ./cmd/migrate ./cmd/devseed ./cmd/importlegacy
 
   migrations:
     runs-on: ubuntu-latest
