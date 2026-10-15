@@ -19,6 +19,8 @@
 	const pointsInput = document.getElementById("route-points");
 	const waypointsInput = document.getElementById("route-waypoints");
 	const annotationsInput = document.getElementById("route-annotations");
+	const stopList = document.getElementById("route-stop-list");
+	const stopCount = document.getElementById("route-stop-count");
 	const annotationItems = document.getElementById("route-guide-items");
 	const annotationButtons = [...document.querySelectorAll("[data-route-guide], [data-route-marker]")];
 	const annotationPrompt = document.getElementById("route-guide-prompt");
@@ -114,6 +116,33 @@
 		history.push(copyWaypoints());
 		if (history.length > 50) history.shift();
 		future.splice(0);
+	}
+
+	function renderStopList() {
+		stopList.replaceChildren();
+		stopCount.textContent = waypoints.length === 0 ? "No stops" : `${waypoints.length} ${waypoints.length === 1 ? "stop" : "stops"}`;
+		waypoints.forEach((_, index) => {
+			const item = document.createElement("li");
+			const label = document.createElement("span");
+			const actions = document.createElement("span");
+			const isStart = index === 0;
+			const isFinish = index === waypoints.length - 1 && waypoints.length > 1;
+			label.innerHTML = `<strong>${isStart ? "Start" : isFinish ? "Finish" : `Stop ${index}`}</strong><small>${isStart ? "First point" : isFinish ? "Last point" : "Via point"}</small>`;
+			const action = (text, title, disabled, callback) => {
+				const button = document.createElement("button");
+				button.type = "button"; button.textContent = text; button.title = title; button.setAttribute("aria-label", title); button.disabled = disabled;
+				button.addEventListener("click", callback);
+				return button;
+			};
+			actions.className = "route-stop-actions";
+			actions.append(
+				action("↑", `Move ${label.querySelector("strong").textContent} earlier`, index <= 1 || isFinish, () => { rememberForUndo(); [waypoints[index - 1], waypoints[index]] = [waypoints[index], waypoints[index - 1]]; snap(); }),
+				action("↓", `Move ${label.querySelector("strong").textContent} later`, isStart || index >= waypoints.length - 2, () => { rememberForUndo(); [waypoints[index], waypoints[index + 1]] = [waypoints[index + 1], waypoints[index]]; snap(); }),
+				action("×", `Remove ${label.querySelector("strong").textContent}`, false, () => { rememberForUndo(); waypoints.splice(index, 1); snap(); }),
+			);
+			item.append(label, actions);
+			stopList.append(item);
+		});
 	}
 
 	function persistDraft() {
@@ -216,6 +245,7 @@
 				.addTo(map);
 		});
 		waypointsInput.value = JSON.stringify(waypoints);
+		renderStopList();
 	}
 
 	function updateControls() {
