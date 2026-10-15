@@ -125,6 +125,8 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			http.Redirect(response, request, target, http.StatusMovedPermanently)
 		})
 		router.Get("/places", authRoutes.discoverPage)
+		router.Get("/api/public/rides/map", authRoutes.publicRidesMap)
+		router.Get("/api/public/places/map", authRoutes.publicPlacesMap)
 		router.Get("/organizers", authRoutes.organizersPage)
 		if dependencies.MapSettings != nil {
 			router.Get("/api/map-defaults", authRoutes.getMapDefaults)

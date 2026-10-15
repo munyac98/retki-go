@@ -32,6 +32,8 @@ Every user-facing collection is bounded:
 | Cycling places | 24 per page, configurable up to 50 |
 | Place page depth | maximum offset 10,000 |
 | Public rides | 30 |
+| Ride points in one map viewport | 500 |
+| Places in one map viewport | 500 |
 | Public dates on a ride | 100 |
 | Public calendar | 500 per week |
 | Managed rides | 200 |
@@ -79,6 +81,13 @@ Cycling places index their own coordinates. Rides use the coordinates of their
 next matching scheduled date, backed by a partial GiST index on scheduled,
 non-deleted ride dates with complete meetup coordinates. Searches still apply
 an exact spherical-distance check after the bounding box removes distant rows.
+
+The public map APIs query the visible rectangle directly and accept bounds that
+cross the antimeridian. They return at most 500 points with exact `total` and
+`truncated` metadata, cover at most 93 days per ride request, and use partial
+latitude/longitude indexes for viewport scans. Responses are briefly cacheable
+by the browser and shared edge caches. The page list remains independently
+bounded, so moving the map never requires an unbounded HTML or geometry load.
 
 ## Timeouts and retries
 

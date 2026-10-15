@@ -356,59 +356,69 @@ func (service *Service) ArchiveDate(ctx context.Context, userID, rideID, dateID 
 }
 
 func (service *Service) ListPublic(ctx context.Context, filter PublicFilter) ([]PublicRide, error) {
+	filter, err := normalizePublicFilter(filter)
+	if err != nil {
+		return nil, err
+	}
+	return service.store.ListPublic(ctx, filter)
+}
+
+func normalizePublicFilter(filter PublicFilter) (PublicFilter, error) {
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.Near = strings.TrimSpace(filter.Near)
 	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 || filter.Offset > 10_000 {
-		return nil, ErrInvalidInput
+		return PublicFilter{}, ErrInvalidInput
 	}
 	if filter.Limit < 1 || filter.Limit > 100 {
 		filter.Limit = 30
 	}
+	filter.Query = escapeLikePattern(filter.Query)
+	filter.Near = escapeLikePattern(filter.Near)
 	if (filter.Latitude == nil) != (filter.Longitude == nil) {
-		return nil, ErrInvalidInput
+		return PublicFilter{}, ErrInvalidInput
 	}
 	if filter.Latitude != nil {
 		if math.IsNaN(*filter.Latitude) || math.IsInf(*filter.Latitude, 0) ||
 			math.IsNaN(*filter.Longitude) || math.IsInf(*filter.Longitude, 0) ||
 			*filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
-			return nil, ErrInvalidInput
+			return PublicFilter{}, ErrInvalidInput
 		}
 		if math.IsNaN(filter.RadiusKM) || math.IsInf(filter.RadiusKM, 0) ||
 			(filter.RadiusKM != 0 && filter.RadiusKM < 5) || filter.RadiusKM > 100 {
-			return nil, ErrInvalidInput
+			return PublicFilter{}, ErrInvalidInput
 		}
 		if filter.RadiusKM == 0 {
 			filter.RadiusKM = 25
 		} else if filter.RadiusKM < 5 {
-			return nil, ErrInvalidInput
+			return PublicFilter{}, ErrInvalidInput
 		}
 	}
 	var err error
 	if filter.RideTypes, err = normalizeFilterValues(filter.RideTypes,
 		map[string]string{"road": "road", "gravel": "gravel", "mtb": "mountain_bike", "mountain_bike": "mountain_bike"}); err != nil {
-		return nil, err
+		return PublicFilter{}, err
 	}
 	if filter.Paces, err = normalizeFilterValues(filter.Paces,
 		map[string]string{"social": "social", "steady": "steady", "fast": "fast"}); err != nil {
-		return nil, err
+		return PublicFilter{}, err
 	}
 	if filter.Distances, err = normalizeFilterValues(filter.Distances,
 		map[string]string{"short": "short", "medium": "medium", "long": "long"}); err != nil {
-		return nil, err
+		return PublicFilter{}, err
 	}
 	if filter.DropPolicies, err = normalizeFilterValues(filter.DropPolicies,
 		map[string]string{"no_drop": "no_drop", "regroup": "regroup", "drop": "drop"}); err != nil {
-		return nil, err
+		return PublicFilter{}, err
 	}
 	if filter.TimeWindows, err = normalizeFilterValues(filter.TimeWindows,
 		map[string]string{"early_morning": "early_morning", "morning": "morning", "afternoon": "afternoon", "evening": "evening"}); err != nil {
-		return nil, err
+		return PublicFilter{}, err
 	}
 	seenDays := make(map[int16]bool, len(filter.Days))
 	uniqueDays := make([]int16, 0, len(filter.Days))
 	for _, day := range filter.Days {
 		if day < 0 || day > 6 {
-			return nil, ErrInvalidInput
+			return PublicFilter{}, ErrInvalidInput
 		}
 		if !seenDays[day] {
 			seenDays[day] = true
@@ -416,7 +426,13 @@ func (service *Service) ListPublic(ctx context.Context, filter PublicFilter) ([]
 		}
 	}
 	filter.Days = uniqueDays
-	return service.store.ListPublic(ctx, filter)
+	return filter, nil
+}
+
+func escapeLikePattern(value string) string {
+	value = strings.ReplaceAll(value, `\`, `\\`)
+	value = strings.ReplaceAll(value, `%`, `\%`)
+	return strings.ReplaceAll(value, `_`, `\_`)
 }
 
 func normalizeFilterValues(values []string, allowed map[string]string) ([]string, error) {

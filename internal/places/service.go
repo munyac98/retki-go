@@ -66,39 +66,49 @@ func NewService(store Store) *Service {
 }
 
 func (service *Service) ListPublic(ctx context.Context, filter Filter) (Page, error) {
+	filter, err := service.normalizeFilter(filter)
+	if err != nil {
+		return Page{}, err
+	}
+	return service.store.ListPublic(ctx, filter)
+}
+
+func (service *Service) normalizeFilter(filter Filter) (Filter, error) {
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.Near = strings.TrimSpace(filter.Near)
 	if len(filter.Query) > 100 || len(filter.Near) > 100 || filter.Offset < 0 || filter.Offset > 10_000 {
-		return Page{}, ErrInvalidFilter
+		return Filter{}, ErrInvalidFilter
 	}
 	if (filter.Latitude == nil) != (filter.Longitude == nil) {
-		return Page{}, ErrInvalidFilter
+		return Filter{}, ErrInvalidFilter
 	}
 	if filter.Latitude != nil {
 		if math.IsNaN(*filter.Latitude) || math.IsInf(*filter.Latitude, 0) ||
 			math.IsNaN(*filter.Longitude) || math.IsInf(*filter.Longitude, 0) ||
 			*filter.Latitude < -90 || *filter.Latitude > 90 || *filter.Longitude < -180 || *filter.Longitude > 180 {
-			return Page{}, ErrInvalidFilter
+			return Filter{}, ErrInvalidFilter
 		}
 		if math.IsNaN(filter.RadiusKM) || math.IsInf(filter.RadiusKM, 0) ||
 			(filter.RadiusKM != 0 && filter.RadiusKM < 5) || filter.RadiusKM > 100 {
-			return Page{}, ErrInvalidFilter
+			return Filter{}, ErrInvalidFilter
 		}
 		if filter.RadiusKM == 0 {
 			filter.RadiusKM = 25
 		} else if filter.RadiusKM < 5 {
-			return Page{}, ErrInvalidFilter
+			return Filter{}, ErrInvalidFilter
 		}
 	}
 	if filter.Limit < 1 || filter.Limit > 100 {
 		filter.Limit = 30
 	}
+	filter.Query = escapeLikePattern(filter.Query)
+	filter.Near = escapeLikePattern(filter.Near)
 
 	seen := make(map[Category]struct{}, len(filter.Categories))
 	categories := make([]Category, 0, len(filter.Categories))
 	for _, category := range filter.Categories {
 		if _, valid := validCategories[category]; !valid {
-			return Page{}, ErrInvalidFilter
+			return Filter{}, ErrInvalidFilter
 		}
 		if _, duplicate := seen[category]; duplicate {
 			continue
@@ -107,7 +117,13 @@ func (service *Service) ListPublic(ctx context.Context, filter Filter) (Page, er
 		categories = append(categories, category)
 	}
 	filter.Categories = categories
-	return service.store.ListPublic(ctx, filter)
+	return filter, nil
+}
+
+func escapeLikePattern(value string) string {
+	value = strings.ReplaceAll(value, `\`, `\\`)
+	value = strings.ReplaceAll(value, `%`, `\%`)
+	return strings.ReplaceAll(value, `_`, `\_`)
 }
 
 func ParseCategory(value string) (Category, bool) {

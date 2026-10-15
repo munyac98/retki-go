@@ -141,6 +141,7 @@ func TestListPublicNormalizesDiscoveryFilters(t *testing.T) {
 	service := NewService(store)
 	latitude, longitude := 43.25, -79.87
 	_, err := service.ListPublic(context.Background(), PublicFilter{
+		Query:     `  100%_gravel  `,
 		RideTypes: []string{"ROAD", "MTB", "road"}, Days: []int16{3, 3},
 		DropPolicies: []string{"NO_DROP"}, Paces: []string{"Steady"}, Distances: []string{"short"},
 		TimeWindows: []string{"early_morning"}, Latitude: &latitude, Longitude: &longitude,
@@ -154,6 +155,9 @@ func TestListPublicNormalizesDiscoveryFilters(t *testing.T) {
 	}
 	if len(filter.Days) != 1 || filter.DropPolicies[0] != "no_drop" || filter.RadiusKM != 25 {
 		t.Fatalf("normalized filter = %#v", filter)
+	}
+	if filter.Query != `100\%\_gravel` {
+		t.Fatalf("escaped query = %q", filter.Query)
 	}
 }
 

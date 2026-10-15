@@ -23,7 +23,7 @@ func TestListPublicNormalizesFilter(t *testing.T) {
 	service := NewService(store)
 
 	page, err := service.ListPublic(context.Background(), Filter{
-		Query: "  Hamilton  ",
+		Query: `  100%_Hamilton  `,
 		Categories: []Category{
 			CategoryCafe,
 			CategoryCafe,
@@ -37,7 +37,7 @@ func TestListPublicNormalizesFilter(t *testing.T) {
 	if page.Total != 2 {
 		t.Fatalf("page.Total = %d, want 2", page.Total)
 	}
-	if store.filter.Query != "Hamilton" || store.filter.Limit != 30 {
+	if store.filter.Query != `100\%\_Hamilton` || store.filter.Limit != 30 {
 		t.Fatalf("normalized filter = %#v", store.filter)
 	}
 	if len(store.filter.Categories) != 2 || store.filter.Categories[0] != CategoryCafe || store.filter.Categories[1] != CategoryBikeShop {
