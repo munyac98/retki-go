@@ -8,8 +8,9 @@ See [onboarding](onboarding.md) for local Mapbox and routing configuration.
 - Click empty map space to add the next stop.
 - Click the route line to insert a stop into that leg. Drag the line to move a
   new via point; routing runs once when the drag ends.
-- Click or tap an existing stop to select it. Use **Make start**, **Make finish**,
-  or **Remove**. Drag the marker to move it. Selecting a marker does not remove it.
+- Click or tap an existing stop to open its menu beside the marker. Use **Make
+  start**, **Make finish**, **Route here again**, or **Remove**. Drag the marker
+  to move it. Selecting a marker does not remove it or create another stop.
 - Expand **Stops** to reorder via points with the arrow buttons.
 - **Reverse** changes travel direction; **Close loop** joins the finish to the start.
 - Use Undo/Redo or Cmd/Ctrl-Z and Cmd/Ctrl-Shift-Z. Geometry history restores
@@ -27,8 +28,19 @@ Route color, width, direction symbols, solid/dashed/dotted patterns, and
 Sunset/Ocean/Forest gradients save with the route and appear in public previews.
 Effort zones and Regroup/Water/Caution cues add rider instructions to the route.
 
-Create separate route options for different groups and assign them together to
-one ride date. Save each option before opening another.
+Use **Duplicate route** to create an alternative from the current geometry.
+The copy opens immediately with a different color; edit its stops to skip a
+climb, shorten the ride, or change the finish. The original remains available
+in **Route options**. Switch between options without leaving the map; each has
+its own geometry and undo history. **Compare options on the map** shows the
+other options as labeled, dashed lines. Up to twelve options can be compared
+at once; saved geometry loads only when needed.
+
+**Save route** saves the active option and keeps the builder open. Copies save
+as new routes; they do not overwrite their source. Unsaved copies are also
+kept in this browser for recovery after a refresh. Save options to keep them
+across browsers and devices. Assign saved options together from the ride date
+editor so riders can choose the version that suits their group.
 
 ## Verification
 

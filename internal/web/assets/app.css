@@ -340,6 +340,24 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-option-check input { width: auto; margin: 0; }
 .route-option-check span { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .route-option-check small { flex: 0 0 auto; color: var(--muted); font-weight: 500; }
+.route-variant-editor { display: grid; gap: 0.5rem; margin-bottom: 0.85rem; border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.7rem; }
+.route-variant-editor header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.route-variant-editor h2 { margin: 0; font-size: var(--text-sm); }
+.route-variant-editor header button { min-height: 2rem; padding: 0.3rem 0.5rem; font-size: var(--text-xs); }
+.route-variant-editor p, .route-option-help { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
+#route-variant-list { display: grid; gap: 0.3rem; max-height: 12rem; overflow-y: auto; }
+#route-variant-list button { display: grid; gap: 0.2rem; min-height: 2.8rem; border: 1px solid var(--border); background: var(--paper); padding: 0.5rem; color: var(--ink); text-align: left; font-size: var(--text-xs); }
+#route-variant-list button small { color: var(--muted); font-weight: 400; }
+#route-variant-list button[aria-pressed="true"] { border-color: var(--route); background: color-mix(in srgb, var(--route) 8%, var(--paper)); }
+.route-compare-toggle { display: flex; align-items: center; gap: 0.45rem; margin: 0; color: var(--muted); font-size: var(--text-xs); }
+.route-compare-toggle input { width: auto; margin: 0; }
+.route-waypoint-popup .mapboxgl-popup-content { padding: 0; border-radius: 0.65rem; box-shadow: var(--shadow-overlay); }
+.route-builder-canvas .route-waypoint-popup { z-index: 6; }
+.route-waypoint-popup .route-selected-stop { margin: 0; border: 0; background: var(--paper); padding: 0.75rem; color: var(--ink); font-size: var(--text-sm); }
+.route-waypoint-popup .route-selected-stop > div { display: grid; grid-template-columns: 1fr 1fr; }
+.route-waypoint-popup .route-selected-stop button { min-height: 2.5rem; }
+.route-waypoint-popup .route-selected-stop button:last-child { position: absolute; top: 0.25rem; right: 0.25rem; width: 1.8rem; min-height: 1.8rem; border: 0; }
+.route-waypoint-popup .route-selected-stop[hidden] { display: none; }
 
 /* Management */
 .management-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: none; width: 15rem; flex-direction: column; border-right: 1px solid var(--border); background: var(--paper); }

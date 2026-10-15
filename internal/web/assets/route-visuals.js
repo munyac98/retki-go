@@ -1,6 +1,6 @@
 (() => {
 	const svgNS = "http://www.w3.org/2000/svg";
-	const defaultAppearance = { color: "#285b4d", width: 6, directionIcon: "arrow" };
+	const defaultAppearance = { color: "#285b4d", width: 6, directionIcon: "arrow", pattern: "solid", gradient: "none" };
 
 	function normalizePoint(point) {
 		if (Array.isArray(point)) {
