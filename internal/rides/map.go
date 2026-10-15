@@ -41,9 +41,16 @@ type MapPoint struct {
 }
 
 type MapResult struct {
-	Items     []MapPoint `json:"items"`
-	Total     int        `json:"total"`
-	Truncated bool       `json:"truncated"`
+	Items     []MapPoint   `json:"items"`
+	Clusters  []MapCluster `json:"clusters,omitempty"`
+	Total     int          `json:"total"`
+	Truncated bool         `json:"truncated"`
+}
+
+type MapCluster struct {
+	Latitude  float64 `json:"lat"`
+	Longitude float64 `json:"lng"`
+	Count     int     `json:"count"`
 }
 
 type mapStore interface {

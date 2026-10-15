@@ -71,6 +71,9 @@
 	const read = (id) => { try { return JSON.parse(document.getElementById(id)?.textContent || "[]") || []; } catch { return []; } };
 	let rides = read("rides-map-rides");
 	let places = read("rides-map-places").filter((p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+	let rideClusters = [];
+	let placeClusters = [];
+	let viewportTruncated = false;
 	const card = document.querySelector("[data-ride-card]");
 	const searchArea = document.querySelector("[data-search-area]");
 	const narrow = () => innerWidth < 760;
@@ -96,11 +99,15 @@
 					icon: spot.rides.length > 1 ? "spot-multi" : `spot-${spot.rides[0].surface || "road"}`,
 					label: spot.rides.length > 1 ? `${spot.rides.length} rides` : spot.rides[0].group,
 				},
-			})),
+			})).concat(rideClusters.map((cluster) => ({
+				type: "Feature", geometry: { type: "Point", coordinates: [cluster.lng, cluster.lat] },
+				properties: { key: "", count: cluster.count, serverCluster: true, label: `${cluster.count} rides`, icon: "spot-multi" },
+			}))),
 		};
 		placeData = {
 			type: "FeatureCollection",
-			features: places.map((place, index) => ({ type: "Feature", geometry: { type: "Point", coordinates: [place.longitude, place.latitude] }, properties: { index, icon: `place-${place.category}`, name: place.name } })),
+			features: places.map((place, index) => ({ type: "Feature", geometry: { type: "Point", coordinates: [place.longitude, place.latitude] }, properties: { index, icon: `place-${place.category}`, name: place.name } }))
+				.concat(placeClusters.map((cluster) => ({ type: "Feature", geometry: { type: "Point", coordinates: [cluster.longitude, cluster.latitude] }, properties: { serverCluster: true, serverCount: cluster.count } }))),
 		};
 	};
 	rebuild();
@@ -179,16 +186,21 @@
 		for (const [name, icon_, color, size, ring] of images) map.addImage(name, await glyph(icon_, color, size, ring), { pixelRatio: 2 });
 		const font = ["DIN Pro Bold", "Arial Unicode MS Bold"];
 
-		map.addSource("places", { type: "geojson", data: placeData, cluster: true, clusterRadius: 40, clusterMaxZoom: 14 });
+		map.addSource("places", { type: "geojson", data: placeData, cluster: true, clusterRadius: 40, clusterMaxZoom: 14, clusterProperties: { places: ["+", ["case", ["has", "serverCount"], ["get", "serverCount"], 1]] } });
 		map.addLayer({ id: "place-clusters", type: "circle", source: "places", filter: ["has", "point_count"], layout: { visibility: "none" }, paint: { "circle-color": "#ffffff", "circle-stroke-color": css("--border-strong"), "circle-stroke-width": 1.5, "circle-radius": ["step", ["get", "point_count"], 13, 10, 17, 50, 22] } });
-		map.addLayer({ id: "place-cluster-count", type: "symbol", source: "places", filter: ["has", "point_count"], layout: { visibility: "none", "text-field": ["get", "point_count_abbreviated"], "text-font": font, "text-size": 12 }, paint: { "text-color": ink } });
+		map.addLayer({ id: "place-cluster-count", type: "symbol", source: "places", filter: ["has", "point_count"], layout: { visibility: "none", "text-field": ["to-string", ["get", "places"]], "text-font": font, "text-size": 12 }, paint: { "text-color": ink } });
 		map.addLayer({ id: "place-points", type: "symbol", source: "places", filter: ["!", ["has", "point_count"]], layout: { visibility: "none", "icon-image": ["get", "icon"], "icon-allow-overlap": true, "text-field": ["step", ["zoom"], "", 14, ["get", "name"]], "text-font": font, "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true }, paint: { "text-color": css("--faint"), "text-halo-color": "#ffffff", "text-halo-width": 1.5 } });
+		map.setFilter("place-points", ["all", ["!", ["has", "point_count"]], ["!=", ["get", "serverCluster"], true]]);
+		map.addLayer({ id: "place-server-clusters", type: "circle", source: "places", filter: ["==", ["get", "serverCluster"], true], layout: { visibility: "none" }, paint: { "circle-color": "#ffffff", "circle-stroke-color": ink, "circle-stroke-width": 2, "circle-radius": 20 } });
+		map.addLayer({ id: "place-server-cluster-count", type: "symbol", source: "places", filter: ["==", ["get", "serverCluster"], true], layout: { visibility: "none", "text-field": ["to-string", ["get", "serverCount"]], "text-font": font, "text-size": 12 }, paint: { "text-color": ink } });
 
 		map.addSource("rides", { type: "geojson", data: rideData, cluster: true, clusterRadius: 50, clusterMaxZoom: 13, clusterProperties: { rides: ["+", ["get", "count"]] } });
 		map.addLayer({ id: "ride-clusters", type: "circle", source: "rides", filter: ["has", "point_count"], paint: { "circle-color": ink, "circle-opacity": 0.92, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5, "circle-radius": ["step", ["get", "rides"], 17, 10, 21, 50, 27, 200, 33] } });
 		map.addLayer({ id: "ride-cluster-count", type: "symbol", source: "rides", filter: ["has", "point_count"], layout: { "text-field": ["to-string", ["get", "rides"]], "text-font": font, "text-size": 13 }, paint: { "text-color": "#ffffff" } });
 		map.addLayer({ id: "spot-selected", type: "circle", source: "rides", filter: ["==", ["get", "key"], ""], paint: { "circle-radius": 24, "circle-color": css("--highlight"), "circle-opacity": 0.9 } });
-		map.addLayer({ id: "spots", type: "symbol", source: "rides", filter: ["!", ["has", "point_count"]], layout: {
+		map.addLayer({ id: "ride-server-clusters", type: "circle", source: "rides", filter: ["==", ["get", "serverCluster"], true], paint: { "circle-color": ink, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5, "circle-radius": ["step", ["get", "count"], 17, 10, 21, 50, 27, 200, 33] } });
+		map.addLayer({ id: "ride-server-cluster-count", type: "symbol", source: "rides", filter: ["==", ["get", "serverCluster"], true], layout: { "text-field": ["to-string", ["get", "count"]], "text-font": font, "text-size": 13 }, paint: { "text-color": "#ffffff" } });
+		map.addLayer({ id: "spots", type: "symbol", source: "rides", filter: ["all", ["!", ["has", "point_count"]], ["!=", ["get", "serverCluster"], true]], layout: {
 			"icon-image": ["get", "icon"], "icon-allow-overlap": true,
 			"text-field": ["step", ["zoom"], "", 12, ["get", "label"]], "text-font": font, "text-size": 12, "text-offset": [0, 1.45], "text-anchor": "top", "text-optional": true, "text-max-width": 10,
 		}, paint: { "text-color": ink, "text-halo-color": "#ffffff", "text-halo-width": 1.6 } });
@@ -202,9 +214,13 @@
 		});
 		zoomInto("rides", "ride-clusters");
 		zoomInto("places", "place-clusters");
+		for (const layer of ["ride-server-clusters", "place-server-clusters"]) map.on("click", layer, (event) => {
+			map.once("moveend", loadViewport);
+			map.easeTo({ center: event.features[0].geometry.coordinates, zoom: Math.min(15, map.getZoom() + 3) });
+		});
 		map.on("click", "spots", (event) => { event.originalEvent.handled = true; openSpot(event.features[0].properties.key); });
 		map.on("click", "place-points", (event) => openPlace(event.features[0].properties.index));
-		for (const layer of ["ride-clusters", "spots", "place-clusters", "place-points"]) {
+		for (const layer of ["ride-clusters", "ride-server-clusters", "spots", "place-clusters", "place-server-clusters", "place-points"]) {
 			map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
 			map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
 		}
@@ -213,7 +229,7 @@
 		const toggle = document.querySelector("[data-places-toggle]");
 		const showPlaces = (on) => {
 			toggle?.setAttribute("aria-pressed", String(on));
-			for (const layer of ["place-clusters", "place-cluster-count", "place-points"]) map.setLayoutProperty(layer, "visibility", on ? "visible" : "none");
+			for (const layer of ["place-clusters", "place-cluster-count", "place-points", "place-server-clusters", "place-server-cluster-count"]) map.setLayoutProperty(layer, "visibility", on ? "visible" : "none");
 		};
 		toggle?.addEventListener("click", () => showPlaces(toggle.getAttribute("aria-pressed") !== "true"));
 		showPlaces(rides.length === 0);
@@ -233,6 +249,11 @@
 		const listed = document.querySelectorAll("[data-ride-id]").length;
 		const notice = document.querySelector("[data-map-notice]");
 		if (!notice) return;
+		if (rideClusters.length || viewportTruncated) {
+			notice.hidden = false;
+			notice.textContent = "Zoom in to see every result in this area.";
+			return;
+		}
 		notice.hidden = listed <= rides.length;
 		notice.textContent = rides.length === 0 ? "These rides don't have a map location yet." : "Some rides in the list don't have a map location yet.";
 	};
@@ -249,6 +270,74 @@
 	});
 	updateNotice();
 	bindRows();
+
+	const dropLabel = (value) => ({ no_drop: "No drop", regroup: "Regroup", drop: "Drop" })[value] || "Regroup";
+	const dropClass = (value) => value === "no_drop" ? "tag--good" : value === "drop" ? "tag--warn" : "";
+	const dateParts = (value) => {
+		const date = new Date(value);
+		return {
+			key: date.toISOString().slice(0, 10),
+			short: new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }).format(date),
+			long: new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(date),
+		};
+	};
+	const browserRide = (point) => {
+		const date = dateParts(point.date);
+		const facts = [];
+		if (point.distanceKm != null) facts.push(`${Math.round(point.distanceKm)} km`);
+		if (point.elevationM != null) facts.push(`${point.elevationM} m up`);
+		if (point.paceKmh != null) facts.push(`${Math.round(point.paceKmh)} km/h`);
+		(point.rideTypes || []).forEach((type) => facts.push(type === "mountain_bike" ? "Mountain bike" : type.charAt(0).toUpperCase() + type.slice(1)));
+		return { ...point, facts, surface: point.rideTypes?.[0] || "road", style: dropLabel(point.dropPolicy), styleTag: dropClass(point.dropPolicy),
+			label: `${date.short} ${point.startTime}`, when: `${date.long} · ${point.startTime}`, dateKey: date.key,
+			url: `/group-rides/${encodeURIComponent(point.rideSlug)}?date=${date.key}` };
+	};
+	const renderViewportList = () => {
+		const list = document.querySelector(".map-panel__list");
+		if (!list) return;
+		if (location.pathname === "/places") {
+			list.innerHTML = places.length ? places.map((place, index) => `<button class="place-row" type="button" data-place-index="${index}"><span class="place-pin place-pin--${text(place.category)}">${icon(place.category)}</span><span><strong>${text(place.name)}</strong><span>${text(place.address)}</span></span></button>`).join("") : `<div class="map-panel__empty"><p>${placeClusters.length ? "Zoom in to see individual places." : "No places in this map area."}</p></div>`;
+			return;
+		}
+		if (!rides.length) {
+			list.innerHTML = `<div class="map-panel__empty"><p>${rideClusters.length ? "Zoom in to see individual rides." : "No rides in this map area."}</p></div>`;
+			return;
+		}
+		const days = new Map();
+		for (const ride of rides) {
+			if (!days.has(ride.dateKey)) days.set(ride.dateKey, []);
+			days.get(ride.dateKey).push(ride);
+		}
+		list.innerHTML = [...days.entries()].map(([key, dayRides]) => `<section class="ride-day"><h2 class="ride-day__head"><strong>${text(dayRides[0].when.split(" · ")[0])}</strong> <span>${text(new Intl.DateTimeFormat("en", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`)))}</span></h2>${dayRides.map((ride) => `<a class="ride-row" href="${text(ride.url)}" data-ride-id="${text(ride.id)}"><span class="ride-row__time">${text(ride.startTime)}</span><span class="ride-row__body"><strong>${text(ride.group)}</strong><span>${text(ride.facts.join(" · "))}</span></span>${ride.distanceKm == null ? "" : `<span class="ride-row__km">${Math.round(ride.distanceKm)} km</span>`}</a>`).join("")}</section>`).join("");
+	};
+	let viewportRequest;
+	const loadViewport = async () => {
+		const bounds = map.getBounds();
+		const query = new URLSearchParams();
+		for (const [key, value] of new FormData(form)) if (String(value).trim() !== "" && !["near", "lat", "lng", "radius", "place"].includes(key)) query.append(key, value);
+		query.set("west", bounds.getWest().toFixed(6)); query.set("south", bounds.getSouth().toFixed(6));
+		query.set("east", bounds.getEast().toFixed(6)); query.set("north", bounds.getNorth().toFixed(6)); query.set("zoom", map.getZoom().toFixed(2));
+		viewportRequest?.abort();
+		viewportRequest = new AbortController();
+		try {
+			const endpoints = location.pathname === "/places" ? ["/api/public/places/map"] : ["/api/public/rides/map", "/api/public/places/map"];
+			const payloads = await Promise.all(endpoints.map(async (endpoint) => {
+				const response = await fetch(`${endpoint}?${query}`, { signal: viewportRequest.signal, headers: { Accept: "application/json" } });
+				if (!response.ok) throw new Error();
+				return response.json();
+			}));
+			const ridePayload = location.pathname === "/places" ? null : payloads[0];
+			const placePayload = payloads[payloads.length - 1];
+			if (ridePayload) { rides = ridePayload.items.map(browserRide); rideClusters = ridePayload.clusters || []; }
+			places = placePayload.items || []; placeClusters = placePayload.clusters || [];
+			viewportTruncated = Boolean(ridePayload?.truncated || placePayload.truncated);
+			rebuild(); map.getSource("rides")?.setData(rideData); map.getSource("places")?.setData(placeData);
+			openSpot(null); renderViewportList(); bindRows(); updateNotice();
+			if (searchArea) searchArea.hidden = true;
+		} catch (error) {
+			if (error.name !== "AbortError" && searchArea) searchArea.hidden = false;
+		}
+	};
 
 	// Live search: typing or changing a filter updates the list and map in place after a short pause.
 	// The server renders the results, so they match a normal search exactly, and the address bar stays shareable.
@@ -270,6 +359,7 @@
 			const parse = (id) => { try { return JSON.parse(next.getElementById(id)?.textContent || "[]") || []; } catch { return []; } };
 			rides = parse("rides-map-rides");
 			places = parse("rides-map-places").filter((p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+			rideClusters = []; placeClusters = []; viewportTruncated = false;
 			rebuild();
 			map.getSource("rides")?.setData(rideData);
 			map.getSource("places")?.setData(placeData);
@@ -294,15 +384,5 @@
 	map.on("dragstart", () => { movedByUser = true; });
 	map.on("zoomstart", (event) => { if (event.originalEvent) movedByUser = true; });
 	map.on("moveend", () => { if (movedByUser && searchArea) searchArea.hidden = false; });
-	searchArea?.addEventListener("click", () => {
-		const center = map.getCenter(), corner = map.getBounds().getNorthEast();
-		const radius = Math.min(100, Math.max(5, Math.round(center.distanceTo(corner) / 1000)));
-		const next = new URLSearchParams(location.search);
-		next.delete("near");
-		next.set("lat", center.lat.toFixed(5));
-		next.set("lng", center.lng.toFixed(5));
-		next.set("radius", String(radius));
-		next.set("place", "this map area");
-		location.assign("/?" + next.toString());
-	});
+	searchArea?.addEventListener("click", loadViewport);
 })();

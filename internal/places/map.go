@@ -22,9 +22,16 @@ type MapFilter struct {
 }
 
 type MapResult struct {
-	Items     []Place `json:"items"`
-	Total     int     `json:"total"`
-	Truncated bool    `json:"truncated"`
+	Items     []Place      `json:"items"`
+	Clusters  []MapCluster `json:"clusters,omitempty"`
+	Total     int          `json:"total"`
+	Truncated bool         `json:"truncated"`
+}
+
+type MapCluster struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	Count     int     `json:"count"`
 }
 
 type mapStore interface {

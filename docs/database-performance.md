@@ -83,11 +83,13 @@ non-deleted ride dates with complete meetup coordinates. Searches still apply
 an exact spherical-distance check after the bounding box removes distant rows.
 
 The public map APIs query the visible rectangle directly and accept bounds that
-cross the antimeridian. They return at most 500 points with exact `total` and
-`truncated` metadata, cover at most 93 days per ride request, and use partial
-latitude/longitude indexes for viewport scans. Responses are briefly cacheable
-by the browser and shared edge caches. The page list remains independently
-bounded, so moving the map never requires an unbounded HTML or geometry load.
+cross the antimeridian. At zoom 8 and above they return at most 500 points with
+exact `total` and `truncated` metadata. Wider views aggregate records into grid
+clusters in PostgreSQL and return at most 500 cluster centroids. Ride requests
+cover at most 93 days. Partial latitude/longitude indexes support viewport
+scans, and responses are briefly cacheable by browsers and shared edge caches.
+The page list remains independently bounded; “Search this area” replaces its
+map and list data from these JSON responses without downloading another page.
 
 ## Timeouts and retries
 
