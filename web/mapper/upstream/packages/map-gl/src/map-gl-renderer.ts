@@ -177,6 +177,7 @@ class MapGlRendererSession implements RouteRendererSession {
   private draggedAnnotation: DraggedAnnotation | undefined;
   private lineDrag: LineDrag | undefined;
   private suppressClickUntil = 0;
+  private readonly pendingMapClicks = new Set<ReturnType<typeof setTimeout>>();
   private waypointDragStart?: {x:number;y:number};
   private waypointDragCoordinate?: Coordinate;
   private waypointDragMoved = false;
@@ -225,33 +226,29 @@ class MapGlRendererSession implements RouteRendererSession {
         error: event.error instanceof Error ? event.error : new Error(String(event.error)),
       });
     });
-    this.map.on("mousedown", () => { this.suppressClickUntil = 0; });
+    this.map.on("mousedown", event => {
+      this.suppressClickUntil = 0;
+      if ((event.originalEvent.detail ?? 0) > 1) this.cancelPendingMapClicks();
+    });
     this.map.on("touchstart", () => { this.suppressClickUntil = 0; });
+    const cancelPendingClicks = () => this.cancelPendingMapClicks();
+    this.map.on("dblclick", cancelPendingClicks);
+    this.map.on("movestart", cancelPendingClicks);
     this.map.on("click", (event) => {
       if (Date.now() < this.suppressClickUntil) return;
+      if ((event.originalEvent.detail ?? 0) > 1) { this.cancelPendingMapClicks(); return; }
       const target = this.targetAt(event.point);
-      if (target.kind !== "map") {
-        this.emit({
-          type: "target.activate",
-          target,
-          coordinate: {
-            longitude: event.lngLat.lng,
-            latitude: event.lngLat.lat,
-          },
-          screenPoint: { x: event.point.x, y: event.point.y },
-          trigger: "primary",
-        });
-        return;
-      }
-      this.emit({
-        type: "map.click",
-        coordinate: {
-          longitude: event.lngLat.lng,
-          latitude: event.lngLat.lat,
-        },
+      const coordinate = { longitude: event.lngLat.lng, latitude: event.lngLat.lat };
+      const screenPoint = { x: event.point.x, y: event.point.y };
+      // Native double-click zoom also emits two clicks. Keep all primary
+      // actions in order so a quick shaping point then rejoin still works.
+      this.queuePrimaryClick(() => {
+        if (target.kind === "map") this.emit({ type: "map.click", coordinate });
+        else this.emit({ type: "target.activate", target, coordinate, screenPoint, trigger: "primary" });
       });
     });
     this.map.on("contextmenu", (event) => {
+      this.cancelPendingMapClicks();
       event.originalEvent.preventDefault();
       this.emit({
         type: "target.activate",
@@ -337,7 +334,18 @@ class MapGlRendererSession implements RouteRendererSession {
     return () => this.listeners.delete(listener);
   }
 
+  private queuePrimaryClick(action: () => void): void {
+    const timer = setTimeout(() => { this.pendingMapClicks.delete(timer); action(); }, 500);
+    this.pendingMapClicks.add(timer);
+  }
+
+  private cancelPendingMapClicks(): void {
+    for (const timer of this.pendingMapClicks) clearTimeout(timer);
+    this.pendingMapClicks.clear();
+  }
+
   destroy(): void {
+    this.cancelPendingMapClicks();
     if (this.gradientAnimationFrame !== undefined) {
       cancelAnimationFrame(this.gradientAnimationFrame);
     }
@@ -858,7 +866,8 @@ class MapGlRendererSession implements RouteRendererSession {
       this.map.dragPan.enable();this.map.getCanvas().style.cursor="grab";
       this.suppressClickUntil=Date.now()+500;
       source(this.map,WAYPOINT_SOURCE_ID).setData(waypointGeoJson(this.document,undefined,undefined,this.options.waypointStyle));
-      this.emit(this.waypointDragMoved ? {type:"waypoint.move",waypointId,coordinate} : {type:"target.activate",target:{kind:"waypoint",waypointId},coordinate,screenPoint:{x:start.x,y:start.y},trigger:"primary"});
+      if (this.waypointDragMoved) this.emit({type:"waypoint.move",waypointId,coordinate});
+      else this.queuePrimaryClick(() => this.emit({type:"target.activate",target:{kind:"waypoint",waypointId},coordinate,screenPoint:{x:start.x,y:start.y},trigger:"primary"}));
     };
     this.map.on("mousedown",WAYPOINT_HIT_LAYER_ID,start);
     this.map.on("touchstart",WAYPOINT_HIT_LAYER_ID,start);
@@ -1000,15 +1009,11 @@ class MapGlRendererSession implements RouteRendererSession {
       source(this.map, ROUTE_DRAG_SOURCE_ID).setData(emptyLineGeoJson());
       this.suppressClickUntil = Date.now() + 500;
       const coordinate = { longitude: event.lngLat.lng, latitude: event.lngLat.lat };
-      this.emit(drag.moved
-        ? { type: "segment.move", segmentId: drag.segmentId, coordinate }
-        : {
-            type: "target.activate",
-            target: { kind: "segment", segmentId: drag.segmentId },
-            coordinate,
-            screenPoint: { x: event.point.x, y: event.point.y },
-            trigger: "primary",
-          });
+      if (drag.moved) this.emit({ type: "segment.move", segmentId: drag.segmentId, coordinate });
+      else this.queuePrimaryClick(() => this.emit({
+        type: "target.activate", target: { kind: "segment", segmentId: drag.segmentId },
+        coordinate, screenPoint: { x: event.point.x, y: event.point.y }, trigger: "primary",
+      }));
     });
   }
 

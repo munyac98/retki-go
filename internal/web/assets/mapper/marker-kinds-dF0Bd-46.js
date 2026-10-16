@@ -2700,6 +2700,7 @@ var W = "the-mapper-route-alternatives", Hn = "the-mapper-route-alternatives-cas
 	draggedAnnotation;
 	lineDrag;
 	suppressClickUntil = 0;
+	pendingMapClicks = /* @__PURE__ */ new Set();
 	waypointDragStart;
 	waypointDragCoordinate;
 	waypointDragMoved = !1;
@@ -2736,34 +2737,39 @@ var W = "the-mapper-route-alternatives", Hn = "the-mapper-route-alternatives-cas
 				type: "renderer.error",
 				error: e.error instanceof Error ? e.error : Error(String(e.error))
 			});
-		}), this.map.on("mousedown", () => {
-			this.suppressClickUntil = 0;
+		}), this.map.on("mousedown", (e) => {
+			this.suppressClickUntil = 0, (e.originalEvent.detail ?? 0) > 1 && this.cancelPendingMapClicks();
 		}), this.map.on("touchstart", () => {
 			this.suppressClickUntil = 0;
-		}), this.map.on("click", (e) => {
+		});
+		let i = () => this.cancelPendingMapClicks();
+		this.map.on("dblclick", i), this.map.on("movestart", i), this.map.on("click", (e) => {
 			if (Date.now() < this.suppressClickUntil) return;
-			let t = this.targetAt(e.point);
-			t.kind === "map" ? this.emit({
-				type: "map.click",
-				coordinate: {
-					longitude: e.lngLat.lng,
-					latitude: e.lngLat.lat
-				}
-			}) : this.emit({
-				type: "target.activate",
-				target: t,
-				coordinate: {
-					longitude: e.lngLat.lng,
-					latitude: e.lngLat.lat
-				},
-				screenPoint: {
-					x: e.point.x,
-					y: e.point.y
-				},
-				trigger: "primary"
+			if ((e.originalEvent.detail ?? 0) > 1) {
+				this.cancelPendingMapClicks();
+				return;
+			}
+			let t = this.targetAt(e.point), n = {
+				longitude: e.lngLat.lng,
+				latitude: e.lngLat.lat
+			}, r = {
+				x: e.point.x,
+				y: e.point.y
+			};
+			this.queuePrimaryClick(() => {
+				t.kind === "map" ? this.emit({
+					type: "map.click",
+					coordinate: n
+				}) : this.emit({
+					type: "target.activate",
+					target: t,
+					coordinate: n,
+					screenPoint: r,
+					trigger: "primary"
+				});
 			});
 		}), this.map.on("contextmenu", (e) => {
-			e.originalEvent.preventDefault(), this.emit({
+			this.cancelPendingMapClicks(), e.originalEvent.preventDefault(), this.emit({
 				type: "target.activate",
 				target: this.targetAt(e.point),
 				coordinate: {
@@ -2827,8 +2833,18 @@ var W = "the-mapper-route-alternatives", Hn = "the-mapper-route-alternatives-cas
 	subscribe(e) {
 		return this.listeners.add(e), () => this.listeners.delete(e);
 	}
+	queuePrimaryClick(e) {
+		let t = setTimeout(() => {
+			this.pendingMapClicks.delete(t), e();
+		}, 500);
+		this.pendingMapClicks.add(t);
+	}
+	cancelPendingMapClicks() {
+		for (let e of this.pendingMapClicks) clearTimeout(e);
+		this.pendingMapClicks.clear();
+	}
 	destroy() {
-		this.gradientAnimationFrame !== void 0 && cancelAnimationFrame(this.gradientAnimationFrame), this.alternativeAnimationFrame !== void 0 && cancelAnimationFrame(this.alternativeAnimationFrame), this.sectionAnimationFrame !== void 0 && cancelAnimationFrame(this.sectionAnimationFrame);
+		this.cancelPendingMapClicks(), this.gradientAnimationFrame !== void 0 && cancelAnimationFrame(this.gradientAnimationFrame), this.alternativeAnimationFrame !== void 0 && cancelAnimationFrame(this.alternativeAnimationFrame), this.sectionAnimationFrame !== void 0 && cancelAnimationFrame(this.sectionAnimationFrame);
 		for (let e of [...this.contributionSessions.keys()].reverse()) this.removeContribution(e);
 		this.unsubscribeContributions?.(), this.listeners.clear(), this.unsubscribeAssets?.(), this.unsubscribeMarkerKinds?.();
 		try {
@@ -3419,11 +3435,11 @@ var W = "the-mapper-route-alternatives", Hn = "the-mapper-route-alternatives-cas
 			}, X(this.map, J).setData(Xr(this.document, this.draggedWaypointId, [e.lngLat.lng, e.lngLat.lat], this.options.waypointStyle))));
 		}, n = (e) => {
 			let t = this.draggedWaypointId, n = this.waypointDragCoordinate, r = this.waypointDragStart;
-			t && n && r && (this.draggedWaypointId = void 0, this.waypointDragStart = void 0, this.map.dragPan.enable(), this.map.getCanvas().style.cursor = "grab", this.suppressClickUntil = Date.now() + 500, X(this.map, J).setData(Xr(this.document, void 0, void 0, this.options.waypointStyle)), this.emit(this.waypointDragMoved ? {
+			t && n && r && (this.draggedWaypointId = void 0, this.waypointDragStart = void 0, this.map.dragPan.enable(), this.map.getCanvas().style.cursor = "grab", this.suppressClickUntil = Date.now() + 500, X(this.map, J).setData(Xr(this.document, void 0, void 0, this.options.waypointStyle)), this.waypointDragMoved ? this.emit({
 				type: "waypoint.move",
 				waypointId: t,
 				coordinate: n
-			} : {
+			}) : this.queuePrimaryClick(() => this.emit({
 				type: "target.activate",
 				target: {
 					kind: "waypoint",
@@ -3435,7 +3451,7 @@ var W = "the-mapper-route-alternatives", Hn = "the-mapper-route-alternatives-cas
 					y: r.y
 				},
 				trigger: "primary"
-			}));
+			})));
 		};
 		this.map.on("mousedown", Y, e), this.map.on("touchstart", Y, e), this.map.on("mousemove", t), this.map.on("touchmove", t), this.map.on("mouseup", n), this.map.on("touchend", n), this.map.on("touchcancel", () => {
 			this.draggedWaypointId = void 0, this.waypointDragStart = void 0, this.map.dragPan.enable(), X(this.map, J).setData(Xr(this.document, void 0, void 0, this.options.waypointStyle));
@@ -3540,11 +3556,11 @@ var W = "the-mapper-route-alternatives", Hn = "the-mapper-route-alternatives-cas
 				longitude: e.lngLat.lng,
 				latitude: e.lngLat.lat
 			};
-			this.emit(t.moved ? {
+			t.moved ? this.emit({
 				type: "segment.move",
 				segmentId: t.segmentId,
 				coordinate: n
-			} : {
+			}) : this.queuePrimaryClick(() => this.emit({
 				type: "target.activate",
 				target: {
 					kind: "segment",
@@ -3556,7 +3572,7 @@ var W = "the-mapper-route-alternatives", Hn = "the-mapper-route-alternatives-cas
 					y: e.point.y
 				},
 				trigger: "primary"
-			});
+			}));
 		});
 	}
 	targetAt(e) {
