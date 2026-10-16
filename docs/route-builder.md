@@ -103,3 +103,9 @@ map. Focus the profile and use Left/Right arrow keys to move between samples.
 The chart resizes without stretching its position dot, and large paths retain
 per-pixel elevation extremes to keep rendering bounded. Missing elevation data
 shows an empty state rather than a fabricated profile.
+
+Direction symbols use compact filled shapes with restrained spacing and no
+heavy default halo. The mapper draws them as signed-distance images that stay
+aligned with travel direction when the camera rotates. Legacy routes receive
+160-pixel default spacing when opened; saved custom size/spacing/halo settings
+remain unchanged. Older public previews use smaller, unoutlined direction glyphs.

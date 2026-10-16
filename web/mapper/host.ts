@@ -14,7 +14,7 @@ const point = (c: any, elevation?: number) => ({ lng: c.longitude, lat: c.latitu
 function styleFromLegacy(a: any) {
  const style = a?.appearance || {};
  const colors: Record<string, string[]> = { sunset:['#6d28d9','#db2777','#f97316','#facc15'], ocean:['#0f766e','#0891b2','#2563eb','#312e81'], forest:['#14532d','#16a34a','#84cc16','#facc15'] };
- return { color:style.color || '#285b4d', width:style.width || 6, direction:{enabled:style.directionIcon !== 'none',icon:style.directionIcon || 'arrow',size:1,spacing:70},
+ return { color:style.color || '#285b4d', width:style.width || 6, direction:{enabled:style.directionIcon !== 'none',icon:style.directionIcon || 'chevron',size:.95,spacing:160},
   ...(style.pattern==='dashed'?{dash:[2,2]}:style.pattern==='dotted'?{dash:[.25,1.5]}:{}),
   ...(colors[style.gradient]?{gradient:colors[style.gradient].map((color,i,all)=>({color,offset:i/(all.length-1)}))}:{}),
  };

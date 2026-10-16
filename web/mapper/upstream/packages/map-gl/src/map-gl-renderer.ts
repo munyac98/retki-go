@@ -536,16 +536,17 @@ class MapGlRendererSession implements RouteRendererSession {
       source: ROUTE_SOURCE_ID,
       layout: {
         "symbol-placement": "line",
-        "symbol-spacing": 120,
+        "symbol-spacing": 160,
         "icon-image": directionIconId("chevron"),
         "icon-keep-upright": false,
         "icon-rotation-alignment": "map",
-        "icon-size": 0.85,
+        "icon-size": 0.95,
+        "icon-padding": 2,
       },
       paint: {
         "icon-color": "#ffffff",
-        "icon-halo-color": "rgba(15,23,42,0.58)",
-        "icon-halo-width": 1,
+        "icon-halo-color": "rgba(0,0,0,0)",
+        "icon-halo-width": 0,
       },
     });
     this.map.addLayer({
@@ -1287,12 +1288,12 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.setPaintProperty(
       ROUTE_ARROW_LAYER_ID,
       "icon-halo-color",
-      direction?.haloColor ?? "rgba(0,0,0,0.78)",
+      direction?.haloColor ?? "rgba(0,0,0,0)",
     );
-    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-halo-width", direction?.haloWidth ?? 0.75);
-    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-opacity", direction?.opacity ?? 0.92);
-    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "icon-size", direction?.size ?? 0.72);
-    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "symbol-spacing", direction?.spacing ?? 110);
+    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-halo-width", direction?.haloWidth ?? 0);
+    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-opacity", direction?.opacity ?? 1);
+    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "icon-size", direction?.size ?? 0.95);
+    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "symbol-spacing", direction?.spacing ?? 160);
   }
 
   private renderGradient(): void {
@@ -1427,9 +1428,9 @@ function pointToSegmentDistance(
 
 function builtInDirectionIcons(): readonly MapGlDirectionIcon[] {
   return [
-    strokeDirectionIcon("chevron", [[12, 9], [31, 24], [12, 39]], 4),
-    strokeDirectionIcon("arrow", [[7, 24], [38, 24], [25, 11], [38, 24], [25, 37]], 3.5),
-    directionIcon("triangle", [[11, 9], [39, 24], [11, 39]]),
+    directionIcon("chevron", [[17, 16], [22, 16], [30, 24], [22, 32], [17, 32], [25, 24]]),
+    directionIcon("arrow", [[14, 22], [24, 22], [24, 17], [32, 24], [24, 31], [24, 26], [14, 26]]),
+    directionIcon("triangle", [[18, 17], [28, 24], [18, 31]]),
   ];
 }
 
@@ -1460,37 +1461,6 @@ function mountainsJerseyPatternImage(size: number, radius: number, phase: number
 
 function directionIcon(id: string, points: readonly (readonly number[])[]): MapGlDirectionIcon {
   return { id, image: directionIconImage(points), pixelRatio: 2, sdf: true };
-}
-
-function strokeDirectionIcon(
-  id: string,
-  points: readonly (readonly number[])[],
-  width: number,
-): MapGlDirectionIcon {
-  const size = 48;
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      let distance = Number.POSITIVE_INFINITY;
-      for (let index = 0; index < points.length - 1; index += 1) {
-        const start = points[index];
-        const end = points[index + 1];
-        if (!start || !end) continue;
-        distance = Math.min(distance, pointToSegmentDistance(
-          { x: x + 0.5, y: y + 0.5 },
-          { x: start[0] ?? 0, y: start[1] ?? 0 },
-          { x: end[0] ?? 0, y: end[1] ?? 0 },
-        ));
-      }
-      const alpha = Math.max(0, Math.min(255, (width / 2 + 1 - distance) * 160));
-      const offset = (y * size + x) * 4;
-      data[offset] = 255;
-      data[offset + 1] = 255;
-      data[offset + 2] = 255;
-      data[offset + 3] = alpha;
-    }
-  }
-  return { id, image: { width: size, height: size, data }, pixelRatio: 2, sdf: true };
 }
 
 function directionIconId(id: string) {
@@ -1529,6 +1499,12 @@ function patternImage(size: number, visible: (x: number, y: number) => boolean) 
   return { width: size, height: size, data };
 }
 
+// The Mapbox SDF shader places the edge at 0.75 with an eight-pixel distance range.
+// Use distance, not coverage alpha, to keep corners and optional halos consistent.
+function signedDistanceAlpha(distance: number): number {
+  return Math.round(Math.max(0, Math.min(255, 255 * (0.75 + distance / 8))));
+}
+
 function directionIconImage(points: readonly (readonly number[])[]) {
   const size = 48;
   const data = new Uint8Array(size * size * 4);
@@ -1536,7 +1512,7 @@ function directionIconImage(points: readonly (readonly number[])[]) {
     for (let x = 0; x < size; x += 1) {
       const inside = pointInPolygon(x + 0.5, y + 0.5, points);
       const distance = polygonDistance(x + 0.5, y + 0.5, points);
-      const alpha = Math.max(0, Math.min(255, 128 + (inside ? distance : -distance) * 16));
+      const alpha = signedDistanceAlpha(inside ? distance : -distance);
       const index = (y * size + x) * 4;
       data[index] = 255;
       data[index + 1] = 255;

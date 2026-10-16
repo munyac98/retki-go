@@ -261,9 +261,9 @@
 	}
 	function d(e) {
 		return {
-			chevron: "❯",
-			arrow: "➤",
-			triangle: "▶"
+			chevron: "›",
+			arrow: "→",
+			triangle: "▸"
 		}[e] || "";
 	}
 	function f(e) {
@@ -298,7 +298,7 @@
 	}
 	function p(e, t, n) {
 		let r = u(n);
-		return e.getLayer(`${t}-casing`) && e.setPaintProperty(`${t}-casing`, "line-width", r.width + 4), e.getLayer(`${t}-line`) && (e.setPaintProperty(`${t}-line`, "line-color", r.color), e.setPaintProperty(`${t}-line`, "line-width", r.width), e.setPaintProperty(`${t}-line`, "line-dasharray", r.pattern === "dashed" ? [2, 1.5] : r.pattern === "dotted" ? [0, 1.5] : null), e.setPaintProperty(`${t}-line`, "line-gradient", f(r))), e.getLayer(`${t}-direction`) && (e.setLayoutProperty(`${t}-direction`, "visibility", r.directionIcon === "none" ? "none" : "visible"), e.setLayoutProperty(`${t}-direction`, "text-field", d(r.directionIcon)), e.setLayoutProperty(`${t}-direction`, "text-size", r.directionIcon === "chevron" ? 22 : 17)), r;
+		return e.getLayer(`${t}-casing`) && e.setPaintProperty(`${t}-casing`, "line-width", r.width + 4), e.getLayer(`${t}-line`) && (e.setPaintProperty(`${t}-line`, "line-color", r.color), e.setPaintProperty(`${t}-line`, "line-width", r.width), e.setPaintProperty(`${t}-line`, "line-dasharray", r.pattern === "dashed" ? [2, 1.5] : r.pattern === "dotted" ? [0, 1.5] : null), e.setPaintProperty(`${t}-line`, "line-gradient", f(r))), e.getLayer(`${t}-direction`) && (e.setLayoutProperty(`${t}-direction`, "visibility", r.directionIcon === "none" ? "none" : "visible"), e.setLayoutProperty(`${t}-direction`, "text-field", d(r.directionIcon)), e.setLayoutProperty(`${t}-direction`, "text-size", 14)), r;
 	}
 	function m(e, t, n, r) {
 		let i = u(r);
@@ -336,9 +336,9 @@
 			source: t,
 			layout: {
 				"symbol-placement": "line",
-				"symbol-spacing": 115,
+				"symbol-spacing": 160,
 				"text-field": d(i.directionIcon),
-				"text-size": i.directionIcon === "chevron" ? 22 : 17,
+				"text-size": 14,
 				"text-rotation-alignment": "map",
 				"text-pitch-alignment": "map",
 				"text-keep-upright": !1,
@@ -346,8 +346,8 @@
 			},
 			paint: {
 				"text-color": "#ffffff",
-				"text-halo-color": "rgba(0,0,0,0.82)",
-				"text-halo-width": 1.6
+				"text-halo-color": "rgba(0,0,0,0)",
+				"text-halo-width": 0
 			}
 		});
 	}
@@ -2882,11 +2882,11 @@ var W = "the-mapper-route-alternatives", Bn = "the-mapper-route-alternatives-cas
 			}
 		});
 		for (let e of Or()) {
-			let t = Nr(e.id);
+			let t = Mr(e.id);
 			this.map.hasImage(t) || this.map.addImage(t, e.image, { pixelRatio: e.pixelRatio ?? 1 });
 		}
 		for (let e of this.options.linePatterns ?? []) {
-			let t = Nr(e.id);
+			let t = Mr(e.id);
 			this.map.hasImage(t) && this.map.removeImage(t), this.map.addImage(t, e.image, { pixelRatio: e.pixelRatio ?? 1 });
 		}
 		this.map.addLayer({
@@ -2899,19 +2899,19 @@ var W = "the-mapper-route-alternatives", Bn = "the-mapper-route-alternatives-cas
 				visibility: "none"
 			},
 			paint: {
-				"line-pattern": Nr("dots"),
+				"line-pattern": Mr("dots"),
 				"line-width": 5
 			}
 		});
 		for (let e of Dr()) {
-			let t = Mr(e.id);
+			let t = jr(e.id);
 			this.map.hasImage(t) || this.map.addImage(t, e.image, {
 				pixelRatio: e.pixelRatio ?? 1,
 				sdf: e.sdf ?? !1
 			});
 		}
 		for (let e of this.options.directionIcons ?? []) {
-			let t = Mr(e.id);
+			let t = jr(e.id);
 			this.map.hasImage(t) && this.map.removeImage(t), this.map.addImage(t, e.image, {
 				pixelRatio: e.pixelRatio ?? 1,
 				sdf: e.sdf ?? !1
@@ -2995,16 +2995,17 @@ var W = "the-mapper-route-alternatives", Bn = "the-mapper-route-alternatives-cas
 			source: G,
 			layout: {
 				"symbol-placement": "line",
-				"symbol-spacing": 120,
-				"icon-image": Mr("chevron"),
+				"symbol-spacing": 160,
+				"icon-image": jr("chevron"),
 				"icon-keep-upright": !1,
 				"icon-rotation-alignment": "map",
-				"icon-size": .85
+				"icon-size": .95,
+				"icon-padding": 2
 			},
 			paint: {
 				"icon-color": "#ffffff",
-				"icon-halo-color": "rgba(15,23,42,0.58)",
-				"icon-halo-width": 1
+				"icon-halo-color": "rgba(0,0,0,0)",
+				"icon-halo-width": 0
 			}
 		}), this.map.addLayer({
 			id: Jn,
@@ -3649,7 +3650,7 @@ var W = "the-mapper-route-alternatives", Bn = "the-mapper-route-alternatives-cas
 						"line-join": "round"
 					},
 					paint: {
-						"line-pattern": Nr(i.pattern.id),
+						"line-pattern": Mr(i.pattern.id),
 						"line-opacity": i.opacity ?? n.opacity ?? .72,
 						"line-width": i.width ?? n.width ?? 4
 					}
@@ -3678,13 +3679,13 @@ var W = "the-mapper-route-alternatives", Bn = "the-mapper-route-alternatives-cas
 		this.map.setPaintProperty(Kn, "line-width", e), this.map.setPaintProperty(qn, "line-width", e), this.map.setPaintProperty(Gn, "line-width", e + (this.options.routeAppearance?.casingWidth ?? 4)), this.map.setPaintProperty(Wn, "line-width", e + (this.options.routeAppearance?.shadowWidth ?? 7)), this.map.setPaintProperty(Kn, "line-dasharray", this.document.style.dash ? [...this.document.style.dash] : [1, 0]);
 		let t = this.document.style.pattern?.id;
 		if (this.map.setLayoutProperty(qn, "visibility", t ? "visible" : "none"), t) {
-			let e = Nr(t);
+			let e = Mr(t);
 			this.map.hasImage(e) && this.map.setPaintProperty(qn, "line-pattern", e);
 		}
 		let n = this.document.style.direction;
 		this.map.setLayoutProperty(K, "visibility", n?.enabled === !1 ? "none" : "visible");
-		let r = Mr(n?.icon ?? "chevron");
-		this.map.setLayoutProperty(K, "icon-image", this.map.hasImage(r) ? r : Mr("chevron")), this.map.setPaintProperty(K, "icon-color", n?.color ?? "#ffffff"), this.map.setPaintProperty(K, "icon-halo-color", n?.haloColor ?? "rgba(0,0,0,0.78)"), this.map.setPaintProperty(K, "icon-halo-width", n?.haloWidth ?? .75), this.map.setPaintProperty(K, "icon-opacity", n?.opacity ?? .92), this.map.setLayoutProperty(K, "icon-size", n?.size ?? .72), this.map.setLayoutProperty(K, "symbol-spacing", n?.spacing ?? 110);
+		let r = jr(n?.icon ?? "chevron");
+		this.map.setLayoutProperty(K, "icon-image", this.map.hasImage(r) ? r : jr("chevron")), this.map.setPaintProperty(K, "icon-color", n?.color ?? "#ffffff"), this.map.setPaintProperty(K, "icon-halo-color", n?.haloColor ?? "rgba(0,0,0,0)"), this.map.setPaintProperty(K, "icon-halo-width", n?.haloWidth ?? 0), this.map.setPaintProperty(K, "icon-opacity", n?.opacity ?? 1), this.map.setLayoutProperty(K, "icon-size", n?.size ?? .95), this.map.setLayoutProperty(K, "symbol-spacing", n?.spacing ?? 160);
 	}
 	renderGradient() {
 		if (!(this.document.style.gradientAnimation?.enabled === !0 && (this.document.style.gradient?.length ?? 0) >= 2)) {
@@ -3745,7 +3746,7 @@ var W = "the-mapper-route-alternatives", Bn = "the-mapper-route-alternatives-cas
 		let t = new Set(this.options.linePatterns?.map(({ id: e }) => e));
 		for (let n of Or(e)) {
 			if (t.has(n.id)) continue;
-			let e = Nr(n.id);
+			let e = Mr(n.id);
 			this.map.hasImage(e) && this.map.updateImage(e, n.image);
 		}
 	}
@@ -3776,22 +3777,27 @@ function Er(e, t, n) {
 }
 function Dr() {
 	return [
-		jr("chevron", [
-			[12, 9],
-			[31, 24],
-			[12, 39]
-		], 4),
-		jr("arrow", [
-			[7, 24],
-			[38, 24],
-			[25, 11],
-			[38, 24],
-			[25, 37]
-		], 3.5),
+		Ar("chevron", [
+			[17, 16],
+			[22, 16],
+			[30, 24],
+			[22, 32],
+			[17, 32],
+			[25, 24]
+		]),
+		Ar("arrow", [
+			[14, 22],
+			[24, 22],
+			[24, 17],
+			[32, 24],
+			[24, 31],
+			[24, 26],
+			[14, 26]
+		]),
 		Ar("triangle", [
-			[11, 9],
-			[39, 24],
-			[11, 39]
+			[18, 17],
+			[28, 24],
+			[18, 31]
 		])
 	];
 }
@@ -3804,12 +3810,12 @@ function Or(e = 0) {
 		},
 		{
 			id: "confetti",
-			image: Pr(12, 1.75, e),
+			image: Nr(12, 1.75, e),
 			pixelRatio: 2
 		},
 		{
 			id: "stripes",
-			image: Fr(16, e),
+			image: Pr(16, e),
 			pixelRatio: 2
 		}
 	];
@@ -3834,53 +3840,22 @@ function Ar(e, t) {
 		sdf: !0
 	};
 }
-function jr(e, t, n) {
-	let r = /* @__PURE__ */ new Uint8Array(9216);
-	for (let e = 0; e < 48; e += 1) for (let i = 0; i < 48; i += 1) {
-		let a = Infinity;
-		for (let n = 0; n < t.length - 1; n += 1) {
-			let r = t[n], o = t[n + 1];
-			r && o && (a = Math.min(a, Er({
-				x: i + .5,
-				y: e + .5
-			}, {
-				x: r[0] ?? 0,
-				y: r[1] ?? 0
-			}, {
-				x: o[0] ?? 0,
-				y: o[1] ?? 0
-			})));
-		}
-		let o = Math.max(0, Math.min(255, (n / 2 + 1 - a) * 160)), s = (e * 48 + i) * 4;
-		r[s] = 255, r[s + 1] = 255, r[s + 2] = 255, r[s + 3] = o;
-	}
-	return {
-		id: e,
-		image: {
-			width: 48,
-			height: 48,
-			data: r
-		},
-		pixelRatio: 2,
-		sdf: !0
-	};
-}
-function Mr(e) {
+function jr(e) {
 	return `${Qn}${e}`;
 }
-function Nr(e) {
+function Mr(e) {
 	return `${$n}${e}`;
 }
-function Pr(e, t, n) {
-	return Ir(e, (r, i) => {
+function Nr(e, t, n) {
+	return Fr(e, (r, i) => {
 		let a = e / 2, o = (r + n * e) % e;
 		return Math.hypot(o - a, i - a) <= t;
 	});
 }
-function Fr(e, t) {
-	return Ir(e, (n, r) => (n + r + t * e) % e < e * .32);
+function Pr(e, t) {
+	return Fr(e, (n, r) => (n + r + t * e) % e < e * .32);
 }
-function Ir(e, t) {
+function Fr(e, t) {
 	let n = new Uint8Array(e * e * 4);
 	for (let r = 0; r < e; r += 1) for (let i = 0; i < e; i += 1) {
 		let a = (r * e + i) * 4;
@@ -3892,10 +3867,13 @@ function Ir(e, t) {
 		data: n
 	};
 }
+function Ir(e) {
+	return Math.round(Math.max(0, Math.min(255, 255 * (.75 + e / 8))));
+}
 function Lr(e) {
 	let t = /* @__PURE__ */ new Uint8Array(9216);
 	for (let n = 0; n < 48; n += 1) for (let r = 0; r < 48; r += 1) {
-		let i = Rr(r + .5, n + .5, e), a = zr(r + .5, n + .5, e), o = Math.max(0, Math.min(255, 128 + (i ? a : -a) * 16)), s = (n * 48 + r) * 4;
+		let i = Rr(r + .5, n + .5, e), a = zr(r + .5, n + .5, e), o = Ir(i ? a : -a), s = (n * 48 + r) * 4;
 		t[s] = 255, t[s + 1] = 255, t[s + 2] = 255, t[s + 3] = o;
 	}
 	return {

@@ -1,4 +1,4 @@
-import { a as e, c as t, d as n, f as r, i, l as a, m as o, n as s, o as c, p as l, r as u, s as d, t as f, u as p } from "./marker-kinds-B6pvrTbQ.js";
+import { a as e, c as t, d as n, f as r, i, l as a, m as o, n as s, o as c, p as l, r as u, s as d, t as f, u as p } from "./marker-kinds-CajgOFmI.js";
 //#region \0rolldown/runtime.js
 var m = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), h = /* @__PURE__ */ m(((e) => {
 	function t(e, t) {
@@ -12935,9 +12935,9 @@ function ji(e) {
 		width: t.width || 6,
 		direction: {
 			enabled: t.directionIcon !== "none",
-			icon: t.directionIcon || "arrow",
-			size: 1,
-			spacing: 70
+			icon: t.directionIcon || "chevron",
+			size: .95,
+			spacing: 160
 		},
 		...t.pattern === "dashed" ? { dash: [2, 2] } : t.pattern === "dotted" ? { dash: [.25, 1.5] } : {},
 		...n[t.gradient] ? { gradient: n[t.gradient].map((e, t, n) => ({

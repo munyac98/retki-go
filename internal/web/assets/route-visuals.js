@@ -266,7 +266,7 @@
 	}
 
 	function directionSymbol(icon) {
-		return { chevron: "❯", arrow: "➤", triangle: "▶" }[icon] || "";
+		return { chevron: "›", arrow: "→", triangle: "▸" }[icon] || "";
 	}
 
 	function gradientPaint(appearance) {
@@ -286,7 +286,7 @@
 		if (map.getLayer(`${prefix}-direction`)) {
 			map.setLayoutProperty(`${prefix}-direction`, "visibility", appearance.directionIcon === "none" ? "none" : "visible");
 			map.setLayoutProperty(`${prefix}-direction`, "text-field", directionSymbol(appearance.directionIcon));
-			map.setLayoutProperty(`${prefix}-direction`, "text-size", appearance.directionIcon === "chevron" ? 22 : 17);
+			map.setLayoutProperty(`${prefix}-direction`, "text-size", 14);
 		}
 		return appearance;
 	}
@@ -309,13 +309,13 @@
 		map.addLayer({
 			id: `${prefix}-direction`, type: "symbol", source,
 			layout: {
-				"symbol-placement": "line", "symbol-spacing": 115,
+				"symbol-placement": "line", "symbol-spacing": 160,
 				"text-field": directionSymbol(appearance.directionIcon),
-				"text-size": appearance.directionIcon === "chevron" ? 22 : 17,
+				"text-size": 14,
 				"text-rotation-alignment": "map", "text-pitch-alignment": "map",
 				"text-keep-upright": false, "visibility": appearance.directionIcon === "none" ? "none" : "visible",
 			},
-			paint: { "text-color": "#ffffff", "text-halo-color": "rgba(0,0,0,0.82)", "text-halo-width": 1.6 },
+			paint: { "text-color": "#ffffff", "text-halo-color": "rgba(0,0,0,0)", "text-halo-width": 0 },
 		});
 	}
 
