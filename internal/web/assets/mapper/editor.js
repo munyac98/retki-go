@@ -8453,47 +8453,48 @@ var he = /* @__PURE__ */ m(((e) => {
 	"#64748b",
 	"#ffffff"
 ];
-function be({ value: e, onChange: t, "aria-label": n = "Color" }) {
-	let [r, i] = (0, A.useState)(!1), [a, o] = (0, A.useState)(e), [s, c] = (0, A.useState)({
+function be({ value: e, compact: t = !1, onChange: n, "aria-label": r = "Color" }) {
+	let [i, a] = (0, A.useState)(!1), [o, s] = (0, A.useState)(e), [c, l] = (0, A.useState)({
 		top: 0,
 		left: 0
-	}), l = (0, A.useRef)(null), u = (0, A.useRef)(null), d = (0, A.useRef)(null), f = (0, A.useRef)(""), p = (0, A.useId)(), m = /^#[0-9a-f]{6}$/i.test(a);
+	}), u = (0, A.useRef)(null), d = (0, A.useRef)(null), f = (0, A.useRef)(null), p = (0, A.useRef)(""), m = (0, A.useId)(), h = /^#[0-9a-f]{6}$/i.test(o);
 	(0, A.useEffect)(() => {
-		o(e);
+		s(e);
 	}, [e]), (0, A.useEffect)(() => {
-		if (!r) return;
+		if (!i) return;
 		let e = () => {
-			let e = l.current.getBoundingClientRect(), t = u.current?.offsetHeight ?? 260;
-			c({
+			let e = u.current.getBoundingClientRect(), t = d.current?.offsetHeight ?? 260;
+			l({
 				left: Math.max(8, Math.min(e.left, window.innerWidth - 264)),
 				top: e.bottom + t + 16 <= window.innerHeight ? e.bottom + 8 : Math.max(8, e.top - t - 8)
 			});
 		};
-		e(), d.current?.focus({ preventScroll: !0 });
+		e(), f.current?.focus({ preventScroll: !0 });
 		let t = (e) => {
-			!u.current?.contains(e.target) && !l.current?.contains(e.target) && i(!1);
+			!d.current?.contains(e.target) && !u.current?.contains(e.target) && a(!1);
 		}, n = (e) => {
-			e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), i(!1), l.current?.focus({ preventScroll: !0 }));
+			e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), a(!1), u.current?.focus({ preventScroll: !0 }));
 		};
 		return document.addEventListener("pointerdown", t), document.addEventListener("keydown", n, !0), window.addEventListener("resize", e), document.addEventListener("scroll", e, !0), () => {
 			document.removeEventListener("pointerdown", t), document.removeEventListener("keydown", n, !0), window.removeEventListener("resize", e), document.removeEventListener("scroll", e, !0);
 		};
-	}, [r]);
-	function h() {
-		m && a.toLowerCase() !== e.toLowerCase() && t(a.toLowerCase(), f.current);
+	}, [i]);
+	function g() {
+		h && o.toLowerCase() !== e.toLowerCase() && n(o.toLowerCase(), p.current);
 	}
 	return /* @__PURE__ */ (0, j.jsxs)("span", {
-		className: "color-control",
+		className: `color-control${t ? " is-compact" : ""}`,
 		children: [/* @__PURE__ */ (0, j.jsxs)("button", {
-			ref: l,
+			ref: u,
 			type: "button",
 			className: "color-trigger",
-			"aria-label": n,
-			"aria-expanded": r,
-			"aria-controls": r ? p : void 0,
+			"aria-label": r,
+			title: `${r}: ${e.toUpperCase()}`,
+			"aria-expanded": i,
+			"aria-controls": i ? m : void 0,
 			"aria-haspopup": "dialog",
 			onClick: () => {
-				f.current = crypto.randomUUID(), o(e), i(!r);
+				p.current = crypto.randomUUID(), s(e), a(!i);
 			},
 			children: [
 				/* @__PURE__ */ (0, j.jsx)("span", {
@@ -8515,21 +8516,21 @@ function be({ value: e, onChange: t, "aria-label": n = "Color" }) {
 					children: /* @__PURE__ */ (0, j.jsx)("path", { d: "m7 10 5 5 5-5" })
 				})
 			]
-		}), r && (0, ve.createPortal)(/* @__PURE__ */ (0, j.jsxs)("div", {
-			ref: u,
-			id: p,
+		}), i && (0, ve.createPortal)(/* @__PURE__ */ (0, j.jsxs)("div", {
+			ref: d,
+			id: m,
 			role: "dialog",
-			"aria-label": `${n} picker`,
+			"aria-label": `${r} picker`,
 			className: "retki-color-popover",
-			style: s,
+			style: c,
 			children: [
 				/* @__PURE__ */ (0, j.jsxs)("div", {
 					className: "color-popover-heading",
-					children: [/* @__PURE__ */ (0, j.jsx)("span", { children: n }), /* @__PURE__ */ (0, j.jsx)("button", {
+					children: [/* @__PURE__ */ (0, j.jsx)("span", { children: r }), /* @__PURE__ */ (0, j.jsx)("button", {
 						type: "button",
 						"aria-label": "Close color picker",
 						onClick: () => {
-							i(!1), l.current?.focus();
+							a(!1), u.current?.focus();
 						},
 						children: "×"
 					})]
@@ -8537,28 +8538,28 @@ function be({ value: e, onChange: t, "aria-label": n = "Color" }) {
 				/* @__PURE__ */ (0, j.jsx)("div", {
 					className: "color-palette",
 					"aria-label": "Preset colors",
-					children: ye.map((n) => /* @__PURE__ */ (0, j.jsx)("button", {
+					children: ye.map((t) => /* @__PURE__ */ (0, j.jsx)("button", {
 						type: "button",
-						"aria-label": `Use ${n}`,
-						"aria-pressed": e.toLowerCase() === n,
-						style: { background: n },
+						"aria-label": `Use ${t}`,
+						"aria-pressed": e.toLowerCase() === t,
+						style: { background: t },
 						onClick: () => {
-							t(n, f.current), i(!1), l.current?.focus({ preventScroll: !0 });
+							n(t, p.current), a(!1), u.current?.focus({ preventScroll: !0 });
 						}
-					}, n))
+					}, t))
 				}),
 				/* @__PURE__ */ (0, j.jsxs)("div", {
 					className: "color-custom-row",
 					children: [/* @__PURE__ */ (0, j.jsxs)("label", { children: ["Hex color", /* @__PURE__ */ (0, j.jsx)("input", {
-						ref: d,
-						value: a,
+						ref: f,
+						value: o,
 						maxLength: 7,
 						spellCheck: !1,
-						"aria-invalid": !m,
-						onChange: (e) => o(e.target.value),
-						onBlur: h,
+						"aria-invalid": !h,
+						onChange: (e) => s(e.target.value),
+						onBlur: g,
 						onKeyDown: (e) => {
-							e.key === "Enter" && m && (e.preventDefault(), h(), i(!1), l.current?.focus());
+							e.key === "Enter" && h && (e.preventDefault(), g(), a(!1), u.current?.focus());
 						}
 					})] }), /* @__PURE__ */ (0, j.jsxs)("label", {
 						className: "color-native",
@@ -8567,11 +8568,11 @@ function be({ value: e, onChange: t, "aria-label": n = "Color" }) {
 							type: "color",
 							"aria-label": "Custom color",
 							value: e,
-							onChange: (e) => t(e.target.value, f.current)
+							onChange: (e) => n(e.target.value, p.current)
 						})]
 					})]
 				}),
-				!m && /* @__PURE__ */ (0, j.jsx)("small", {
+				!h && /* @__PURE__ */ (0, j.jsx)("small", {
 					role: "status",
 					children: "Enter a six-digit hex color, such as #285b4d."
 				})
@@ -12141,7 +12142,12 @@ function Zr({ editor: e, route: t, selectedId: n, onSelect: r }) {
 			className: "control-body",
 			"aria-label": "Section types",
 			children: [
+				/* @__PURE__ */ (0, j.jsx)("p", {
+					className: "control-hint",
+					children: "Choose a type for new sections. Edit its name or color below."
+				}),
 				/* @__PURE__ */ (0, j.jsx)("button", {
+					className: "section-type-default",
 					type: "button",
 					"aria-pressed": n === void 0,
 					onClick: () => r(void 0),
@@ -12151,15 +12157,32 @@ function Zr({ editor: e, route: t, selectedId: n, onSelect: r }) {
 					let a = t.sections.some(({ annotationTypeId: e }) => e === i.id) || t.markers.some(({ annotationTypeId: e }) => e === i.id);
 					return /* @__PURE__ */ (0, j.jsxs)("div", {
 						className: "annotation-type-row",
+						"data-selected": n === i.id,
 						children: [
 							/* @__PURE__ */ (0, j.jsx)("button", {
 								type: "button",
+								className: "section-type-select",
+								"aria-label": `Use ${i.label} for new sections`,
+								title: `Use ${i.label} for new sections`,
 								"aria-pressed": n === i.id,
 								onClick: () => r(i.id),
-								children: "Use"
+								children: /* @__PURE__ */ (0, j.jsxs)("svg", {
+									width: "16",
+									height: "16",
+									viewBox: "0 0 24 24",
+									fill: "none",
+									stroke: "currentColor",
+									strokeWidth: "1.7",
+									"aria-hidden": "true",
+									children: [/* @__PURE__ */ (0, j.jsx)("circle", {
+										cx: "12",
+										cy: "12",
+										r: "9"
+									}), n === i.id && /* @__PURE__ */ (0, j.jsx)("path", { d: "m8 12 3 3 5-6" })]
+								})
 							}),
 							/* @__PURE__ */ (0, j.jsx)("input", {
-								"aria-label": "Annotation type name",
+								"aria-label": `${i.label} section type name`,
 								defaultValue: i.label,
 								onBlur: (t) => e.execute({
 									type: "annotationType.update",
@@ -12168,6 +12191,7 @@ function Zr({ editor: e, route: t, selectedId: n, onSelect: r }) {
 								})
 							}, `${i.id}:${i.label}`),
 							/* @__PURE__ */ (0, j.jsx)(be, {
+								compact: !0,
 								"aria-label": `${i.label} color`,
 								value: i.color,
 								onChange: (t, n) => e.execute({

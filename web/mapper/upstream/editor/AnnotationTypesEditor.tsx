@@ -28,7 +28,8 @@ export function AnnotationTypesEditor({
     <details className="control-group">
       <summary>Section types</summary>
       <section className="control-body" aria-label="Section types">
-      <button type="button" aria-pressed={selectedId === undefined} onClick={() => onSelect(undefined)}>
+      <p className="control-hint">Choose a type for new sections. Edit its name or color below.</p>
+      <button className="section-type-default" type="button" aria-pressed={selectedId === undefined} onClick={() => onSelect(undefined)}>
         No type
       </button>
       {route.annotationTypes.map((annotationType) => {
@@ -38,16 +39,19 @@ export function AnnotationTypesEditor({
           annotationTypeId === annotationType.id
         ));
         return (
-          <div key={annotationType.id} className="annotation-type-row">
+          <div key={annotationType.id} className="annotation-type-row" data-selected={selectedId === annotationType.id}>
             <button
               type="button"
+              className="section-type-select"
+              aria-label={`Use ${annotationType.label} for new sections`}
+              title={`Use ${annotationType.label} for new sections`}
               aria-pressed={selectedId === annotationType.id}
               onClick={() => onSelect(annotationType.id)}
             >
-              Use
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9" />{selectedId === annotationType.id && <path d="m8 12 3 3 5-6" />}</svg>
             </button>
             <input
-              aria-label="Annotation type name"
+              aria-label={`${annotationType.label} section type name`}
               key={`${annotationType.id}:${annotationType.label}`}
               defaultValue={annotationType.label}
               onBlur={(event) => editor.execute({
@@ -56,7 +60,7 @@ export function AnnotationTypesEditor({
                 label: event.target.value,
               })}
             />
-            <ColorPicker
+            <ColorPicker compact
               aria-label={`${annotationType.label} color`}
               value={annotationType.color}
               onChange={(color, historyGroup) => editor.execute({

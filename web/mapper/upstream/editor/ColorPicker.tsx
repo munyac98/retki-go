@@ -5,11 +5,12 @@ const COLORS = ["#285b4d", "#059669", "#84cc16", "#facc15", "#f97316", "#dc2626"
 
 type Props = {
   value: string;
+  compact?: boolean;
   "aria-label"?: string;
   onChange(color: string, historyGroup: string): void;
 };
 
-export function ColorPicker({ value, onChange, "aria-label": label = "Color" }: Props) {
+export function ColorPicker({ value, compact = false, onChange, "aria-label": label = "Color" }: Props) {
   const [open, setOpen] = useState(false);
   const [hex, setHex] = useState(value);
   const [position, setPosition] = useState({ top: 0, left: 0 });
@@ -61,8 +62,8 @@ export function ColorPicker({ value, onChange, "aria-label": label = "Color" }: 
     if (valid && hex.toLowerCase() !== value.toLowerCase()) onChange(hex.toLowerCase(), group.current);
   }
 
-  return <span className="color-control">
-    <button ref={trigger} type="button" className="color-trigger" aria-label={label}
+  return <span className={`color-control${compact ? " is-compact" : ""}`}>
+    <button ref={trigger} type="button" className="color-trigger" aria-label={label} title={`${label}: ${value.toUpperCase()}`}
       aria-expanded={open} aria-controls={open ? id : undefined} aria-haspopup="dialog"
       onClick={() => { group.current = crypto.randomUUID(); setHex(value); setOpen(!open); }}>
       <span className="color-chip" style={{ background: value }} />

@@ -70,7 +70,9 @@ The recovery message sits inside the drawer; it does not cover map guidance.
 
 Uploaded sprite assets need durable storage and are not exposed by this integration.
 
-Use custom annotation types for effort zones or other sections. Sections use
+Use custom annotation types for effort zones or other sections. Select the
+circle beside a type to use it for new sections; edit its name inline, open its
+color swatch, or use the trash icon to remove an unused type. Sections use
 anchors on the path; their boundaries can be dragged, and their labels, styles
 and variant scope can be edited. Markers include regroup, café, food, water,
 repair, first aid, hazards, toilets, parking, lodging, viewpoints and photo stops.
