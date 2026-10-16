@@ -3,6 +3,22 @@ import type { RouteSegment, Waypoint } from "./geometry.js";
 import { routeVariantSegments, type RouteVariant } from "./variant.js";
 
 export function migrateRouteVariantNetwork(document: RouteDocument): RouteDocument {
+  const migrated = migrateGeometry(document);
+  if (!migrated.variants?.length) return migrated;
+  // Older documents kept comparison styles separate from the active route style.
+  // Snapshot inherited values once so switching variants cannot leak another style.
+  const variants = migrated.variants.map((variant) => {
+    const style = variant.style
+      ? { width: migrated.style.width, direction: migrated.style.direction, ...variant.style }
+      : { ...migrated.style };
+    if (variant.style?.color === undefined && variant.color) style.color = variant.color;
+    return { ...variant, style, color: style.color };
+  });
+  const active = variants.find(({ id }) => id === migrated.activeVariantId);
+  return { ...migrated, variants, style: active?.style ?? migrated.style };
+}
+
+function migrateGeometry(document: RouteDocument): RouteDocument {
   const variants = document.variants ?? [];
   if (variants.length === 0 || (document.variantNetwork && variants.every(({ path }) => !path))) {
     return document;
@@ -65,6 +81,8 @@ function migrateVariant(
   return {
     id: variant.id,
     name: variant.name,
+    ...(variant.style ? { style: variant.style } : {}),
+    ...(variant.sourceVariantId ? { sourceVariantId: variant.sourceVariantId } : {}),
     ...(variant.color === undefined ? {} : { color: variant.color }),
     waypointIds: variant.path.waypoints.map(({ id }) => waypointIds.get(id) ?? id),
     traversal: variant.path.segments.map(({ id }) => ({

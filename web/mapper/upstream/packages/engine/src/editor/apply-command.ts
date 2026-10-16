@@ -233,10 +233,12 @@ function addVariant(
     id,
     name,
     ...(sourceVariantId === undefined ? {} : { sourceVariantId }),
-    ...(command.color === undefined ? {} : { color: command.color }),
     ...captureVariant(document),
+    style: { ...document.style, ...(command.color ? { color: command.color } : {}) },
+    color: command.color ?? document.style.color,
   });
   document.activeVariantId = id;
+  document.style = { ...document.variants.at(-1)!.style };
   return true;
 }
 
@@ -258,10 +260,13 @@ function updateVariant(
   }
   if (command.color === null && variant.color !== undefined) {
     delete variant.color;
+    if (variant.style) delete variant.style.color;
     changed = true;
   }
   if (typeof command.color === "string" && variant.color !== command.color) {
     variant.color = command.color;
+    variant.style ??= {};
+    variant.style.color = command.color;
     changed = true;
   }
   if (command.style) {
@@ -272,6 +277,10 @@ function updateVariant(
       if (typeof command.style.color === "string") variant.color = command.style.color;
       changed = true;
     }
+  }
+  if (changed && document.activeVariantId === variant.id) {
+    document.style = { ...variant.style };
+    if (variant.color) document.style.color = variant.color;
   }
   return changed;
 }
@@ -419,7 +428,8 @@ function addVariantBranch(
     id: variantId,
     name,
     sourceVariantId: source.id,
-    ...(command.color === undefined ? {} : { color: command.color }),
+    style: { ...source.style, ...(command.color ? { color: command.color } : {}) },
+    color: command.color ?? source.style?.color ?? source.color,
     waypointIds: [
       ...sourceWaypointIds.slice(0, startIndex + 1),
       ...viaWaypoints.map(({ id }) => id),
@@ -484,6 +494,8 @@ function findVariant(document: Draft<RouteDocument>, variantId: string) {
 
 function captureVariant(document: Draft<RouteDocument>) {
   return {
+    style: { ...document.style },
+    color: document.style.color,
     closed: document.closed,
     geometryLocked: document.geometryLocked,
     waypointIds: document.waypoints.map(({ id }) => id),
@@ -501,6 +513,8 @@ function restoreVariant(
   variant: ReturnType<typeof findVariant>,
 ) {
   const network = ensureVariantNetwork(document);
+  document.style = { ...variant.style };
+  if (variant.color && !document.style.color) document.style.color = variant.color;
   document.closed = variant.closed ?? false;
   document.geometryLocked = variant.geometryLocked ?? false;
   document.waypoints = castDraft((variant.waypointIds ?? []).flatMap((id) => {

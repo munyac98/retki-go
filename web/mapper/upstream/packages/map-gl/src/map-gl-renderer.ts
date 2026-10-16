@@ -1315,6 +1315,10 @@ class MapGlRendererSession implements RouteRendererSession {
 
     this.gradientAnimationStartedAt = performance.now();
     const animate = (now: number) => {
+      if (!this.ready || !this.map.getLayer(ROUTE_LAYER_ID)) {
+        this.gradientAnimationFrame = requestAnimationFrame(animate);
+        return;
+      }
       const duration = Math.max(250, Math.min(
         60_000,
         this.document.style.gradientAnimation?.durationMs ?? 3_000,
@@ -1624,7 +1628,7 @@ export function alternativeGeoJson(alternatives: readonly RouteAlternativeOverla
           placement,
           label: label ?? "",
           color: style?.color ?? color ?? "#64748b",
-          opacity: style?.gradient || style?.pattern ? 0 : style?.opacity ?? opacity ?? 0.62,
+          opacity: (style?.gradient?.length ?? 0) >= 2 || style?.pattern?.id ? 0 : style?.opacity ?? opacity ?? 0.62,
           width: style?.width ?? width ?? 4,
           decoration: decoration ?? "",
           decorationColor: decorationColor ?? "#422006",

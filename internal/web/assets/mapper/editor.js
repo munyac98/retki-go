@@ -1,4 +1,4 @@
-import { a as e, c as t, d as n, f as r, i, l as a, m as o, n as s, o as c, p as l, r as u, s as d, t as f, u as p } from "./marker-kinds-CajgOFmI.js";
+import { a as e, c as t, d as n, f as r, i, l as a, m as o, n as s, o as c, p as l, r as u, s as d, t as f, u as p } from "./marker-kinds-BxhZ-Q8f.js";
 //#region \0rolldown/runtime.js
 var m = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), h = /* @__PURE__ */ m(((e) => {
 	function t(e, t) {
@@ -11948,7 +11948,11 @@ function Yr({ advanced: e = !1, editor: t, route: n, assets: r }) {
 					},
 					onChange: (e) => t.execute({
 						type: "route.style.update",
-						style: { color: e.target.value }
+						style: {
+							color: e.target.value,
+							gradient: [],
+							gradientAnimation: { enabled: !1 }
+						}
 					}, { historyGroup: i.current ?? crypto.randomUUID() })
 				})] }),
 				/* @__PURE__ */ (0, L.jsx)(Wr, {
@@ -12005,7 +12009,7 @@ function Yr({ advanced: e = !1, editor: t, route: n, assets: r }) {
 							});
 						}
 					})] }),
-					e && /* @__PURE__ */ (0, L.jsxs)("label", { children: [/* @__PURE__ */ (0, L.jsx)("input", {
+					/* @__PURE__ */ (0, L.jsxs)("label", { children: [/* @__PURE__ */ (0, L.jsx)("input", {
 						type: "checkbox",
 						checked: n.style.gradientAnimation?.enabled === !0,
 						onChange: (e) => t.execute({
@@ -12019,7 +12023,7 @@ function Yr({ advanced: e = !1, editor: t, route: n, assets: r }) {
 							}
 						})
 					}), "Animate gradient"] }),
-					e && n.style.gradientAnimation?.enabled === !0 && /* @__PURE__ */ (0, L.jsxs)("label", { children: ["Cycle duration (seconds)", /* @__PURE__ */ (0, L.jsx)("input", {
+					n.style.gradientAnimation?.enabled === !0 && /* @__PURE__ */ (0, L.jsxs)("label", { children: ["Cycle duration (seconds)", /* @__PURE__ */ (0, L.jsx)("input", {
 						type: "number",
 						min: "0.25",
 						max: "60",
@@ -12338,11 +12342,11 @@ var ri = [
 function ii({ editor: e, route: t, compare: n, onCompareChange: r, assets: i }) {
 	let a = (0, I.useRef)(void 0), o = t.variants ?? [], s = o.find(({ id: e }) => e === t.activeVariantId), c = s?.style ?? { color: s?.color }, l = c.gradient?.map(({ color: e }) => e) ?? [], u = s ? ai(s, t) : void 0;
 	function d() {
-		let t = String.fromCharCode(65 + o.length);
+		let n = String.fromCharCode(65 + o.length);
 		e.execute({
 			type: "variant.add",
-			name: o.length === 0 ? `${t} · Full route` : `${t} · Route option`,
-			color: ri[o.length % ri.length]
+			name: o.length === 0 ? `${n} · Full route` : `${n} · Route option`,
+			color: o.length === 0 ? t.style.color : ri[o.length % ri.length]
 		});
 	}
 	return /* @__PURE__ */ (0, L.jsxs)("details", {
@@ -12420,7 +12424,7 @@ function ii({ editor: e, route: t, compare: n, onCompareChange: r, assets: i }) 
 							});
 						}
 					}, `${s.id}:${s.name}`)] }),
-					/* @__PURE__ */ (0, L.jsxs)("label", { children: ["Preview color", /* @__PURE__ */ (0, L.jsx)("input", {
+					/* @__PURE__ */ (0, L.jsxs)("label", { children: ["Route color", /* @__PURE__ */ (0, L.jsx)("input", {
 						type: "color",
 						value: s.color ?? "#2563eb",
 						onPointerDown: () => {
@@ -12435,11 +12439,15 @@ function ii({ editor: e, route: t, compare: n, onCompareChange: r, assets: i }) 
 						onChange: (t) => e.execute({
 							type: "variant.update",
 							variantId: s.id,
-							style: { color: t.target.value }
+							style: {
+								color: t.target.value,
+								gradient: [],
+								gradientAnimation: { enabled: !1 }
+							}
 						}, { historyGroup: a.current ?? crypto.randomUUID() })
 					})] }),
 					/* @__PURE__ */ (0, L.jsxs)("fieldset", { children: [
-						/* @__PURE__ */ (0, L.jsx)("legend", { children: "Comparison line" }),
+						/* @__PURE__ */ (0, L.jsx)("legend", { children: "Variant appearance" }),
 						/* @__PURE__ */ (0, L.jsxs)("label", { children: ["Appearance", /* @__PURE__ */ (0, L.jsxs)("select", {
 							value: l.length >= 2 ? "gradient" : "solid",
 							onChange: (t) => e.execute({

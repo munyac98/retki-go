@@ -50,3 +50,11 @@ bundled explicitly. Routing preferences and geometry-bound surface reports use
 Retki extension data and remain scoped to their variant.
 
 Retki keeps compact endpoint glyphs (start, finish and loop) and small via points; closed loops do not show a second finish at their last via point. The full-width elevation cursor uses SVG visibility attributes so hidden cursors do not leave an origin dot. Text assets are gzip-cached once at startup.
+
+Variant styles are authoritative for both active and comparison rendering. The
+engine snapshots style with each option, restores it on selection, and keeps
+route/variant edits synchronized through undo and saving. Legacy comparison-only
+styles are normalized when read. Empty gradients no longer hide solid comparison
+lines. Active gradient animation waits through map style replacement before
+updating paint. Animation checks must compare rendered pixels over time; an
+animating map need not report itself idle between paint updates.

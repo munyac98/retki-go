@@ -67,7 +67,7 @@ export function RouteStyleEditor({ advanced = false, editor, route, assets }: Ro
           }}
           onChange={(event) => editor.execute({
             type: "route.style.update",
-            style: { color: event.target.value },
+            style: { color: event.target.value, gradient: [], gradientAnimation: { enabled: false } },
           }, {
             historyGroup: colorHistoryGroup.current ?? crypto.randomUUID(),
           })}
@@ -149,7 +149,7 @@ export function RouteStyleEditor({ advanced = false, editor, route, assets }: Ro
               }}
             />
           </label>
-          {advanced && <label>
+          <label>
             <input
               type="checkbox"
               checked={route.style.gradientAnimation?.enabled === true}
@@ -165,8 +165,8 @@ export function RouteStyleEditor({ advanced = false, editor, route, assets }: Ro
               })}
             />
             Animate gradient
-          </label>}
-          {advanced && route.style.gradientAnimation?.enabled === true && (
+          </label>
+          {route.style.gradientAnimation?.enabled === true && (
             <label>
               Cycle duration (seconds)
               <input

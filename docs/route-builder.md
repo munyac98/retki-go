@@ -51,8 +51,12 @@ Save to retain variants across devices. History is local to the editing session.
 
 **Customize** contains route appearance, custom annotation types, marker editing,
 surface checks and GPX import/export. Choose built-in textures or gradients,
-edit gradient colors/repeats, and control map labels. Variant comparison styles
-have separate color/width/gradient controls. Uploaded textures and sprite assets
+edit gradient colors/repeats, and control map labels. Variant controls and Route
+appearance edit the same active option’s style.
+Color, width, gradients and animation stay with that option when switching,
+saving and reopening; editing B leaves A unchanged. Choosing a color switches
+the line back to a solid fill. Both groups expose gradient animation controls.
+Uploaded textures and sprite assets
 need durable storage and are not exposed by this integration.
 
 Use custom annotation types for effort zones or other sections. Sections use

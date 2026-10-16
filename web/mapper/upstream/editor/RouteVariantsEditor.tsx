@@ -36,7 +36,7 @@ export function RouteVariantsEditor({
     editor.execute({
       type: "variant.add",
       name: variants.length === 0 ? `${label} · Full route` : `${label} · Route option`,
-      color: VARIANT_COLORS[variants.length % VARIANT_COLORS.length],
+      color: variants.length === 0 ? route.style.color : VARIANT_COLORS[variants.length % VARIANT_COLORS.length],
     });
   }
 
@@ -120,7 +120,7 @@ export function RouteVariantsEditor({
               />
             </label>
             <label>
-              Preview color
+              Route color
               <input
                 type="color"
                 value={active.color ?? "#2563eb"}
@@ -130,12 +130,12 @@ export function RouteVariantsEditor({
                 onChange={(event) => editor.execute({
                   type: "variant.update",
                   variantId: active.id,
-                  style: { color: event.target.value },
+                  style: { color: event.target.value, gradient: [], gradientAnimation: { enabled: false } },
                 }, { historyGroup: colorHistoryGroup.current ?? crypto.randomUUID() })}
               />
             </label>
             <fieldset>
-              <legend>Comparison line</legend>
+              <legend>Variant appearance</legend>
               <label>
                 Appearance
                 <select
