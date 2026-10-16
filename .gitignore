@@ -5,3 +5,4 @@
 *.pem
 bin/
 coverage.out
+node_modules/

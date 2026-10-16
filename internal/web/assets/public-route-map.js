@@ -10,6 +10,7 @@
 		container.textContent = "The route map could not be loaded.";
 		return;
 	}
+	if (route.Variants?.mapperDocument) return;
 	if (!Array.isArray(route.Geometry) || route.Geometry.length < 2) return;
 	const elevationProfile = document.querySelector("#public-route-elevation-profile");
 	const routeGuideElement = document.querySelector("#public-route-guide");

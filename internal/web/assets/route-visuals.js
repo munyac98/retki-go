@@ -65,11 +65,11 @@
 		cursor.setAttribute("class", "elevation-profile__cursor");
 		cursor.setAttribute("y1", String(top));
 		cursor.setAttribute("y2", String(bottom));
-		cursor.hidden = true;
+		cursor.setAttribute("visibility", "hidden");
 		const cursorPoint = document.createElementNS(svgNS, "circle");
 		cursorPoint.setAttribute("class", "elevation-profile__cursor-point");
 		cursorPoint.setAttribute("r", "5");
-		cursorPoint.hidden = true;
+		cursorPoint.setAttribute("visibility", "hidden");
 		svg.append(fill, stroke, cursor, cursorPoint);
 
 		const labels = document.createElement("div");
@@ -92,8 +92,8 @@
 			cursor.setAttribute("x2", point.x.toFixed(1));
 			cursorPoint.setAttribute("cx", point.x.toFixed(1));
 			cursorPoint.setAttribute("cy", point.y.toFixed(1));
-			cursor.hidden = false;
-			cursorPoint.hidden = false;
+			cursor.setAttribute("visibility", "visible");
+			cursorPoint.setAttribute("visibility", "visible");
 			detail.textContent = `${(sample.distance / 1000).toFixed(1)} km · ${Math.round(sample.elevation)} m`;
 			detail.style.left = `${point.x / width * 100}%`;
 			detail.hidden = false;
@@ -101,8 +101,8 @@
 		}
 
 		function hideSample() {
-			cursor.hidden = true;
-			cursorPoint.hidden = true;
+			cursor.setAttribute("visibility", "hidden");
+			cursorPoint.setAttribute("visibility", "hidden");
 			detail.hidden = true;
 			onFocusPoint?.(null);
 		}

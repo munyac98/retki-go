@@ -131,3 +131,22 @@ Place pages intentionally issue one count query and one data query to preserve
 an exact total, including empty pages. If the directory becomes large enough
 that counts are expensive, remove the exact count and switch to cursor-based
 `has_more` pagination rather than caching a misleading total.
+
+## Mapper adoption follow-ups
+
+The editor now uses the mapper's cached leg planner: copying or selecting a
+variant makes no routing request, and a tested split/shape/rejoin operation used
+one request. The native shared segment graph is retained when saving. Static
+text assets are compressed once at process startup and served from memory; the
+editor bundle measured 489,899 bytes plain and 125,468 bytes over gzip (74% less).
+Production still runs one Go service, without a Node runtime.
+
+Two next profiling targets are visible in the source rather than benchmarked:
+
+- `MapGlRenderer.render` rebuilds geometry sources on style-only document changes.
+  Separating geometry invalidation from paint/label updates would reduce browser
+  work while changing colors and gradients on long routes.
+- Public date loading currently reads up to six complete saved routes. With rich
+  mapper documents, listing metadata first and fetching only the selected graph
+  would reduce PostgreSQL transfer and allocation for rides using several separate
+  route documents. The existing six-route and per-document limits still bound it.

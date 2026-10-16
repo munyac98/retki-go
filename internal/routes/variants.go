@@ -24,9 +24,10 @@ type VariantPath struct {
 	Annotations json.RawMessage `json:"annotations"`
 }
 type RouteVariants struct {
-	Version         int            `json:"version"`
-	ActiveVariantID string         `json:"activeVariantId"`
-	Variants        []RouteVariant `json:"variants"`
+	MapperDocument  json.RawMessage `json:"mapperDocument,omitempty"`
+	Version         int             `json:"version"`
+	ActiveVariantID string          `json:"activeVariantId"`
+	Variants        []RouteVariant  `json:"variants"`
 }
 
 func normalizeVariants(inputs []json.RawMessage, name, rideType string, points, waypoints []Point, annotations json.RawMessage) (json.RawMessage, error) {
@@ -40,6 +41,9 @@ func normalizeVariants(inputs []json.RawMessage, name, rideType string, points, 
 	// Keep A consistent with the primary public route, regardless of the open variant.
 	doc.Variants[0].Name = name
 	doc.Variants[0].Path = VariantPath{Points: points, Waypoints: waypoints, RideType: rideType, Annotations: annotations}
+	if len(doc.MapperDocument) > 0 && !validMapperDocument(doc.MapperDocument) {
+		return nil, ErrInvalidInput
+	}
 	seen := make(map[string]bool)
 	total := 0
 	for i := range doc.Variants {

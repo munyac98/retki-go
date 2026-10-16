@@ -105,3 +105,5 @@ Configuration variables are listed in `.env.example`. Production-only
 requirements are described in [`deploy-render.md`](deploy-render.md).
 Operational ownership and first-response steps are in
 [`operations.md`](operations.md).
+
+The route builder reuses The Mapper source. See [mapper integration](../web/mapper/README.md) for the Node build and [parity inventory](mapper-parity.md) for supported controls and remaining gaps. Generated assets ship inside the Go binary; changing mapper source requires `npm ci --ignore-scripts` and `npm run build:mapper` before `make run`.
