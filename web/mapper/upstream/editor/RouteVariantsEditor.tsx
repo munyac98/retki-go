@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { ColorPicker } from "./ColorPicker";
+import { DeleteButton } from "./DeleteButton";
 import type { RendererImageRegistry } from "@the-mapper/renderer";
 import { LinePatternPicker } from "./LinePatternPicker";
 import {
@@ -25,7 +26,6 @@ export function RouteVariantsEditor({
   onCompareChange(compare: boolean): void;
   assets: RendererImageRegistry;
 }>) {
-  const colorHistoryGroup = useRef<string | undefined>(undefined);
   const variants = route.variants ?? [];
   const active = variants.find(({ id }) => id === route.activeVariantId);
   const activeStyle = active?.style ?? { color: active?.color };
@@ -121,17 +121,13 @@ export function RouteVariantsEditor({
             </label>
             <label>
               Route color
-              <input
-                type="color"
+              <ColorPicker aria-label="Route color"
                 value={active.color ?? "#2563eb"}
-                onPointerDown={() => { colorHistoryGroup.current = crypto.randomUUID(); }}
-                onFocus={() => { colorHistoryGroup.current ??= crypto.randomUUID(); }}
-                onBlur={() => { colorHistoryGroup.current = undefined; }}
-                onChange={(event) => editor.execute({
+                onChange={(color, historyGroup) => editor.execute({
                   type: "variant.update",
                   variantId: active.id,
-                  style: { color: event.target.value, gradient: [], gradientAnimation: { enabled: false } },
-                }, { historyGroup: colorHistoryGroup.current ?? crypto.randomUUID() })}
+                  style: { color, gradient: [], gradientAnimation: { enabled: false } },
+                }, { historyGroup })}
               />
             </label>
             <fieldset>
@@ -161,22 +157,20 @@ export function RouteVariantsEditor({
                 <>
                   {gradientColors.map((color, index) => (
                     <span key={index} className="variant-gradient-stop">
-                      <input
-                        type="color"
+                      <ColorPicker
                         aria-label={`Variant gradient color ${index + 1}`}
                         value={color}
-                        onChange={(event) => editor.execute({
+                        onChange={(color, historyGroup) => editor.execute({
                           type: "variant.update",
                           variantId: active.id,
                           style: {
                             gradient: evenlySpacedGradient(gradientColors.map((current, colorIndex) => (
-                              colorIndex === index ? event.target.value : current
+                              colorIndex === index ? color : current
                             ))),
                           },
-                        })}
+                        }, { historyGroup })}
                       />
-                      <button
-                        type="button"
+                      <DeleteButton label={`Remove variant gradient color ${index + 1}`}
                         disabled={gradientColors.length <= 2}
                         onClick={() => editor.execute({
                           type: "variant.update",
@@ -187,9 +181,7 @@ export function RouteVariantsEditor({
                             ))),
                           },
                         })}
-                      >
-                        Remove
-                      </button>
+                      />
                     </span>
                   ))}
                   <button
@@ -246,12 +238,9 @@ export function RouteVariantsEditor({
                   })}
               />
             </fieldset>
-            <button
-              type="button"
+            <DeleteButton label="Remove variant"
               onClick={() => editor.execute({ type: "variant.remove", variantId: active.id })}
-            >
-              Remove variant
-            </button>
+            />
           </fieldset>
         )}
         {variants.length === 0 && (

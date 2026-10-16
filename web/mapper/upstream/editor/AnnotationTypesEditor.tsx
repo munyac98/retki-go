@@ -1,5 +1,6 @@
+import { ColorPicker } from "./ColorPicker";
+import { DeleteButton } from "./DeleteButton";
 import type { RouteDocument, RouteEditor } from "@the-mapper/engine";
-import { useRef } from "react";
 
 type AnnotationTypesEditorProps = Readonly<{
   editor: RouteEditor;
@@ -14,7 +15,6 @@ export function AnnotationTypesEditor({
   selectedId,
   onSelect,
 }: AnnotationTypesEditorProps) {
-  const colorHistoryGroup = useRef<string | undefined>(undefined);
   function addType() {
     const document = editor.execute({
       type: "annotationType.add",
@@ -38,7 +38,7 @@ export function AnnotationTypesEditor({
           annotationTypeId === annotationType.id
         ));
         return (
-          <div key={annotationType.id}>
+          <div key={annotationType.id} className="annotation-type-row">
             <button
               type="button"
               aria-pressed={selectedId === annotationType.id}
@@ -56,29 +56,18 @@ export function AnnotationTypesEditor({
                 label: event.target.value,
               })}
             />
-            <input
-              type="color"
+            <ColorPicker
               aria-label={`${annotationType.label} color`}
               value={annotationType.color}
-              onPointerDown={() => {
-                colorHistoryGroup.current = crypto.randomUUID();
-              }}
-              onFocus={() => {
-                colorHistoryGroup.current ??= crypto.randomUUID();
-              }}
-              onBlur={() => {
-                colorHistoryGroup.current = undefined;
-              }}
-              onChange={(event) => editor.execute({
+              onChange={(color, historyGroup) => editor.execute({
                 type: "annotationType.update",
                 annotationTypeId: annotationType.id,
-                color: event.target.value,
+                color,
               }, {
-                historyGroup: colorHistoryGroup.current ?? crypto.randomUUID(),
+                historyGroup,
               })}
             />
-            <button
-              type="button"
+            <DeleteButton label={`Remove ${annotationType.label} section type`}
               disabled={inUse}
               title={inUse ? "Remove its route annotations first" : undefined}
               onClick={() => {
@@ -88,9 +77,7 @@ export function AnnotationTypesEditor({
                 });
                 if (selectedId === annotationType.id) onSelect(undefined);
               }}
-            >
-              Remove
-            </button>
+            />
           </div>
         );
       })}

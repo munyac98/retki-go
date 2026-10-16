@@ -103,3 +103,41 @@ body { overflow: hidden; }
 .retki-elevation[hidden] { display: flex; align-items: center; justify-content: center; }
 .retki-elevation[hidden]::before { content: "Elevation will appear when this route has height data"; color: #7b8580; font-size: 12px; }
 @media(max-width:760px) { .retki-elevation { height: 120px; } }
+
+/* Shared appearance controls: keep nested settings readable in a narrow drawer. */
+.editor-panel .control-body { gap: 14px; padding-bottom: 14px; }
+.editor-panel .control-body fieldset { margin: 0; padding: 12px; gap: 12px; border-radius: 10px; }
+.editor-panel .control-body fieldset fieldset { padding: 10px; background: #f8f9f6; }
+.editor-panel .control-body :is(label, input, select, .color-control) { min-width: 0; }
+.editor-panel input[type="range"] { padding: 0; min-height: 28px; accent-color: #285b4d; }
+.editor-panel label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; line-height: 1.5; }
+.editor-panel input[type="checkbox"] { flex: 0 0 auto; margin: 0; min-height: 16px; accent-color: #285b4d; }
+.color-control { display: inline-flex; width: 100%; }
+.editor-panel .color-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 6px 10px; background: #fff; text-align: left; border-radius: 8px; }
+.color-chip { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .13); }
+.color-value { flex: 1; font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.editor-panel :is(.gradient-stop-row, .variant-gradient-stop) { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.editor-panel .delete-icon-button { display: inline-flex; flex: 0 0 38px; width: 38px; min-height: 38px; padding: 8px; align-items: center; justify-content: center; justify-self: end; background: transparent; border-color: transparent; color: #73766f; }
+.editor-panel .delete-icon-button:hover:not(:disabled) { background: #fff0ed; border-color: #f3d8d1; color: #ac3e30; }
+.editor-panel .delete-icon-button:disabled { opacity: .35; }
+.editor-panel .control-body ul:has(.marker-settings-row) { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.editor-panel .marker-settings-row { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 8px; padding: 12px; border: 1px solid #e7e6df; border-radius: 10px; }
+.editor-panel .marker-settings-row > input { grid-column: 1 / -1; }
+.editor-panel .annotation-type-row { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 8px; padding: 12px; border: 1px solid #e7e6df; border-radius: 10px; }
+.editor-panel .annotation-type-row > input { grid-column: 1; grid-row: 1; }
+.editor-panel .annotation-type-row > button:first-child { grid-column: 2; grid-row: 1; padding: 4px; }
+.editor-panel .annotation-type-row .color-control { grid-column: 1; }
+.retki-color-popover { position: fixed; z-index: 100; display: grid; gap: 14px; width: 256px; max-width: calc(100vw - 16px); padding: 14px; border: 1px solid #dedfd7; border-radius: 14px; background: #fff; color: #333a33; box-shadow: 0 12px 40px rgb(20 30 25 / .18); font: 13px/1.4 var(--font-sans, system-ui, sans-serif); }
+.color-popover-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 500; }
+.retki-color-popover .color-popover-heading button { min-height: 28px; width: 28px; padding: 0; border: 0; background: transparent; color: #73766f; font-size: 22px; }
+.color-palette { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.retki-color-popover .color-palette button { width: 100%; min-width: 0; min-height: 26px; padding: 0; border: 1px solid rgb(0 0 0 / .12); border-radius: 7px; box-shadow: none; }
+.retki-color-popover .color-palette button[aria-pressed="true"] { outline: 2px solid #285b4d; outline-offset: 2px; }
+.retki-color-popover .color-palette button:hover { transform: scale(1.08); }
+.color-custom-row { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: end; gap: 10px; }
+.retki-color-popover label { display: grid; gap: 5px; min-width: 0; font-size: 11px; font-weight: 400; color: #62685f; }
+.retki-color-popover input { min-width: 0; width: 100%; min-height: 36px; padding: 6px 8px; border: 1px solid #dddcd5; border-radius: 7px; font: 13px/1.4 system-ui, sans-serif; }
+.retki-color-popover input[type="color"] { width: 100%; min-width: 0; padding: 3px; cursor: pointer; }
+.retki-color-popover input[aria-invalid="true"] { border-color: #ac3e30; }
+.retki-color-popover small { color: #ac3e30; font-size: 11px; }
+:is(.retki-color-popover, .editor-panel) button:focus-visible { outline: 2px solid #285b4d; outline-offset: 2px; }

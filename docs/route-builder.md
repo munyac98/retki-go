@@ -56,6 +56,14 @@ appearance edit the same active option’s style.
 Color, width, gradients and animation stay with that option when switching,
 saving and reopening; editing B leaves A unchanged. Choosing a color switches
 the line back to a solid fill. Both groups expose gradient animation controls.
+
+Click a color swatch to choose a preset, enter a six-digit hex value, or open
+the custom color picker. Escape dismisses the palette and returns focus to the
+swatch. Color adjustments within one palette session form one undo step. Trash
+icons remove individual gradient colors, markers, section types or variants;
+their tooltips name the item. Gradients always retain at least two colors, and
+section types in use cannot be deleted.
+
 Uploaded textures and sprite assets
 need durable storage and are not exposed by this integration.
 

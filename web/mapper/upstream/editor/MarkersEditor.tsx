@@ -1,3 +1,4 @@
+import { DeleteButton } from "./DeleteButton";
 import type { RouteDocument, RouteEditor } from "@the-mapper/engine";
 import type { RouteMarkerKindRegistry } from "@the-mapper/renderer";
 
@@ -16,7 +17,7 @@ export function MarkersEditor({ editor, route, kinds }: MarkersEditorProps) {
       <section className="control-body" aria-label="Markers">
       <ul>
         {route.markers.map((marker, index) => (
-          <li key={marker.id}>
+          <li key={marker.id} className="marker-settings-row">
             <input
               aria-label={`Marker ${index + 1} label`}
               key={`${marker.id}:${marker.label}`}
@@ -44,12 +45,7 @@ export function MarkersEditor({ editor, route, kinds }: MarkersEditorProps) {
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={() => editor.execute({ type: "marker.remove", markerId: marker.id })}
-            >
-              Remove
-            </button>
+            <DeleteButton label={`Remove marker ${index + 1}`} onClick={() => editor.execute({ type: "marker.remove", markerId: marker.id })} />
           </li>
         ))}
       </ul>

@@ -1,3 +1,5 @@
+import { ColorPicker } from "./ColorPicker";
+import { DeleteButton } from "./DeleteButton";
 import {
   lazy,
   Suspense,
@@ -135,7 +137,6 @@ export function EditorPlayground({
   } | undefined>(undefined);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [importError, setImportError] = useState<string>();
-  const sectionColorHistoryGroup = useRef<string | undefined>(undefined);
   const routeMap = useRef<RouteMapHandle>(null);
   const [renderer, setRenderer] = useState<RouteRenderer>(() => (
     createRenderer!({ assets: markerAssets, contributions: mapContributions, markerKinds })
@@ -1463,25 +1464,15 @@ export function EditorPlayground({
               />
               <label>
                 Section color
-                <input
-                  type="color"
+                <ColorPicker aria-label="Section color"
                   value={selectedSection.style?.color ?? selectedSectionType?.color ?? route.style.color ?? "#2563eb"}
-                  onPointerDown={() => {
-                    sectionColorHistoryGroup.current = crypto.randomUUID();
-                  }}
-                  onFocus={() => {
-                    sectionColorHistoryGroup.current ??= crypto.randomUUID();
-                  }}
-                  onBlur={() => {
-                    sectionColorHistoryGroup.current = undefined;
-                  }}
-                  onChange={(event) => editor.execute({
+                  onChange={(color, historyGroup) => editor.execute({
                     type: "section.update",
                     sectionId: selectedSection.id,
                     applyTo: sectionEditScope,
-                    style: { color: event.target.value },
+                    style: { color },
                   }, {
-                    historyGroup: sectionColorHistoryGroup.current ?? crypto.randomUUID(),
+                    historyGroup,
                   })}
                 />
               </label>
@@ -1527,15 +1518,12 @@ export function EditorPlayground({
                   })}
                 />
               </label>
-              <button
-                type="button"
+              <DeleteButton label="Remove section"
                 onClick={() => {
                   editor.execute({ type: "section.remove", sectionId: selectedSection.id });
                   setSelectedSectionId(undefined);
                 }}
-              >
-                Remove section
-              </button>
+              />
             </section>
           )}
 
@@ -1601,7 +1589,7 @@ export function EditorPlayground({
                     Route again
                   </button>
                 )}
-                <button type="button" disabled={route.geometryLocked} onClick={() => removeWaypoint(waypoint.id)}>Remove</button>
+                <DeleteButton label="Remove waypoint" disabled={route.geometryLocked} onClick={() => removeWaypoint(waypoint.id)} />
               </li>
             })}
                 </ol>

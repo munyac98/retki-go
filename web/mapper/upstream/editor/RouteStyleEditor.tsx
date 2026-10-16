@@ -1,10 +1,11 @@
+import { ColorPicker } from "./ColorPicker";
+import { DeleteButton } from "./DeleteButton";
 import {
   evenlySpacedGradient,
   type RouteDocument,
   type RouteEditor,
   type RouteGradientStop,
 } from "@the-mapper/engine";
-import { useRef } from "react";
 import type { RendererImageRegistry } from "@the-mapper/renderer";
 import { LinePatternPicker } from "./LinePatternPicker";
 
@@ -35,8 +36,6 @@ type RouteStyleEditorProps = Readonly<{
 }>;
 
 export function RouteStyleEditor({ advanced = false, editor, route, assets }: RouteStyleEditorProps) {
-  const colorHistoryGroup = useRef<string | undefined>(undefined);
-  const gradientHistoryGroup = useRef<string | undefined>(undefined);
   const choice = gradientChoice(route.style.gradient);
   const customColors = route.style.gradient?.map(({ color }) => color) ?? [];
 
@@ -53,23 +52,13 @@ export function RouteStyleEditor({ advanced = false, editor, route, assets }: Ro
       <section className="control-body" aria-label="Route appearance">
       <label>
         Route color
-        <input
-          type="color"
+        <ColorPicker aria-label="Route color"
           value={route.style.color ?? "#2563eb"}
-          onPointerDown={() => {
-            colorHistoryGroup.current = crypto.randomUUID();
-          }}
-          onFocus={() => {
-            colorHistoryGroup.current ??= crypto.randomUUID();
-          }}
-          onBlur={() => {
-            colorHistoryGroup.current = undefined;
-          }}
-          onChange={(event) => editor.execute({
+          onChange={(color, historyGroup) => editor.execute({
             type: "route.style.update",
-            style: { color: event.target.value, gradient: [], gradientAnimation: { enabled: false } },
+            style: { color, gradient: [], gradientAnimation: { enabled: false } },
           }, {
-            historyGroup: colorHistoryGroup.current ?? crypto.randomUUID(),
+            historyGroup,
           })}
         />
       </label>
@@ -197,34 +186,21 @@ export function RouteStyleEditor({ advanced = false, editor, route, assets }: Ro
         <fieldset>
           <legend>Gradient colors</legend>
           {customColors.map((color, index) => (
-            <span key={index}>
-              <input
-                type="color"
+            <span key={index} className="gradient-stop-row">
+              <ColorPicker
                 aria-label={`Gradient color ${index + 1}`}
                 value={color}
-                onPointerDown={() => {
-                  gradientHistoryGroup.current = crypto.randomUUID();
-                }}
-                onFocus={() => {
-                  gradientHistoryGroup.current ??= crypto.randomUUID();
-                }}
-                onBlur={() => {
-                  gradientHistoryGroup.current = undefined;
-                }}
-                onChange={(event) => updateCustomColors(
+                onChange={(color, historyGroup) => updateCustomColors(
                   customColors.map((current, colorIndex) => (
-                    colorIndex === index ? event.target.value : current
+                    colorIndex === index ? color : current
                   )),
-                  gradientHistoryGroup.current ?? crypto.randomUUID(),
+                  historyGroup,
                 )}
               />
-              <button
-                type="button"
+              <DeleteButton label={`Remove gradient color ${index + 1}`}
                 disabled={customColors.length <= 2}
                 onClick={() => updateCustomColors(customColors.filter((_, colorIndex) => colorIndex !== index))}
-              >
-                Remove
-              </button>
+              />
             </span>
           ))}
           <button
