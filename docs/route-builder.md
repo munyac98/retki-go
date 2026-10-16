@@ -95,3 +95,11 @@ for configuration and the deterministic frontend build. Verify waypoint selectio
 versus dragging, branch creation, undo, graph/style save and reopening, theme
 restoration, public preview/GPX, surface invalidation and narrow screens. Stub
 routing responses for interaction checks to avoid external routing charges.
+
+The elevation profile spans the bottom of the builder. Its header shows total
+ascent and descent, with distance and elevation axes below. Hover or touch the
+chart to inspect distance and height and highlight the matching point on the
+map. Focus the profile and use Left/Right arrow keys to move between samples.
+The chart resizes without stretching its position dot, and large paths retain
+per-pixel elevation extremes to keep rendering bounded. Missing elevation data
+shows an empty state rather than a fabricated profile.

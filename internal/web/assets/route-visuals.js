@@ -22,8 +22,12 @@
 		return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 	}
 
+	const profileCleanups = new WeakMap();
+	let profileSequence = 0;
+
 	function renderElevationProfile(container, rawPoints, elevationAvailable = true, onFocusPoint = null) {
 		if (!container) return;
+		profileCleanups.get(container)?.();
 		const points = rawPoints.map(normalizePoint);
 		if (!elevationAvailable || points.length < 2 || points.some((point) => !Number.isFinite(point.elevation))) {
 			container.hidden = true;
@@ -31,96 +35,157 @@
 			return;
 		}
 
-		let travelled = 0;
+		let travelled = 0, minimum = Infinity, maximum = -Infinity, ascent = 0, descent = 0;
 		const samples = points.map((point, index) => {
-			if (index > 0) travelled += distanceMeters(points[index - 1], point);
+			if (index > 0) {
+				travelled += distanceMeters(points[index - 1], point);
+				const change = point.elevation - points[index - 1].elevation;
+				ascent += Math.max(change, 0);
+				descent += Math.max(-change, 0);
+			}
+			minimum = Math.min(minimum, point.elevation);
+			maximum = Math.max(maximum, point.elevation);
 			return { distance: travelled, elevation: point.elevation };
 		});
-		const elevations = samples.map((sample) => sample.elevation);
-		const minimum = Math.min(...elevations);
-		const maximum = Math.max(...elevations);
-		const range = Math.max(maximum - minimum, 10);
 		const total = Math.max(travelled, 1);
-		const width = 640;
-		const height = 112;
-		const top = 10;
-		const bottom = 92;
-		const coordinates = samples.map((sample) => ({
-			x: sample.distance / total * width,
-			y: bottom - ((sample.elevation - minimum) / range) * (bottom - top),
-		}));
-		const line = coordinates.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
-		const area = `${line} L${width},${bottom} L0,${bottom} Z`;
-
-		const svg = document.createElementNS(svgNS, "svg");
-		svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-		svg.setAttribute("preserveAspectRatio", "none");
-		const fill = document.createElementNS(svgNS, "path");
-		fill.setAttribute("class", "elevation-profile__fill");
-		fill.setAttribute("d", area);
-		const stroke = document.createElementNS(svgNS, "path");
-		stroke.setAttribute("class", "elevation-profile__line");
-		stroke.setAttribute("d", line);
-		const cursor = document.createElementNS(svgNS, "line");
-		cursor.setAttribute("class", "elevation-profile__cursor");
-		cursor.setAttribute("y1", String(top));
-		cursor.setAttribute("y2", String(bottom));
-		cursor.setAttribute("visibility", "hidden");
-		const cursorPoint = document.createElementNS(svgNS, "circle");
-		cursorPoint.setAttribute("class", "elevation-profile__cursor-point");
-		cursorPoint.setAttribute("r", "5");
-		cursorPoint.setAttribute("visibility", "hidden");
-		svg.append(fill, stroke, cursor, cursorPoint);
-
-		const labels = document.createElement("div");
-		labels.className = "elevation-profile__labels";
-		labels.innerHTML = `<span>${Math.round(maximum)} m</span><strong>Elevation profile</strong><span>${(total / 1000).toFixed(1)} km</span>`;
+		const range = Math.max(maximum - minimum, 10);
+		const lower = minimum - range * .08, upper = maximum + range * .12;
+		const svgElement = (name, attributes = {}) => {
+			const element = document.createElementNS(svgNS, name);
+			for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
+			return element;
+		};
+		const svg = svgElement("svg", { "aria-hidden": "true" });
+		const gradientID = `elevation-fill-${++profileSequence}`;
+		const definitions = svgElement("defs");
+		const gradient = svgElement("linearGradient", { id: gradientID, x1: 0, y1: 0, x2: 0, y2: 1 });
+		gradient.append(svgElement("stop", { offset: "0%", "stop-color": "#40947c", "stop-opacity": .28 }), svgElement("stop", { offset: "100%", "stop-color": "#40947c", "stop-opacity": .025 }));
+		definitions.append(gradient);
+		const grid = svgElement("g", { class: "elevation-profile__grid" });
+		const fill = svgElement("path", { class: "elevation-profile__fill", fill: `url(#${gradientID})` });
+		const stroke = svgElement("path", { class: "elevation-profile__line" });
+		const cursor = svgElement("line", { class: "elevation-profile__cursor", visibility: "hidden" });
+		const cursorPoint = svgElement("circle", { class: "elevation-profile__cursor-point", r: 4.5, visibility: "hidden" });
+		svg.append(definitions, grid, fill, stroke, cursor, cursorPoint);
+		const header = document.createElement("div");
+		header.className = "elevation-profile__header";
+		header.innerHTML = `<span class="elevation-profile__title">Elevation</span><span class="elevation-profile__totals"><span title="Total ascent" aria-label="Total ascent ${Math.round(ascent)} metres">↑ ${Math.round(ascent)} m</span><span title="Total descent" aria-label="Total descent ${Math.round(descent)} metres">↓ ${Math.round(descent)} m</span></span>`;
 		const detail = document.createElement("span");
 		detail.className = "elevation-profile__detail";
 		detail.hidden = true;
-		container.replaceChildren(svg, labels, detail);
-		container.setAttribute("aria-label", `Elevation profile from ${Math.round(minimum)} to ${Math.round(maximum)} metres over ${(total / 1000).toFixed(1)} kilometres`);
+		container.replaceChildren(header, svg, detail);
+		container.setAttribute("aria-label", `Elevation profile from ${Math.round(minimum)} to ${Math.round(maximum)} metres over ${(travelled / 1000).toFixed(1)} kilometres. Use left and right arrows to explore.`);
+		container.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
 		container.tabIndex = 0;
 		container.hidden = false;
+		let width = 0, height = 0, plotOffset = 0, plotTop = 0, left = 48, right = 0, top = 8, bottom = 0;
+		let selectedIndex = 0, focused = false;
+		const plot = (sample) => ({ x: left + sample.distance / total * (right - left), y: bottom - (sample.elevation - lower) / (upper - lower) * (bottom - top) });
 
-		let selectedIndex = 0;
-		function showSample(index) {
-			selectedIndex = Math.max(0, Math.min(samples.length - 1, index));
-			const sample = samples[selectedIndex];
-			const point = coordinates[selectedIndex];
-			cursor.setAttribute("x1", point.x.toFixed(1));
-			cursor.setAttribute("x2", point.x.toFixed(1));
-			cursorPoint.setAttribute("cx", point.x.toFixed(1));
-			cursorPoint.setAttribute("cy", point.y.toFixed(1));
+		function showSample(index, notify = true) {
+			const nextIndex = Math.max(0, Math.min(samples.length - 1, index));
+			if (notify && focused && nextIndex === selectedIndex) return;
+			selectedIndex = nextIndex;
+			focused = true;
+			const sample = samples[selectedIndex], point = plot(sample);
+			cursor.setAttribute("x1", point.x);
+			cursor.setAttribute("x2", point.x);
+			cursorPoint.setAttribute("cx", point.x);
+			cursorPoint.setAttribute("cy", point.y);
 			cursor.setAttribute("visibility", "visible");
 			cursorPoint.setAttribute("visibility", "visible");
 			detail.textContent = `${(sample.distance / 1000).toFixed(1)} km · ${Math.round(sample.elevation)} m`;
-			detail.style.left = `${point.x / width * 100}%`;
 			detail.hidden = false;
-			onFocusPoint?.(points[selectedIndex]);
+			// Clamp by the actual tooltip width so both route endpoints stay readable.
+			const half = detail.offsetWidth / 2 + 8;
+			detail.style.left = `${plotOffset + Math.max(half, Math.min(width - half, point.x))}px`;
+			const above = plotTop + point.y - detail.offsetHeight - 12;
+			detail.style.top = `${above >= plotTop - 2 ? above : plotTop + point.y + 12}px`;
+			if (notify) onFocusPoint?.(points[selectedIndex]);
 		}
 
+		function draw() {
+			const bounds = svg.getBoundingClientRect();
+			if (!bounds.width || !bounds.height) return;
+			width = bounds.width; height = bounds.height;
+			const containerBounds = container.getBoundingClientRect();
+			plotOffset = bounds.left - containerBounds.left;
+			plotTop = bounds.top - containerBounds.top;
+			right = width - 16; bottom = height - 22;
+			// One SVG unit per screen pixel keeps the position indicator circular.
+			svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+			grid.replaceChildren();
+			for (let tick = 0; tick < 3; tick++) {
+				const elevation = minimum + (maximum - minimum) * tick / 2;
+				const y = plot({ distance: 0, elevation }).y;
+				grid.append(svgElement("line", { x1: left, x2: right, y1: y, y2: y }));
+				// A flat route needs only one elevation label.
+				if (tick === 0 || maximum - minimum >= 4) {
+					const label = svgElement("text", { x: left - 9, y: y + 3, "text-anchor": "end" });
+					label.textContent = `${Math.round(elevation)} m`; grid.append(label);
+				}
+			}
+			const ticks = width < 500 ? 2 : 5;
+			for (let tick = 0; tick <= ticks; tick++) {
+				const x = left + tick / ticks * (right - left);
+				const label = svgElement("text", { x, y: height - 4, "text-anchor": tick === 0 ? "start" : tick === ticks ? "end" : "middle" });
+				label.textContent = `${(travelled * tick / ticks / 1000).toFixed(1)} km`; grid.append(label);
+			}
+			// Bound SVG complexity to screen resolution, retaining each pixel's peaks and valleys.
+			let visible = samples;
+			if (samples.length > width * 2) {
+				const buckets = new Map();
+				samples.forEach((sample, index) => {
+					const column = Math.floor(plot(sample).x);
+					const bucket = buckets.get(column);
+					if (!bucket) buckets.set(column, [index, index]);
+					else { if (sample.elevation < samples[bucket[0]].elevation) bucket[0] = index; if (sample.elevation > samples[bucket[1]].elevation) bucket[1] = index; }
+				});
+				const indices = new Set([0, ...Array.from(buckets.values()).flat(), samples.length - 1]);
+				visible = Array.from(indices).sort((a, b) => a - b).map((index) => samples[index]);
+			}
+			const line = visible.map((sample, index) => { const point = plot(sample); return `${index ? "L" : "M"}${point.x.toFixed(1)},${point.y.toFixed(1)}`; }).join(" ");
+			stroke.setAttribute("d", line);
+			fill.setAttribute("d", `${line} L${right},${bottom} L${left},${bottom} Z`);
+			cursor.setAttribute("y1", top); cursor.setAttribute("y2", bottom);
+			if (focused) showSample(selectedIndex, false);
+		}
 		function hideSample() {
+			focused = false;
 			cursor.setAttribute("visibility", "hidden");
 			cursorPoint.setAttribute("visibility", "hidden");
 			detail.hidden = true;
 			onFocusPoint?.(null);
 		}
-
-		svg.addEventListener("pointermove", (event) => {
+		function pointerSample(event) {
 			const bounds = svg.getBoundingClientRect();
-			const targetDistance = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)) * total;
-			let nearest = 0;
-			while (nearest + 1 < samples.length && Math.abs(samples[nearest + 1].distance - targetDistance) < Math.abs(samples[nearest].distance - targetDistance)) nearest++;
-			showSample(nearest);
-		});
-		svg.addEventListener("pointerleave", hideSample);
-		container.addEventListener("focus", () => showSample(selectedIndex));
-		container.addEventListener("blur", hideSample);
-		container.addEventListener("keydown", (event) => {
+			const target = Math.max(0, Math.min(1, (event.clientX - bounds.left - left) / (right - left))) * total;
+			let low = 0, high = samples.length - 1;
+			while (low < high) { const middle = (low + high) >>> 1; if (samples[middle].distance < target) low = middle + 1; else high = middle; }
+			showSample(low > 0 && target - samples[low - 1].distance < samples[low].distance - target ? low - 1 : low);
+		}
+		const focus = () => showSample(selectedIndex);
+		const keydown = (event) => {
 			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-			event.preventDefault();
-			showSample(selectedIndex + (event.key === "ArrowRight" ? 1 : -1));
+			event.preventDefault(); showSample(selectedIndex + (event.key === "ArrowRight" ? 1 : -1));
+		};
+		svg.addEventListener("pointermove", pointerSample);
+		svg.addEventListener("pointerdown", pointerSample);
+		svg.addEventListener("pointerleave", hideSample);
+		svg.addEventListener("pointercancel", hideSample);
+		container.addEventListener("focus", focus);
+		container.addEventListener("blur", hideSample);
+		container.addEventListener("keydown", keydown);
+		const observer = new ResizeObserver(draw);
+		observer.observe(svg);
+		draw();
+		profileCleanups.set(container, () => {
+			observer.disconnect();
+			container.removeEventListener("focus", focus);
+			container.removeEventListener("blur", hideSample);
+			container.removeEventListener("keydown", keydown);
+			hideSample();
+			profileCleanups.delete(container);
 		});
 	}
 
