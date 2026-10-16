@@ -269,6 +269,7 @@ function updateVariant(
     variant.style.color = command.color;
     changed = true;
   }
+  if (command.style?.gradientAnimation) setGradientAnimation(document, command.style.gradientAnimation);
   if (command.style) {
     const entries = Object.entries(command.style) as [keyof typeof command.style, unknown][];
     if (entries.some(([key, value]) => variant.style?.[key] !== value)) {
@@ -513,7 +514,8 @@ function restoreVariant(
   variant: ReturnType<typeof findVariant>,
 ) {
   const network = ensureVariantNetwork(document);
-  document.style = { ...variant.style };
+  const gradientAnimation = document.style.gradientAnimation;
+  document.style = { ...variant.style, gradientAnimation };
   if (variant.color && !document.style.color) document.style.color = variant.color;
   document.closed = variant.closed ?? false;
   document.geometryLocked = variant.geometryLocked ?? false;
@@ -643,7 +645,16 @@ function updateRouteStyle(
   command: CommandOf<"route.style.update">,
 ) {
   Object.assign(document.style, castDraft(command.style));
+  if (command.style.gradientAnimation) setGradientAnimation(document, command.style.gradientAnimation);
   return true;
+}
+
+function setGradientAnimation(document: Draft<RouteDocument>, animation: NonNullable<RouteLineStyle["gradientAnimation"]>) {
+  document.style.gradientAnimation = { ...animation };
+  for (const variant of document.variants ?? []) {
+    variant.style ??= {};
+    variant.style.gradientAnimation = { ...animation };
+  }
 }
 
 function updateRouteLabels(

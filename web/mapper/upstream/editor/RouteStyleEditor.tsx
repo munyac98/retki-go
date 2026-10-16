@@ -55,7 +55,7 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
           value={route.style.color ?? "#2563eb"}
           onChange={(color, historyGroup) => editor.execute({
             type: "route.style.update",
-            style: { color, gradient: [], gradientAnimation: { enabled: false } },
+            style: { color, gradient: [] },
           }, {
             historyGroup,
           })}
@@ -127,6 +127,13 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
               }}
             />
           </label>
+
+        </fieldset>
+      )}
+
+      <fieldset>
+        <legend>Animation · all variants</legend>
+        <p className="control-hint">One setting for the whole route. Every gradient variant uses the same animation and speed; solid lines stay solid.</p>
           <label>
             <input
               type="checkbox"
@@ -134,7 +141,6 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
               onChange={(event) => editor.execute({
                 type: "route.style.update",
                 style: {
-                  ...(event.target.checked ? { gradientRepeat: 1 } : {}),
                   gradientAnimation: {
                     ...route.style.gradientAnimation,
                     enabled: event.target.checked,
@@ -142,7 +148,7 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
                 },
               })}
             />
-            Animate gradient
+            Animate route gradients
           </label>
           {route.style.gradientAnimation?.enabled === true && (
             <label>
@@ -168,8 +174,7 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
               />
             </label>
           )}
-        </fieldset>
-      )}
+      </fieldset>
 
       {choice !== "solid" && (
         <fieldset>

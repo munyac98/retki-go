@@ -55,9 +55,13 @@ gradient colors/repeats, and control map labels. Texture cues are reserved for d
 there is no manual line-texture picker. Older decorative tiles remain stored
 for compatibility but are hidden in the builder and public preview. Variant
 controls and Route appearance edit the same active option’s style.
-Color, width, gradients and animation stay with that option when switching,
+Color, width and gradients stay with that option when switching,
 saving and reopening; editing B leaves A unchanged. Choosing a color switches
-the line back to a solid fill. Both groups expose gradient animation controls.
+the line back to a solid fill. Animation is a single route-wide setting under
+Route appearance: all gradient variants share its toggle, duration and phase.
+Solid variants remain solid, and changing one color does not disable animation
+on other variants. Older mixed animation settings normalize to the saved
+route-wide setting when opened.
 
 Click a color swatch to choose a preset, enter a six-digit hex value, or open
 the custom color picker. Escape dismisses the palette and returns focus to the
@@ -82,6 +86,26 @@ Map themes and 3D terrain change presentation. **Fit route** frames the path.
 Ctrl/Cmd + wheel zooms; ordinary scrolling does not throw the camera away. The
 interactive elevation profile spans the bottom edge on desktop and mobile.
 Elevation comes from the routing provider or Mapbox terrain coverage.
+
+Use **Select section** above the profile to drag a distance range in either
+direction, or enter From/To distances directly. The selected road is previewed
+on the map before saving a section. Choose a section type and optional name,
+then **Add section**. This is one undoable action and does not reroute or change
+geometry. Cancel or Escape removes the preview. Switching variants or changing
+the path clears the selection so it cannot be applied to a different route.
+Ranges must span at least 1 metre and stay inside the active path.
+
+**Route review**, above the save controls, checks the active route for leg gaps,
+sparse geometry, possible retracing and steep uphill windows (at least 150 m,
+12% grade or higher, using available elevation samples). Click a warning to
+inspect its map location. These are review prompts, not proof that a road is
+safe, accessible, or correctly classified. At most 12 warnings are shown.
+Surface coverage shows classified versus unknown distance and the report's
+check time when a valid saved report exists; no report is shown as unchecked.
+The group plan checks starts/finishes against A within 25 m and lists explicitly
+shared regroup markers at matching locations. It does not predict arrival times
+or infer arbitrary split/rejoin roads. Existing variant metrics and branch
+editing provide the distance/climbing comparisons and actual alternate paths.
 
 GPX import preserves imported geometry in a locked state until explicitly
 unlocked. Export uses the current variant. Files larger than 5 MiB are rejected

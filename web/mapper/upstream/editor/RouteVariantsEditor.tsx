@@ -124,7 +124,7 @@ export function RouteVariantsEditor({
                 onChange={(color, historyGroup) => editor.execute({
                   type: "variant.update",
                   variantId: active.id,
-                  style: { color, gradient: [], gradientAnimation: { enabled: false } },
+                  style: { color, gradient: [] },
                 }, { historyGroup })}
               />
             </label>
@@ -144,7 +144,7 @@ export function RouteVariantsEditor({
                             "#f97316",
                           ]),
                         }
-                      : { gradient: [], gradientAnimation: { enabled: false } },
+                      : { gradient: [] },
                   })}
                 >
                   <option value="solid">Solid color</option>
@@ -192,24 +192,7 @@ export function RouteVariantsEditor({
                   >
                     Add gradient color
                   </button>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={activeStyle.gradientAnimation?.enabled === true}
-                      onChange={(event) => editor.execute({
-                        type: "variant.update",
-                        variantId: active.id,
-                        style: {
-                          gradientRepeat: 1,
-                          gradientAnimation: {
-                            ...activeStyle.gradientAnimation,
-                            enabled: event.target.checked,
-                          },
-                        },
-                      })}
-                    />
-                    Animate gradient
-                  </label>
+
                 </>
               )}
               <label>

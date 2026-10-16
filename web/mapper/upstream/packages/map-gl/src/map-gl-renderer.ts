@@ -184,6 +184,7 @@ class MapGlRendererSession implements RouteRendererSession {
   private gradientAnimationStartedAt = 0;
   private alternativeAnimationFrame: number | undefined;
   private alternativeAnimationStartedAt = 0;
+  private readonly animationEpoch = performance.now();
   private sectionAnimationFrame: number | undefined;
   private sectionAnimationStartedAt = 0;
   private sectionPatternUpdatedAt = 0;
@@ -1240,7 +1241,7 @@ class MapGlRendererSession implements RouteRendererSession {
     ));
     if (!animated || this.alternativeAnimationFrame !== undefined) return;
 
-    this.alternativeAnimationStartedAt = performance.now();
+    this.alternativeAnimationStartedAt = this.animationEpoch;
     const animate = (now: number) => {
       this.alternatives.forEach(({ style }, index) => {
         if (style?.gradientAnimation?.enabled !== true || (style.gradient?.length ?? 0) < 2) return;
@@ -1360,7 +1361,7 @@ class MapGlRendererSession implements RouteRendererSession {
     }
     if (this.gradientAnimationFrame !== undefined) return;
 
-    this.gradientAnimationStartedAt = performance.now();
+    this.gradientAnimationStartedAt = this.animationEpoch;
     const animate = (now: number) => {
       if (!this.ready || !this.map.getLayer(ROUTE_LAYER_ID)) {
         this.gradientAnimationFrame = requestAnimationFrame(animate);

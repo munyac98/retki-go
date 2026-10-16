@@ -25,7 +25,7 @@
 	const profileCleanups = new WeakMap();
 	let profileSequence = 0;
 
-	function renderElevationProfile(container, rawPoints, elevationAvailable = true, onFocusPoint = null) {
+	function renderElevationProfile(container, rawPoints, elevationAvailable = true, onFocusPoint = null, options = {}) {
 		if (!container) return;
 		profileCleanups.get(container)?.();
 		const points = rawPoints.map(normalizePoint);
@@ -66,7 +66,8 @@
 		const stroke = svgElement("path", { class: "elevation-profile__line" });
 		const cursor = svgElement("line", { class: "elevation-profile__cursor", visibility: "hidden" });
 		const cursorPoint = svgElement("circle", { class: "elevation-profile__cursor-point", r: 4.5, visibility: "hidden" });
-		svg.append(definitions, grid, fill, stroke, cursor, cursorPoint);
+		const selection = svgElement("rect", { class: "elevation-profile__selection", visibility: "hidden", fill: "#0f766e", "fill-opacity": .15 });
+		svg.append(definitions, grid, fill, selection, stroke, cursor, cursorPoint);
 		const header = document.createElement("div");
 		header.className = "elevation-profile__header";
 		header.innerHTML = `<span class="elevation-profile__title">Elevation</span><span class="elevation-profile__totals"><span title="Total ascent" aria-label="Total ascent ${Math.round(ascent)} metres">↑ ${Math.round(ascent)} m</span><span title="Total descent" aria-label="Total descent ${Math.round(descent)} metres">↓ ${Math.round(descent)} m</span></span>`;
@@ -149,6 +150,7 @@
 			fill.setAttribute("d", `${line} L${right},${bottom} L${left},${bottom} Z`);
 			cursor.setAttribute("y1", top); cursor.setAttribute("y2", bottom);
 			if (focused) showSample(selectedIndex, false);
+			if (selectionRange) paintSelection(...selectionRange);
 		}
 		function hideSample() {
 			focused = false;
@@ -166,13 +168,41 @@
 		}
 		const focus = () => showSample(selectedIndex);
 		const keydown = (event) => {
+			if (event.key === "Escape") { cancelDrag(); return; }
 			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
 			event.preventDefault(); showSample(selectedIndex + (event.key === "ArrowRight" ? 1 : -1));
 		};
-		svg.addEventListener("pointermove", pointerSample);
-		svg.addEventListener("pointerdown", pointerSample);
-		svg.addEventListener("pointerleave", hideSample);
-		svg.addEventListener("pointercancel", hideSample);
+		let drag = null, selectionRange = null;
+		const ratio = event => Math.max(0, Math.min(1, (event.clientX - svg.getBoundingClientRect().left - left) / (right - left)));
+		const paintSelection = (start, end) => {
+			selectionRange = [start, end];
+			selection.setAttribute("x", left + Math.min(start, end) * (right - left));
+			selection.setAttribute("width", Math.abs(end - start) * (right - left));
+			selection.setAttribute("y", top); selection.setAttribute("height", bottom - top);
+			selection.setAttribute("visibility", "visible");
+		};
+		const pointerDown = event => {
+			pointerSample(event);
+			if (!options.onSelectRange || event.button !== 0) return;
+			drag = { start: ratio(event), x: event.clientX, id: event.pointerId };
+			svg.setPointerCapture(event.pointerId);
+		};
+		const pointerMove = event => { pointerSample(event); if (drag) paintSelection(drag.start, ratio(event)); };
+		const pointerUp = event => {
+			if (!drag) return;
+			const start = drag.start, end = ratio(event), moved = Math.abs(event.clientX - drag.x);
+			drag = null;
+			if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
+			if (moved >= 4 && Math.abs(end - start) * total >= 1) options.onSelectRange(Math.min(start, end), Math.max(start, end));
+			else { selectionRange = null; selection.setAttribute("visibility", "hidden"); }
+		};
+		const cancelDrag = () => { drag = null; selectionRange = null; selection.setAttribute("visibility", "hidden"); hideSample(); };
+		if (options.onSelectRange) { svg.style.touchAction = "none"; svg.style.cursor = "crosshair"; }
+		svg.addEventListener("pointermove", pointerMove);
+		svg.addEventListener("pointerdown", pointerDown);
+		svg.addEventListener("pointerup", pointerUp);
+		svg.addEventListener("pointerleave", () => { if (!drag) hideSample(); });
+		svg.addEventListener("pointercancel", cancelDrag);
 		container.addEventListener("focus", focus);
 		container.addEventListener("blur", hideSample);
 		container.addEventListener("keydown", keydown);
@@ -187,6 +217,10 @@
 			hideSample();
 			profileCleanups.delete(container);
 		});
+		return { setSelection(start, end) {
+			if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end <= 1 && end > start) paintSelection(start, end);
+			else { selectionRange = null; selection.setAttribute("visibility", "hidden"); }
+		} };
 	}
 
 	async function enrichElevationFromTerrain(map, rawPoints) {

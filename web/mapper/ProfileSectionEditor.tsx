@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { lineDistanceMeters, routeOffsetAnchor, sliceLine, type RouteDocument, type RouteEditor } from '@the-mapper/engine';
+
+export function profileDistance(document: RouteDocument) {
+  return document.segments.reduce((sum, segment) => sum + lineDistanceMeters(segment.geometry), 0);
+}
+
+export function ProfileSectionEditor({ document, editor, range, getMap, onRangeChange, onClose, onAdded }: {
+  document: RouteDocument;
+  editor: RouteEditor;
+  range: readonly [number, number];
+  getMap(): any;
+  onRangeChange(start: number | null, end: number | null): void;
+  onClose(): void;
+  onAdded(): void;
+}) {
+  const total = profileDistance(document);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [type, setType] = useState(document.annotationTypes[0]?.id ?? '');
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => { setFrom((range[0] * total / 1000).toFixed(3)); setTo((range[1] * total / 1000).toFixed(3)); setError(''); }, [range, total]);
+  const startM = Number(from) * 1000, endM = Number(to) * 1000;
+  // Display rounds to metres; allow that rounding only at the route endpoint.
+  const valid = from.trim() !== '' && to.trim() !== '' && Number.isFinite(startM) && Number.isFinite(endM)
+    && startM >= 0 && endM > startM && endM <= total + 0.5 && endM - startM >= 1;
+  const start = valid ? routeOffsetAnchor(document, startM / total) : undefined;
+  const end = valid ? routeOffsetAnchor(document, Math.min(endM, total) / total) : undefined;
+  useEffect(() => { onRangeChange(valid ? startM / total : null, valid ? Math.min(endM, total) / total : null); }, [from, to, total, valid]);
+
+  useEffect(() => {
+    const map = getMap();
+    if (!map) return;
+    const id = 'retki-profile-selection';
+    const coordinates: number[][] = [];
+    if (start && end) {
+      const first = document.segments.findIndex(segment => segment.id === start.segmentId);
+      const last = document.segments.findIndex(segment => segment.id === end.segmentId);
+      for (let index = first; index <= last; index++) {
+        const geometry = sliceLine(document.segments[index].geometry, index === first ? start.offset : 0, index === last ? end.offset : 1);
+        for (const point of geometry.coordinates) coordinates.push([point.longitude, point.latitude]);
+      }
+    }
+    const apply = () => {
+      if (!map.getLayer('the-mapper-route')) return;
+      const data = { type: 'FeatureCollection', features: coordinates.length > 1
+        ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }] : [] };
+      if (map.getSource(id)) map.getSource(id).setData(data);
+      else {
+        map.addSource(id, { type: 'geojson', data });
+        map.addLayer({ id, type: 'line', source: id, layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#0f766e', 'line-width': 14, 'line-opacity': 0.45 } });
+      }
+    };
+    apply(); map.on('style.load', apply);
+    return () => { map.off('style.load', apply); if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); };
+  }, [document.segments, from, to]);
+
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [onClose]);
+
+  return <form className="retki-range-editor" aria-label="Elevation section editor" onSubmit={event => {
+    event.preventDefault();
+    if (!valid || !start || !end) { setError(`Choose at least 1 metre, within 0–${(total / 1000).toFixed(3)} km.`); return; }
+    if (type && !document.annotationTypes.some(item => item.id === type)) { setError('Choose an available section type.'); return; }
+    editor.execute({ type: 'section.addRange', start, end, annotationTypeId: type || undefined,
+      name: name.trim() || document.annotationTypes.find(item => item.id === type)?.label || 'Route section' });
+    onAdded();
+  }}>
+    <div className="retki-range-heading"><span>Add a route section</span><button type="button" aria-label="Cancel section selection" onClick={onClose}>×</button></div>
+    <p>Drag across the elevation profile or enter a distance range.</p>
+    <div className="retki-range-fields">
+      <label>From (km)<input type="number" step="0.001" min="0" value={from} onChange={event => { setFrom(event.target.value); setError(''); }} /></label>
+      <label>To (km)<input type="number" step="0.001" min="0" value={to} onChange={event => { setTo(event.target.value); setError(''); }} /></label>
+      <label>Section type<select value={type} onChange={event => setType(event.target.value)}><option value="">No type</option>{document.annotationTypes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+      <label>Name (optional)<input value={name} maxLength={120} onChange={event => setName(event.target.value)} /></label>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    <button className="retki-range-add" type="submit">Add section</button>
+  </form>;
+}

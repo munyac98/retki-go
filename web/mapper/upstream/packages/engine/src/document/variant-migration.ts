@@ -7,11 +7,15 @@ export function migrateRouteVariantNetwork(document: RouteDocument): RouteDocume
   if (!migrated.variants?.length) return migrated;
   // Older documents kept comparison styles separate from the active route style.
   // Snapshot inherited values once so switching variants cannot leak another style.
+  const gradientAnimation = migrated.style.gradientAnimation
+    ?? migrated.variants.find(({ id }) => id === migrated.activeVariantId)?.style?.gradientAnimation
+    ?? { enabled: false };
   const variants = migrated.variants.map((variant) => {
     const style = variant.style
       ? { width: migrated.style.width, direction: migrated.style.direction, ...variant.style }
       : { ...migrated.style };
     if (variant.style?.color === undefined && variant.color) style.color = variant.color;
+    style.gradientAnimation = { ...gradientAnimation };
     return { ...variant, style, color: style.color };
   });
   const active = variants.find(({ id }) => id === migrated.activeVariantId);
