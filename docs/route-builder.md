@@ -62,7 +62,9 @@ the custom color picker. Escape dismisses the palette and returns focus to the
 swatch. Color adjustments within one palette session form one undo step. Trash
 icons remove individual gradient colors, markers, section types or variants;
 their tooltips name the item. Gradients always retain at least two colors, and
-section types in use cannot be deleted.
+section types in use cannot be deleted. Dotted and dashed lines retain their
+gaps through the contrast outline and shadow, including comparison variants.
+The recovery message sits inside the drawer; it does not cover map guidance.
 
 Uploaded textures and sprite assets
 need durable storage and are not exposed by this integration.

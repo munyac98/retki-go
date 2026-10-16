@@ -1,4 +1,4 @@
-import { a as e, c as t, d as n, f as r, i, l as a, m as o, n as s, o as c, p as l, r as u, s as d, t as f, u as p } from "./marker-kinds-BxhZ-Q8f.js";
+import { a as e, c as t, d as n, f as r, i, l as a, m as o, n as s, o as c, p as l, r as u, s as d, t as f, u as p } from "./marker-kinds-RqgZbYTF.js";
 //#region \0rolldown/runtime.js
 var m = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), h = /* @__PURE__ */ m(((e) => {
 	function t(e, t) {
@@ -14067,11 +14067,6 @@ function ea({ experience: e = "builder", contextActions: i = Qi, createRenderer:
 		className: "editor-workspace",
 		"aria-label": "Route editor",
 		children: [
-			We === "recovered" && /* @__PURE__ */ (0, j.jsx)("p", {
-				className: "notice",
-				role: "status",
-				children: "Recovered your local draft."
-			}),
 			We === "error" && /* @__PURE__ */ (0, j.jsx)("p", {
 				className: "notice is-error",
 				role: "alert",
@@ -14305,6 +14300,11 @@ function ea({ experience: e = "builder", contextActions: i = Qi, createRenderer:
 					className: "editor-panel",
 					"aria-label": "Route controls",
 					children: [
+						We === "recovered" && /* @__PURE__ */ (0, j.jsx)("p", {
+							className: "draft-recovery-notice",
+							role: "status",
+							children: "Recovered your local draft. Save to keep these changes."
+						}),
 						l,
 						!m && /* @__PURE__ */ (0, j.jsx)(ii, {
 							provider: Hi,

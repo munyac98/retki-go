@@ -60,7 +60,7 @@ body { overflow: hidden; }
 .route-map .mapboxgl-ctrl-top-right { top: 80px; right: 10px; }
 .route-legend { left: auto; right: 20px; bottom: 20px; max-width: 240px; }
 .route-legend strong { font-weight: 500; }
-.editor-workspace > .notice { position: fixed; bottom: 180px; left: 424px; z-index: 5; max-width: calc(100vw - 450px); margin: 0; font-size: 13px; }
+.editor-workspace > .notice { position: fixed; top: 132px; bottom: auto; left: 424px; z-index: 5; max-width: calc(100vw - 450px); margin: 0; font-size: 13px; }
 .retki-elevation { position: fixed; z-index: 4; bottom: 0; left: 0; right: 0; height: 160px; padding: 7px 12px; background: #f5f7f4; border-top: 1px solid #ced5cd; }
 .retki-elevation[hidden] { display: block; }
 @media(max-width:760px){
@@ -75,7 +75,7 @@ body { overflow: hidden; }
  .variant-map-tabs { top: 66px; left: 50%; max-width: calc(100vw - 80px); }
  .map-guidance { top: 110px; bottom: auto; left: 8px; max-width: calc(100vw - 70px); padding: 7px 9px; }
  .route-legend { display: none; }
- .editor-workspace > .notice { top: 110px; bottom: auto; left: 8px; max-width: calc(100vw - 24px); }
+ .editor-workspace > .notice { top: 166px; bottom: auto; left: 8px; max-width: calc(100vw - 24px); }
  .route-map .mapboxgl-ctrl-top-right { top: 60px; right: 0; }
  .retki-elevation { height: 120px; }
 }
@@ -141,3 +141,5 @@ body { overflow: hidden; }
 .retki-color-popover input[aria-invalid="true"] { border-color: #ac3e30; }
 .retki-color-popover small { color: #ac3e30; font-size: 11px; }
 :is(.retki-color-popover, .editor-panel) button:focus-visible { outline: 2px solid #285b4d; outline-offset: 2px; }
+
+.editor-panel .draft-recovery-notice { margin: 0; padding: 9px 11px; border: 1px solid #d5e4db; border-radius: 8px; background: #f2f7f2; color: #285b4d; font-size: 12px; line-height: 1.5; }

@@ -364,7 +364,7 @@ class MapGlRendererSession implements RouteRendererSession {
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": "#ffffff",
-        "line-opacity": 0.72,
+        "line-opacity": ["get", "casingOpacity"],
         "line-width": ["+", ["get", "width"], 3],
       },
     });
@@ -1155,7 +1155,7 @@ class MapGlRendererSession implements RouteRendererSession {
     const resources: string[] = [];
     this.alternatives.forEach((alternative, index) => {
       const style = alternative.style;
-      if (!style || (!style.pattern?.id && (style.gradient?.length ?? 0) < 2)) return;
+      if (!style || (!style.pattern?.id && !style.dash && (style.gradient?.length ?? 0) < 2)) return;
       const sourceId = `${ALTERNATIVE_SOURCE_ID}-style-${index}`;
       this.map.addSource(sourceId, {
         type: "geojson",
@@ -1163,6 +1163,34 @@ class MapGlRendererSession implements RouteRendererSession {
         data: alternativeGeoJson([alternative]),
       });
       resources.push(sourceId);
+      const width = style.width ?? alternative.width ?? 4;
+      const opacity = style.opacity ?? alternative.opacity ?? 0.72;
+      if (style.dash) {
+        const casingId = `${sourceId}-casing`;
+        this.map.addLayer({
+          id: casingId, type: "line", source: sourceId,
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": "#ffffff", "line-width": width + 3,
+            "line-opacity": opacity * 0.72,
+            "line-dasharray": style.dash.map(value => value * width / (width + 3)),
+          },
+        }, ALTERNATIVE_LABEL_LAYER_ID);
+        resources.push(casingId);
+        if (!style.pattern?.id && (style.gradient?.length ?? 0) < 2) {
+          const layerId = `${sourceId}-solid`;
+          this.map.addLayer({
+            id: layerId, type: "line", source: sourceId,
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": style.color ?? alternative.color ?? "#64748b",
+              "line-width": width, "line-opacity": opacity,
+              "line-dasharray": [...style.dash],
+            },
+          }, ALTERNATIVE_LABEL_LAYER_ID);
+          resources.push(layerId);
+        }
+      }
       if ((style.gradient?.length ?? 0) >= 2) {
         const layerId = `${sourceId}-gradient`;
         this.map.addLayer({
@@ -1173,7 +1201,8 @@ class MapGlRendererSession implements RouteRendererSession {
           paint: {
             "line-gradient": toMapGlLineGradient(style),
             "line-opacity": style.opacity ?? alternative.opacity ?? 0.72,
-            "line-width": style.width ?? alternative.width ?? 4,
+            "line-width": width,
+            ...(style.dash ? { "line-dasharray": [...style.dash] } : {}),
           },
         }, ALTERNATIVE_LABEL_LAYER_ID);
         resources.push(layerId);
@@ -1188,7 +1217,8 @@ class MapGlRendererSession implements RouteRendererSession {
           paint: {
             "line-pattern": linePatternId(style.pattern.id),
             "line-opacity": style.opacity ?? alternative.opacity ?? 0.72,
-            "line-width": style.width ?? alternative.width ?? 4,
+            "line-width": width,
+            ...(style.dash ? { "line-dasharray": [...style.dash] } : {}),
           },
         }, ALTERNATIVE_LABEL_LAYER_ID);
         resources.push(layerId);
@@ -1247,6 +1277,17 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-opacity", this.document.style.opacity ?? 1);
     this.map.setPaintProperty(ROUTE_PATTERN_LAYER_ID, "line-opacity", this.document.style.opacity ?? 1);
     const lineWidth = this.document.style.width ?? 5;
+    const dash = this.document.style.dash;
+    // Dash lengths use multiples of each layer's width. Scale the outline and
+    // shadow so their gaps align with the colored stroke instead of bridging it.
+    const casingWidth = lineWidth + (this.options.routeAppearance?.casingWidth ?? 4);
+    const shadowWidth = lineWidth + (this.options.routeAppearance?.shadowWidth ?? 7);
+    this.map.setPaintProperty(ROUTE_CASING_LAYER_ID, "line-dasharray", dash?.map(value => value * lineWidth / casingWidth) ?? [1, 0]);
+    this.map.setPaintProperty(ROUTE_SHADOW_LAYER_ID, "line-dasharray", dash?.map(value => value * lineWidth / shadowWidth) ?? [1, 0]);
+    this.map.setPaintProperty(ROUTE_PATTERN_LAYER_ID, "line-dasharray", dash ? [...dash] : [1, 0]);
+    const opacity = this.document.style.opacity ?? 1;
+    this.map.setPaintProperty(ROUTE_CASING_LAYER_ID, "line-opacity", opacity * (this.options.routeAppearance?.casingOpacity ?? 0.88));
+    this.map.setPaintProperty(ROUTE_SHADOW_LAYER_ID, "line-opacity", opacity * (this.options.routeAppearance?.shadowOpacity ?? 0.18));
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-width", lineWidth);
     this.map.setPaintProperty(ROUTE_PATTERN_LAYER_ID, "line-width", lineWidth);
     this.map.setPaintProperty(
@@ -1628,7 +1669,8 @@ export function alternativeGeoJson(alternatives: readonly RouteAlternativeOverla
           placement,
           label: label ?? "",
           color: style?.color ?? color ?? "#64748b",
-          opacity: (style?.gradient?.length ?? 0) >= 2 || style?.pattern?.id ? 0 : style?.opacity ?? opacity ?? 0.62,
+          opacity: (style?.gradient?.length ?? 0) >= 2 || style?.pattern?.id || style?.dash ? 0 : style?.opacity ?? opacity ?? 0.62,
+          casingOpacity: style?.dash ? 0 : (style?.opacity ?? opacity ?? 1) * 0.72,
           width: style?.width ?? width ?? 4,
           decoration: decoration ?? "",
           decorationColor: decorationColor ?? "#422006",

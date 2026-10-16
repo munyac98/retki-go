@@ -2810,7 +2810,7 @@ var W = "the-mapper-route-alternatives", Vn = "the-mapper-route-alternatives-cas
 			},
 			paint: {
 				"line-color": "#ffffff",
-				"line-opacity": .72,
+				"line-opacity": ["get", "casingOpacity"],
 				"line-width": [
 					"+",
 					["get", "width"],
@@ -3649,13 +3649,50 @@ var W = "the-mapper-route-alternatives", Vn = "the-mapper-route-alternatives-cas
 		let e = [];
 		this.alternatives.forEach((n, r) => {
 			let i = n.style;
-			if (!i || !i.pattern?.id && (i.gradient?.length ?? 0) < 2) return;
+			if (!i || !i.pattern?.id && !i.dash && (i.gradient?.length ?? 0) < 2) return;
 			let a = `${W}-style-${r}`;
-			if (this.map.addSource(a, {
+			this.map.addSource(a, {
 				type: "geojson",
 				lineMetrics: !0,
 				data: Wr([n])
-			}), e.push(a), (i.gradient?.length ?? 0) >= 2) {
+			}), e.push(a);
+			let o = i.width ?? n.width ?? 4, s = i.opacity ?? n.opacity ?? .72;
+			if (i.dash) {
+				let t = `${a}-casing`;
+				if (this.map.addLayer({
+					id: t,
+					type: "line",
+					source: a,
+					layout: {
+						"line-cap": "round",
+						"line-join": "round"
+					},
+					paint: {
+						"line-color": "#ffffff",
+						"line-width": o + 3,
+						"line-opacity": s * .72,
+						"line-dasharray": i.dash.map((e) => e * o / (o + 3))
+					}
+				}, Un), e.push(t), !i.pattern?.id && (i.gradient?.length ?? 0) < 2) {
+					let t = `${a}-solid`;
+					this.map.addLayer({
+						id: t,
+						type: "line",
+						source: a,
+						layout: {
+							"line-cap": "round",
+							"line-join": "round"
+						},
+						paint: {
+							"line-color": i.color ?? n.color ?? "#64748b",
+							"line-width": o,
+							"line-opacity": s,
+							"line-dasharray": [...i.dash]
+						}
+					}, Un), e.push(t);
+				}
+			}
+			if ((i.gradient?.length ?? 0) >= 2) {
 				let r = `${a}-gradient`;
 				this.map.addLayer({
 					id: r,
@@ -3668,7 +3705,8 @@ var W = "the-mapper-route-alternatives", Vn = "the-mapper-route-alternatives-cas
 					paint: {
 						"line-gradient": t(i),
 						"line-opacity": i.opacity ?? n.opacity ?? .72,
-						"line-width": i.width ?? n.width ?? 4
+						"line-width": o,
+						...i.dash ? { "line-dasharray": [...i.dash] } : {}
 					}
 				}, Un), e.push(r);
 			}
@@ -3685,7 +3723,8 @@ var W = "the-mapper-route-alternatives", Vn = "the-mapper-route-alternatives-cas
 					paint: {
 						"line-pattern": Mr(i.pattern.id),
 						"line-opacity": i.opacity ?? n.opacity ?? .72,
-						"line-width": i.width ?? n.width ?? 4
+						"line-width": o,
+						...i.dash ? { "line-dasharray": [...i.dash] } : {}
 					}
 				}, Un), e.push(t);
 			}
@@ -3708,17 +3747,19 @@ var W = "the-mapper-route-alternatives", Vn = "the-mapper-route-alternatives-cas
 	render() {
 		if (!this.ready) return;
 		Z(this.map, G).setData(Vr(this.document)), Z(this.map, nr).setData(qr(this.document)), Z(this.map, ir).setData(Rn(this.document)), this.renderSectionAnimation(), Z(this.map, lr).setData(Ln(this.document)), Z(this.map, J).setData(In(this.document, void 0, void 0, this.markerAssetIds(), this.markerKinds())), Z(this.map, Y).setData(Jr(this.document, void 0, void 0, this.options.waypointStyle)), this.renderGradient(), this.map.setPaintProperty(K, "line-opacity", this.document.style.opacity ?? 1), this.map.setPaintProperty(qn, "line-opacity", this.document.style.opacity ?? 1);
-		let e = this.document.style.width ?? 5;
-		this.map.setPaintProperty(K, "line-width", e), this.map.setPaintProperty(qn, "line-width", e), this.map.setPaintProperty(Kn, "line-width", e + (this.options.routeAppearance?.casingWidth ?? 4)), this.map.setPaintProperty(Gn, "line-width", e + (this.options.routeAppearance?.shadowWidth ?? 7)), this.map.setPaintProperty(K, "line-dasharray", this.document.style.dash ? [...this.document.style.dash] : [1, 0]);
-		let t = this.document.style.pattern?.id;
-		if (this.map.setLayoutProperty(qn, "visibility", t ? "visible" : "none"), t) {
-			let e = Mr(t);
+		let e = this.document.style.width ?? 5, t = this.document.style.dash, n = e + (this.options.routeAppearance?.casingWidth ?? 4), r = e + (this.options.routeAppearance?.shadowWidth ?? 7);
+		this.map.setPaintProperty(Kn, "line-dasharray", t?.map((t) => t * e / n) ?? [1, 0]), this.map.setPaintProperty(Gn, "line-dasharray", t?.map((t) => t * e / r) ?? [1, 0]), this.map.setPaintProperty(qn, "line-dasharray", t ? [...t] : [1, 0]);
+		let i = this.document.style.opacity ?? 1;
+		this.map.setPaintProperty(Kn, "line-opacity", i * (this.options.routeAppearance?.casingOpacity ?? .88)), this.map.setPaintProperty(Gn, "line-opacity", i * (this.options.routeAppearance?.shadowOpacity ?? .18)), this.map.setPaintProperty(K, "line-width", e), this.map.setPaintProperty(qn, "line-width", e), this.map.setPaintProperty(Kn, "line-width", e + (this.options.routeAppearance?.casingWidth ?? 4)), this.map.setPaintProperty(Gn, "line-width", e + (this.options.routeAppearance?.shadowWidth ?? 7)), this.map.setPaintProperty(K, "line-dasharray", this.document.style.dash ? [...this.document.style.dash] : [1, 0]);
+		let a = this.document.style.pattern?.id;
+		if (this.map.setLayoutProperty(qn, "visibility", a ? "visible" : "none"), a) {
+			let e = Mr(a);
 			this.map.hasImage(e) && this.map.setPaintProperty(qn, "line-pattern", e);
 		}
-		let n = this.document.style.direction;
-		this.map.setLayoutProperty(q, "visibility", n?.enabled === !1 ? "none" : "visible");
-		let r = jr(n?.icon ?? "chevron");
-		this.map.setLayoutProperty(q, "icon-image", this.map.hasImage(r) ? r : jr("chevron")), this.map.setPaintProperty(q, "icon-color", n?.color ?? "#ffffff"), this.map.setPaintProperty(q, "icon-halo-color", n?.haloColor ?? "rgba(0,0,0,0)"), this.map.setPaintProperty(q, "icon-halo-width", n?.haloWidth ?? 0), this.map.setPaintProperty(q, "icon-opacity", n?.opacity ?? 1), this.map.setLayoutProperty(q, "icon-size", n?.size ?? .95), this.map.setLayoutProperty(q, "symbol-spacing", n?.spacing ?? 160);
+		let o = this.document.style.direction;
+		this.map.setLayoutProperty(q, "visibility", o?.enabled === !1 ? "none" : "visible");
+		let s = jr(o?.icon ?? "chevron");
+		this.map.setLayoutProperty(q, "icon-image", this.map.hasImage(s) ? s : jr("chevron")), this.map.setPaintProperty(q, "icon-color", o?.color ?? "#ffffff"), this.map.setPaintProperty(q, "icon-halo-color", o?.haloColor ?? "rgba(0,0,0,0)"), this.map.setPaintProperty(q, "icon-halo-width", o?.haloWidth ?? 0), this.map.setPaintProperty(q, "icon-opacity", o?.opacity ?? 1), this.map.setLayoutProperty(q, "icon-size", o?.size ?? .95), this.map.setLayoutProperty(q, "symbol-spacing", o?.spacing ?? 160);
 	}
 	renderGradient() {
 		if (!(this.document.style.gradientAnimation?.enabled === !0 && (this.document.style.gradient?.length ?? 0) >= 2)) {
@@ -3995,7 +4036,8 @@ function Wr(e) {
 				placement: r,
 				label: i ?? "",
 				color: u?.color ?? a ?? "#64748b",
-				opacity: (u?.gradient?.length ?? 0) >= 2 || u?.pattern?.id ? 0 : u?.opacity ?? o ?? .62,
+				opacity: (u?.gradient?.length ?? 0) >= 2 || u?.pattern?.id || u?.dash ? 0 : u?.opacity ?? o ?? .62,
+				casingOpacity: u?.dash ? 0 : (u?.opacity ?? o ?? 1) * .72,
 				width: u?.width ?? s ?? 4,
 				decoration: c ?? "",
 				decorationColor: l ?? "#422006"

@@ -850,7 +850,6 @@ export function EditorPlayground({
 
   return (
     <section className="editor-workspace" aria-label="Route editor">
-      {draftStatus === "recovered" && <p className="notice" role="status">Recovered your local draft.</p>}
       {draftStatus === "error" && <p className="notice is-error" role="alert">Local draft recovery is unavailable.</p>}
       {sectionStart && (
         <p className="notice" role="status">
@@ -1089,6 +1088,7 @@ export function EditorPlayground({
         </div>
 
         <aside className="editor-panel" aria-label="Route controls">
+          {draftStatus === "recovered" && <p className="draft-recovery-notice" role="status">Recovered your local draft. Save to keep these changes.</p>}
           {panelHeader}
           {!integrationLab && <LocationSearch
             provider={geocoder}
