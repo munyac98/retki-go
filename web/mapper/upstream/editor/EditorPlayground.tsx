@@ -7,6 +7,7 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import {
   coordinate,
@@ -85,7 +86,13 @@ export function EditorPlayground({
   createRenderer,
   createRoutingProvider,
   createEnrichmentProvider,
+  panelHeader,
+  panelFooter,
+  mapTools,
 }: Readonly<{
+  panelHeader?: ReactNode;
+  panelFooter?: ReactNode;
+  mapTools?: ReactNode;
   experience?: "builder" | "integration-lab";
   contextActions?: RouteContextActionRegistry;
   createRenderer?: (dependencies: Readonly<{
@@ -842,63 +849,6 @@ export function EditorPlayground({
 
   return (
     <section className="editor-workspace" aria-label="Route editor">
-      <div className="editor-toolbar">
-        <div className="toolbar-group route-commands" aria-label="Route commands">
-          <button
-            type="button"
-            disabled={route.geometryLocked || route.waypoints.length < 2}
-            onClick={() => editor.execute({ type: "route.reverse" })}
-          >
-            Reverse
-          </button>
-          <button
-            type="button"
-            disabled={route.waypoints.length === 0}
-            onClick={() => routeMap.current?.fitToRoute()}
-          >
-            Fit route
-          </button>
-          <button
-            type="button"
-            disabled={route.geometryLocked || (!route.closed && route.waypoints.length < 2)}
-            onClick={toggleLoop}
-          >
-            {route.closed ? "Open loop" : "Close loop"}
-          </button>
-          <button type="button" disabled={!editor.canUndo} onClick={() => editor.undo()}>Undo</button>
-          <button type="button" disabled={!editor.canRedo} onClick={() => editor.redo()}>Redo</button>
-          <button
-            type="button"
-            aria-pressed={!waypointsVisible}
-            onClick={() => setWaypointsVisible((visible) => !visible)}
-          >
-            {waypointsVisible ? "Hide points" : "Show points"}
-          </button>
-          <button
-            className={confirmingClear ? "danger-button" : undefined}
-            type="button"
-            disabled={!hasRouteContent(route)}
-            onClick={() => {
-              if (!confirmingClear) {
-                setConfirmingClear(true);
-                return;
-              }
-              const cleared = editor.execute({ type: "route.clear" });
-              void draftStore.save(cleared).catch(() => undefined);
-              setSelectedSectionId(undefined);
-              setBranchSourceVariantId(undefined);
-              setBranchDraft(undefined);
-              setConfirmingClear(false);
-            }}
-          >
-            {confirmingClear ? "Confirm clear" : "Clear"}
-          </button>
-          {confirmingClear && (
-            <button type="button" onClick={() => setConfirmingClear(false)}>Cancel</button>
-          )}
-        </div>
-      </div>
-
       {draftStatus === "recovered" && <p className="notice" role="status">Recovered your local draft.</p>}
       {draftStatus === "error" && <p className="notice is-error" role="alert">Local draft recovery is unavailable.</p>}
       {sectionStart && (
@@ -932,6 +882,16 @@ export function EditorPlayground({
 
       <div className="editor-layout">
         <div className="route-map-shell">
+          <div className="retki-map-tools" aria-label="Map presentation">
+            {mapTools}
+            <button
+              type="button"
+              disabled={route.waypoints.length === 0}
+              onClick={() => routeMap.current?.fitToRoute()}
+            >
+              Fit route
+            </button>
+          </div>
           {(route.variants?.length ?? 0) > 0 && (
             <div className="variant-map-tabs" aria-label="Active route variant">
               {route.variants?.map((variant, index) => (
@@ -1128,6 +1088,72 @@ export function EditorPlayground({
         </div>
 
         <aside className="editor-panel" aria-label="Route controls">
+          {panelHeader}
+          {!integrationLab && <LocationSearch
+            provider={geocoder}
+            onResult={(result) => {
+              routeMap.current?.focus(result.coordinate);
+              if (route.waypoints.length === 0) addWaypointAt(result.coordinate);
+            }}
+            onCurrentLocation={(coordinate) => routeMap.current?.focus(coordinate)}
+          />}
+          <section className="control-card route-summary" aria-label="Route summary">
+            <dl className="route-stats">
+              <div><dt>Distance</dt><dd>{distanceKilometers.toFixed(1)} km</dd></div>
+              <div><dt>Climbing</dt><dd>{elevation ? `${Math.round(elevation.gainMeters)} m` : "—"}</dd></div>
+              <div><dt>Waypoints</dt><dd>{route.waypoints.length}</dd></div>
+            </dl>
+          </section>
+
+          <div className="editor-toolbar">
+            <div className="toolbar-group route-commands" aria-label="Route commands">
+              <button
+                type="button"
+                disabled={route.geometryLocked || route.waypoints.length < 2}
+                onClick={() => editor.execute({ type: "route.reverse" })}
+              >
+                Reverse
+              </button>
+              <button
+                type="button"
+                disabled={route.geometryLocked || (!route.closed && route.waypoints.length < 2)}
+                onClick={toggleLoop}
+              >
+                {route.closed ? "Open loop" : "Close loop"}
+              </button>
+              <button type="button" disabled={!editor.canUndo} onClick={() => editor.undo()}>Undo</button>
+              <button type="button" disabled={!editor.canRedo} onClick={() => editor.redo()}>Redo</button>
+              <button
+                type="button"
+                aria-pressed={!waypointsVisible}
+                onClick={() => setWaypointsVisible((visible) => !visible)}
+              >
+                {waypointsVisible ? "Hide points" : "Show points"}
+              </button>
+              <button
+                className={confirmingClear ? "danger-button" : undefined}
+                type="button"
+                disabled={!hasRouteContent(route)}
+                onClick={() => {
+                  if (!confirmingClear) {
+                    setConfirmingClear(true);
+                    return;
+                  }
+                  const cleared = editor.execute({ type: "route.clear" });
+                  void draftStore.save(cleared).catch(() => undefined);
+                  setSelectedSectionId(undefined);
+                  setBranchSourceVariantId(undefined);
+                  setBranchDraft(undefined);
+                  setConfirmingClear(false);
+                }}
+              >
+                {confirmingClear ? "Confirm clear" : "Clear"}
+              </button>
+              {confirmingClear && (
+                <button type="button" onClick={() => setConfirmingClear(false)}>Cancel</button>
+              )}
+            </div>
+          </div>
           {!integrationLab && <nav className="workspace-mode" aria-label="Workspace view">
             <button
               type="button"
@@ -1144,38 +1170,7 @@ export function EditorPlayground({
               Customize
             </button>
           </nav>}
-          <section className="control-card route-summary" aria-labelledby="route-summary-heading">
-            <div className="card-heading">
-              <div>
-                <p className="eyebrow">Current route</p>
-                <h2 id="route-summary-heading">{route.name}</h2>
-              </div>
-              <span className={`route-status is-${plannerState.status}`}>
-                {plannerState.status === "routing" ? "Routing…" : plannerState.status}
-              </span>
-            </div>
-            <dl className="route-stats">
-              <div><dt>Distance</dt><dd>{distanceKilometers.toFixed(1)} km</dd></div>
-              <div><dt>Climbing</dt><dd>{elevation ? `${Math.round(elevation.gainMeters)} m` : "—"}</dd></div>
-              <div><dt>Waypoints</dt><dd>{route.waypoints.length}</dd></div>
-            </dl>
-            <form className="inline-form" onSubmit={renameRoute}>
-            <label>
-              Route name
-              <input value={name} onChange={(event) => setName(event.target.value)} />
-            </label>
-            <button type="submit" disabled={!name.trim()}>Rename</button>
-            </form>
-          </section>
 
-          {!integrationLab && <LocationSearch
-            provider={geocoder}
-            onResult={(result) => {
-              routeMap.current?.focus(result.coordinate);
-              if (route.waypoints.length === 0) addWaypointAt(result.coordinate);
-            }}
-            onCurrentLocation={(coordinate) => routeMap.current?.focus(coordinate)}
-          />}
 
           {rendererError && <p className="notice is-error" role="alert">Map rendering failed: {rendererError}</p>}
           {!integrationLab && workspaceMode === "build" && (
@@ -1618,6 +1613,16 @@ export function EditorPlayground({
               </details>
             </>
           )}
+          <section className="retki-route-save" aria-label="Save route">
+            <form className="inline-form" onSubmit={renameRoute}>
+            <label>
+              Route name
+              <input value={name} onChange={(event) => setName(event.target.value)} />
+            </label>
+            <button type="submit" disabled={!name.trim()}>Rename</button>
+            </form>
+            {panelFooter}
+          </section>
         </aside>
       </div>
     </section>

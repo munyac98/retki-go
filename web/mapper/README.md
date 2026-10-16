@@ -17,7 +17,9 @@ uses the matching variant path. Existing routes remain editable without migratio
 Upstream integration edits are confined to dependency injection in
 `EditorPlayground.tsx`, disabling automatic surface checks, keeping initial saved
 geometry without a routing request, changing search attribution, and restoring
-renderer layers after map theme changes. `main.tsx` adds Retki save controls,
+renderer layers after map theme changes. Host layout slots and drawer-aware
+fit padding retain Retki’s floating left drawer and full-map canvas.
+`main.tsx` adds Retki save controls,
 Mapbox themes, terrain and the bottom elevation profile. Provider swapping and
 uploaded image/sprite assets from the playground's integration lab are not
 exposed: they need product configuration and durable asset storage.

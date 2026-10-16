@@ -3,6 +3,9 @@
 Reference: `the-mapper` commit `cfc4165358bfaef2b57c5681c3500b48bd47dd22`.
 The previous Go editor implemented a small subset. The replacement uses the
 actual engine, renderer and editor components; see [integration](../web/mapper/README.md).
+Retki keeps its full-map layout, floating left editing drawer, compact map
+controls and full-width bottom elevation profile. Build and Customize tabs
+organize the reused controls; the UI shell does not change the saved graph.
 
 | Area | Previous Go editor | Reused editor |
 | --- | --- | --- |

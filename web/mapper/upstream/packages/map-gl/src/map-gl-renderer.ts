@@ -90,6 +90,8 @@ export type MapGlRendererOptions = Readonly<{
   routeAppearance?: MapGlRouteAppearance;
   waypointStyle?: MapGlWaypointStyle;
   zoom?: number;
+  /** Space occupied by host UI when framing the route. */
+  fitPadding?: () => number | { top: number; right: number; bottom: number; left: number };
 }>;
 
 export type MapGlRouteAppearance = Readonly<{
@@ -313,7 +315,7 @@ class MapGlRendererSession implements RouteRendererSession {
     for (const coordinate of coordinates.slice(1)) {
       bounds.extend(toLngLat(coordinate));
     }
-    this.map.fitBounds(bounds, { maxZoom: 15, padding: 48 });
+    this.map.fitBounds(bounds, { maxZoom: 15, padding: this.options.fitPadding?.() ?? 48 });
   }
 
   focus(coordinate: Coordinate): void {

@@ -10,6 +10,12 @@ import './upstream/styles.css';
 import './retki.css';
 
 let activeMap:any=null, hoverMarker:any=null;
+function fitPadding(){
+ const drawer=window.document.querySelector('.editor-panel')?.getBoundingClientRect();
+ return window.innerWidth<=760
+  ? {top:90,right:35,bottom:drawer?window.innerHeight-120-drawer.top+25:280,left:35}
+  : {top:90,right:90,bottom:45,left:drawer?drawer.right+40:440};
+}
 const contributions=new MapGlContributionRegistry();
 contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
@@ -25,7 +31,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  };
  enrich(getDocument());
  const coords=getDocument().segments.flatMap(s=>s.geometry.coordinates);
- if(coords.length>1){const bounds=new(window as any).mapboxgl.LngLatBounds();for(const c of coords)bounds.extend([c.longitude,c.latitude]);map.fitBounds(bounds,{padding:90,maxZoom:15,duration:0});}
+ if(coords.length>1){const bounds=new(window as any).mapboxgl.LngLatBounds();for(const c of coords)bounds.extend([c.longitude,c.latitude]);map.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}
  // Ctrl/Cmd + wheel to zoom; ordinary page scrolling must not throw the camera away.
  map.scrollZoom.disable();
  const wheel=(event:WheelEvent)=>{if(event.ctrlKey || event.metaKey)map.scrollZoom.enable();else map.scrollZoom.disable();};
@@ -44,12 +50,14 @@ function App(){
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  });},[document.segments]);
  useEffect(()=>{const m=activeMap;if(!m)return;const apply=()=>{if(terrain&&!m.getSource('retki-dem'))m.addSource('retki-dem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});m.setTerrain(terrain?{source:'retki-dem',exaggeration:1}:null);m.easeTo({pitch:terrain?55:0});};if(m.isStyleLoaded())apply();else m.once('style.load',apply);},[terrain,theme]);
- const createRenderer=({assets,markerKinds}:any)=>new MapboxRenderer({waypointStyle:{endpointRadius:8,viaRadius:2.5,startColor:"#285b4d",finishColor:"#285b4d",loopColor:"#285b4d"},accessToken:root.dataset.mapboxToken!,style:MAPBOX_STYLES.outdoors,markerAssets:assets,markerKinds,contributions});
+ const createRenderer=({assets,markerKinds}:any)=>new MapboxRenderer({fitPadding,waypointStyle:{endpointRadius:8,viaRadius:2.5,startColor:"#285b4d",finishColor:"#285b4d",loopColor:"#285b4d"},accessToken:root.dataset.mapboxToken!,style:MAPBOX_STYLES.outdoors,markerAssets:assets,markerKinds,contributions});
  async function save(){setSaving(true);setMessage('Saving route…');try{await saveDocument();setMessage('Route and all variants saved.');}catch(e){setMessage((e as Error).message);}finally{setSaving(false);}}
+ const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{initial?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
+ const panelFooter=<><label>Best for<select aria-label="Best for" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select></label><button type="button" className="retki-save" disabled={saving || !document.segments.length} onClick={()=>void save()}>{saving?'Saving…':'Save route'}</button>{message&&<p className="retki-save-status" role="status">{message}</p>}</>;
+ const mapTools=<><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
-  <header className="retki-editor-header"><a href={root.dataset.routesUrl}>← All routes</a><strong>Route builder</strong><label>Best for<select aria-label="Best for" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select></label><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button><button type="button" className="retki-save" disabled={saving || !document.segments.length} onClick={()=>void save()}>{saving?'Saving…':'Save route'}</button></header>
-  {message&&<p className="retki-save-status" role="status">{message}</p>}
-  <EditorPlayground createRenderer={createRenderer}/>
+  <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
+  <EditorPlayground createRenderer={createRenderer} panelHeader={panelHeader} panelFooter={panelFooter} mapTools={mapTools}/>
   <div ref={profile} id="route-elevation-profile" className="elevation-profile retki-elevation" hidden role="img" aria-label="Route elevation profile"/>
  </>;
 }

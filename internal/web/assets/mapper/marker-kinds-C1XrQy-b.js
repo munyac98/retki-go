@@ -2643,7 +2643,7 @@ var R = "the-mapper-route-alternatives", Kn = "the-mapper-route-alternatives-cas
 		for (let t of e.slice(1)) n.extend(Y(t));
 		this.map.fitBounds(n, {
 			maxZoom: 15,
-			padding: 48
+			padding: this.options.fitPadding?.() ?? 48
 		});
 	}
 	focus(e) {
