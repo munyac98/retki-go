@@ -1,4 +1,4 @@
-import { d as e, i as t, m as n, r, t as i } from "./marker-kinds-RqgZbYTF.js";
+import { d as e, i as t, m as n, r, t as i } from "./marker-kinds-D9rNXH32.js";
 //#region web/mapper/preview.ts
 var a = document.getElementById("public-route-map"), o = document.getElementById("public-route");
 if (a && o) {
@@ -22,6 +22,7 @@ if (a && o) {
 			}
 		});
 		let m = new r({
+			decorativePatterns: !1,
 			waypointStyle: {
 				endpointRadius: 8,
 				viaRadius: 2.5,

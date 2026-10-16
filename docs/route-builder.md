@@ -50,9 +50,11 @@ Save to retain variants across devices. History is local to the editing session.
 ## Customize
 
 **Customize** contains route appearance, custom annotation types, marker editing,
-surface checks and GPX import/export. Choose built-in textures or gradients,
-edit gradient colors/repeats, and control map labels. Variant controls and Route
-appearance edit the same active option’s style.
+surface checks and GPX import/export. Choose solid colors or gradients, edit
+gradient colors/repeats, and control map labels. Texture cues are reserved for detected gravel and off-road surfaces;
+there is no manual line-texture picker. Older decorative tiles remain stored
+for compatibility but are hidden in the builder and public preview. Variant
+controls and Route appearance edit the same active option’s style.
 Color, width, gradients and animation stay with that option when switching,
 saving and reopening; editing B leaves A unchanged. Choosing a color switches
 the line back to a solid fill. Both groups expose gradient animation controls.
@@ -66,8 +68,7 @@ section types in use cannot be deleted. Dotted and dashed lines retain their
 gaps through the contrast outline and shadow, including comparison variants.
 The recovery message sits inside the drawer; it does not cover map guidance.
 
-Uploaded textures and sprite assets
-need durable storage and are not exposed by this integration.
+Uploaded sprite assets need durable storage and are not exposed by this integration.
 
 Use custom annotation types for effort zones or other sections. Sections use
 anchors on the path; their boundaries can be dragged, and their labels, styles

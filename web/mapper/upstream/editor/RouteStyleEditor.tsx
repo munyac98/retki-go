@@ -7,7 +7,6 @@ import {
   type RouteGradientStop,
 } from "@the-mapper/engine";
 import type { RendererImageRegistry } from "@the-mapper/renderer";
-import { LinePatternPicker } from "./LinePatternPicker";
 
 const GRADIENT_OPTIONS = [
   { id: "solid", label: "Solid", colors: [] },
@@ -35,7 +34,7 @@ type RouteStyleEditorProps = Readonly<{
   route: RouteDocument;
 }>;
 
-export function RouteStyleEditor({ advanced = false, editor, route, assets }: RouteStyleEditorProps) {
+export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
   const choice = gradientChoice(route.style.gradient);
   const customColors = route.style.gradient?.map(({ color }) => color) ?? [];
 
@@ -62,16 +61,6 @@ export function RouteStyleEditor({ advanced = false, editor, route, assets }: Ro
           })}
         />
       </label>
-
-      <LinePatternPicker
-        assets={assets}
-        allowUpload={advanced}
-        value={route.style.pattern?.id}
-        onChange={(patternId) => editor.execute({
-            type: "route.style.update",
-            style: { pattern: { id: patternId } },
-          })}
-      />
 
       <fieldset>
         <legend>Names on map</legend>

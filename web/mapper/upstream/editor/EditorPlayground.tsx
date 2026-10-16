@@ -63,7 +63,6 @@ import { RouteVariantsEditor } from "./RouteVariantsEditor";
 import { MapActionIcon } from "./MapActionIcon";
 import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
-import { LinePatternPicker } from "./LinePatternPicker";
 import { StravaSegmentLinkEditor } from "./StravaSegmentLinkEditor";
 import { isUnpavedSurfaceFact, surfaceLabel, SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { errorMessage } from "../error-message";
@@ -1476,16 +1475,6 @@ export function EditorPlayground({
                   })}
                 />
               </label>
-              <LinePatternPicker
-                assets={markerAssets}
-                value={selectedSection.style?.pattern?.id}
-                onChange={(patternId) => editor.execute({
-                    type: "section.update",
-                    sectionId: selectedSection.id,
-                    applyTo: sectionEditScope,
-                    style: { pattern: { id: patternId } },
-                  })}
-              />
               <label>
                 Section width
                 <input

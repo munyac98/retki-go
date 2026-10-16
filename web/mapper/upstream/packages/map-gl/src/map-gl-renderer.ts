@@ -82,6 +82,8 @@ export type MapGlRendererOptions = Readonly<{
   center?: Coordinate;
   directionIcons?: readonly MapGlDirectionIcon[];
   linePatterns?: readonly MapGlLinePattern[];
+  /** Disable decorative texture tiles while retaining detected surface overlays. */
+  decorativePatterns?: boolean;
   assets?: RendererImageRegistry;
   contributions?: MapGlContributionRegistry;
   /** @deprecated Use assets. */
@@ -199,7 +201,7 @@ class MapGlRendererSession implements RouteRendererSession {
     private readonly runtime: MapGlRuntime,
     private readonly options: MapGlRendererOptions,
   ) {
-    this.document = document;
+    this.document = options.decorativePatterns === false ? withoutDecorativePatterns(document) : document;
     this.unsubscribeAssets = this.imageRegistry()?.subscribe((change) => {
       if (this.ready) this.updateRendererImage(change);
     });
@@ -281,15 +283,19 @@ class MapGlRendererSession implements RouteRendererSession {
   }
 
   setDocument(document: RouteDocument): void {
-    this.document = document;
+    this.document = this.options.decorativePatterns === false ? withoutDecorativePatterns(document) : document;
     this.render();
     for (const session of this.contributionSessions.values()) session.setDocument?.(document);
   }
 
   setRouteAlternatives(alternatives: readonly RouteAlternativeOverlay[]): void {
-    this.alternatives = alternatives;
+    this.alternatives = this.options.decorativePatterns === false
+      ? alternatives.map(alternative => alternative.style?.pattern
+        ? { ...alternative, style: { ...alternative.style, pattern: undefined } }
+        : alternative)
+      : alternatives;
     if (!this.ready) return;
-    source(this.map, ALTERNATIVE_SOURCE_ID).setData(alternativeGeoJson(alternatives));
+    source(this.map, ALTERNATIVE_SOURCE_ID).setData(alternativeGeoJson(this.alternatives));
     this.renderAlternativeStyles();
     for (const session of this.contributionSessions.values()) {
       session.setRouteAlternatives?.(alternatives);
@@ -1828,4 +1834,16 @@ export function markerAssetLayer(
 
 function textFontLayout(font: readonly string[] | undefined) {
   return font ? { "text-font": [...font] } : {};
+}
+
+// Presentation policy only: never strip stored appearance data from the editor.
+function withoutDecorativePatterns(document: RouteDocument): RouteDocument {
+  if (!document.style.pattern && !document.sections.some(section => section.style?.pattern)) return document;
+  return {
+    ...document,
+    style: document.style.pattern ? { ...document.style, pattern: undefined } : document.style,
+    sections: document.sections.map(section => section.style?.pattern
+      ? { ...section, style: { ...section.style, pattern: undefined } }
+      : section),
+  };
 }

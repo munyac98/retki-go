@@ -1,7 +1,6 @@
 import { ColorPicker } from "./ColorPicker";
 import { DeleteButton } from "./DeleteButton";
 import type { RendererImageRegistry } from "@the-mapper/renderer";
-import { LinePatternPicker } from "./LinePatternPicker";
 import {
   evenlySpacedGradient,
   lineDistanceMeters,
@@ -18,7 +17,6 @@ export function RouteVariantsEditor({
   route,
   compare,
   onCompareChange,
-  assets,
 }: Readonly<{
   editor: RouteEditor;
   route: RouteDocument;
@@ -228,15 +226,6 @@ export function RouteVariantsEditor({
                   })}
                 />
               </label>
-              <LinePatternPicker
-                assets={assets}
-                value={activeStyle.pattern?.id}
-                onChange={(patternId) => editor.execute({
-                    type: "variant.update",
-                    variantId: active.id,
-                    style: { pattern: { id: patternId } },
-                  })}
-              />
             </fieldset>
             <DeleteButton label="Remove variant"
               onClick={() => editor.execute({ type: "variant.remove", variantId: active.id })}
