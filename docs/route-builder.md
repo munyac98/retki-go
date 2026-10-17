@@ -91,9 +91,13 @@ zooming and context menus cancel pending clicks. The
 interactive elevation profile spans the bottom edge on desktop and mobile.
 Elevation comes from imported/provider heights or Mapbox terrain coverage. Saved routes frame automatically when the style is ready, including animated routes; recovered drafts use their own geometry. Routine edits preserve the camera. A recovered draft can reuse saved heights only on exactly matching legs. Missing terrain heights show loading, then a retryable unavailable state; Retry elevation frames the route and makes a bounded attempt. Terrain estimates require coverage of all selected samples and never fill missing ends with invented flat heights. These estimates have limited sampling resolution and do not guarantee short-climb accuracy.
 
-Use **Select section** above the profile to drag a distance range in either
+The profile toolbar keeps **Zoom**, **Section** and **Climbs** together. Hover, touch or focus the chart to inspect distance, height and estimated grade. Grade uses a window of up to 200 m (at least 50 m); it does not use noisy adjacent-point gradients. Choose **Zoom**, then drag either direction to inspect a smaller distance range. Axes and ascent/descent totals describe the visible range, and **Reset** restores the full route. Zoom never crops or reroutes geometry. Left/Right and Home/End inspect the chart; +/− zoom around the inspected distance, and Escape cancels an active gesture.
+
+**Climbs** lists estimated sustained rises of at least 500 m, 20 m net rise and 3% average grade. Small dips are allowed; an 8 m descent or 200 m without a new high ends a candidate. Select a climb to highlight it on the map and zoom its elevation range. On phones, selecting a climb closes the list to expose the map. Detection samples every 50 m, coarsening for very long routes to keep work bounded. This is not a climb category or a guarantee that shorter ramps are easy. Missing heights produce no fabricated climb list.
+
+Use **Select section** in the profile toolbar to drag a distance range in either
 direction, or enter From/To distances directly. The selected road is previewed
-on the map before saving a section. Choose a section type and optional name,
+on the map before saving a section. Its distance, ascent, descent and net average grade appear in the section form. Starting a section while the profile is zoomed uses the visible range; changing that selection does not alter the route geometry. Choose a section type and optional name,
 then **Add section**. This is one undoable action and does not reroute or change
 geometry. Cancel or Escape removes the preview. Switching variants or changing
 the path clears the selection so it cannot be applied to a different route.
@@ -145,7 +149,7 @@ The elevation profile spans the bottom of the builder. Its header shows total
 ascent and descent, with distance and elevation axes below. Hover or touch the
 chart to inspect distance and height and highlight the matching point on the
 map. Focus the profile and use Left/Right arrow keys to move between samples.
-The chart resizes without stretching its position dot, and large paths retain
+The chart resizes without stretching its position dot. Elevation analysis is cached for the current geometry, cursor/range lookups use a distance index, and large paths retain
 per-pixel elevation extremes to keep rendering bounded. Missing elevation data
 shows an empty state rather than a fabricated profile.
 

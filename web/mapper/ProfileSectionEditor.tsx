@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import type { ElevationAnalysis } from './ElevationInspector';
 import { lineDistanceMeters, routeOffsetAnchor, sliceLine, type RouteDocument, type RouteEditor } from '@the-mapper/engine';
 
 export function profileDistance(document: RouteDocument) {
   return document.segments.reduce((sum, segment) => sum + lineDistanceMeters(segment.geometry), 0);
 }
 
-export function ProfileSectionEditor({ document, editor, range, getMap, onRangeChange, onClose, onAdded }: {
+export function ProfileSectionEditor({ analysis, document, editor, range, getMap, onRangeChange, onClose, onAdded }: {
+  analysis: ElevationAnalysis | null;
   document: RouteDocument;
   editor: RouteEditor;
   range: readonly [number, number];
@@ -14,9 +16,13 @@ export function ProfileSectionEditor({ document, editor, range, getMap, onRangeC
   onClose(): void;
   onAdded(): void;
 }) {
+  useEffect(()=>{
+    window.document.querySelector<HTMLInputElement>('.retki-range-editor input')?.focus();
+    return()=>{requestAnimationFrame(()=>{if(window.document.activeElement===window.document.body)window.document.querySelector<HTMLButtonElement>('[aria-label="Select section"]')?.focus();});};
+  },[]);
   const total = profileDistance(document);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useState((range[0] * total / 1000).toFixed(3));
+  const [to, setTo] = useState((range[1] * total / 1000).toFixed(3));
   const [type, setType] = useState(document.annotationTypes[0]?.id ?? '');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -25,6 +31,7 @@ export function ProfileSectionEditor({ document, editor, range, getMap, onRangeC
   // Display rounds to metres; allow that rounding only at the route endpoint.
   const valid = from.trim() !== '' && to.trim() !== '' && Number.isFinite(startM) && Number.isFinite(endM)
     && startM >= 0 && endM > startM && endM <= total + 0.5 && endM - startM >= 1;
+  const stats = valid ? analysis?.range(startM, Math.min(endM,total)) : null;
   const start = valid ? routeOffsetAnchor(document, startM / total) : undefined;
   const end = valid ? routeOffsetAnchor(document, Math.min(endM, total) / total) : undefined;
   useEffect(() => { onRangeChange(valid ? startM / total : null, valid ? Math.min(endM, total) / total : null); }, [from, to, total, valid]);
@@ -79,6 +86,10 @@ export function ProfileSectionEditor({ document, editor, range, getMap, onRangeC
       <label>Section type<select value={type} onChange={event => setType(event.target.value)}><option value="">No type</option>{document.annotationTypes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
       <label>Name (optional)<input value={name} maxLength={120} onChange={event => setName(event.target.value)} /></label>
     </div>
+    {valid && <div className="retki-range-stats" aria-label="Selected range statistics">
+      <span>{((endM-startM)/1000).toFixed(2)} km <small>Distance</small></span>
+      {stats?<><span>↑ {Math.round(stats.ascentM)} m <small>Ascent</small></span><span>↓ {Math.round(stats.descentM)} m <small>Descent</small></span><span>{stats.grade>=0?'+':''}{stats.grade.toFixed(1)}% <small>Average grade</small></span></>:<span className="retki-range-no-height">Elevation unavailable for this range.</span>}
+    </div>}
     {error && <p role="alert">{error}</p>}
     <button className="retki-range-add" type="submit">Add section</button>
   </form>;

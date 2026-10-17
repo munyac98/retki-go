@@ -1,6 +1,6 @@
 # Route builder: competitive audit and implementation backlog
 
-Reviewed 17 October 2026. Retki baseline: `85e7d27`, plus the camera/elevation fixes described below. This is a broad product and engineering checklist, including small interactions, rather than a promise to implement every feature.
+Reviewed 17 October 2026. Retki baseline: `1825bc0`, plus the elevation inspection slice described below. This is a broad product and engineering checklist, including small interactions, rather than a promise to implement every feature.
 
 The immediate priority is reliable route editing. Retki already has a substantial engine, shared alternate branches, custom sections and markers. Its weakest areas are reliable data presentation, discoverability, route-quality evidence, navigation exports and production readiness of provider-dependent controls. Adding more settings before fixing those would compound the problem.
 
@@ -113,10 +113,10 @@ Priority: **P0** reliability/release essentials; **P1** next useful product impr
 | 60 | DEM sampling independent of animation idle | Fixed here | Abort stale requests; require sampled coverage | P0 |
 | 61 | Elevation source / accuracy explanation | Missing visible provenance | Label imported/provider/terrain estimate and sampled resolution | P1, proposal |
 | 62 | Re-request / replace questionable elevation | Partial missing-data retry only | Explicit replace action; retain original and Undo | P1 / [X4](#x4) |
-| 63 | Grade at cursor | Missing | Calculate over a meaningful distance window, not adjacent noisy points | P1 / [K2](#k2) |
-| 64 | Zoom a profile range | Missing | Zoom/reset without cropping the actual route | P1 / [K2](#k2) |
-| 65 | Selected-range distance/ascent/descent/grade | Partial: distance range for annotation | Show useful range metrics in selection summary | P1 |
-| 66 | Climb list with start, length and grade | Partial steep-window warnings only | Consistent segmentation and map/profile focus | P1 |
+| 63 | Grade at cursor | Available: up to 200 m window | Validate source resolution and keep estimated wording | P1 / [K2](#k2) |
+| 64 | Zoom a profile range | Available: drag, keyboard, reset | Preserve the distinction from geometry cropping | P1 / [K2](#k2) |
+| 65 | Selected-range distance/ascent/descent/grade | Available in section form | Net average grade, independent of route changes | P1 |
+| 66 | Climb list with start, length and grade | Available: estimated sustained climbs | Improve detection against representative terrain; no category claim | P1 |
 | 67 | Grade-colored profile | Missing | Optional diagnostic layer with accessible legend | P1 / [K2](#k2) |
 | 68 | Elevation-noise smoothing / bridge artifacts | Missing unified policy | Preserve raw heights; use documented display/total calculation | P1 |
 | 69 | Surface classification | Unavailable live provider; saved reports supported | Private/approved analyzer, known/unknown distance, data age | P0 dependency |
@@ -232,6 +232,10 @@ Older recovered drafts can lack heights that the saved matching route already ha
 For truly missing heights, the previous helper waited for `idle` once and could fill unmeasured leading/trailing areas from a handful of successful samples. It now checks on a bounded timer, supports cancellation, requires every selected terrain sample, and interpolates by traveled distance between those samples. No fabricated flat ends. Loading/unavailable feedback and Retry replace an indefinite empty promise. Null imported heights remain unknown; genuine zero-meter heights remain valid.
 
 Terrain remains a **map-data estimate**, not a surveyed elevation service. Sampling is bounded to at most 513 selected points per attempt and eight seconds; long/dense routes may miss short climbs, and incomplete/offscreen coverage can still be unavailable. Retry frames the route explicitly. A dedicated elevation pipeline with cached provenance and documented resolution is still a P1 improvement. A provider or import supplying complete heights avoids terrain work altogether.
+
+## Elevation inspection slice
+
+The profile now shows windowed grade, supports drag/keyboard zoom and reset, and reports visible-range ascent/descent. Builder tools share the profile toolbar. A climb inspector links estimated sustained rises to the map and chart; starting a section from that zoomed view preselects the visible interval and shows distance, ascent, descent and net average grade. Public profiles receive grade and zoom without editing controls. All of this uses existing heights locally, with bounded/cached analysis and no extra routing/enrichment call. Provider provenance, profile surface/grade coloring and map-to-profile hover remain separate work.
 
 ## Recommended sequence
 

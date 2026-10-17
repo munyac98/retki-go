@@ -160,7 +160,6 @@ body { overflow: hidden; }
 
 .editor-panel .draft-recovery-notice { margin: 0; padding: 9px 11px; border: 1px solid #d5e4db; border-radius: 8px; background: #f2f7f2; color: #285b4d; font-size: 12px; line-height: 1.5; }
 
-.retki-profile-add { position: fixed; z-index: 6; bottom: 131px; left: 96px; min-height: 25px; padding: 2px 8px; font-size: 11px; font-weight: 400; border-color: #d9e2d9; background: #f5f9f5; color: #285b4d; }
 .retki-range-editor { position: fixed; z-index: 7; bottom: 176px; right: 20px; width: 340px; max-width: calc(100vw - 40px); padding: 14px; display: grid; gap: 10px; border: 1px solid #d5dfd5; border-radius: 12px; background: #fff; box-shadow: 0 8px 32px #14271d22; font-size: 12px; }
 .retki-range-heading { display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
 .retki-range-heading button { border: 0; padding: 0; min-height: 24px; width: 24px; font-size: 22px; color: #73766f; }
@@ -170,7 +169,7 @@ body { overflow: hidden; }
 .retki-range-fields label { min-width: 0; font-size: 11px; font-weight: 400; color: #62685f; }
 .retki-range-fields :is(input,select) { min-width: 0; min-height: 34px; padding: 5px 7px; font-size: 12px; border-color: #dddcd5; }
 .retki-range-add { min-height: 34px; background: #285b4d; color: #fff; font-size: 12px; font-weight: 400; }
-@media(max-width:760px) { .retki-profile-add { bottom: 91px; } .retki-range-editor { top: 174px; bottom: auto; left: 8px; right: 8px; width: auto; max-width: none; max-height: calc(100dvh - 310px); overflow: auto; padding: 10px; gap: 7px; } }
+@media(max-width:760px) { .retki-range-editor { top: 174px; bottom: auto; left: 8px; right: 8px; width: auto; max-width: none; max-height: calc(100dvh - 310px); overflow: auto; padding: 10px; gap: 7px; } }
 
 .retki-review-list { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .editor-panel .retki-review-list button { width: 100%; padding: 8px 10px; font-size: 12px; text-align: left; line-height: 1.5; background: #faf9f3; color: #5b5135; }
@@ -179,5 +178,37 @@ body { overflow: hidden; }
 .retki-review-surface p, .retki-group-plan p { margin: 0; color: #62685f; font-size: 12px; line-height: 1.5; }
 .retki-review-surface small { color: #73766f; font-size: 11px; }
 
-.retki-profile-add[aria-pressed="true"] { background: #285b4d; border-color: #285b4d; color: #fff; }
 .retki-range-editor .retki-range-add:hover:not(:disabled) { background: #214e41; border-color: #214e41; color: #fff; }
+/* Profile tools share the same interaction model in the builder and public view. */
+.elevation-profile { grid-template-rows: 28px minmax(0, 1fr); }
+.elevation-profile__header { gap: 8px; min-width: 0; }
+.elevation-profile__title { flex: 0 0 auto; }
+.elevation-profile__actions { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.elevation-profile .elevation-profile__action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 28px; min-height: 26px; height: 26px; margin: 0; padding: 3px 7px; border: 1px solid #dce6df; border-radius: 6px; background: #fff; color: #3b5b4e; font: 400 11px/1.2 Inter, system-ui, sans-serif; white-space: nowrap; }
+.elevation-profile .elevation-profile__action[hidden] { display: none; }
+.elevation-profile .elevation-profile__action svg { flex: 0 0 14px; width: 14px; height: 14px; min-height: 14px; touch-action: auto; cursor: inherit; }
+.elevation-profile .elevation-profile__action[aria-pressed="true"] { background: #e8f2ed; border-color: #88aa9b; }
+.elevation-profile .elevation-profile__action:disabled { opacity: .45; cursor: default; }
+.elevation-profile .elevation-profile__action:focus-visible { outline: 2px solid #347b65; outline-offset: 2px; }
+.elevation-profile__totals { margin-left: auto; white-space: nowrap; gap: 12px; }
+@media(max-width:760px) {
+ .elevation-profile { grid-template-rows: 28px minmax(0, 1fr); }
+ .elevation-profile__header { gap: 6px; }
+ .elevation-profile__title { font-size: 11px; }
+ .elevation-profile__totals { gap: 6px; font-size: 10px; }
+ .elevation-profile .elevation-profile__action { padding: 3px 5px; }
+ .elevation-profile__action span { display: none; }
+}
+.retki-climb-inspector { position: fixed; z-index: 7; bottom: 176px; right: 20px; width: 340px; max-width: calc(100vw - 40px); max-height: min(460px, calc(100dvh - 280px)); padding: 14px; display: grid; gap: 12px; overflow: auto; border: 1px solid #d5dfd5; border-radius: 12px; background: #fff; box-shadow: 0 8px 32px #14271d22; font-size: 12px; }
+.retki-climb-inspector p { margin: 0; font-size: 11px; line-height: 1.5; color: #626e68; }
+.retki-climb-inspector ol { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.retki-climb-inspector li > button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid #e2e8e2; border-radius: 8px; background: #fff; color: #283e36; text-align: left; font-size: 12px; font-weight: 400; }
+.retki-climb-inspector li > button[aria-pressed="true"] { border-color: #88aa9b; background: #f0f7f2; }
+.retki-climb-inspector li > button > span { display: grid; gap: 5px; }
+.retki-climb-inspector li > button > span:last-child { text-align: right; }
+.retki-climb-inspector small { color: #707d75; font-size: 10px; font-weight: 400; }
+.retki-range-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px 0; border-block: 1px solid #e6ece7; font-variant-numeric: tabular-nums; }
+.retki-range-stats > span { display: grid; gap: 5px; color: #283e36; font-size: 12px; }
+.retki-range-stats small { color: #707d75; font-size: 10px; }
+.retki-range-stats .retki-range-no-height { grid-column: span 3; font-size: 11px; color: #707d75; }
+@media(max-width:760px) { .retki-climb-inspector { top: 174px; bottom: auto; left: 8px; right: 8px; width: auto; max-width: none; max-height: calc(100dvh - 310px); padding: 10px; } }
