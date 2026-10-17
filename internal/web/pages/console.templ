@@ -12,6 +12,7 @@ import (
 
 // ConsoleView is everything the organizer console renders for one ride.
 type ConsoleView struct {
+	EditingSchedule     *rides.Schedule
 	Email               string
 	Rides               []rides.Ride
 	Ride                rides.Ride
@@ -62,7 +63,10 @@ templ consoleShell(view ConsoleView) {
 		<body class="management-body console-body">
 			<a class="skip-link" href="#main">Skip to content</a>
 			<header class="management-mobile-header">
-				<a class="brand-home" href="/manage">@bikeMark()<span class="brand-home__name">Retki</span></a>
+				<a class="brand-home" href="/manage">
+					@bikeMark()
+					<span class="brand-home__name">Retki</span>
+				</a>
 				<details class="management-menu">
 					<summary>Menu</summary>
 					<nav aria-label="Management">
@@ -76,7 +80,10 @@ templ consoleShell(view ConsoleView) {
 				</details>
 			</header>
 			<aside class="management-sidebar">
-				<a class="management-brand" href="/manage">@bikeMark()<span class="brand-home__name">Retki</span></a>
+				<a class="management-brand" href="/manage">
+					@bikeMark()
+					<span class="brand-home__name">Retki</span>
+				</a>
 				<nav class="management-nav console-rides" aria-label="Your rides">
 					<a class="console-rides__heading" href="/manage">Your rides</a>
 					for _, ride := range view.Rides {
@@ -171,6 +178,7 @@ templ consoleOverview(view ConsoleView) {
 
 templ consoleSchedule(view ConsoleView) {
 	{{ upcoming := upcomingDates(view.Dates) }}
+	{{ repeat := repeatFormValue(view) }}
 	<section class="management-panel">
 		<header class="management-panel__header">
 			<h2>Repeats</h2>
@@ -181,59 +189,76 @@ templ consoleSchedule(view ConsoleView) {
 			<ul class="console-list">
 				for _, schedule := range view.Schedules {
 					<li class="console-repeat">
-						<span class="console-repeat__icon" aria-hidden="true">@repeatMark()</span>
+						<span class="console-repeat__icon" aria-hidden="true">
+							@repeatMark()
+						</span>
 						<div>
-							<strong>{ scheduleSummary(schedule) }</strong>
+							<strong>{ schedule.Name }</strong>
+							<span>{ scheduleSummary(schedule) }</span>
 							<span>{ scheduleDetails(schedule, view.Routes) }</span>
 						</div>
-						<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules/" + schedule.ID + "/archive") }>
-							<button class="button--text danger-link" type="submit">Stop repeating</button>
-						</form>
+						<div class="repeat-actions">
+							<a class="button button--ghost" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedule?edit_repeat=" + schedule.ID + "#repeat-form") }>Edit repeat</a>
+							<details class="repeat-remove">
+								<summary>Remove repeat</summary>
+								<p>Removes future dates still following this repeat. Past dates and individually edited dates are kept.</p>
+								<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules/" + schedule.ID + "/archive") }><button class="button--ghost danger-link" type="submit">Remove repeat and future dates</button></form>
+							</details>
+						</div>
 					</li>
 				}
 			</ul>
 		}
-		<details class="console-disclosure" open?={ len(view.Schedules) == 0 }>
-			<summary>Add a repeat</summary>
-			<form class="console-form console-form--repeat" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules") }>
-				<input name="timezone" type="hidden" value="America/Toronto"/>
+		<details id="repeat-form" class="console-disclosure" open?={ len(view.Schedules)==0 || view.EditingSchedule!=nil }>
+			<summary>{ repeatFormTitle(view) }</summary>
+			<form class="console-form console-form--repeat" method="post" action={ templ.SafeURL(repeatFormAction(view)) }>
+				<input name="timezone" type="hidden" value={ repeat.Timezone }/>
 				<fieldset class="form-group">
 					<legend>When</legend>
-					<div class="form-row"><label for="repeat-name">Title</label><input id="repeat-name" name="name" maxlength="100" placeholder={ view.Ride.Name } required/></div>
+					<div class="form-row"><label for="repeat-name">Title</label><input id="repeat-name" name="name" value={ repeat.Name } maxlength="100" placeholder={ view.Ride.Name } required/></div>
 					<fieldset class="form-row">
 						<legend>Every</legend>
 						<div class="choice-chips choice-chips--days">
 							for _, day := range weekdaysFromMonday() {
-								<label title={ day.String() }><input type="radio" name="day_of_week" value={ fmt.Sprint(int(day)) } required/><span>{ day.String()[:3] }</span></label>
+								<label title={ day.String() }><input type="radio" name="day_of_week" value={ fmt.Sprint(int(day)) } checked?={ view.EditingSchedule!=nil && repeat.DayOfWeek==int(day) } required/><span>{ day.String()[:3] }</span></label>
 							}
 						</div>
 					</fieldset>
 					<div class="console-form__grid">
-						<div class="form-row"><label for="repeat-time">Start time</label><input id="repeat-time" name="start_time" type="time" required/></div>
-						<div class="form-row"><label for="repeat-start">Starting</label><input id="repeat-start" name="starts_on" type="date"/></div>
+						<div class="form-row"><label for="repeat-time">Start time</label><input id="repeat-time" name="start_time" type="time" value={ repeat.StartTime } required/></div>
+						<div class="form-row"><label for="repeat-start">Starting</label><input id="repeat-start" name="starts_on" type="date" value={ repeat.StartsOn }/></div>
 					</div>
+					<div class="form-row"><label for="repeat-end">Last date (optional)</label><input id="repeat-end" name="ends_on" type="date" value={ repeat.EndsOn }/></div>
+					<p class="field-help">Without a last date, this repeats indefinitely. Dates are created up to 18 months ahead.</p>
+					if view.EditingSchedule!=nil {
+						<p class="field-help">Changes apply to future dates still following this repeat. Past dates and individually edited dates stay unchanged.</p>
+					}
 				</fieldset>
 				<fieldset class="form-group">
 					<legend>Ride</legend>
-					@terrainFields([]string{"road"})
+					@terrainFields(repeat.RideTypes)
 					<fieldset class="form-row">
 						<legend>Group style</legend>
 						<div class="choice-chips">
-							<label><input type="radio" name="drop_policy" value="no_drop"/><span>No-drop</span></label>
-							<label><input type="radio" name="drop_policy" value="regroup" checked/><span>Regroup</span></label>
-							<label><input type="radio" name="drop_policy" value="drop"/><span>Drop ride</span></label>
+							<label><input type="radio" name="drop_policy" value="no_drop" checked?={ repeat.DropPolicy=="no_drop" }/><span>No-drop</span></label>
+							<label><input type="radio" name="drop_policy" value="regroup" checked?={ repeat.DropPolicy=="regroup" }/><span>Regroup</span></label>
+							<label><input type="radio" name="drop_policy" value="drop" checked?={ repeat.DropPolicy=="drop" }/><span>Drop ride</span></label>
 						</div>
 					</fieldset>
 					if len(view.Routes) > 0 {
-						@routePicker("repeat-route", view.Ride.ID, "", view.Routes, false)
+						@routePicker("repeat-route", view.Ride.ID, repeat.RouteID, view.Routes, false)
 					}
 				</fieldset>
 				<fieldset class="form-group">
 					<legend>Where</legend>
-					@meetupFields("repeat", "", "", nil, nil, view.MapboxToken)
-					<div class="form-row"><label for="repeat-notes">Notes for riders</label><textarea id="repeat-notes" name="notes" maxlength="2000" rows="3"></textarea></div>
+					@meetupFields("repeat", repeat.MeetupName, repeat.MeetupAddress, repeat.MeetupLatitude, repeat.MeetupLongitude, view.MapboxToken)
+					<div class="form-row"><label for="repeat-notes">Notes for riders</label><textarea id="repeat-notes" name="notes" maxlength="2000" rows="3">{ repeat.Notes }</textarea></div>
 				</fieldset>
-				<button type="submit">Save repeat</button>
+				if view.EditingSchedule!=nil {
+					<div class="repeat-save"><button type="submit">Update future dates</button><a href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedule") }>Cancel edit</a></div>
+				} else {
+					<button type="submit">Save repeat</button>
+				}
 			</form>
 		</details>
 	</section>
@@ -326,7 +351,8 @@ templ consoleRoutes(view ConsoleView) {
 			<form class="console-form" method="post" enctype="multipart/form-data" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes") }>
 				<div class="console-form__grid">
 					<div class="form-row"><label for="route-name">Route name</label><input id="route-name" name="name" maxlength="100" required/></div>
-					<div class="form-row"><label for="route-type">Best for</label>
+					<div class="form-row">
+						<label for="route-type">Best for</label>
 						<select id="route-type" name="ride_type" required><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select>
 					</div>
 				</div>
@@ -551,7 +577,12 @@ func scheduleDetails(schedule rides.Schedule, routes []routelib.SavedRoute) stri
 	parts = append(parts, dropLabel(schedule.DropPolicy))
 	if schedule.StartsOn != "" {
 		if starts, err := time.Parse("2006-01-02", schedule.StartsOn); err == nil {
-			parts = append(parts, "starting "+starts.Format("January 2"))
+			parts = append(parts, "starting "+starts.Format("Jan 2, 2006"))
+		}
+	}
+	if schedule.EndsOn != "" {
+		if ends, err := time.Parse("2006-01-02", schedule.EndsOn); err == nil {
+			parts = append(parts, "through "+ends.Format("Jan 2, 2006"))
 		}
 	}
 	return strings.Join(parts, " · ")
@@ -604,4 +635,24 @@ func initial(email string) string {
 
 func weekdaysFromMonday() []time.Weekday {
 	return []time.Weekday{time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday, time.Saturday, time.Sunday}
+}
+
+func repeatFormValue(view ConsoleView) rides.Schedule {
+	if view.EditingSchedule != nil {
+		return *view.EditingSchedule
+	}
+	return rides.Schedule{Timezone: "America/Toronto", RideTypes: []string{"road"}, DropPolicy: "regroup"}
+}
+func repeatFormTitle(view ConsoleView) string {
+	if view.EditingSchedule != nil {
+		return "Edit repeat"
+	}
+	return "Add a repeat"
+}
+func repeatFormAction(view ConsoleView) string {
+	path := "/manage/rides/" + view.Ride.ID + "/schedules"
+	if view.EditingSchedule != nil {
+		path += "/" + view.EditingSchedule.ID + "?edit_repeat=" + view.EditingSchedule.ID
+	}
+	return path
 }

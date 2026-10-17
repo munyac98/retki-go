@@ -207,3 +207,21 @@ With JavaScript, paging fetches only the date-picker HTML and preserves the map,
 selected departure, variant, scroll and browser history. These requests bypass
 route geometry loading. Native earlier/later links work without JavaScript.
 Calendar subscriptions retain their existing separate date-loading behavior.
+
+## Change a repeating series in bulk
+
+A repeat materializes matching departures up to 18 months ahead. Set **Last date**
+when creating a finite series; leaving it empty creates an ongoing repeat.
+The repeat list shows its title, cadence and date bounds.
+
+**Edit repeat → Update future dates** applies the title, time, route, expected
+terrain, meeting point and notes to future dates still following that repeat.
+Past dates and individually edited dates stay unchanged. Existing matching dates
+keep their IDs and links; changing recurrence bounds removes only inherited
+future dates that no longer match and creates missing matching dates. Advanced
+week-of-month filters and undisplayed pace/distance/climbing values are preserved.
+
+**Remove repeat** opens an inline explanation before the removal button. It stops
+generation and archives future inherited dates together. Past dates and individually
+edited dates remain; they are not silently swept into a bulk operation. Dates that
+were edited separately must be reviewed separately.

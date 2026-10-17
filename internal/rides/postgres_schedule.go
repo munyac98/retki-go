@@ -122,13 +122,35 @@ func (store *PostgresStore) UpdateSchedule(ctx context.Context, userID, rideID, 
 	if err != nil {
 		return Schedule{}, err
 	}
+	// Remove only inherited dates that no longer match the recurrence. Retain IDs
+	// for surviving departures so date_id links and per-date references stay valid.
 	if _, err := tx.Exec(ctx, `
-		UPDATE ride_dates
-		SET deleted_at = now(), updated_at = now()
-		WHERE schedule_id = $1 AND inherits_schedule AND ride_date >= CURRENT_DATE AND deleted_at IS NULL
-	`, schedule.ID); err != nil {
+        UPDATE ride_dates dates SET deleted_at=now(),updated_at=now()
+        FROM ride_schedules schedules
+        WHERE schedules.id=$1 AND dates.schedule_id=schedules.id
+          AND dates.inherits_schedule AND dates.ride_date>=CURRENT_DATE AND dates.deleted_at IS NULL
+          AND (NOT schedules.active
+            OR dates.ride_date<GREATEST(CURRENT_DATE,COALESCE(schedules.starts_on,CURRENT_DATE))
+            OR dates.ride_date>LEAST((CURRENT_DATE+INTERVAL '18 months')::date,COALESCE(schedules.ends_on,(CURRENT_DATE+INTERVAL '18 months')::date))
+            OR EXTRACT(DOW FROM dates.ride_date)::int<>schedules.day_of_week
+            OR (cardinality(schedules.weeks_of_month)>0 AND NOT ((((EXTRACT(DAY FROM dates.ride_date)::int-1)/7)+1)=ANY(schedules.weeks_of_month))))
+    `, schedule.ID); err != nil {
 		return Schedule{}, err
 	}
+	if _, err := tx.Exec(ctx, `
+        UPDATE ride_dates dates
+        SET route_id=schedules.route_id,name=schedules.name,start_time=schedules.start_time,timezone=schedules.timezone,
+            meetup_name=schedules.meetup_name,meetup_address=schedules.meetup_address,
+            meetup_latitude=schedules.meetup_latitude,meetup_longitude=schedules.meetup_longitude,
+            ride_types=schedules.ride_types,drop_policy=schedules.drop_policy,pace_kmh=schedules.pace_kmh,
+            distance_km=schedules.distance_km,elevation_m=schedules.elevation_m,notes=schedules.notes,updated_at=now()
+        FROM ride_schedules schedules
+        WHERE schedules.id=$1 AND dates.schedule_id=schedules.id
+          AND dates.inherits_schedule AND dates.ride_date>=CURRENT_DATE AND dates.deleted_at IS NULL
+    `, schedule.ID); err != nil {
+		return Schedule{}, err
+	}
+
 	if err := materializeSchedule(ctx, tx, schedule.ID); err != nil {
 		return Schedule{}, err
 	}

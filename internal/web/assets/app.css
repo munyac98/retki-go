@@ -975,3 +975,16 @@ h1 { font-weight: 550; }
 .public-dates-status { margin: 0; padding: 0 var(--panel-inset) .6rem; color: var(--muted); font-size: .75rem; }
 [data-public-dates] { overflow-anchor: none; scroll-margin-top: 6rem; }
 #ride-details { scroll-margin-top: 6rem; }
+.repeat-actions { display: flex; align-items: flex-start; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; }
+.repeat-remove { max-width: 22rem; font-size: .8rem; }
+.repeat-remove > summary { cursor: pointer; padding: .65rem .5rem; color: var(--muted); }
+.repeat-remove p { margin: .5rem; line-height: 1.5; color: var(--muted); }
+.repeat-save { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.console-form--repeat > .repeat-save { grid-column: 1 / -1; }
+.console-form--repeat .form-group > .field-help { font-size: .8rem; line-height: 1.5; color: var(--muted); margin: 0; }
+#repeat-form { scroll-margin-top: 6rem; }
+@media(max-width:600px) { .console-repeat { flex-wrap: wrap; } .repeat-actions { width: 100%; justify-content: flex-start; } }
+.console-repeat > .repeat-actions { display: flex; flex: 0 0 auto; max-width: 100%; }
+.console-repeat > div:not(.repeat-actions) { overflow-wrap: anywhere; }
+.repeat-remove button { white-space: normal; text-align: left; }
+@media(max-width:600px) { .console-repeat > .repeat-actions { flex-basis: 100%; } }

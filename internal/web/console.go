@@ -80,6 +80,18 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		handlers.unavailable(response, request, "The schedule could not be loaded.")
 		return pages.ConsoleView{}, false
 	}
+	if id := request.URL.Query().Get("edit_repeat"); id != "" {
+		for i := range view.Schedules {
+			if view.Schedules[i].ID == id {
+				view.EditingSchedule = &view.Schedules[i]
+				break
+			}
+		}
+		if view.EditingSchedule == nil {
+			handlers.notFound(response, request)
+			return pages.ConsoleView{}, false
+		}
+	}
 	if view.Routes, err = handlers.routeService.ListForRide(ctx, user.ID, ride.ID, admin); err != nil {
 		handlers.logError(request, "load route library", err)
 		handlers.unavailable(response, request, "Routes could not be loaded.")
@@ -98,7 +110,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 	return view, true
 }
 
-// createScheduleForm adds a repeating schedule from the console's HTML form.
+// createScheduleForm creates or updates a repeat from the console form.
 func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, request *http.Request) {
 	user := handlers.currentUser(request)
 	if user == nil {
@@ -122,6 +134,7 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 		DayOfWeek:       day,
 		WeeksOfMonth:    []int16{}, // every week of the month
 		StartsOn:        request.FormValue("starts_on"),
+		EndsOn:          request.FormValue("ends_on"),
 		StartTime:       request.FormValue("start_time"),
 		Timezone:        request.FormValue("timezone"),
 		Active:          true,
@@ -134,7 +147,33 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 		Notes:           request.FormValue("notes"),
 	}
 	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
-	_, err = handlers.rideService.CreateSchedule(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
+	if scheduleID := chi.URLParam(request, "scheduleID"); scheduleID != "" {
+		schedules, loadErr := handlers.rideService.ListSchedules(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+		if loadErr != nil {
+			handlers.unavailable(response, request, "The repeat could not be loaded.")
+			return
+		}
+		var existing *rides.Schedule
+		for i := range schedules {
+			if schedules[i].ID == scheduleID {
+				existing = &schedules[i]
+				break
+			}
+		}
+		if existing == nil {
+			handlers.notFound(response, request)
+			return
+		}
+		input.WeeksOfMonth = existing.WeeksOfMonth
+		input.Active = existing.Active
+		input.PaceKMH, input.DistanceKM, input.ElevationM = existing.PaceKMH, existing.DistanceKM, existing.ElevationM
+		if !request.Form.Has("route_id") {
+			input.RouteID = existing.RouteID
+		}
+		_, err = handlers.rideService.UpdateSchedule(request.Context(), user.ID, rideID, scheduleID, input, user.PlatformRole == "admin")
+	} else {
+		_, err = handlers.rideService.CreateSchedule(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
+	}
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Enter a title, day and start time for the repeat.")
 		return
@@ -144,14 +183,14 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 		return
 	}
 	if err != nil {
-		handlers.logError(request, "create schedule", err)
+		handlers.logError(request, "save schedule", err)
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "The repeat could not be saved. Try again shortly.")
 		return
 	}
 	http.Redirect(response, request, "/manage/rides/"+rideID+"/schedule", http.StatusSeeOther)
 }
 
-// archiveScheduleForm stops a repeat. Dates it already created stay on the calendar.
+// archiveScheduleForm removes future inherited dates and preserves past/individually edited dates.
 func (handlers authHandlers) archiveScheduleForm(response http.ResponseWriter, request *http.Request) {
 	user := handlers.currentUser(request)
 	if user == nil {

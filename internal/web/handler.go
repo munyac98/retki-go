@@ -147,6 +147,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/manage/rides/{rideID}/routes", authRoutes.consoleTab("routes"))
 		router.Get("/manage/rides/{rideID}/organizers", authRoutes.consoleTab("organizers"))
 		router.Post("/manage/rides/{rideID}/schedules", authRoutes.createScheduleForm)
+		router.Post("/manage/rides/{rideID}/schedules/{scheduleID}", authRoutes.createScheduleForm)
 		router.Post("/manage/rides/{rideID}/schedules/{scheduleID}/archive", authRoutes.archiveScheduleForm)
 		router.Post("/manage/rides/{rideID}/dates/{dateID}/cancel", authRoutes.setDateStatus("cancelled"))
 		router.Post("/manage/rides/{rideID}/dates/{dateID}/restore", authRoutes.setDateStatus("scheduled"))
