@@ -2744,27 +2744,28 @@ var W = "the-mapper-route-alternatives", Hn = "the-mapper-route-alternatives-cas
 		});
 		let i = () => this.cancelPendingMapClicks();
 		this.map.on("dblclick", i), this.map.on("movestart", i), this.map.on("click", (e) => {
-			if (Date.now() < this.suppressClickUntil) return;
+			let t = e.originalEvent.target;
+			if (t instanceof Element && t.closest(".mapboxgl-ctrl, .maplibregl-ctrl, button, a, input, select, textarea") || Date.now() < this.suppressClickUntil) return;
 			if ((e.originalEvent.detail ?? 0) > 1) {
 				this.cancelPendingMapClicks();
 				return;
 			}
-			let t = this.targetAt(e.point), n = {
+			let n = this.targetAt(e.point), r = {
 				longitude: e.lngLat.lng,
 				latitude: e.lngLat.lat
-			}, r = {
+			}, i = {
 				x: e.point.x,
 				y: e.point.y
 			};
 			this.queuePrimaryClick(() => {
-				t.kind === "map" ? this.emit({
+				n.kind === "map" ? this.emit({
 					type: "map.click",
-					coordinate: n
+					coordinate: r
 				}) : this.emit({
 					type: "target.activate",
-					target: t,
-					coordinate: n,
-					screenPoint: r,
+					target: n,
+					coordinate: r,
+					screenPoint: i,
 					trigger: "primary"
 				});
 			});

@@ -153,3 +153,15 @@ heavy default halo. The mapper draws them as signed-distance images that stay
 aligned with travel direction when the camera rotates. Legacy routes receive
 160-pixel default spacing when opened; saved custom size/spacing/halo settings
 remain unchanged. Older public previews use smaller, unoutlined direction glyphs.
+
+## Route library previews
+
+Route cards include lazy-loaded, north-up route outlines with start/finish
+markers. These are locally generated Mercator thumbnails, not street maps:
+route geometry never goes to an external thumbnail provider, and the list does
+not create a Mapbox instance for every card. Thumbnail output is bounded to
+about 1,536 vertices. The route list remains metadata-only; each visible image
+uses one authorized geometry-only read, without loading variant documents.
+Images revalidate privately with a geometry ETag, so edits update their preview.
+Routes without geometry show a placeholder. Clicking a preview opens that
+route's edit page. Map guidance and SDK controls do not place routing points.

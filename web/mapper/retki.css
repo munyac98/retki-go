@@ -54,7 +54,7 @@ body { overflow: hidden; }
 .retki-map-tools button[aria-pressed="true"] { border-color: #285b4d; background: #285b4d; }
 .retki-editor-close { position: fixed; z-index: 5; top: 20px; right: 20px; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #dddcd5; border-radius: 50%; background: white; color: #16181a; font-size: 28px; font-weight: 400; text-decoration: none; box-shadow: 0 5px 18px #0002; }
 .variant-map-tabs { top: 82px; left: calc(50% + 190px); }
-.map-guidance { top: auto; bottom: 20px; left: 424px; max-width: 320px; background: rgb(255 255 255 / 94%); border: 1px solid #dddcd5; color: #16181a; box-shadow: 0 4px 16px #0001; }
+.map-guidance { pointer-events: auto; top: auto; bottom: 20px; left: 424px; max-width: 320px; background: rgb(255 255 255 / 94%); border: 1px solid #dddcd5; color: #16181a; box-shadow: 0 4px 16px #0001; }
 .map-guidance > strong { font-weight: 500; }
 .map-guidance > span { color: #5d6058; }
 .route-map .mapboxgl-ctrl-top-right { top: 80px; right: 10px; }

@@ -174,6 +174,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/manage/rides/{rideID}/routes/{routeID}/archive", authRoutes.archiveRoute)
 		router.Get("/manage/rides/{rideID}/routes/{routeID}/edit", authRoutes.editRoutePage)
 		router.Post("/manage/rides/{rideID}/routes/{routeID}/edit", authRoutes.updateRoute)
+		router.Get("/manage/rides/{rideID}/routes/{routeID}/preview.svg", authRoutes.routePreview)
 		router.Get("/manage/rides/{rideID}/routes/{routeID}/draw", authRoutes.editDrawnRoutePage)
 		router.Post("/manage/rides/{rideID}/routes/{routeID}/draw", authRoutes.updateDrawnRoute)
 		router.Post("/api/manage/rides/{rideID}/routes/snap", authRoutes.snapRoute)

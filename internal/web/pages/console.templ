@@ -327,6 +327,7 @@ templ consoleRoutes(view ConsoleView) {
 		<div class="console-routes">
 			for _, route := range view.Routes {
 				<article class="management-panel console-route">
+					<a class="console-route-preview" href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) } aria-label={ "Edit " + route.Name }><img src={ "/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/preview.svg" } alt={ "Route outline for " + route.Name } loading="lazy" decoding="async" width="320" height="160"/></a>
 					<strong>{ route.Name }</strong>
 					<span>{ routeStats(route) }</span>
 					<div class="console-row-actions">

@@ -235,6 +235,8 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.on("dblclick", cancelPendingClicks);
     this.map.on("movestart", cancelPendingClicks);
     this.map.on("click", (event) => {
+      const element = event.originalEvent.target;
+      if (element instanceof Element && element.closest(".mapboxgl-ctrl, .maplibregl-ctrl, button, a, input, select, textarea")) return;
       if (Date.now() < this.suppressClickUntil) return;
       if ((event.originalEvent.detail ?? 0) > 1) { this.cancelPendingMapClicks(); return; }
       const target = this.targetAt(event.point);
