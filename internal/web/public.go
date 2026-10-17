@@ -149,24 +149,23 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		return
 	}
 	var selectedRoute *routelib.SavedRoute
-	var routeOptions []routelib.SavedRoute
 	routeLoadFailed := false
 	if selectedDate != nil && selectedDate.RouteID != "" {
-		var routeErr error
-		routeOptions, routeErr = handlers.routeService.ListForPublicDate(request.Context(), viewerID, ride.Slug, selectedDate.ID, platformAdmin)
+		route, routeErr := handlers.routeService.Preview(request.Context(), viewerID, ride.Slug, selectedDate.RouteID, platformAdmin)
 		if routeErr != nil {
 			routeLoadFailed = true
 			handlers.logError(request, "load public route preview", routeErr)
-		} else if len(routeOptions) > 0 {
-			requestedRoute := request.URL.Query().Get("route")
-			selectedRoute = &routeOptions[0]
-			for index := range routeOptions {
-				if routeOptions[index].ID == requestedRoute {
-					selectedRoute = &routeOptions[index]
-					break
-				}
-			}
+		} else {
+			selectedRoute = &route
 		}
+	}
+	// Old date-level alternatives now resolve to the assigned route and its own variants.
+	if selectedRoute != nil && request.URL.Query().Get("route") != "" && request.URL.Query().Get("route") != selectedRoute.ID {
+		query := request.URL.Query()
+		query.Set("route", selectedRoute.ID)
+		query.Del("variant")
+		http.Redirect(response, request, request.URL.Path+"?"+query.Encode()+"#ride-route", http.StatusFound)
+		return
 	}
 	if selectedRoute != nil && request.URL.Query().Get("variant") != "" {
 		variant, err := selectedRoute.WithVariant(request.URL.Query().Get("variant"))
@@ -180,7 +179,6 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		Ride:         ride,
 		SelectedDate: selectedDate,
 		Route:        selectedRoute,
-		Routes:       routeOptions,
 		MapboxToken:  handlers.mapboxToken,
 	})
 	if ride.Visibility == rides.VisibilityPublic && !routeLoadFailed {

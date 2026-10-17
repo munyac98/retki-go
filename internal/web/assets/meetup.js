@@ -1,27 +1,63 @@
-// Meeting point fields: look the address up on the map so rides get a pin. Coordinates are only saved for a confirmed match.
+// Explicit place selection: never silently pin the first result or keep stale coordinates.
 (() => {
-	for (const group of document.querySelectorAll("[data-geocode]")) {
-		const token = group.dataset.geocode;
-		const address = group.querySelector("[data-geocode-address]");
-		const lat = group.querySelector("[data-geocode-lat]");
-		const lng = group.querySelector("[data-geocode-lng]");
-		const status = group.querySelector("[data-geocode-status]");
-		if (!token || !address) continue;
-		let timer;
-		const lookup = async () => {
-			const query = address.value.trim();
-			lat.value = ""; lng.value = "";
-			if (query.length < 4) { status.textContent = ""; return; }
-			status.textContent = "Finding this address on the map…";
-			try {
-				const response = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(query)}&limit=1&access_token=${token}`);
-				const feature = (await response.json()).features?.[0];
-				if (!feature) { status.textContent = "We couldn't find this address on the map. Check the spelling, or try a nearby street or landmark."; return; }
-				lng.value = feature.geometry.coordinates[0];
-				lat.value = feature.geometry.coordinates[1];
-				status.textContent = `Pinned on the map: ${feature.properties.full_address || feature.properties.name}`;
-			} catch { status.textContent = "We couldn't reach the map service. The address will still be saved, but the ride won't appear on the map until it's found."; }
-		};
-		address.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(lookup, 600); });
-	}
+ for (const group of document.querySelectorAll('[data-geocode]')) {
+  const name = group.querySelector('[data-geocode-name]');
+  const address = group.querySelector('[data-geocode-address]');
+  const lat = group.querySelector('[data-geocode-lat]'); const lng = group.querySelector('[data-geocode-lng]');
+  const status = group.querySelector('[data-geocode-status]'); const results = group.querySelector('[data-geocode-results]');
+  if (!group.dataset.geocode || !address || !name) continue;
+  let timer, controller, sequence = 0; const cache = new Map();
+  results.id = `${address.id}-results`;
+  for (const input of [name, address]) { input.setAttribute('aria-controls', results.id); input.setAttribute('aria-expanded', 'false'); input.setAttribute('autocomplete', 'off'); }
+  const hide = () => { results.hidden = true; for (const input of [name, address]) input.setAttribute('aria-expanded', 'false'); };
+  const cancel = () => { clearTimeout(timer); controller?.abort(); sequence++; hide(); };
+  const lookup = async (input, version) => {
+   const query = input.value.trim(); if (query.length < 4) return;
+   controller = new AbortController(); status.textContent = 'Finding places…';
+   try {
+    let features = cache.get(query.toLocaleLowerCase());
+    if (!features) {
+     const url = new URL('https://api.mapbox.com/search/geocode/v6/forward'); url.search = new URLSearchParams({q: query, limit: '5', access_token: group.dataset.geocode});
+     const response = await fetch(url, {signal: controller.signal});
+     if (!response.ok) throw new Error('unavailable');
+     features = (await response.json()).features || [];
+     if (version !== sequence) return;
+     cache.set(query.toLocaleLowerCase(), features); if (cache.size > 24) cache.delete(cache.keys().next().value);
+    }
+    if (version !== sequence || input.value.trim() !== query) return;
+    results.replaceChildren();
+    for (const feature of features) {
+     const coords = feature.geometry?.coordinates;
+     if (!Array.isArray(coords) || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1]) || Math.abs(coords[0]) > 180 || Math.abs(coords[1]) > 90) continue;
+     const properties = feature.properties || {}; const full = properties.full_address || [properties.name, properties.place_formatted].filter(Boolean).join(', ');
+     if (!full) continue;
+     const button = document.createElement('button'); button.type = 'button'; button.textContent = full;
+     button.addEventListener('click', () => {
+      cancel(); if (input === name || !name.value.trim()) name.value = (properties.name || full).slice(0, 150);
+      address.value = full.slice(0, 300); lng.value = String(coords[0]); lat.value = String(coords[1]);
+      status.textContent = `Meeting point confirmed: ${full}`; input.focus();
+     }); results.append(button);
+    }
+    results.hidden = !results.children.length; input.setAttribute('aria-expanded', String(!results.hidden));
+    status.textContent = results.hidden ? 'No matching place. Try a street address; you can also enter the details manually.' : 'Choose a place to confirm the meeting point.';
+   } catch (error) { if (error.name !== 'AbortError' && version === sequence) status.textContent = 'Place search is unavailable. You can still save the address manually.'; }
+  };
+  for (const input of [name, address]) {
+   input.addEventListener('input', () => {
+    cancel(); if (input === address) { lat.value = ''; lng.value = ''; }
+    if (input === name && address.value.trim()) return;
+    status.textContent = ''; const version = sequence; timer = setTimeout(() => lookup(input, version), 600);
+   });
+   input.addEventListener('keydown', e => {
+    if ((e.key === 'ArrowDown' || e.key === 'Enter') && !results.hidden) { e.preventDefault(); results.querySelector('button')?.focus(); }
+    if (e.key === 'Escape') { cancel(); status.textContent = ''; }
+   });
+  }
+  results.addEventListener('keydown', e => {
+   const buttons = [...results.querySelectorAll('button')]; const index = buttons.indexOf(document.activeElement);
+   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); buttons[(index + (e.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus(); }
+   if (e.key === 'Escape') { cancel(); address.focus(); }
+  });
+  document.addEventListener('click', e => { if (!group.contains(e.target)) cancel(); });
+ }
 })();

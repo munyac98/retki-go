@@ -278,13 +278,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 					<div class="form-section">
 						<h2>Ride</h2>
 						<div class="console-form__grid">
-							<div class="form-row"><label for="edit-surface">Surface</label>
-								<select id="edit-surface" name="ride_types">
-									<option value="road" selected?={ firstOr(date.RideTypes, "road") == "road" }>Road</option>
-									<option value="gravel" selected?={ firstOr(date.RideTypes, "road") == "gravel" }>Gravel</option>
-									<option value="mountain_bike" selected?={ firstOr(date.RideTypes, "road") == "mountain_bike" }>Mountain bike</option>
-								</select>
-							</div>
+							@terrainFields(date.RideTypes)
 							<div class="form-row"><label for="edit-style">Group style</label>
 								<select id="edit-style" name="drop_policy">
 									<option value="regroup" selected?={ date.DropPolicy == "regroup" || date.DropPolicy == "" }>Regroup</option>
@@ -307,7 +301,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 				</form>
 			</section>
 			<aside class="management-panel route-assignment">
-				<header class="management-panel__header"><h2>Route options</h2></header>
+				<header class="management-panel__header"><h2>Route for this date</h2></header>
 				<div>
 					if date.RouteID == "" {
 						<p>No route attached.</p>
@@ -322,23 +316,9 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 						<p>Add a route to this ride's library first.</p>
 					} else {
 						<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/route") }>
-							<label for="route-id">Main route</label>
-							<select id="route-id" name="route_id" required>
-								for _, route := range routes {
-									<option value={ route.ID } selected?={ route.ID == date.RouteID }>{ route.Name }</option>
-								}
-							</select>
-							<fieldset class="route-options-fieldset">
-								<legend>Alternate routes</legend>
-								<p>Offer up to five choices for different pace groups or distances.</p>
-								for _, route := range routes {
-									<label class="route-option-check">
-										<input type="checkbox" name="alternate_route_id" value={ route.ID } checked?={ routeIDSelected(alternateRouteIDs, route.ID) } disabled?={ route.ID == date.RouteID }/>
-										<span><strong>{ route.Name }</strong><small>{ fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000) }</small></span>
-									</label>
-								}
-							</fieldset>
-							<button type="submit">Save route options</button>
+							@routePicker("route-id", date.RideID, date.RouteID, routes, true)
+                            <p class="field-help">Choose one route. Its group variants are included, so riders can pick the version that suits them.</p>
+                            <button type="submit">Save route</button>
 						</form>
 					}
 				</div>
@@ -426,11 +406,12 @@ templ managementPage(title string) {
 // meetupFields is the meeting point input pair. With JavaScript, the address is looked up on the map and its coordinates are saved too.
 templ meetupFields(prefix, name, address string, latitude, longitude *float64, mapboxToken string) {
 	<div class="meetup-fields" data-geocode={ mapboxToken }>
-		<div class="form-row"><label for={ prefix + "-meetup-name" }>Meeting point</label><input id={ prefix + "-meetup-name" } name="meetup_name" value={ name } maxlength="150" placeholder="Durand Coffee"/></div>
+		<div class="form-row"><label for={ prefix + "-meetup-name" }>Meeting point</label><input id={ prefix + "-meetup-name" } name="meetup_name" value={ name } maxlength="150" placeholder="Meeting place or neighbourhood" data-geocode-name/></div>
 		<div class="form-row"><label for={ prefix + "-meetup-address" }>Address</label><input id={ prefix + "-meetup-address" } name="meetup_address" value={ address } maxlength="300" autocomplete="street-address" data-geocode-address/></div>
 		<input type="hidden" name="meetup_latitude" value={ floatValue(latitude) } data-geocode-lat/>
 		<input type="hidden" name="meetup_longitude" value={ floatValue(longitude) } data-geocode-lng/>
-		<p class="field-help" data-geocode-status>
+		<div class="meetup-results" data-geocode-results hidden></div>
+		<p class="field-help" data-geocode-status aria-live="polite">
 			if latitude != nil {
 				Pinned on the map.
 			}

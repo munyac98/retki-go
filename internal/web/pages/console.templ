@@ -26,8 +26,6 @@ type ConsoleView struct {
 	MapboxToken         string
 }
 
-const consoleDateLimit = 12
-
 templ Console(view ConsoleView) {
 	@consoleShell(view) {
 		if view.Error != "" {
@@ -59,6 +57,7 @@ templ consoleShell(view ConsoleView) {
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 			<script src={ asset("/assets/console.js") } defer></script>
 			<script src={ asset("/assets/meetup.js") } defer></script>
+			<script src={ asset("/assets/route-options.js") } defer></script>
 		</head>
 		<body class="management-body console-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -196,7 +195,7 @@ templ consoleSchedule(view ConsoleView) {
 		}
 		<details class="console-disclosure" open?={ len(view.Schedules) == 0 }>
 			<summary>Add a repeat</summary>
-			<form class="console-form" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules") }>
+			<form class="console-form console-form--repeat" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules") }>
 				<input name="timezone" type="hidden" value="America/Toronto"/>
 				<fieldset class="form-group">
 					<legend>When</legend>
@@ -216,14 +215,7 @@ templ consoleSchedule(view ConsoleView) {
 				</fieldset>
 				<fieldset class="form-group">
 					<legend>Ride</legend>
-					<fieldset class="form-row">
-						<legend>Surface</legend>
-						<div class="choice-chips">
-							<label><input type="radio" name="ride_types" value="road" checked/><span>Road</span></label>
-							<label><input type="radio" name="ride_types" value="gravel"/><span>Gravel</span></label>
-							<label><input type="radio" name="ride_types" value="mountain_bike"/><span>Mountain bike</span></label>
-						</div>
-					</fieldset>
+					@terrainFields([]string{"road"})
 					<fieldset class="form-row">
 						<legend>Group style</legend>
 						<div class="choice-chips">
@@ -233,14 +225,7 @@ templ consoleSchedule(view ConsoleView) {
 						</div>
 					</fieldset>
 					if len(view.Routes) > 0 {
-						<div class="form-row"><label for="repeat-route">Route</label>
-							<select id="repeat-route" name="route_id">
-								<option value="">No route yet</option>
-								for _, route := range view.Routes {
-									<option value={ route.ID }>{ route.Name }</option>
-								}
-							</select>
-						</div>
+						@routePicker("repeat-route", view.Ride.ID, "", view.Routes, false)
 					}
 				</fieldset>
 				<fieldset class="form-group">
@@ -257,10 +242,7 @@ templ consoleSchedule(view ConsoleView) {
 			<h2>Dates</h2>
 			<span>Changes to one date don't affect the repeat.</span>
 		</header>
-		@datesTable(view, firstN(upcoming, consoleDateLimit), "schedule")
-		if len(upcoming) > consoleDateLimit {
-			<p class="console-more">{ plural(len(upcoming)-consoleDateLimit, "more date is", "more dates are") } scheduled after these.</p>
-		}
+		@monthlyAgenda(view, upcoming)
 		<details class="console-disclosure">
 			<summary>Add a one-off date</summary>
 			<form class="console-form" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates") }>

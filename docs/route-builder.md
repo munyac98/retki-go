@@ -165,3 +165,32 @@ uses one authorized geometry-only read, without loading variant documents.
 Images revalidate privately with a geometry ETag, so edits update their preview.
 Routes without geometry show a placeholder. Clicking a preview opens that
 route's edit page. Map guidance and SDK controls do not place routing points.
+
+## Assign a route and plan dates
+
+In **Schedule**, repeats and individual dates accept several **Expected terrain**
+choices. Road, gravel and MTB trails describe the planned ride, not a measured
+surface report or a routing profile. Editing a date preserves every selected type.
+
+Choose a route by searching its name and checking the local outline, distance and
+climbing. The picker reads metadata already on the page and lazy-loads private
+SVG outlines; it does not start map instances or call the static-map API. Native
+selects remain available without JavaScript. A date has one assigned route, with
+that route's own A/B variants available to the public. Separate library routes
+are no longer presented as a second set of public choices. Existing legacy
+alternative assignments remain stored until an organizer saves that date's route
+assignment; saving replaces them with the selected route.
+
+Meeting-point and address fields offer Mapbox geocoding suggestions when a public
+Mapbox token is configured. Choose a result to confirm its coordinates. Address
+edits clear the previous pin immediately; requests are debounced, abortable and
+cached within the form. Manual entry and the existing server-side fallback still
+work when JavaScript or place search is unavailable. This is address/place
+geocoding; it does not promise a complete business/POI directory.
+
+Future dates are grouped into collapsible months with the year shown. Open a
+month to edit, cancel or restore a date; those actions do not alter the repeat.
+On the public ride page, supported mapper variants switch in place using the
+loaded document, updating the map, elevation, metrics and GPX link. The URL stays
+shareable and browser Back/Forward restores the choice without a page reload.
+Legacy routes keep native links anchored to the route section.

@@ -119,33 +119,27 @@ templ PublicRidePage(view PublicRideView) {
 								<a class="button" href={ templ.SafeURL(directionsURL(*date)) } target="_blank" rel="noopener">Directions</a>
 							}
 							if view.Route != nil {
-								<a class="button button--secondary" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx?variant=" + view.Route.VariantID) }>Download GPX</a>
+								<a class="button button--secondary" data-public-gpx href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + view.Route.ID + ".gpx?variant=" + view.Route.VariantID) }>Download GPX</a>
 							}
 							<button class="button button--secondary" type="button" data-share>Share</button>
 						</div>
 						<ul class="ride-stats">
-							<li><span>Distance</span><strong>{ rideDistance(*date, view.Route) }</strong></li>
-							<li><span>Climbing</span><strong>{ rideClimbing(*date, view.Route) }</strong></li>
+							<li><span>Distance</span><strong data-public-distance>{ rideDistance(*date, view.Route) }</strong></li>
+							<li><span>Climbing</span><strong data-public-climbing>{ rideClimbing(*date, view.Route) }</strong></li>
 							<li><span>Pace</span><strong>{ ridePace(*date) }</strong></li>
-							<li><span>Surface</span><strong>{ rideSurface(*date) }</strong></li>
+							<li><span>Terrain</span><strong>{ rideSurface(*date) }</strong></li>
 							<li><span>Group style</span><strong class={ "tag", dropTagClass(date.DropPolicy) }>{ dropLabel(date.DropPolicy) }</strong></li>
 						</ul>
 						if date.Notes != "" {
 							<blockquote class="ride-ticket__notes"><span>From the organizer</span><p>{ date.Notes }</p></blockquote>
 						}
 					</article>
-					<section class="management-panel ride-route" aria-label="Route">
-						if len(view.Routes) > 1 {
-							<nav class="public-route-options" aria-label="Route options">
-								for index, route := range view.Routes {
-									<a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, route.ID)) } aria-current={ routeCurrent(view.Route, route.ID) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, route.Name) }</strong><small>{ routeSummary(&route) }</small></a>
-								}
-							</nav>
-						}
+					<section id="ride-route" class="management-panel ride-route" aria-label="Route">
                         if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
+                            <p class="public-variant-help">Choose your group’s route</p>
                             <nav class="public-route-options" aria-label="Route variants">
                                 for index, variant := range view.Route.VariantOptions() {
-                                    <a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID) + "&variant=" + variant.ID) } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
+                                    <a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID) + "&variant=" + variant.ID + "#ride-route") } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
                                 }
                             </nav>
                         }
@@ -157,7 +151,7 @@ templ PublicRidePage(view PublicRideView) {
                             if len(view.Route.VariantOptions()) > 0 {
  <script type="module" src={ asset("/assets/mapper/preview.js") }></script>
  }
-							<p class="ride-route__foot"><strong>{ view.Route.Name }</strong> <span>{ routeSummary(view.Route) }</span></p>
+							<p class="ride-route__foot"><strong data-public-route-name>{ view.Route.Name }</strong> <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
 						} else {
 							<p class="ride-route__empty">A route map has not been published for this ride.</p>
 						}
