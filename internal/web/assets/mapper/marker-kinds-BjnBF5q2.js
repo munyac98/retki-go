@@ -11,7 +11,7 @@
 		return Array.isArray(e) ? {
 			lng: Number(e[0]),
 			lat: Number(e[1]),
-			elevation: e.length > 2 ? Number(e[2]) : null
+			elevation: e[2] == null ? null : Number(e[2])
 		} : {
 			lng: Number(e.lng),
 			lat: Number(e.lat),
@@ -194,56 +194,59 @@
 			Number.isFinite(e) && Number.isFinite(t) && e >= 0 && t <= 1 && t > e ? fe(e, t) : (z = null, D.setAttribute("visibility", "hidden"));
 		} };
 	}
-	async function c(e, t) {
-		let i = t.map(n);
-		if (i.length < 2 || i.some((e) => !Number.isFinite(e.lng) || !Number.isFinite(e.lat))) return null;
+	async function c(e, t, a = {}) {
+		let o = t.map(n);
+		if (o.length < 2 || o.some((e) => !Number.isFinite(e.lng) || !Number.isFinite(e.lat))) return null;
 		if (r(t)) return {
-			points: i,
-			elevationGain: l(i)
+			points: o,
+			elevationGain: l(o)
 		};
-		try {
-			e.getSource("retki-terrain-dem") || (e.addSource("retki-terrain-dem", {
-				type: "raster-dem",
-				url: "mapbox://mapbox.mapbox-terrain-dem-v1",
-				tileSize: 512,
-				maxzoom: 14
-			}), e.setTerrain({
-				source: "retki-terrain-dem",
-				exaggeration: 1
-			})), await new Promise((t) => {
-				let n = window.setTimeout(t, 8e3);
-				e.once("idle", () => {
-					window.clearTimeout(n), t();
+		let s = a.signal, c = Math.max(1, Math.ceil((o.length - 1) / 511)), u = [];
+		for (let e = 0; e < o.length; e += c) u.push(e);
+		u.at(-1) !== o.length - 1 && u.push(o.length - 1);
+		let d = [0];
+		for (let e = 1; e < o.length; e++) d.push(d[e - 1] + i(o[e - 1], o[e]));
+		let f = Date.now() + 8e3;
+		do {
+			if (s?.aborted) return null;
+			try {
+				e.getSource("retki-terrain-dem") || e.addSource("retki-terrain-dem", {
+					type: "raster-dem",
+					url: "mapbox://mapbox.mapbox-terrain-dem-v1",
+					tileSize: 512,
+					maxzoom: 14
+				}), e.getTerrain()?.source !== "retki-terrain-dem" && e.setTerrain({
+					source: "retki-terrain-dem",
+					exaggeration: 1
 				});
-			});
-			let t = Math.max(1, Math.ceil((i.length - 1) / 511)), n = [];
-			for (let e = 0; e < i.length; e += t) n.push(e);
-			n[n.length - 1] !== i.length - 1 && n.push(i.length - 1);
-			let r = n.flatMap((t) => {
-				let n = e.queryTerrainElevation([i[t].lng, i[t].lat], { exaggerated: !1 });
-				return Number.isFinite(n) ? [{
+				let t = u.map((t) => ({
 					index: t,
-					elevation: n
-				}] : [];
-			});
-			if (r.length < 2) return null;
-			let a = i.map((e) => ({ ...e }));
-			for (let e = 1; e < r.length; e++) {
-				let t = r[e - 1], n = r[e];
-				for (let e = t.index; e <= n.index; e++) {
-					let r = n.index === t.index ? 0 : (e - t.index) / (n.index - t.index);
-					a[e].elevation = t.elevation + (n.elevation - t.elevation) * r;
+					elevation: e.queryTerrainElevation([o[t].lng, o[t].lat], { exaggerated: !1 })
+				}));
+				if (t.every((e) => Number.isFinite(e.elevation))) {
+					let e = o.map((e) => ({ ...e }));
+					for (let n = 1; n < t.length; n++) {
+						let r = t[n - 1], i = t[n], a = d[i.index] - d[r.index];
+						for (let t = r.index; t <= i.index; t++) {
+							if (Number.isFinite(e[t].elevation)) continue;
+							let n = a > 0 ? (d[t] - d[r.index]) / a : 0;
+							e[t].elevation = r.elevation + (i.elevation - r.elevation) * n;
+						}
+					}
+					return {
+						points: e,
+						elevationGain: l(e)
+					};
 				}
-			}
-			for (let e = 0; e < r[0].index; e++) a[e].elevation = r[0].elevation;
-			for (let e = r[r.length - 1].index; e < a.length; e++) a[e].elevation = r[r.length - 1].elevation;
-			return {
-				points: a,
-				elevationGain: l(a)
-			};
-		} catch {
-			return null;
-		}
+			} catch {}
+			await new Promise((e) => {
+				let t = () => {
+					window.clearTimeout(n), s?.removeEventListener("abort", t), e();
+				}, n = window.setTimeout(t, 250);
+				s?.addEventListener("abort", t, { once: !0 });
+			});
+		} while (Date.now() < f);
+		return null;
 	}
 	function l(e) {
 		let t = 0, n = e[0]?.elevation || 0;
@@ -2767,6 +2770,7 @@ var G = "the-mapper-route-alternatives", qn = "the-mapper-route-alternatives-cas
 	contributionSessions = new globalThis.Map();
 	waypointsVisible = !0;
 	ready = !1;
+	interactionsMounted = !1;
 	unsubscribeAssets;
 	unsubscribeMarkerKinds;
 	unsubscribeContributions;
@@ -2839,10 +2843,11 @@ var G = "the-mapper-route-alternatives", qn = "the-mapper-route-alternatives-cas
 		}), this.map.on("style.load", () => {
 			this.ready = !0;
 			for (let e of this.imageRegistry()?.values() ?? []) this.setRendererImage(e);
-			this.addRouteLayers(), this.setWaypointVisibility(this.waypointsVisible), this.render();
-		}), this.map.on("load", () => {
-			this.addWaypointDragging(), this.addAnnotationDragging(), this.addLineDragging(), this.render();
-			for (let e of this.options.contributions?.values() ?? []) this.mountContribution(e);
+			if (this.addRouteLayers(), this.setWaypointVisibility(this.waypointsVisible), !this.interactionsMounted) {
+				this.interactionsMounted = !0, this.addWaypointDragging(), this.addAnnotationDragging(), this.addLineDragging();
+				for (let e of this.options.contributions?.values() ?? []) this.mountContribution(e);
+			}
+			this.render();
 		});
 	}
 	setDocument(e) {

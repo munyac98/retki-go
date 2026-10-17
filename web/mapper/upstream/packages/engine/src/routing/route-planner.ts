@@ -72,9 +72,19 @@ export class RoutePlanner {
     this.#debounceMs = options.debounceMs ?? 250;
     this.#resultCache = options.resultCache ?? new MemoryRoutingResultCache();
     this.#signature = waypointSignature(editor.document);
+    this.rememberDocumentPairs(editor.document);
     this.#unsubscribeEditor = editor.subscribe((document, change) => {
       if (document.geometryLocked) {
         this.cancelRouting();
+        return;
+      }
+      if (change.type === "document.replace") {
+        this.#signature = waypointSignature(document);
+        this.#candidates = [];
+        this.#candidatePair = undefined;
+        this.rememberDocumentPairs(document);
+        this.cancelRouting();
+        if (routingWaypointPairs(document).some(([start, end]) => !segmentForPair(document, start, end))) this.schedule();
         return;
       }
       const commands = change.type === "command"

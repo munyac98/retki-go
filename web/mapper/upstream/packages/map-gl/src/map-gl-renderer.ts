@@ -193,6 +193,7 @@ class MapGlRendererSession implements RouteRendererSession {
   private readonly contributionSessions = new globalThis.Map<string, MapGlContributionSession>();
   private waypointsVisible = true;
   private ready = false;
+  private interactionsMounted = false;
   private readonly unsubscribeAssets: (() => void) | undefined;
   private readonly unsubscribeMarkerKinds: (() => void) | undefined;
   private readonly unsubscribeContributions: (() => void) | undefined;
@@ -269,16 +270,18 @@ class MapGlRendererSession implements RouteRendererSession {
       for (const asset of this.imageRegistry()?.values() ?? []) this.setRendererImage(asset);
       this.addRouteLayers();
       this.setWaypointVisibility(this.waypointsVisible);
-      this.render();
-    });
-    this.map.on("load", () => {
-      this.addWaypointDragging();
-      this.addAnnotationDragging();
-      this.addLineDragging();
-      this.render();
-      for (const contribution of this.options.contributions?.values() ?? []) {
-        this.mountContribution(contribution);
+      // Animated paint updates can keep Mapbox from ever becoming idle/loaded.
+      // Interactions and contributions need a ready style, not a finished frame.
+      if (!this.interactionsMounted) {
+        this.interactionsMounted = true;
+        this.addWaypointDragging();
+        this.addAnnotationDragging();
+        this.addLineDragging();
+        for (const contribution of this.options.contributions?.values() ?? []) {
+          this.mountContribution(contribution);
+        }
       }
+      this.render();
     });
   }
 

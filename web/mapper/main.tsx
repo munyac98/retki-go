@@ -12,6 +12,11 @@ import './upstream/styles.css';
 import './retki.css';
 
 let activeMap:any=null, hoverMarker:any=null;
+type ElevationState = 'idle' | 'loading' | 'unavailable';
+let elevationState:ElevationState='loading';
+let retryElevation:(()=>void)|undefined;
+const elevationListeners=new Set<()=>void>();
+function setElevationState(state:ElevationState){elevationState=state;for(const listener of elevationListeners)listener();}
 function fitPadding(){
  const drawer=window.document.querySelector('.editor-panel')?.getBoundingClientRect();
  return window.innerWidth<=760
@@ -21,27 +26,54 @@ function fitPadding(){
 const contributions=new MapGlContributionRegistry();
 contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
- const attempted = new WeakSet<object>();
- const enrich = (doc:any) => {
-  if(!doc.segments.length || routeElevationMetrics(doc) || attempted.has(doc.segments))return;
-  attempted.add(doc.segments);const original=doc.segments;
-  void (window as any).RetkiRouteVisuals.enrichElevationFromTerrain(map,flattened(doc)).then((result:any)=>{
-   if(!result || editor.document.segments!==original)return;
-   let cursor=0;const segments=original.map((segment:any)=>{const elevations=result.points.slice(cursor,cursor+segment.geometry.coordinates.length).map((p:any)=>p.elevation);cursor+=segment.geometry.coordinates.length-1;return {...segment,elevations};});
-   editor.execute({type:'segments.replace',segments},{history:'ignore'});
-  }).catch(()=>{});
+ let disposed=false, request:AbortController|undefined;
+ let lastSegments:any=null;
+ let userMoved=false;
+ const trackMove=(event:any)=>{if(event.originalEvent)userMoved=true;};
+ map.on('movestart',trackMove);
+ const fit=(doc:any)=>{
+  const coords=doc.segments.flatMap((s:any)=>s.geometry.coordinates);
+  if(coords.length<2)return;
+  const bounds=new(window as any).mapboxgl.LngLatBounds();
+  for(const c of coords)bounds.extend([c.longitude,c.latitude]);
+  map.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});
  };
- enrich(getDocument());
- const coords=getDocument().segments.flatMap(s=>s.geometry.coordinates);
- if(coords.length>1){const bounds=new(window as any).mapboxgl.LngLatBounds();for(const c of coords)bounds.extend([c.longitude,c.latitude]);map.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}
+ const enrich=(doc:any,force=false)=>{
+  if(disposed || (!force && doc.segments===lastSegments))return;
+  lastSegments=doc.segments;request?.abort();request=undefined;
+  if(!doc.segments.length || routeElevationMetrics(doc)){setElevationState('idle');return;}
+  const original=doc.segments, controller=new AbortController();request=controller;
+  setElevationState('loading');
+  void (window as any).RetkiRouteVisuals.enrichElevationFromTerrain(map,flattened(doc),{signal:controller.signal}).then((result:any)=>{
+   if(disposed || controller.signal.aborted || editor.document.segments!==original)return;
+   if(!result){setElevationState('unavailable');return;}
+   let cursor=0;
+   const segments=original.map((segment:any)=>{
+    const elevations=result.points.slice(cursor,cursor+segment.geometry.coordinates.length).map((p:any)=>p.elevation);
+    cursor+=segment.geometry.coordinates.length-1;
+    return {...segment,elevations};
+   });
+   editor.execute({type:'segments.replace',segments},{history:'ignore'});
+   setElevationState('idle');
+  }).catch(()=>{if(!disposed&&!controller.signal.aborted)setElevationState('unavailable');});
+ };
+ // Fit before requesting DEM tiles, using the latest recovered document.
+ fit(getDocument());enrich(editor.document);
+ const unsubscribe=editor.subscribe((doc,change)=>{
+  if(change.type==='document.replace' && !userMoved)fit(doc);
+ });
+ const retry=()=>{fit(editor.document);enrich(editor.document,true);};
+ retryElevation=retry;
  // Ctrl/Cmd + wheel to zoom; ordinary page scrolling must not throw the camera away.
  map.scrollZoom.disable();
  const wheel=(event:WheelEvent)=>{if(event.ctrlKey || event.metaKey)map.scrollZoom.enable();else map.scrollZoom.disable();};
  map.getContainer().addEventListener('wheel',wheel,{passive:true,capture:true});
- return {setDocument:enrich,destroy(){map.getContainer().removeEventListener('wheel',wheel,true);hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
+ return {setDocument:enrich,destroy(){disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;map.getContainer().removeEventListener('wheel',wheel,true);hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
+ const [elevation,setElevation]=useState<ElevationState>(elevationState);
+ useEffect(()=>{const listener=()=>setElevation(elevationState);elevationListeners.add(listener);listener();return()=>{elevationListeners.delete(listener);};},[]);
  const [message,setMessage]=useState('');const [saving,setSaving]=useState(false);const [type,changeType]=useState(currentRideType());
  const [theme,setTheme]=useState('outdoors'); const [terrain,setTerrain]=useState(false);
  const [range,setRange]=useState<readonly [number,number] | null>(null);
@@ -55,7 +87,19 @@ function App(){
   if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  },selecting?{onSelectRange:(start:number,end:number)=>setRange([start,end])}:{});},[document.segments,selecting]);
- useEffect(()=>{const m=activeMap;if(!m)return;const apply=()=>{if(terrain&&!m.getSource('retki-dem'))m.addSource('retki-dem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});m.setTerrain(terrain?{source:'retki-dem',exaggeration:1}:null);m.easeTo({pitch:terrain?55:0});};if(m.isStyleLoaded())apply();else m.once('style.load',apply);},[terrain,theme]);
+ useEffect(()=>{
+  const m=activeMap;if(!m)return;
+  const apply=()=>{
+   if(terrain || m.getSource('retki-terrain-dem')){
+    if(!m.getSource('retki-terrain-dem'))m.addSource('retki-terrain-dem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});
+    m.setTerrain({source:'retki-terrain-dem',exaggeration:1});
+   }
+   m.easeTo({pitch:terrain?55:0});
+  };
+  m.on('style.load',apply);
+  if(m.getLayer('the-mapper-route'))apply();
+  return()=>{m.off('style.load',apply);};
+ },[terrain,theme]);
  const createRenderer=({assets,markerKinds}:any)=>new MapboxRenderer({decorativePatterns:false,fitPadding,waypointStyle:{endpointRadius:8,viaRadius:2.5,startColor:"#285b4d",finishColor:"#285b4d",loopColor:"#285b4d"},accessToken:root.dataset.mapboxToken!,style:MAPBOX_STYLES.outdoors,markerAssets:assets,markerKinds,contributions});
  async function save(){setSaving(true);setMessage('Saving route…');try{await saveDocument();setMessage('Route and all variants saved.');}catch(e){setMessage((e as Error).message);}finally{setSaving(false);}}
  const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{initial?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
@@ -67,6 +111,7 @@ function App(){
   <EditorPlayground createRenderer={createRenderer} panelHeader={panelHeader} panelFooter={panelFooter} panelActions={panelActions} mapTools={mapTools}/>
   {document.segments.length>0 && <button type="button" className="retki-profile-add" aria-pressed={selecting} onClick={()=>{if(selecting){setSelecting(false);setRange(null);}else{const total=profileDistance(document);if(total>1){setSelecting(true);setRange([0,Math.min(1,5000/total)]);}}}}>Select section</button>}
   {range && <ProfileSectionEditor document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>profileControls.current?.setSelection(start,end)} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage("Section added. Undo is available; save when ready.");}}/>}
+  {document.segments.length>0 && !routeElevationMetrics(document) && <div className="retki-elevation-message" role="status"><span>{elevation==='loading'?'Loading terrain elevation…':'Elevation unavailable for this route. Imported heights are preserved when supplied.'}</span>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>}
   <div ref={profile} id="route-elevation-profile" className="elevation-profile retki-elevation" hidden role="img" aria-label="Route elevation profile"/>
  </>;
 }

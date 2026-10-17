@@ -4,7 +4,7 @@ Open the ride's **Routes** tab to draw a route or edit an existing drawn route. 
 Save route stays in a persistent drawer footer in Build and Customize; settings, route review and routing preferences scroll above it. Save progress and errors remain visible there, and the action is disabled while saving or when the route is empty.
 
 The builder uses The Mapper's engine, editor and renderer. The [parity inventory](mapper-parity.md)
-records what moved across and what remains separate work.
+records what moved across and what remains separate work. The [competitive audit](route-builder-competitive-audit.md) compares eight major planners and lists 152 detailed capabilities, gaps and proposed priorities.
 
 ## Build and edit
 
@@ -89,7 +89,7 @@ camera away. Single map clicks wait briefly for the double-click gesture before
 placing a waypoint. Double-clicks never add points or request a route; panning,
 zooming and context menus cancel pending clicks. The
 interactive elevation profile spans the bottom edge on desktop and mobile.
-Elevation comes from the routing provider or Mapbox terrain coverage.
+Elevation comes from imported/provider heights or Mapbox terrain coverage. Saved routes frame automatically when the style is ready, including animated routes; recovered drafts use their own geometry. Routine edits preserve the camera. A recovered draft can reuse saved heights only on exactly matching legs. Missing terrain heights show loading, then a retryable unavailable state; Retry elevation frames the route and makes a bounded attempt. Terrain estimates require coverage of all selected samples and never fill missing ends with invented flat heights. These estimates have limited sampling resolution and do not guarantee short-climb accuracy.
 
 Use **Select section** above the profile to drag a distance range in either
 direction, or enter From/To distances directly. The selected road is previewed

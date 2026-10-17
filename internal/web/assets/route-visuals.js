@@ -4,7 +4,7 @@
 
 	function normalizePoint(point) {
 		if (Array.isArray(point)) {
-			return { lng: Number(point[0]), lat: Number(point[1]), elevation: point.length > 2 ? Number(point[2]) : null };
+			return { lng: Number(point[0]), lat: Number(point[1]), elevation: point[2] == null ? null : Number(point[2]) };
 		}
 		return { lng: Number(point.lng), lat: Number(point.lat), elevation: point.elevation == null ? null : Number(point.elevation) };
 	}
@@ -223,51 +223,49 @@
 		} };
 	}
 
-	async function enrichElevationFromTerrain(map, rawPoints) {
+	async function enrichElevationFromTerrain(map, rawPoints, options = {}) {
 		const points = rawPoints.map(normalizePoint);
 		if (points.length < 2 || points.some((point) => !Number.isFinite(point.lng) || !Number.isFinite(point.lat))) return null;
 		if (hasElevation(rawPoints)) return { points, elevationGain: elevationGain(points) };
-		try {
-			if (!map.getSource("retki-terrain-dem")) {
-				map.addSource("retki-terrain-dem", {
-					type: "raster-dem",
-					url: "mapbox://mapbox.mapbox-terrain-dem-v1",
-					tileSize: 512,
-					maxzoom: 14,
+		const signal = options.signal;
+		const stride = Math.max(1, Math.ceil((points.length - 1) / 511));
+		const samples = [];
+		for (let index = 0; index < points.length; index += stride) samples.push(index);
+		if (samples.at(-1) !== points.length - 1) samples.push(points.length - 1);
+		const distances = [0];
+		for (let index = 1; index < points.length; index++) distances.push(distances[index - 1] + distanceMeters(points[index - 1], points[index]));
+		const deadline = Date.now() + 8000;
+		do {
+			if (signal?.aborted) return null;
+			try {
+				if (!map.getSource("retki-terrain-dem")) map.addSource("retki-terrain-dem", {
+					type: "raster-dem", url: "mapbox://mapbox.mapbox-terrain-dem-v1", tileSize: 512, maxzoom: 14,
 				});
-				map.setTerrain({ source: "retki-terrain-dem", exaggeration: 1 });
-			}
-			await new Promise((resolve) => {
-				const timeout = window.setTimeout(resolve, 8000);
-				map.once("idle", () => {
-					window.clearTimeout(timeout);
-					resolve();
-				});
-			});
-			const stride = Math.max(1, Math.ceil((points.length - 1) / 511));
-			const samples = [];
-			for (let index = 0; index < points.length; index += stride) samples.push(index);
-			if (samples[samples.length - 1] !== points.length - 1) samples.push(points.length - 1);
-			const measured = samples.flatMap((index) => {
-				const elevation = map.queryTerrainElevation([points[index].lng, points[index].lat], { exaggerated: false });
-				return Number.isFinite(elevation) ? [{ index, elevation }] : [];
-			});
-			if (measured.length < 2) return null;
-			const enriched = points.map((point) => ({ ...point }));
-			for (let sampleIndex = 1; sampleIndex < measured.length; sampleIndex++) {
-				const left = measured[sampleIndex - 1];
-				const right = measured[sampleIndex];
-				for (let index = left.index; index <= right.index; index++) {
-					const ratio = right.index === left.index ? 0 : (index - left.index) / (right.index - left.index);
-					enriched[index].elevation = left.elevation + (right.elevation - left.elevation) * ratio;
+				if (map.getTerrain()?.source !== "retki-terrain-dem") map.setTerrain({ source: "retki-terrain-dem", exaggeration: 1 });
+				// Idle is not guaranteed with animated gradients. Query loaded terrain
+				// on a bounded timer; null coverage must never become a flat profile.
+				const measured = samples.map((index) => ({ index, elevation: map.queryTerrainElevation([points[index].lng, points[index].lat], { exaggerated: false }) }));
+				if (measured.every((sample) => Number.isFinite(sample.elevation))) {
+					const enriched = points.map((point) => ({ ...point }));
+					for (let sampleIndex = 1; sampleIndex < measured.length; sampleIndex++) {
+						const left = measured[sampleIndex - 1], right = measured[sampleIndex];
+						const span = distances[right.index] - distances[left.index];
+						for (let index = left.index; index <= right.index; index++) {
+							if (Number.isFinite(enriched[index].elevation)) continue;
+							const ratio = span > 0 ? (distances[index] - distances[left.index]) / span : 0;
+							enriched[index].elevation = left.elevation + (right.elevation - left.elevation) * ratio;
+						}
+					}
+					return { points: enriched, elevationGain: elevationGain(enriched) };
 				}
-			}
-			for (let index = 0; index < measured[0].index; index++) enriched[index].elevation = measured[0].elevation;
-			for (let index = measured[measured.length - 1].index; index < enriched.length; index++) enriched[index].elevation = measured[measured.length - 1].elevation;
-			return { points: enriched, elevationGain: elevationGain(enriched) };
-		} catch {
-			return null;
-		}
+			} catch { /* Styles can be replaced while terrain is loading. */ }
+			await new Promise((resolve) => {
+				const done = () => { window.clearTimeout(timer); signal?.removeEventListener("abort", done); resolve(); };
+				const timer = window.setTimeout(done, 250);
+				signal?.addEventListener("abort", done, { once: true });
+			});
+		} while (Date.now() < deadline);
+		return null;
 	}
 
 	function elevationGain(points) {

@@ -73,9 +73,26 @@ editor.subscribe((doc,change)=>{
  if(!doc.extensions?.['retki.routing'] || added)editor.execute({type:'route.extension.set',pluginId:'retki.routing',value:{...(doc.extensions?.['retki.routing'] || {primary:rideType}),[doc.activeVariantId || 'primary']:currentRideType(doc)}},{history:'ignore'});
 });
 
+// Drafts may predate terrain enrichment. Reuse heights only for identical
+// saved geometry; stale heights must never migrate onto a reshaped leg.
+const savedElevationSegments = new Map<string, readonly number[]>();
+function segmentLists(doc:any):any[][] {
+ return [doc.segments || [],doc.variantNetwork?.segments || [],...(doc.variants || []).map((v:any)=>v.path?.segments || [])];
+}
+for(const segments of segmentLists(editor.document))for(const segment of segments){
+ if(segment.elevations?.length===segment.geometry.coordinates.length && segment.elevations.every(Number.isFinite))savedElevationSegments.set(JSON.stringify(segment.geometry.coordinates),segment.elevations);
+}
+function restoreSavedElevations(doc:any){
+ for(const segments of segmentLists(doc))for(const segment of segments){
+  if(segment.elevations?.length===segment.geometry.coordinates.length && segment.elevations.every(Number.isFinite))continue;
+  const saved=savedElevationSegments.get(JSON.stringify(segment.geometry.coordinates));
+  if(saved)segment.elevations=[...saved];
+ }
+ return doc;
+}
 function draftKey(){return `retki.mapper-draft.${root.dataset.rideId}.${routeID || 'new'}`;}
 export const draftStore: RouteDocumentStore = {
- async load(){try{const value=JSON.parse(localStorage.getItem(draftKey()) || 'null');return value?.baseline===baseline ? value.document : undefined;}catch{return undefined;}},
+ async load(){try{const value=JSON.parse(localStorage.getItem(draftKey()) || 'null');return value?.baseline===baseline && value.document ? restoreSavedElevations(value.document) : undefined;}catch{return undefined;}},
  async save(document){ localStorage.setItem(draftKey(),JSON.stringify({baseline,document})); },
  async remove(){localStorage.removeItem(draftKey());},
 };

@@ -17,7 +17,7 @@ organize the reused controls; the UI shell does not change the saved graph.
 | Sections | Fixed effort presets, distance offsets | Custom annotation types, anchored section ranges, boundary dragging, style editing, linked/active edit scope |
 | Markers | Regroup/water/caution | Café, food, water, repair, toilets, lodging, parking, first aid, viewpoints, photos, hazards and regroup with structured fields |
 | Variant annotations | Independent copy only | Marker/section assignment across variants |
-| Line styles | Fixed gradients and basic patterns | Custom gradient stops, repeats, built-in textures, per-variant styles and map labels |
+| Line styles | Fixed gradients and basic patterns | Custom gradient stops, repeats, route-wide animation, one active-variant appearance editor and map labels; texture reserved for detected surfaces |
 | Map interactions | Several manually ported interactions | Mapper target selection, contextual actions, line/waypoint/marker/boundary dragging and visibility controls |
 | Search | First result only | Result selection and current location, adapted to Mapbox |
 | Public preview | Reduced annotation/style format | Same mapper renderer and complete saved document |
@@ -41,3 +41,5 @@ The following remain separate work, not claims of parity:
 Surface coverage is limited by provider map data. The live surface provider stays
 disabled until explicitly configured; no private route coordinates are sent to
 a public demo by enabling this editor.
+
+See the [competitive audit](route-builder-competitive-audit.md) for current provider limits and a detailed prioritized feature inventory.

@@ -108,7 +108,9 @@ body { overflow: hidden; }
 
 .retki-elevation { position: fixed; height: 160px; border-top: 1px solid #dce6df; box-shadow: 0 -3px 16px #14322105; }
 .retki-elevation[hidden] { display: flex; align-items: center; justify-content: center; }
-.retki-elevation[hidden]::before { content: "Elevation will appear when this route has height data"; color: #7b8580; font-size: 12px; }
+.retki-elevation[hidden]::before { content: none; }
+.retki-elevation-message { position:fixed; z-index:5; bottom:50px; left:12px; right:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; color:#626e68; font-size:12px; text-align:center; }
+.retki-elevation-message button { padding:5px 9px; font-size:12px; }
 @media(max-width:760px) { .retki-elevation { height: 120px; } }
 
 /* Shared appearance controls: keep nested settings readable in a narrow drawer. */
