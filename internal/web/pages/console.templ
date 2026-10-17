@@ -105,20 +105,22 @@ templ consoleShell(view ConsoleView) {
 			</aside>
 			<main id="main" class="console-main">
 				<header class="console-head">
-					<div class="console-head__title">
-						<h1>{ view.Ride.Name }</h1>
-						<span class={ visibilityClass(view.Ride.Visibility) }>{ visibilityLabel(view.Ride.Visibility) }</span>
+					<div class="console-head__inner">
+						<div class="console-head__title">
+							<h1>{ view.Ride.Name }</h1>
+							<span class={ visibilityClass(view.Ride.Visibility) }>{ visibilityLabel(view.Ride.Visibility) }</span>
+						</div>
+						if view.Ride.Visibility != rides.VisibilityPrivate {
+							<a class="button button--secondary console-head__action" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug) }>View public page</a>
+						}
+						<nav class="console-tabs" aria-label="Ride sections">
+							@consoleTabLink(view, "overview", "", "Overview")
+							@consoleTabLink(view, "schedule", "/schedule", "Schedule")
+							@consoleTabLink(view, "routes", "/routes", "Routes")
+							@consoleTabLink(view, "organizers", "/organizers", "Organizers")
+							@consoleTabLink(view, "settings", "/edit", "Settings")
+						</nav>
 					</div>
-					if view.Ride.Visibility != rides.VisibilityPrivate {
-						<a class="button button--secondary console-head__action" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug) }>View public page</a>
-					}
-					<nav class="console-tabs" aria-label="Ride sections">
-						@consoleTabLink(view, "overview", "", "Overview")
-						@consoleTabLink(view, "schedule", "/schedule", "Schedule")
-						@consoleTabLink(view, "routes", "/routes", "Routes")
-						@consoleTabLink(view, "organizers", "/organizers", "Organizers")
-						@consoleTabLink(view, "settings", "/edit", "Settings")
-					</nav>
 				</header>
 				<div class="console-content">
 					{ children... }
