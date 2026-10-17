@@ -336,9 +336,16 @@ export function EditorPlayground({
     });
   }, [plannerState.status, route.annotationTypes, route.segments]);
 
+  function commitRouteName() {
+    const next = name.trim();
+    if (!next) { setName(route.name); return; }
+    if (next !== route.name) editor.execute({ type: "route.rename", name: next });
+    setName(next);
+  }
+
   function renameRoute(event: FormEvent) {
     event.preventDefault();
-    editor.execute({ type: "route.rename", name });
+    commitRouteName();
   }
 
   async function analyzeSurfaces() {
@@ -1090,6 +1097,16 @@ export function EditorPlayground({
         <aside className="editor-panel" aria-label="Route controls">
           {draftStatus === "recovered" && <p className="draft-recovery-notice" role="status">Recovered your local draft. Save to keep these changes.</p>}
           {panelHeader}
+          <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
+            <label>
+              Route name
+              <input value={name} maxLength={100} required
+                onChange={(event) => setName(event.target.value)}
+                onBlur={commitRouteName}
+                onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setName(route.name); } }}
+              />
+            </label>
+          </form>
           {!integrationLab && <LocationSearch
             provider={geocoder}
             onResult={(result) => {
@@ -1203,6 +1220,7 @@ export function EditorPlayground({
                 route={route}
                 compare={compareVariants}
                 onCompareChange={setCompareVariants}
+                onCustomize={() => setWorkspaceMode("customize")}
                 assets={markerAssets}
               />
               {!route.geometryLocked && route.annotationTypes.length > 0 && (
@@ -1598,13 +1616,6 @@ export function EditorPlayground({
             </>
           )}
           <section className="retki-route-save" aria-label="Save route">
-            <form className="inline-form" onSubmit={renameRoute}>
-            <label>
-              Route name
-              <input value={name} onChange={(event) => setName(event.target.value)} />
-            </label>
-            <button type="submit" disabled={!name.trim()}>Rename</button>
-            </form>
             {panelFooter}
           </section>
         </aside>

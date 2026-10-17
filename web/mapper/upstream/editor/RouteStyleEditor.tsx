@@ -114,6 +114,13 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
         </fieldset>
       )}
 
+      <label>
+        Line width
+        <input type="range" min="2" max="18" value={route.style.width ?? 4}
+          onChange={(event) => editor.execute({type: "route.style.update", style: {width: event.target.valueAsNumber}})}
+        />
+      </label>
+
       {choice !== "solid" && (
         <fieldset>
           <legend>Gradient pattern</legend>

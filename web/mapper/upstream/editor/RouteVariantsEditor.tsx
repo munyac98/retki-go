@@ -1,8 +1,6 @@
-import { ColorPicker } from "./ColorPicker";
 import { DeleteButton } from "./DeleteButton";
 import type { RendererImageRegistry } from "@the-mapper/renderer";
 import {
-  evenlySpacedGradient,
   lineDistanceMeters,
   routeVariantSegments,
   type RouteDocument,
@@ -17,17 +15,17 @@ export function RouteVariantsEditor({
   route,
   compare,
   onCompareChange,
+  onCustomize,
 }: Readonly<{
   editor: RouteEditor;
   route: RouteDocument;
   compare: boolean;
   onCompareChange(compare: boolean): void;
+  onCustomize?(): void;
   assets: RendererImageRegistry;
 }>) {
   const variants = route.variants ?? [];
   const active = variants.find(({ id }) => id === route.activeVariantId);
-  const activeStyle = active?.style ?? { color: active?.color };
-  const gradientColors = activeStyle.gradient?.map(({ color }) => color) ?? [];
   const activeMetrics = active ? variantMetrics(active, route) : undefined;
   function addVariant() {
     const label = String.fromCharCode(65 + variants.length);
@@ -105,7 +103,7 @@ export function RouteVariantsEditor({
               Duplicate as route {String.fromCharCode(65 + variants.length)}
             </button>
             <label>
-              Name
+              Variant name
               <input
                 key={`${active.id}:${active.name}`}
                 defaultValue={active.name}
@@ -117,99 +115,7 @@ export function RouteVariantsEditor({
                 }}
               />
             </label>
-            <label>
-              Route color
-              <ColorPicker aria-label="Route color"
-                value={active.color ?? "#2563eb"}
-                onChange={(color, historyGroup) => editor.execute({
-                  type: "variant.update",
-                  variantId: active.id,
-                  style: { color, gradient: [] },
-                }, { historyGroup })}
-              />
-            </label>
-            <fieldset>
-              <legend>Variant appearance</legend>
-              <label>
-                Appearance
-                <select
-                  value={gradientColors.length >= 2 ? "gradient" : "solid"}
-                  onChange={(event) => editor.execute({
-                    type: "variant.update",
-                    variantId: active.id,
-                    style: event.target.value === "gradient"
-                      ? {
-                          gradient: evenlySpacedGradient([
-                            activeStyle.color ?? active.color ?? "#2563eb",
-                            "#f97316",
-                          ]),
-                        }
-                      : { gradient: [] },
-                  })}
-                >
-                  <option value="solid">Solid color</option>
-                  <option value="gradient">Custom gradient</option>
-                </select>
-              </label>
-              {gradientColors.length >= 2 && (
-                <>
-                  {gradientColors.map((color, index) => (
-                    <span key={index} className="variant-gradient-stop">
-                      <ColorPicker
-                        aria-label={`Variant gradient color ${index + 1}`}
-                        value={color}
-                        onChange={(color, historyGroup) => editor.execute({
-                          type: "variant.update",
-                          variantId: active.id,
-                          style: {
-                            gradient: evenlySpacedGradient(gradientColors.map((current, colorIndex) => (
-                              colorIndex === index ? color : current
-                            ))),
-                          },
-                        }, { historyGroup })}
-                      />
-                      <DeleteButton label={`Remove variant gradient color ${index + 1}`}
-                        disabled={gradientColors.length <= 2}
-                        onClick={() => editor.execute({
-                          type: "variant.update",
-                          variantId: active.id,
-                          style: {
-                            gradient: evenlySpacedGradient(gradientColors.filter((_, colorIndex) => (
-                              colorIndex !== index
-                            ))),
-                          },
-                        })}
-                      />
-                    </span>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => editor.execute({
-                      type: "variant.update",
-                      variantId: active.id,
-                      style: { gradient: evenlySpacedGradient([...gradientColors, "#22c55e"]) },
-                    })}
-                  >
-                    Add gradient color
-                  </button>
-
-                </>
-              )}
-              <label>
-                Width
-                <input
-                  type="range"
-                  min="2"
-                  max="18"
-                  value={activeStyle.width ?? 4}
-                  onChange={(event) => editor.execute({
-                    type: "variant.update",
-                    variantId: active.id,
-                    style: { width: event.target.valueAsNumber },
-                  })}
-                />
-              </label>
-            </fieldset>
+            {onCustomize && <button type="button" onClick={onCustomize}>Customize appearance</button>}
             <DeleteButton label="Remove variant"
               onClick={() => editor.execute({ type: "variant.remove", variantId: active.id })}
             />

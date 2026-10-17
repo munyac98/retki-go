@@ -1,6 +1,6 @@
 # Route builder
 
-Open the ride's **Routes** tab to draw a route or edit an existing drawn route.
+Open the ride's **Routes** tab to draw a route or edit an existing drawn route. The route name is editable at the top of the drawer in both Build and Customize. Enter or leaving the field commits an undoable rename; Save persists it along with the route. Escape discards an uncommitted name edit. Variant names remain separate, explicitly labeled names for the group options.
 The builder uses The Mapper's engine, editor and renderer. The [parity inventory](mapper-parity.md)
 records what moved across and what remains separate work.
 
@@ -53,8 +53,7 @@ Save to retain variants across devices. History is local to the editing session.
 surface checks and GPX import/export. Choose solid colors or gradients, edit
 gradient colors/repeats, and control map labels. Texture cues are reserved for detected gravel and off-road surfaces;
 there is no manual line-texture picker. Older decorative tiles remain stored
-for compatibility but are hidden in the builder and public preview. Variant
-controls and Route appearance edit the same active option’s style.
+for compatibility but are hidden in the builder and public preview. Route appearance is the only editor for the active variant’s color, gradient and line width. Build’s variant controls provide a Customize appearance shortcut instead of a second set of style controls.
 Color, width and gradients stay with that option when switching,
 saving and reopening; editing B leaves A unchanged. Choosing a color switches
 the line back to a solid fill. Animation is a single route-wide setting under
