@@ -1,0 +1,74 @@
+# Route builder roadmap
+
+Updated 2026-10-17. This is the delivery plan, not a claim that every item exists. Work through the phases in order; finish each flow before adding another control. The [competitive audit](route-builder-competitive-audit.md) remains the detailed inventory of 152 capabilities across eight planners, including small features and official sources. The [current guide](route-builder.md) documents shipped behavior; [mapper parity](mapper-parity.md) tracks upstream reuse.
+
+## 1. Finish the essentials and establish clear homes
+
+| Area | Current state | Next work / acceptance |
+| --- | --- | --- |
+| Route identity and saving | Name at top; persistent Save; local draft recovery | Keep save state visible at all sizes; show unsaved changes and recover safely after errors. Never discard existing geometry while loading. |
+| Map interaction | Normal wheel zoom, delayed single click, waypoint menu, line dragging | Verify touch parity for waypoints, lines, markers and section boundaries; controls must never add points. Keep double-click zoom separate from placement. |
+| Marker editor | Categorized stops, custom names, typed fields and variant assignment exist; this slice improves editor icons, styling, layering and bounds | Replace remaining letter glyphs on the map with recognizable icons; provide keyboard navigation and a compact stop list. Keep popovers accessible, scrollable and above controls on small screens. |
+| Elevation and sections | Full-width profile, cursor grade, optional grade colors, zoom, climb list and profile-only section creation | Move section definitions and section management beside the profile; make edit/delete discoverable there. Preserve selection when heights arrive. Trim numeric zeros without losing precision. Distance-only entry must work without heights. |
+| Variants | Duplicate, branch, compare and per-variant editing exist | Give variants their own compact menu: name, duplicate, branch, compare, delete. Clearly distinguish a variant from a different saved route. Show what an edit affects; preserve shared sections/markers intentionally. |
+| Appearance | Canonical appearance editor and global animation setting exist | Keep one way to change color, accessible swatches, consistent spacing and visible direction arrows at different zooms. Explain active versus comparison styling. Reserve surface texture for factual surface data. |
+| Layout and onboarding | Some contextual instructions exist | Reduce tab switching and excess bolding. Add a short dismissible first-use guide with replay: shape route → inspect profile → add section/stop → compare variant → save. Guide must not obscure controls. |
+
+These are the intended homes: **route identity/save** always available; **elevation** owns sections, grade, climbs and range inspection; **variants** owns alternatives; **stops** owns markers and itinerary; **appearance** owns visual settings. Do not duplicate controls across these homes.
+
+## 2. Make stops and route review useful
+
+- Add an ordered, named itinerary with search, reorder, insert, replace, remove and focus-on-map actions. Distinguish a destination where the rider stops from a shaping point that only steers the route. Changing a destination changes the route; adding an annotation marker must not silently reroute it.
+- Support the existing stop categories: regroup, cafe, water, food, viewpoint, photo, repair, first aid, toilets, hazard, parking and lodging. Show meaningful details in the public preview as well as the editor; retain custom labels, notes, category fields and explicit variant membership through save/reopen/export where supported.
+- Add optional nearby point-of-interest search separately from address search. Show the actual selected result and attribution; do not imply that a business is open, water is potable or a stop is accessible without evidence. Search should follow the map area with bounded results and cancelled stale requests.
+- Improve route comparison around the group's needs: distance/ascent differences, shared and diverging stretches, shortcuts and rejoining points. Switching a route or variant must preserve page scroll and avoid unnecessary camera resets.
+- Make the public page present a chosen ride route and its variants coherently, rather than treating every saved library route as a competing option. Keep route thumbnails useful and lightweight.
+- Check undo/redo for all of the above, loading/empty/failure states, keyboard focus, touch targets, screen-reader labels, long names and narrow/short screens. These small details are part of completion.
+
+Acceptance: someone unfamiliar with the builder can create a ride with a cafe stop and a shorter group variant, inspect the climb, mark an effort section, save and share it without reading documentation or losing work.
+
+## 3. Trustworthy surfaces, navigation and portability
+
+| Work | Dependency and completion bar |
+| --- | --- |
+| Gravel/off-road highlighting | Choose/configure an approved surface provider before enabling analysis. Preserve paved/gravel/compacted/dirt/unknown distinctions, source/freshness and missing coverage. Unknown is not paved. Never send private route geometry to an unapproved demo. |
+| Surface review | Show coverage and distance breakdown, map/profile correspondence and manual geometry caveats. Invalidate cached analysis when geometry changes. Texture belongs to detected surface, not arbitrary route decoration. |
+| Turn cues | Obtain provider-backed instructions; associate them with route distance and support inspection. Do not derive confident navigation instructions from a line alone. |
+| Device exports | Verify real GPX/TCX/FIT compatibility and cue/marker preservation for intended devices before advertising support. Document limitations per format. Preserve imported geometry/elevation rather than gratuitously snapping it again. |
+| Strava route import | Import the user's routes, with explicit authorization, pagination, quotas and deduplication. Preview before importing, support resumable batches and revoke access cleanly. Athlete/activity ingestion is outside this scope. |
+| Durable history | Add server-side versions and recovery/conflict behavior, beyond the current browser-local draft. Avoid silent overwrite from another tab/device. Bound retention and storage. |
+
+Do not promise Strava's popularity/heatmap intelligence without equivalent licensed data. Elevation, surface and routing quality are different capabilities; report uncertainty separately.
+
+## 4. Explore guided planning (product experiment)
+
+This idea is planned for discovery; it is **not an implementation requirement yet**. Prototype the flow before adding automated route generation.
+
+1. **Set context:** city or start location, loop versus one-way, bike/surface preference and approximate distance. Search the map or use location with permission.
+2. **Choose places:** search for places the rider wants to visit. Make stop versus pass-through explicit; let the rider choose the initial order.
+3. **Connect one leg at a time:** propose a connection, show distance, climb and known surface, then accept or adjust it. Keep accepted legs intact and recalculate only the changed connections. Permit normal map editing throughout.
+4. **Review the whole ride:** total distance/ascent, stops, return journey and gaps/unknowns; then save using the existing editor.
+
+The first prototype needs no LLM. It should help riders make decisions rather than generate one opaque route and hope it is good. Automatic stop ordering, target-distance loops, quiet-road scoring, scenic recommendations and richer cycling preferences are separate later experiments requiring provider/data and quality evaluation. Show tradeoffs and let riders reject suggestions.
+
+Acceptance for a future prototype: a visitor can choose three destinations, approve each connection and modify the middle stop without rebuilding accepted legs or losing annotations. Invalid/impossible requests produce an actionable choice, not invented roads or safety claims.
+
+## 5. Later experiments and scale
+
+- Keep the existing-map language assistant isolated on its experimental branch. Prefer constrained edits such as “mark 10–50 km of variant A as race effort” or “change its color.” Resolve names/ranges explicitly; preview a structured change, apply as one undoable action, and require normal Save. Do not send credentials or full geometry by default. Natural-language directions-to-route generation remains a separate, harder problem.
+- Evaluate self-hosted GraphHopper or another engine when actual usage/cost/customization needs justify operating it. Keep provider boundaries replaceable. Compare cycling quality, regional data freshness, waypoint limits, memory and global coverage costs before migration.
+- Route sales/marketplace are much later. Preserve ownership/exportability now; payment, licensing and marketplace flows need their own product plan.
+- Treat remaining audit rows as a backlog, including minor interaction/export details. Before declaring a phase complete, update the corresponding audit statuses with evidence rather than counting visible buttons.
+
+## Performance, cost and security constraints for every phase
+
+- Keep map interaction on the client; hit-test first, throttle hover to one animation frame, cache geometry-derived work and bound chart/DOM complexity. Measure representative long routes and small devices.
+- Recalculate only changed legs. Cancel stale searches/routing/analysis, cap results and payloads, debounce appropriately, and use bounded retries only for transient failures. Reopening a complete route should make zero routing requests.
+- Cache reusable results with geometry/provider/version keys and explicit invalidation; do not mix private data into public caches. Prefer simple caches before introducing services.
+- Background jobs suit expensive imports, surface analysis and exports. They do not make pointer movement faster. Introduce a durable queue when needed, with idempotency, bounded concurrency, retry limits and visible status; keep interactive editing responsive independently.
+- Track routing/search latency, error rate, queue age, provider spend, database query latency and large-route memory. Establish measured budgets before making scale claims. Preserve existing pagination, spatial bounds/indexes and visibility checks.
+- Keep server secrets out of bundles/logs; public map tokens need appropriate scope and URL restrictions. Avoid geometry in routine logs, obtain necessary provider consent and document retention. No new external service, paid infrastructure or AI usage is authorized by this roadmap alone.
+
+## How to use this plan
+
+Deliver small, complete flows in phase order, validate them on desktop and touch, update the guide and audit, then mark the relevant item done. Reuse the existing mapper implementation before inventing a parallel feature. Existing checks and focused browser verification remain the gate; a new permanent unit-test suite is deferred at the user's request. A feature is complete when its underlying behavior, save/reopen path, failure state and public presentation work—not merely when its controls appear.

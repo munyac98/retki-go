@@ -127,6 +127,7 @@ export function EditorPlayground({
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [importError, setImportError] = useState<string>();
   const routeMap = useRef<RouteMapHandle>(null);
+  const mapShell = useRef<HTMLDivElement>(null);
   const [renderer, setRenderer] = useState<RouteRenderer>(() => (
     createRenderer!({ assets: markerAssets, contributions: mapContributions, markerKinds })
   ));
@@ -779,7 +780,7 @@ export function EditorPlayground({
       )}
 
       <div className="editor-layout">
-        <div className="route-map-shell">
+        <div ref={mapShell} className="route-map-shell">
           <div className="retki-map-tools" aria-label="Map presentation">
             {mapTools}
             <button
@@ -919,10 +920,8 @@ export function EditorPlayground({
               renderIcon={(icon) => <MapActionIcon name={icon} />}
               className="route-action-popup"
               onClose={() => setRouteAction(undefined)}
-              style={{
-                left: `clamp(8px, ${routeAction.screenPoint.x}px, calc(100% - 220px))`,
-                top: `clamp(8px, ${routeAction.screenPoint.y}px, calc(100% - 260px))`,
-              }}
+              anchorPoint={routeAction.screenPoint}
+              boundary={mapShell.current}
             >
               {routeActionTarget?.kind === "marker" && (
                 <>

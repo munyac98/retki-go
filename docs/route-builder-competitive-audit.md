@@ -1,5 +1,7 @@
 # Route builder: competitive audit and implementation backlog
 
+See the [phased route-builder roadmap](route-builder-roadmap.md) for the delivery sequence, guided planning concept and remaining UX work.
+
 Reviewed 17 October 2026. Retki baseline: `1825bc0`, plus the elevation inspection slice described below. This is a broad product and engineering checklist, including small interactions, rather than a promise to implement every feature.
 
 The immediate priority is reliable route editing. Retki already has a substantial engine, shared alternate branches, custom sections and markers. Its weakest areas are reliable data presentation, discoverability, route-quality evidence, navigation exports and production readiness of provider-dependent controls. Adding more settings before fixing those would compound the problem.

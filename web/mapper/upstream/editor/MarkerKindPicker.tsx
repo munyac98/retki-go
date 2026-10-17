@@ -1,3 +1,4 @@
+import { MarkerKindIcon } from "./MarkerKindIcon";
 import type { JsonObject, JsonValue, RouteDocument, RouteEditor } from "@the-mapper/engine";
 import type { RouteMarkerKind, RouteMarkerKindRegistry } from "@the-mapper/renderer";
 
@@ -39,7 +40,20 @@ export function MarkerKindPicker({
 
   return (
     <div className="marker-kind-picker">
-      <p className="control-hint">What does this point mean?</p>
+      <label>
+        <span>Custom name <small>(optional)</small></span>
+        <input
+          key={`${marker.id}:${marker.label}`}
+          defaultValue={marker.label ?? ""}
+          placeholder={selected?.label ?? "Name this stop"}
+          onBlur={(event) => editor.execute({
+            type: "marker.update",
+            markerId,
+            label: event.target.value.trim() || null,
+          })}
+        />
+      </label>
+      <p className="control-hint">Choose a stop type</p>
       {[...categories].map(([category, entries]) => (
         <fieldset key={category}>
           <legend>{category}</legend>
@@ -57,7 +71,7 @@ export function MarkerKindPicker({
                 })}
               >
                 <span style={{ background: kind.presentation?.color ?? "#475569" }}>
-                  {kind.presentation?.glyph ?? kind.label.charAt(0)}
+                  <MarkerKindIcon kind={kind.id} />
                 </span>
                 {kind.label}
               </button>
@@ -133,19 +147,6 @@ export function MarkerKindPicker({
           })}
         </fieldset>
       )}
-      <label>
-        Custom name <small>(optional)</small>
-        <input
-          key={`${marker.id}:${marker.label}`}
-          defaultValue={marker.label ?? ""}
-          placeholder={selected?.label ?? "Name this stop"}
-          onBlur={(event) => editor.execute({
-            type: "marker.update",
-            markerId,
-            label: event.target.value.trim() || null,
-          })}
-        />
-      </label>
     </div>
   );
 }

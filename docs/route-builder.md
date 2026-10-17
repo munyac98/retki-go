@@ -1,5 +1,7 @@
 # Route builder
 
+See the [phased route-builder roadmap](route-builder-roadmap.md) for the delivery sequence, guided planning concept and remaining UX work.
+
 Open the ride's **Routes** tab to draw a route or edit an existing drawn route. The route name is editable at the top of the drawer in both Build and Customize. Enter or leaving the field commits an undoable rename; Save persists it along with the route. Escape discards an uncommitted name edit. Variant names remain separate, explicitly labeled names for the group options.
 Save route stays in a persistent drawer footer in Build and Customize; settings, route review and routing preferences scroll above it. Save progress and errors remain visible there, and the action is disabled while saving or when the route is empty.
 
@@ -79,7 +81,7 @@ Use custom annotation types for effort zones or other sections. Edit their names
 anchors on the path; their boundaries can be dragged, and their labels, styles
 and variant scope can be edited. Markers include regroup, café, food, water,
 repair, first aid, hazards, toilets, parking, lodging, viewpoints and photo stops.
-Their menus support structured fields and assignment to selected variants.
+Their menus support structured fields and assignment to selected variants. The stop editor uses category icons, places the custom name first, and stays above the map controls and drawer. Menus fit within the map area and scroll independently on smaller screens; Escape or the close button dismisses them. Map marker glyphs themselves still need the icon treatment tracked in the roadmap.
 
 Map themes and 3D terrain change presentation. **Fit route** frames the path.
 Wheel/trackpad scrolling and double-click zoom normally, without Cmd/Ctrl.
