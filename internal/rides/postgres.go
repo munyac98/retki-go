@@ -185,7 +185,7 @@ func (store *PostgresStore) HasCompleteUpcomingDate(ctx context.Context, rideID 
 	return complete, err
 }
 
-func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewerID string, platformAdmin bool) (PublicRide, error) {
+func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewerID string, platformAdmin bool, options ...PublicDateQuery) (PublicRide, error) {
 	if err := store.refreshScheduleHorizon(ctx); err != nil {
 		return PublicRide{}, err
 	}
@@ -210,6 +210,14 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 	}
 	if err != nil {
 		return PublicRide{}, err
+	}
+
+	if len(options) == 1 {
+		if err := store.loadPublicDatePage(ctx, &ride, options[0]); err != nil {
+			return PublicRide{}, err
+		}
+		ride.Links, err = store.listPublicLinks(ctx, ride.ID)
+		return ride, err
 	}
 
 	rows, err := store.pool.Query(ctx, `

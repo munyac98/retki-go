@@ -54,6 +54,7 @@ type Access struct {
 }
 
 type RideDate struct {
+	publicStartTime string // Exact database clock for keyset ordering; display stays HH:MM.
 	ID              string
 	RideID          string
 	RideSlug        string
@@ -94,18 +95,24 @@ type DateInput struct {
 	Notes           string
 }
 
+// PublicDateQuery pages the public date picker independently of the selected ride date.
+type PublicDateQuery struct{ Date, DateID, After, Before string }
+
 type PublicRide struct {
-	ID          string
-	Name        string
-	Slug        string
-	City        string
-	Description string
-	Tags        []string
-	ImageURL    string
-	Units       string
-	Visibility  Visibility
-	Dates       []RideDate
-	Links       []RideLink
+	SelectedDate  *RideDate
+	NextDates     string
+	PreviousDates string
+	ID            string
+	Name          string
+	Slug          string
+	City          string
+	Description   string
+	Tags          []string
+	ImageURL      string
+	Units         string
+	Visibility    Visibility
+	Dates         []RideDate
+	Links         []RideLink
 }
 
 type PublicFilter struct {
@@ -148,7 +155,7 @@ type Store interface {
 	UpdateDate(context.Context, string, string, string, DateInput, bool) (RideDate, error)
 	ArchiveDate(context.Context, string, string, string, bool) error
 	ListPublic(context.Context, PublicFilter) ([]PublicRide, error)
-	GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error)
+	GetPublicBySlug(context.Context, string, string, bool, ...PublicDateQuery) (PublicRide, error)
 	ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error)
 	HasCompleteUpcomingDate(context.Context, string) (bool, error)
 }
@@ -452,12 +459,20 @@ func normalizeFilterValues(values []string, allowed map[string]string) ([]string
 	return normalized, nil
 }
 
-func (service *Service) GetPublicBySlug(ctx context.Context, slug, viewerID string, platformAdmin bool) (PublicRide, error) {
+func (service *Service) GetPublicBySlug(ctx context.Context, slug, viewerID string, platformAdmin bool, options ...PublicDateQuery) (PublicRide, error) {
 	slug = strings.TrimSpace(slug)
 	if slug == "" || len(slug) > 120 {
 		return PublicRide{}, ErrInvalidInput
 	}
-	return service.store.GetPublicBySlug(ctx, slug, viewerID, platformAdmin)
+	if len(options) > 1 {
+		return PublicRide{}, ErrInvalidInput
+	}
+	if len(options) == 1 {
+		if err := validatePublicDateQuery(options[0]); err != nil {
+			return PublicRide{}, err
+		}
+	}
+	return service.store.GetPublicBySlug(ctx, slug, viewerID, platformAdmin, options...)
 }
 
 func (service *Service) ListPublicDates(ctx context.Context, start, end time.Time, limit int) ([]RideDate, error) {

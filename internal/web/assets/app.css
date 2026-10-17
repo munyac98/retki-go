@@ -962,3 +962,16 @@ h1 { font-weight: 550; }
 @media (min-width: 1050px) {
  .console-form--repeat .meetup-fields > .form-row { margin: 0; }
 }
+/* The public schedule is a bounded date picker, not a year-long activity feed. */
+.public-dates-selected { margin: 0; padding: 0 var(--panel-inset) 1rem; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.public-dates-month h3 { margin: 0; padding: .65rem var(--panel-inset); border-top: 1px solid var(--border); background: #f7f8f9; color: var(--muted); font-size: .75rem; font-weight: 500; }
+.public-dates-month .ride-date { padding-block: .8rem; }
+.public-dates-month .ride-date__day { color: var(--muted); font-size: 1rem; }
+.public-dates-month .is-selected .ride-date__day { color: var(--route); }
+.public-dates-month .ride-date__body strong { white-space: normal; font-weight: 400; }
+.public-dates-pagination { display: flex; gap: 1rem; justify-content: space-between; padding: .9rem var(--panel-inset); border-top: 1px solid var(--border); font-size: .82rem; }
+.public-dates-pagination:empty, .public-dates-status:empty { display: none; }
+.public-dates-pagination a { padding: .3rem 0; }
+.public-dates-status { margin: 0; padding: 0 var(--panel-inset) .6rem; color: var(--muted); font-size: .75rem; }
+[data-public-dates] { overflow-anchor: none; scroll-margin-top: 6rem; }
+#ride-details { scroll-margin-top: 6rem; }

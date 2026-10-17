@@ -106,14 +106,18 @@ if (o && s) {
 			t.preventDefault();
 			let n = window.scrollY;
 			if (S(e.dataset.publicVariant)) {
-				let t = new URL(e.href);
+				let t = new URL(e.href), r = new URL(location.href);
+				for (let e of ["dates_after", "dates_before"]) r.searchParams.has(e) && t.searchParams.set(e, r.searchParams.get(e));
 				t.hash = "", history.pushState(null, "", t), window.scrollTo({
 					top: n,
 					behavior: "instant"
 				});
 			}
 		});
-		window.addEventListener("popstate", () => S(new URL(location.href).searchParams.get("variant") || u[0].id)), b();
+		window.addEventListener("popstate", () => {
+			let e = new URL(location.href).searchParams.get("variant") || u[0].id;
+			e !== f.activeVariantId && S(e);
+		}), b();
 	}
 }
 //#endregion

@@ -11,28 +11,31 @@ import (
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
-func placeIconClass(category places.Category) string { return "place-icon place-icon--" + string(category) }
+func placeIconClass(category places.Category) string {
+	return "place-icon place-icon--" + string(category)
+}
 
 func formatClock(value string) string {
 	parsed, err := time.Parse("15:04", value)
-	if err != nil { return value }
+	if err != nil {
+		return value
+	}
 	return parsed.Format("3:04 PM")
 }
 
 templ placeIcon(category places.Category) {
 	if category == places.CategoryCafe {
-		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8Zm11 2h2a2 2 0 0 1 0 4h-2M4 22h14M8 3v2m4-2v2"/></svg>
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8Zm11 2h2a2 2 0 0 1 0 4h-2M4 22h14M8 3v2m4-2v2"></path></svg>
 	} else if category == places.CategoryBikeShop {
 		@bikeMark()
 	} else {
-		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4-4 4 4-4 4m-8 8-4 4-4-4 4-4m2 2 8-8m-5-1 6 6"/></svg>
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4-4 4 4-4 4m-8 8-4 4-4-4 4-4m2 2 8-8m-5-1 6 6"></path></svg>
 	}
 }
 
 templ locationMark() {
-	<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+	<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>
 }
-
 
 func placeCategory(category places.Category) string {
 	switch category {
@@ -46,6 +49,9 @@ func placeCategory(category places.Category) string {
 }
 
 type PublicRideView struct {
+	DatesAfter   string
+	DatesBefore  string
+	PageVariant  string
 	Ride         rides.PublicRide
 	SelectedDate *rides.RideDate
 	Route        *routelib.SavedRoute
@@ -60,8 +66,12 @@ func routeCurrent(route *routelib.SavedRoute, routeID string) string {
 	return "false"
 }
 
-func publicRideURL(slug string, date time.Time, routeID string) string {
+func publicRideURL(slug string, date time.Time, routeID string, dateID ...string) string {
+
 	query := url.Values{"date": {date.Format("2006-01-02")}}
+	if len(dateID) > 0 && dateID[0] != "" {
+		query.Set("date_id", dateID[0])
+	}
 	if routeID != "" {
 		query.Set("route", routeID)
 	}
@@ -85,7 +95,7 @@ templ PublicRidePage(view PublicRideView) {
 		<div class="ride-grid">
 			<div class="ride-main">
 				if date := view.SelectedDate; date != nil {
-					<article class="management-panel ride-ticket">
+					<article id="ride-details" class="management-panel ride-ticket">
 						<header class="ride-ticket__head">
 							<div class="ride-ticket__date" aria-hidden="true"><span>{ date.Date.Format("Mon") }</span><strong>{ date.Date.Format("2") }</strong><span>{ date.Date.Format("Jan") }</span></div>
 							<div class="ride-ticket__heading">
@@ -135,22 +145,23 @@ templ PublicRidePage(view PublicRideView) {
 						}
 					</article>
 					<section id="ride-route" class="management-panel ride-route" aria-label="Route">
-                        if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
-                            <p class="public-variant-help">Choose your group’s route</p>
-                            <nav class="public-route-options" aria-label="Route variants">
-                                for index, variant := range view.Route.VariantOptions() {
-                                    <a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID) + "&variant=" + variant.ID + "#ride-route") } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
-                                }
-                            </nav>
-                        }
+						if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
+							<p class="public-variant-help">Choose your group’s route</p>
+							<nav class="public-route-options" aria-label="Route variants">
+								for index, variant := range view.Route.VariantOptions() {
+									<a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID, view.SelectedDate.ID) + "&variant=" + variant.ID + "#ride-route") } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
+								}
+							</nav>
+						}
 						if view.Route != nil && view.MapboxToken != "" {
-							<div id="public-route-surface-summary" class="route-surface-summary" hidden></div><div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+							<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
+							<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
 							<div id="public-route-guide" class="public-route-guide" aria-label="Route guide" hidden></div>
 							<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
 							@templ.JSONScript("public-route", view.Route)
-                            if len(view.Route.VariantOptions()) > 0 {
- <script type="module" src={ asset("/assets/mapper/preview.js") }></script>
- }
+							if len(view.Route.VariantOptions()) > 0 {
+								<script type="module" src={ asset("/assets/mapper/preview.js") }></script>
+							}
 							<p class="ride-route__foot"><strong data-public-route-name>{ view.Route.Name }</strong> <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
 						} else {
 							<p class="ride-route__empty">A route map has not been published for this ride.</p>
@@ -160,21 +171,7 @@ templ PublicRidePage(view PublicRideView) {
 					<div class="management-panel ride-route"><p class="ride-route__empty">No upcoming rides are listed.</p></div>
 				}
 			</div>
-			<aside class="management-panel ride-dates" aria-label="Upcoming dates">
-				<h2>Upcoming</h2>
-				if len(view.Ride.Dates) == 0 {
-					<p class="ride-dates__empty">No upcoming rides are listed.</p>
-				}
-				for _, date := range view.Ride.Dates {
-					<a class={ "ride-date", templ.KV("is-selected", view.SelectedDate != nil && view.SelectedDate.ID == date.ID), templ.KV("is-cancelled", date.Status == "cancelled") } href={ templ.SafeURL(publicRideURL(view.Ride.Slug, date.Date, "")) }>
-						<span class="ride-date__day"><small>{ date.Date.Format("Mon") }</small>{ date.Date.Format("2") }</span>
-						<span class="ride-date__body"><strong>{ date.Name }</strong><span>{ date.Date.Format("January") } · { formatClock(date.StartTime) }</span></span>
-						if date.Status == "cancelled" {
-							<span class="tag tag--warn">Cancelled</span>
-						}
-					</a>
-				}
-			</aside>
+			@PublicRideDates(view)
 		</div>
 		<script src={ asset("/assets/public-ride.js") } defer></script>
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
@@ -282,7 +279,7 @@ func rideSurface(date rides.RideDate) string {
 }
 
 templ publicPage(title, current string) {
-	<!doctype html>
+	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
@@ -293,11 +290,16 @@ templ publicPage(title, current string) {
 		<body class="public-body">
 			<a class="skip-link" href="#main">Skip to content</a>
 			@siteHeader(current)
-			<main id="main" class="site-frame">{ children... }</main>
+			<main id="main" class="site-frame">
+				{ children... }
+			</main>
 			<footer class="site-footer">
 				<div class="site-frame site-footer__inner">
 					<div class="site-footer__about">
-						<a class="brand-home" href="/">@bikeMark()<span class="brand-home__name">Retki</span></a>
+						<a class="brand-home" href="/">
+							@bikeMark()
+							<span class="brand-home__name">Retki</span>
+						</a>
 						<p>Group rides and cycling places, all in one directory.</p>
 					</div>
 					<nav class="site-footer__nav" aria-label="Footer">
@@ -322,7 +324,7 @@ templ publicPage(title, current string) {
 
 // mapPage is the public layout for full-screen map pages: the site header, then the page fills the rest of the viewport.
 templ mapPage(title, current string) {
-	<!doctype html>
+	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
@@ -334,7 +336,9 @@ templ mapPage(title, current string) {
 		<body class="map-body">
 			<a class="skip-link" href="#main">Skip to content</a>
 			@siteHeader(current)
-			<main id="main" class="map-main">{ children... }</main>
+			<main id="main" class="map-main">
+				{ children... }
+			</main>
 		</body>
 	</html>
 }
@@ -342,7 +346,10 @@ templ mapPage(title, current string) {
 templ siteHeader(current string) {
 	<header class="site-header">
 		<div class="site-header__inner">
-			<a class="brand-home" href="/" aria-label="Retki home">@bikeMark()<span class="brand-home__name">Retki</span></a>
+			<a class="brand-home" href="/" aria-label="Retki home">
+				@bikeMark()
+				<span class="brand-home__name">Retki</span>
+			</a>
 			<nav class="site-nav" aria-label="Primary">
 				@navLink("/", "Rides", current == "discover")
 				@navLink("/places", "Places", current == "places")
@@ -388,4 +395,74 @@ templ bikeMark() {
 		<circle cx="24" cy="22" r="5"></circle>
 		<path d="m8 22 5-10 5 10H8Zm5-10h5l6 10M11 8h5M18 12h4"></path>
 	</svg>
+}
+
+func publicDatesPageURL(view PublicRideView, before bool) string {
+	query := url.Values{}
+	if view.SelectedDate != nil {
+		query.Set("date", view.SelectedDate.Date.Format(time.DateOnly))
+		query.Set("date_id", view.SelectedDate.ID)
+	}
+	if view.PageVariant != "" {
+		query.Set("variant", view.PageVariant)
+	}
+	if before {
+		query.Set("dates_before", view.Ride.PreviousDates)
+	} else {
+		query.Set("dates_after", view.Ride.NextDates)
+	}
+	return "/group-rides/" + view.Ride.Slug + "?" + query.Encode() + "#ride-dates"
+}
+func publicDateChoiceURL(view PublicRideView, date rides.RideDate) string {
+	query := url.Values{"date": {date.Date.Format(time.DateOnly)}, "date_id": {date.ID}}
+	if view.DatesAfter != "" {
+		query.Set("dates_after", view.DatesAfter)
+	}
+	if view.DatesBefore != "" {
+		query.Set("dates_before", view.DatesBefore)
+	}
+	return "/group-rides/" + view.Ride.Slug + "?" + query.Encode() + "#ride-details"
+}
+
+templ PublicRideDates(view PublicRideView) {
+	<aside id="ride-dates" class="management-panel ride-dates" aria-label="Ride dates" data-public-dates>
+		<h2>Ride dates</h2>
+		if view.SelectedDate!=nil {
+			<p class="public-dates-selected">Viewing { view.SelectedDate.Date.Format("Mon, Jan 2, 2006") } · { formatClock(view.SelectedDate.StartTime) }</p>
+		}
+		if len(view.Ride.Dates)==0 {
+			<p class="ride-dates__empty">No dates on this page.</p>
+		}
+		for _, month:=range agendaMonths(view.Ride.Dates) {
+			<section class="public-dates-month" aria-label={ month.Label }>
+				<h3>{ month.Label }</h3>
+				for _, date:=range month.Dates {
+					<a class={ "ride-date",templ.KV("is-selected",view.SelectedDate!=nil && view.SelectedDate.ID==date.ID),templ.KV("is-cancelled",date.Status=="cancelled") } href={ templ.SafeURL(publicDateChoiceURL(view, date)) } aria-current={ fmt.Sprint(view.SelectedDate != nil && view.SelectedDate.ID == date.ID) }>
+						<span class="ride-date__day">{ date.Date.Format("2") }</span>
+						<span class="ride-date__body">
+							<strong>{ date.Date.Format("Monday") } · { formatClock(date.StartTime) }</strong>
+							if date.Name!=view.Ride.Name && (view.SelectedDate==nil || date.Name!=view.SelectedDate.Name) {
+								<span>{ date.Name }</span>
+							}
+						</span>
+						if date.Status=="cancelled" {
+							<span class="tag tag--warn">Cancelled</span>
+						}
+					</a>
+				}
+			</section>
+		}
+		<nav class="public-dates-pagination" aria-label="Browse ride dates">
+			if view.Ride.PreviousDates!="" {
+				<a data-date-page href={ templ.SafeURL(publicDatesPageURL(view, true)) }>← Earlier</a>
+			}
+			if view.Ride.NextDates!="" {
+				<a data-date-page href={ templ.SafeURL(publicDatesPageURL(view, false)) }>Later →</a>
+			}
+			if view.Ride.PreviousDates=="" && view.Ride.NextDates=="" && (view.DatesAfter!="" || view.DatesBefore!="") {
+				<a data-date-page href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "#ride-dates") }>Next upcoming dates</a>
+			}
+		</nav>
+		<p class="public-dates-status" role="status"></p>
+	</aside>
 }

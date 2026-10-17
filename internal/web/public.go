@@ -133,7 +133,7 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 	if user := handlers.currentUser(request); user != nil {
 		viewerID, platformAdmin = user.ID, user.PlatformRole == "admin"
 	}
-	ride, err := handlers.rideService.GetPublicBySlug(request.Context(), chi.URLParam(request, "slug"), viewerID, platformAdmin)
+	ride, err := handlers.rideService.GetPublicBySlug(request.Context(), chi.URLParam(request, "slug"), viewerID, platformAdmin, rides.PublicDateQuery{Date: request.URL.Query().Get("date"), DateID: request.URL.Query().Get("date_id"), After: request.URL.Query().Get("dates_after"), Before: request.URL.Query().Get("dates_before")})
 	if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
 		handlers.notFound(response, request)
 		return
@@ -143,9 +143,18 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		handlers.unavailable(response, request, "The ride could not be loaded.")
 		return
 	}
-	selectedDate, validDate := selectPublicRideDate(ride.Dates, request.URL.Query().Get("date"))
-	if !validDate {
+	selectedDate := ride.SelectedDate
+	if selectedDate == nil && (request.URL.Query().Get("date") != "" || request.URL.Query().Get("date_id") != "") {
 		handlers.notFound(response, request)
+		return
+	}
+	dateView := pages.PublicRideView{Ride: ride, SelectedDate: selectedDate, DatesAfter: request.URL.Query().Get("dates_after"), DatesBefore: request.URL.Query().Get("dates_before"), PageVariant: request.URL.Query().Get("variant")}
+	if request.URL.Query().Get("dates_only") == "1" {
+		if ride.Visibility == rides.VisibilityPublic {
+			handlers.renderPublic(response, request, http.StatusOK, pages.PublicRideDates(dateView))
+		} else {
+			handlers.render(response, request, http.StatusOK, pages.PublicRideDates(dateView))
+		}
 		return
 	}
 	var selectedRoute *routelib.SavedRoute
@@ -178,8 +187,9 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 	view := pages.PublicRidePage(pages.PublicRideView{
 		Ride:         ride,
 		SelectedDate: selectedDate,
-		Route:        selectedRoute,
-		MapboxToken:  handlers.mapboxToken,
+		DatesAfter:   dateView.DatesAfter, DatesBefore: dateView.DatesBefore, PageVariant: dateView.PageVariant,
+		Route:       selectedRoute,
+		MapboxToken: handlers.mapboxToken,
 	})
 	if ride.Visibility == rides.VisibilityPublic && !routeLoadFailed {
 		handlers.renderPublic(response, request, http.StatusOK, view)

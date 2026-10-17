@@ -73,9 +73,9 @@ if(container&&payload){
    if(!raw.variants.some((v:any)=>v.id===link.dataset.publicVariant))return;
    event.preventDefault();
    const y=window.scrollY;
-   if(update(link.dataset.publicVariant!)){const url=new URL(link.href);url.hash='';history.pushState(null,'',url);window.scrollTo({top:y,behavior:'instant'});}
+   if(update(link.dataset.publicVariant!)){const url=new URL(link.href);const current=new URL(location.href);for(const key of ['dates_after','dates_before'])if(current.searchParams.has(key))url.searchParams.set(key,current.searchParams.get(key)!);url.hash='';history.pushState(null,'',url);window.scrollTo({top:y,behavior:'instant'});}
   });
-  window.addEventListener('popstate',()=>update(new URL(location.href).searchParams.get('variant') || variants[0].id));
+  window.addEventListener('popstate',()=>{const id=new URL(location.href).searchParams.get('variant') || variants[0].id;if(id!==doc.activeVariantId)update(id);});
   renderProfile();
  }
 }

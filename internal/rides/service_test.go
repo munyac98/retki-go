@@ -64,7 +64,7 @@ func (store *rideStoreStub) ListPublic(_ context.Context, filter PublicFilter) (
 	store.publicFilter = filter
 	return nil, nil
 }
-func (*rideStoreStub) GetPublicBySlug(context.Context, string, string, bool) (PublicRide, error) {
+func (*rideStoreStub) GetPublicBySlug(context.Context, string, string, bool, ...PublicDateQuery) (PublicRide, error) {
 	return PublicRide{}, nil
 }
 func (*rideStoreStub) ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error) {

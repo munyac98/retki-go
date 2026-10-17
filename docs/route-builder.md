@@ -194,3 +194,16 @@ On the public ride page, supported mapper variants switch in place using the
 loaded document, updating the map, elevation, metrics and GPX link. The URL stays
 shareable and browser Back/Forward restores the choice without a page reload.
 Legacy routes keep native links anchored to the route section.
+
+Public ride dates are a six-date picker grouped by month and year. Earlier/Later
+uses validated `(date, exact start time, ID)` cursors and a seven-row database
+limit, with one indexed existence probe for the other direction. It does not use
+OFFSET or load the full recurring horizon. The selected departure is loaded
+independently, so shared dates beyond the picker page remain accessible. New links
+include `date_id` to distinguish multiple departures on the same day; existing
+`date=YYYY-MM-DD` links still resolve the first departure that day.
+
+With JavaScript, paging fetches only the date-picker HTML and preserves the map,
+selected departure, variant, scroll and browser history. These requests bypass
+route geometry loading. Native earlier/later links work without JavaScript.
+Calendar subscriptions retain their existing separate date-loading behavior.

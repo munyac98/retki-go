@@ -34,7 +34,7 @@ Every user-facing collection is bounded:
 | Public rides | 30 |
 | Ride points in one map viewport | 500 |
 | Places in one map viewport | 500 |
-| Public dates on a ride | 100 |
+| Public ride date picker | 6 per page, keyset pagination |
 | Public calendar | 500 per week |
 | Managed rides | 200 |
 | Managed dates | 500 |
@@ -150,3 +150,11 @@ Two next profiling targets are visible in the source rather than benchmarked:
   mapper documents, listing metadata first and fetching only the selected graph
   would reduce PostgreSQL transfer and allocation for rides using several separate
   route documents. The existing six-route and per-document limits still bound it.
+
+The public ride date picker now uses six rows plus one lookahead, keyset paging
+on `(ride_date, start_time, id)` and an indexed opposite-direction `EXISTS` probe.
+The existing partial `(ride_id, ride_date, start_time)` index narrows both scans;
+ID resolves equal-time ties. There is no growing OFFSET or COUNT over the horizon.
+A selected departure outside the page needs one indexed lookup under the same
+authorized ride. Date-picker fragment requests skip all route geometry reads.
+Calendar feed queries are unchanged.

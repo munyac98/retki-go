@@ -30,7 +30,7 @@ type rideStoreStub struct {
 	publicErr error
 }
 
-func (stub rideStoreStub) GetPublicBySlug(context.Context, string, string, bool) (rides.PublicRide, error) {
+func (stub rideStoreStub) GetPublicBySlug(context.Context, string, string, bool, ...rides.PublicDateQuery) (rides.PublicRide, error) {
 	return rides.PublicRide{}, stub.publicErr
 }
 
