@@ -2,6 +2,7 @@ import {geometryKey,surfaceReport,reportFacts} from "./surfaces";
 import { RouteEditor, createRouteDocument, coordinate, coordinateDistanceMeters, lineDistanceMeters, nearestRouteAnchor, routeDistanceMeters, routeAnchorOffset, routeOffsetAnchor, routeElevationMetrics, type RouteDocument, type RoutingProvider, type RouteDocumentStore, type GeocodingProvider, type RouteEnrichmentProvider } from '@the-mapper/engine';
 
 export const root = document.getElementById('route-builder')!;
+export const surfaceAnalysisAvailable = root.dataset.surfaceAnalysisEnabled === 'true';
 export const initial = JSON.parse(document.getElementById('route-initial')?.textContent || 'null');
 export let routeID: string | null = initial?.ID || null;
 export let rideType = initial?.RideType || 'road';
@@ -102,6 +103,7 @@ export function flattened(doc: RouteDocument){
  return doc.segments.flatMap((s,i)=>s.geometry.coordinates.slice(i?1:0).map((c,j)=>point(c,s.elevations?.[j+(i?1:0)])));
 }
 export const createEnrichmentProvider = (): RouteEnrichmentProvider => ({id:'retki',async enrich(document,context){
+ if(!surfaceAnalysisAvailable)throw new Error('Surface detection is not enabled yet.');
  const response=await fetch(`${library}/surface`,{method:'POST',headers:{'Content-Type':'application/json'},signal:context?.signal,body:JSON.stringify({points:flattened(document)})});
  const result=await response.json();if(!response.ok)throw new Error(result.error || 'Surface analysis is unavailable.');
  if(editor.document.segments===document.segments)editor.execute({type:'route.extension.set',pluginId:'retki.surfaces',value:{...(document.extensions?.['retki.surfaces'] || {}),[document.activeVariantId || 'primary']:{geometry:geometryKey(document),report:result}}});

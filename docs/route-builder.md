@@ -130,7 +130,7 @@ in production. No public demo is enabled without explicit consent.
 
 The service has a 12-second deadline, six-per-minute user limit (burst two), two
 provider slots, bounded geometry/responses and a bounded 24-hour success cache.
-Provider failures do not prevent editing or saving.
+Provider failures do not prevent editing or saving. The builder receives only a configured/not-configured flag, never the provider URL or credentials. When disabled, it shows Unavailable and disables new checks before any request. Valid saved reports remain viewable. A configured provider may still fail temporarily; that remains a retryable error rather than a false surface classification.
 
 ## Development
 

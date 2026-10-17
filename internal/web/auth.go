@@ -440,7 +440,7 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes/new", http.StatusSeeOther)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, nil, ""))
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.surfaceAnalyzer != nil, nil, ""))
 }
 
 func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *http.Request) {
@@ -595,7 +595,7 @@ func (handlers authHandlers) editDrawnRoutePage(response http.ResponseWriter, re
 		http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes/"+route.URLSlug()+"/draw", http.StatusSeeOther)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, &route, ""))
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.surfaceAnalyzer != nil, &route, ""))
 }
 
 func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, request *http.Request) {
@@ -639,7 +639,7 @@ func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, &route, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.surfaceAnalyzer != nil, &route, message))
 }
 
 func (handlers authHandlers) featureEnabled(request *http.Request, key featureflags.Key) bool {
@@ -659,7 +659,7 @@ func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter,
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, nil, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.surfaceAnalyzer != nil, nil, message))
 }
 
 func writeJSONError(response http.ResponseWriter, status int, message string) {

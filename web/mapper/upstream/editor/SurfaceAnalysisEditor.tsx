@@ -9,6 +9,7 @@ import {
 import { useEffect, useState } from "react";
 
 export function SurfaceAnalysisEditor({
+  available = true,
   editor,
   error,
   facts,
@@ -20,6 +21,7 @@ export function SurfaceAnalysisEditor({
   status,
   visible,
 }: Readonly<{
+  available?: boolean;
   editor: RouteEditor;
   error?: string;
   facts?: readonly RouteSpanFact[];
@@ -63,17 +65,21 @@ export function SurfaceAnalysisEditor({
 
   return (
     <details className="control-group">
-      <summary>Surface detection <small>{facts ? `${unpaved.length} unpaved spans` : provider.id}</small></summary>
+      <summary>Surface detection <small>{!available ? "Unavailable" : facts ? `${unpaved.length} unpaved spans` : provider.id}</small></summary>
       <div className="control-body">
         <p className="control-hint">
-          Matches the finished route to mapped road surfaces. Missing or stale map data remains unknown.
+          {available
+            ? "Matches the finished route to mapped road surfaces. Missing or stale map data remains unknown."
+            : facts
+              ? "New surface checks aren’t available yet. You can still view the saved results."
+              : "Surface detection isn’t enabled yet. Unchecked surfaces remain unknown."}
         </p>
         <button
           type="button"
-          disabled={route.segments.length === 0 || status === "running" || hasManualGeometry}
+          disabled={!available || route.segments.length === 0 || status === "running" || hasManualGeometry}
           onClick={onAnalyze}
         >
-          {status === "running" ? "Checking surfaces…" : "Check surfaces again"}
+          {status === "running" ? "Checking surfaces…" : facts ? "Check surfaces again" : "Check surfaces"}
         </button>
         {hasManualGeometry && (
           <p className="control-hint">Manual segments have no trustworthy mapped-surface attribution.</p>
@@ -104,7 +110,7 @@ export function SurfaceAnalysisEditor({
             </button>
           </>
         )}
-        {error && <p className="notice is-error" role="alert">Surface detection failed: {error}</p>}
+        {available && error && <p className="notice is-error" role="alert">Surface detection failed: {error}</p>}
       </div>
     </details>
   );

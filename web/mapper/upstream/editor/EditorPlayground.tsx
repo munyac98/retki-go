@@ -67,7 +67,7 @@ import { StravaSegmentLinkEditor } from "./StravaSegmentLinkEditor";
 import { isUnpavedSurfaceFact, surfaceLabel, SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { errorMessage } from "../error-message";
 import {savedSurfaceFacts} from "../../surfaces";
-import {editor, geocoder, draftStore, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
+import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
 const markerAssets = new MarkerAssetRegistry();
 const mapContributions = new MapGlContributionRegistry();
@@ -342,6 +342,7 @@ export function EditorPlayground({
   }
 
   async function analyzeSurfaces() {
+    if (!surfaceAnalysisAvailable && !createEnrichmentProvider) return;
     surfaceRequest.current?.abort();
     const request = new AbortController();
     surfaceRequest.current = request;
@@ -1502,6 +1503,7 @@ export function EditorPlayground({
             <>
               <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
               <SurfaceAnalysisEditor
+                available={surfaceAnalysisAvailable || createEnrichmentProvider !== undefined}
                 editor={editor}
                 error={surfaceError}
                 facts={surfaceFacts}

@@ -215,7 +215,7 @@ func routeBuilderDraftID(route *routelib.SavedRoute) string {
 	return "new"
 }
 
-templ RouteBuilder(rideID, rideSlug, rideName, mapboxToken string, route *routelib.SavedRoute, errorMessage string) {
+templ RouteBuilder(rideID, rideSlug, rideName, mapboxToken string, surfaceAvailable bool, route *routelib.SavedRoute, errorMessage string) {
 
  <!DOCTYPE html>
  <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><title>{ routeBuilderHeading(route) }</title>
@@ -224,7 +224,7 @@ templ RouteBuilder(rideID, rideSlug, rideName, mapboxToken string, route *routel
  <script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
  <script type="module" src={ asset("/assets/mapper/editor.js") }></script>
  </head><body>
- <main id="route-builder" data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" } data-ride-id={ rideID } data-draft-id={ routeBuilderDraftID(route) } data-routes-url={ "/manage/rides/" + rideSlug + "/routes" }><p role="status">Loading route builder…</p></main>
+ <main id="route-builder" data-surface-analysis-enabled={ fmt.Sprint(surfaceAvailable) } data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" } data-ride-id={ rideID } data-draft-id={ routeBuilderDraftID(route) } data-routes-url={ "/manage/rides/" + rideSlug + "/routes" }><p role="status">Loading route builder…</p></main>
  if route != nil {
  @templ.JSONScript("route-initial", route)
  }
