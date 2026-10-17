@@ -718,56 +718,49 @@ fieldset.form-section legend { float: left; width: 100%; margin: 0 0 0.75rem; pa
 .console-danger p { margin: 0.2rem 0 0; color: var(--muted); font-size: var(--text-sm); }
 .console-danger .button { flex: none; }
 
-/*
- * Organizer accent. Forest green replaces ink for primary actions and selection,
- * amber is the secondary accent, and panels get softer corners. Scoped to .management-body
- * so public pages keep the shared defaults.
- */
-.management-body { --ride: var(--route); --ride-hover: #1f4a3e; --ride-soft: #e2ece7; --radius-ui: 8px; --console-radius: 12px; --route-ink: #1f4a3e; }
-.management-body .management-panel { overflow: clip; border-radius: var(--console-radius); box-shadow: 0 1px 2px rgb(22 24 26 / 5%), 0 6px 16px rgb(22 24 26 / 4%); }
-.management-body .management-sidebar { background: #f4f6f2; }
+/* Management surfaces: one neutral canvas, white panels, and a restrained green
+ * accent for actions/selection. Keep public pages on their existing theme. */
+.management-body { --canvas: #f7f8f9; --paper: #fff; --surface-muted: #f2f4f5; --border: #e3e7e8; --border-strong: #c9d0d1; --ink: #202725; --muted: #65706b; --faint: #4d5752; --ride: var(--route); --ride-hover: #1f4a3e; --ride-soft: #eaf2ee; --radius-ui: 8px; --console-radius: 12px; --route-ink: #285b4d; --shadow-card: 0 1px 2px rgb(24 39 32 / 3%); }
+.management-body .management-panel { overflow: clip; border-radius: var(--console-radius); box-shadow: var(--shadow-card); }
+.management-body .management-sidebar { background: var(--paper); }
 .management-body .management-nav a[aria-current="page"], .management-body .management-nav a[aria-current="page"]:hover { background: var(--ride-soft); color: var(--route-ink); font-weight: 500; }
-.console-rides a:nth-of-type(5n + 1) i { background: var(--ride-soft); color: var(--route-ink); }
-.console-rides a:nth-of-type(5n + 2) i { background: var(--cafe-soft); color: var(--cafe-ink); }
-.console-rides a:nth-of-type(5n + 3) i { background: var(--bike-shop-soft); color: var(--bike-shop-ink); }
-.console-rides a:nth-of-type(5n + 4) i { background: #e6eef8; color: #2d4f7c; }
-.console-rides a:nth-of-type(5n + 5) i { background: #f7e6df; color: #8a4532; }
+.management-body .console-rides .console-ride-link i { background: var(--surface-muted); color: var(--muted); }
 .management-body .console-ride-link[aria-current="page"] i { background: var(--route); color: white; }
 .management-body .console-tabs a[aria-current="page"] { border-bottom-color: var(--route); color: var(--route-ink); }
 
-/* The next ride is the one thing an organizer checks most, so it gets the colour. */
-.console-next { border-color: var(--route); background: var(--route); color: white; }
-.console-next__kicker { color: var(--highlight); letter-spacing: 0.01em; }
-.console-next h2 { color: white; }
-.console-next__body > p:last-child { color: rgb(255 255 255 / 78%); }
-.console-next .button { border-color: var(--highlight); background: var(--highlight); color: var(--ink); }
-.console-next .button:hover { border-color: #f2dfb8; background: #f2dfb8; }
-.console-next .button--secondary { border-color: rgb(255 255 255 / 35%); background: transparent; color: white; }
-.console-next .button--secondary:hover { border-color: white; background: rgb(255 255 255 / 10%); color: white; }
-.console-next .button--danger { border-color: transparent; background: transparent; color: rgb(255 255 255 / 82%); }
-.console-next .button--danger:hover { border-color: transparent; background: rgb(255 255 255 / 10%); color: white; }
-.console-stats { border-top-color: rgb(255 255 255 / 16%); background: rgb(0 0 0 / 12%); }
-.console-stats > div + div { border-left-color: rgb(255 255 255 / 12%); }
-.console-stats dt { color: rgb(255 255 255 / 70%); }
-.console-stats dd { color: white; font-variant-numeric: tabular-nums; }
+/* The next ride uses the same surface as the schedule and route cards. */
+.management-body .console-next { border-color: var(--border); background: var(--paper); color: var(--ink); }
+.management-body .console-next__kicker { color: var(--route-ink); font-size: var(--text-xs); letter-spacing: .02em; margin-bottom: .5rem; }
+.management-body .console-next h2 { color: var(--ink); font-size: clamp(1.2rem, 1.5vw, 1.5rem); font-weight: 500; line-height: 1.3; }
+.management-body .console-next__body > p:last-child { color: var(--muted); font-size: var(--text-md); margin-top: .4rem; }
+.management-body .console-next > .console-next__body, .management-body .console-next > .console-next__actions { padding: 1.5rem; }
+.management-body .console-next .button--secondary { border-color: var(--ride); background: var(--ride); color: white; }
+.management-body .console-next .button--secondary:hover { border-color: var(--ride-hover); background: var(--ride-hover); color: white; }
+.management-body .console-next .button--danger { border-color: transparent; background: transparent; color: var(--muted); }
+.management-body .console-next .button--danger:hover { border-color: transparent; background: var(--danger-soft); color: var(--danger); }
+.management-body .console-stats { border-top-color: var(--border); background: var(--paper); }
+.management-body .console-stats > div { padding: 1rem 1.5rem; }
+.management-body .console-stats > div + div { border-left-color: var(--border); }
+.management-body .console-stats dt { color: var(--muted); font-size: var(--text-xs); }
+.management-body .console-stats dd { margin-top: .35rem; color: var(--ink); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 
 .management-body .status-pill { gap: 0.35rem; background: var(--ride-soft); color: var(--route-ink); }
 .management-body .status-pill::before { content: ""; width: 0.4rem; height: 0.4rem; flex: none; border-radius: 999px; background: currentColor; }
 .management-body .status-pill--unlisted, .management-body .status-pill--cancelled { background: var(--warning-soft); color: var(--warning-ink); }
 .management-body .status-pill--private { background: var(--ride-soft); color: var(--muted); }
-.management-body .console-table th { background: #fafaf7; }
-.management-body .console-table tbody tr:hover { background: #f6f8f5; }
+.management-body .console-table th { background: var(--paper); color: var(--muted); font-size: var(--text-xs); padding-block: .8rem; }
+.management-body .console-table tbody tr:hover { background: var(--surface-muted); }
 .management-body .console-repeat__icon, .management-body .console-disclosure > summary::before { background: var(--ride-soft); color: var(--route-ink); }
 .management-body { --focus-ring: 0 0 0 3px rgb(40 91 77 / 18%); }
-.management-body .management-panel__header { background: #fbfcfa; }
-.management-body .managed-ride-card { overflow: clip; border-radius: var(--console-radius); box-shadow: 0 1px 2px rgb(22 24 26 / 5%), 0 6px 16px rgb(22 24 26 / 4%); transition: transform 120ms ease, box-shadow 120ms ease; }
-.management-body .managed-ride-card:hover { box-shadow: 0 2px 4px rgb(22 24 26 / 6%), 0 10px 24px rgb(22 24 26 / 8%); transform: translateY(-1px); }
+.management-body .management-panel__header { background: var(--paper); min-height: 4rem; padding-inline: 1.25rem; }
+.management-body .managed-ride-card { overflow: clip; border-radius: var(--console-radius); box-shadow: var(--shadow-card); transition: border-color 120ms ease; }
+.management-body .managed-ride-card:hover { border-color: #bacdc3; box-shadow: var(--shadow-card); }
 .management-body .choice-card:has(input:checked) { border-color: var(--route); background: var(--ride-soft); }
 .management-body .form-section h2::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 2px; background: var(--route); vertical-align: 0.15em; }
 
 /* Organizer forms: grouped cards, filled fields, and chips for short choices instead of dropdowns. */
-.management-body input:not([type="radio"], [type="checkbox"], [type="file"]), .management-body select, .management-body textarea { border-color: transparent; background-color: #f2f3ef; }
-.management-body input:not([type="radio"], [type="checkbox"], [type="file"]):hover, .management-body select:hover, .management-body textarea:hover { border-color: transparent; background-color: #eaece6; }
+.management-body input:not([type="radio"], [type="checkbox"], [type="file"]), .management-body select, .management-body textarea { border-color: var(--border); background-color: var(--paper); }
+.management-body input:not([type="radio"], [type="checkbox"], [type="file"]):hover, .management-body select:hover, .management-body textarea:hover { border-color: var(--border-strong); background-color: var(--paper); }
 .management-body input:not([type="radio"], [type="checkbox"], [type="file"]):focus, .management-body select:focus, .management-body textarea:focus { border-color: var(--route); background-color: var(--paper); }
 .management-body .field-help:empty { display: none; }
 .form-group { display: grid; gap: 0.9rem; min-width: 0; margin: 0; border: 1px solid var(--border); border-radius: var(--console-radius, 12px); background: var(--paper); padding: 1rem 1.1rem 1.15rem; }
@@ -788,7 +781,7 @@ fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; pad
 /* Dates read as small calendar tiles, so a schedule scans like a calendar. */
 .console-date { display: inline-flex; align-items: center; gap: 0.65rem; }
 .console-date__tile { display: grid; width: 2.6rem; flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 7px; background: var(--paper); padding-bottom: 0.15rem; font-size: 1rem; font-weight: 500; line-height: 1.2; text-align: center; }
-.console-date__tile small { margin-bottom: 0.1rem; background: var(--route); padding: 0.1rem 0; color: white; font-size: 0.6rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+.console-date__tile small { margin-bottom: 0.1rem; background: var(--surface-muted); padding: 0.1rem 0; color: var(--muted); font-size: 0.6rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
 .console-date__text { display: grid; line-height: 1.25; }
 .console-date__text strong { font-weight: 500; }
 .console-date__text span { color: var(--muted); font-size: var(--text-sm); }
@@ -796,18 +789,16 @@ fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; pad
 
 /* Organizers get initials avatars; pending invitations are dashed. */
 .console-avatar { display: grid; width: 2.25rem; height: 2.25rem; flex: none; place-items: center; border-radius: 999px; background: var(--ride-soft); color: var(--route-ink); font-size: var(--text-sm); font-weight: 500; }
-.console-person:nth-child(4n + 2) .console-avatar { background: var(--cafe-soft); color: var(--cafe-ink); }
-.console-person:nth-child(4n + 3) .console-avatar { background: var(--bike-shop-soft); color: var(--bike-shop-ink); }
-.console-person:nth-child(4n + 4) .console-avatar { background: #e6eef8; color: #2d4f7c; }
+.management-body .console-person .console-avatar { background: var(--surface-muted); color: var(--muted); }
 .console-person--pending .console-avatar, .console-person--pending:nth-child(n) .console-avatar { border: 1.5px dashed var(--border-strong); background: transparent; color: var(--muted); }
 
 /* "Add a repeat", "Add a one-off date": an inviting action row rather than a bare disclosure. */
 .console-body .console-disclosure > summary { border-top: 1px solid var(--border); color: var(--route-ink); }
 .console-body .console-disclosure > summary::before { background: var(--route); color: white; border-radius: 999px; }
-.console-body .console-disclosure > summary:hover { background: #f4f8f6; }
+.console-body .console-disclosure > summary:hover { background: var(--surface-muted); }
 .console-body .console-empty { padding-block: 1.5rem; text-align: center; }
 .console-body .console-route { gap: 0.5rem; }
-.console-body .console-route:hover { box-shadow: 0 2px 4px rgb(22 24 26 / 6%), 0 10px 24px rgb(22 24 26 / 8%); }
+.console-body .console-route:hover { border-color: var(--border-strong); box-shadow: var(--shadow-card); }
 
 @media (min-width: 640px) {
 	.site-footer__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
@@ -901,3 +892,22 @@ h1 { font-weight: 550; }
 .console-route-preview { display: block; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #f1f4ed; aspect-ratio: 2; margin-bottom: .4rem; }
 .console-route-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .console-route-preview:focus-visible { outline: 2px solid var(--ride); outline-offset: 3px; }
+
+/* The management header flows into the same canvas as its content. */
+.management-body .console-head { background: var(--canvas); padding: 1.75rem 1.75rem 0; gap: 1rem; }
+.management-body .console-head h1 { font-size: 1.5rem; font-weight: 500; }
+.management-body .console-content { padding-top: 1.5rem; gap: 1.5rem; }
+.management-body .management-nav a { margin-block: 2px; }
+.management-body .management-brand { border-bottom-color: transparent; min-height: 4.5rem; }
+.management-body .management-sidebar__footer { border-top-color: var(--border); }
+.management-body .managed-ride-card { padding: 1.25rem; gap: .55rem; }
+.management-body .managed-ride-card h2 { font-size: 1.05rem; font-weight: 500; }
+.management-body .managed-ride-card > strong { margin-top: .3rem; color: var(--route-ink); font-size: var(--text-sm); }
+.management-body .console-table tbody td { padding-block: .9rem; }
+@media(max-width:640px) {
+ .management-body .console-head { padding: 1.25rem 1rem 0; }
+ .management-body .console-next > .console-next__body { padding: 1.25rem; }
+ .management-body .console-next > .console-next__actions { padding: 0 1.25rem 1.25rem; }
+ .management-body .console-stats > div { padding: .9rem 1.25rem; }
+ .management-body .console-content { padding-inline: 1rem; gap: 1rem; }
+}
