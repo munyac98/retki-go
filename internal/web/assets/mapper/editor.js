@@ -15216,17 +15216,10 @@ va.register({
 		}), u = () => {
 			s(V.document), c(V.document, !0);
 		};
-		ma = u, e.scrollZoom.disable();
-		let d = (t) => {
-			t.ctrlKey || t.metaKey ? e.scrollZoom.enable() : e.scrollZoom.disable();
-		};
-		return e.getContainer().addEventListener("wheel", d, {
-			passive: !0,
-			capture: !0
-		}), {
+		return ma = u, e.scrollZoom.enable(), {
 			setDocument: c,
 			destroy() {
-				n = !0, r?.abort(), l(), e.off("movestart", o), ma === u && (ma = void 0), e.getContainer().removeEventListener("wheel", d, !0), fa?.remove(), fa = null, da === e && (da = null);
+				n = !0, r?.abort(), l(), e.off("movestart", o), ma === u && (ma = void 0), fa?.remove(), fa = null, da === e && (da = null);
 			}
 		};
 	}

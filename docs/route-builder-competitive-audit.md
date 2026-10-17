@@ -65,7 +65,7 @@ Priority: **P0** reliability/release essentials; **P1** next useful product impr
 | 22 | Clear route confirmation | Available | Retain Undo and avoid ambiguous scope across variants | P0 |
 | 23 | Double-click zoom without extra point | Available | Preserve gesture disambiguation | P0 |
 | 24 | Overlay/control clicks never add routing points | Available | Check every new map overlay for propagation | P0 |
-| 25 | Scroll does not fling map zoom | Available | Ctrl/Cmd-wheel instruction must also suit touch/trackpads | P0 |
+| 25 | Normal wheel/trackpad zoom | Available, no modifier required | Settings drawer scrolling must not zoom the map | P0 |
 | 26 | Context menus within viewport | Verify | Check edges, phone keyboard, profile overlap and focus | P0 |
 | 27 | Lasso / rectangle selection | Missing | Add only when there are useful bulk path operations | P2 / [R1](#r1) |
 | 28 | Cut route before/after selected point | Missing dedicated action | Preview discarded distance and keep Undo | P2 / [C1](#c1) |

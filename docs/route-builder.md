@@ -84,8 +84,8 @@ repair, first aid, hazards, toilets, parking, lodging, viewpoints and photo stop
 Their menus support structured fields and assignment to selected variants.
 
 Map themes and 3D terrain change presentation. **Fit route** frames the path.
-Ctrl/Cmd + wheel and double-click zoom; ordinary scrolling does not throw the
-camera away. Single map clicks wait briefly for the double-click gesture before
+Wheel/trackpad scrolling and double-click zoom normally, without Cmd/Ctrl.
+Scrolling the settings drawer stays within the drawer. Single map clicks wait briefly for the double-click gesture before
 placing a waypoint. Double-clicks never add points or request a route; panning,
 zooming and context menus cancel pending clicks. The
 interactive elevation profile spans the bottom edge on desktop and mobile.

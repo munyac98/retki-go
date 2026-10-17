@@ -65,11 +65,8 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  });
  const retry=()=>{fit(editor.document);enrich(editor.document,true);};
  retryElevation=retry;
- // Ctrl/Cmd + wheel to zoom; ordinary page scrolling must not throw the camera away.
- map.scrollZoom.disable();
- const wheel=(event:WheelEvent)=>{if(event.ctrlKey || event.metaKey)map.scrollZoom.enable();else map.scrollZoom.disable();};
- map.getContainer().addEventListener('wheel',wheel,{passive:true,capture:true});
- return {setDocument:enrich,destroy(){disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;map.getContainer().removeEventListener('wheel',wheel,true);hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
+ map.scrollZoom.enable();
+ return {setDocument:enrich,destroy(){disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
