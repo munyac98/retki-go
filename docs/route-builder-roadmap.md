@@ -57,8 +57,20 @@ Acceptance for a future prototype: a visitor can choose three destinations, appr
 
 - Keep the existing-map language assistant isolated on its experimental branch. Prefer constrained edits such as “mark 10–50 km of variant A as race effort” or “change its color.” Resolve names/ranges explicitly; preview a structured change, apply as one undoable action, and require normal Save. Do not send credentials or full geometry by default. Natural-language directions-to-route generation remains a separate, harder problem.
 - Evaluate self-hosted GraphHopper or another engine when actual usage/cost/customization needs justify operating it. Keep provider boundaries replaceable. Compare cycling quality, regional data freshness, waypoint limits, memory and global coverage costs before migration.
-- Route sales/marketplace are much later. Preserve ownership/exportability now; payment, licensing and marketplace flows need their own product plan.
+- Monetization is far beyond initial launch. Future ideas below do not justify payment infrastructure or a speculative commerce model now.
 - Treat remaining audit rows as a backlog, including minor interaction/export details. Before declaring a phase complete, update the corresponding audit statuses with evidence rather than counting visible buttons.
+
+## Long-term product direction (after the core earns adoption)
+
+These are ideas to preserve, not current release commitments or implemented features:
+
+- **Premium routes:** creators may eventually sell route packages. Define what makes a purchase valuable, route ownership/licensing, delivery and updates before choosing a marketplace design. Passwordless accounts already exist; buyer/seller permissions and entitlements would be future work. Do not require a new account system just to anticipate sales.
+- **Race planning:** let organizers build a race around routes and course variants, with start/finish, checkpoints, aid stations, cutoffs, organizer information and a coherent public event page. Explore the organizer workflow first; registration, ticketing, timing/results and federation requirements are separate scope decisions.
+- **Sponsor connections:** consider event sponsor profiles, sponsorship opportunities and a way for organizers and potential sponsors to connect. Validate a useful matching/contact flow before building a generic social network or sponsorship marketplace.
+- **Race photography:** associate galleries with an event and photographer; help riders find their images, then consider licensing/download purchases. Evaluate bib/time/location search and photographer-supplied tags before considering biometric search. Permission, attribution and rights need explicit decisions.
+- **Platform share:** the suggested 1% is an idea, not a chosen business model. Assess payment costs, refunds, disputes, taxes, payouts, storage and support before setting a fee. No payment-provider choice or financial implementation is approved here.
+
+Keep race organization separable from selling things. Reuse routes, places and existing identities when the workflow proves useful; avoid speculative tables, microservices and dependencies today.
 
 ## Performance, cost and security constraints for every phase
 
