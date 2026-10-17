@@ -12230,41 +12230,17 @@ function ei({ editor: e, route: t }) {
 	}
 	return /* @__PURE__ */ (0, A.jsxs)("details", {
 		className: "control-group",
+		open: !0,
 		children: [/* @__PURE__ */ (0, A.jsx)("summary", { children: "Route appearance" }), /* @__PURE__ */ (0, A.jsxs)("section", {
 			className: "control-body",
 			"aria-label": "Route appearance",
 			children: [
-				/* @__PURE__ */ (0, A.jsxs)("label", { children: ["Route color", /* @__PURE__ */ (0, A.jsx)(Ee, {
-					"aria-label": "Route color",
-					value: t.style.color ?? "#2563eb",
-					onChange: (t, n) => e.execute({
-						type: "route.style.update",
-						style: {
-							color: t,
-							gradient: []
-						}
-					}, { historyGroup: n })
-				})] }),
-				/* @__PURE__ */ (0, A.jsxs)("fieldset", { children: [
-					/* @__PURE__ */ (0, A.jsx)("legend", { children: "Names on map" }),
-					/* @__PURE__ */ (0, A.jsxs)("label", { children: [/* @__PURE__ */ (0, A.jsx)("input", {
-						type: "checkbox",
-						checked: t.labels?.routeName === !0,
-						onChange: (t) => e.execute({
-							type: "route.labels.update",
-							labels: { routeName: t.target.checked }
-						})
-					}), "Show route or option name"] }),
-					/* @__PURE__ */ (0, A.jsxs)("label", { children: [/* @__PURE__ */ (0, A.jsx)("input", {
-						type: "checkbox",
-						checked: t.labels?.sectionNames !== !1,
-						onChange: (t) => e.execute({
-							type: "route.labels.update",
-							labels: { sectionNames: t.target.checked }
-						})
-					}), "Show section names"] })
-				] }),
-				/* @__PURE__ */ (0, A.jsxs)("label", { children: ["Line appearance", /* @__PURE__ */ (0, A.jsx)("select", {
+				/* @__PURE__ */ (0, A.jsx)("p", {
+					className: "control-hint",
+					children: "Style the selected variant. Animation is shared by every variant."
+				}),
+				/* @__PURE__ */ (0, A.jsxs)("label", { children: ["Color style", /* @__PURE__ */ (0, A.jsx)("select", {
+					"aria-label": "Color style",
 					value: n,
 					onChange: (e) => {
 						let n = $r.find(({ id: t }) => t === e.target.value);
@@ -12275,6 +12251,38 @@ function ei({ editor: e, route: t }) {
 						children: t
 					}, e))
 				})] }),
+				n === "solid" && /* @__PURE__ */ (0, A.jsxs)("label", { children: ["Route color", /* @__PURE__ */ (0, A.jsx)(Ee, {
+					"aria-label": "Route color",
+					value: t.style.color ?? "#2563eb",
+					onChange: (t, n) => e.execute({
+						type: "route.style.update",
+						style: {
+							color: t,
+							gradient: []
+						}
+					}, { historyGroup: n })
+				})] }),
+				n !== "solid" && /* @__PURE__ */ (0, A.jsxs)("fieldset", { children: [
+					/* @__PURE__ */ (0, A.jsx)("legend", { children: "Gradient colors" }),
+					r.map((e, t) => /* @__PURE__ */ (0, A.jsxs)("span", {
+						className: "gradient-stop-row",
+						children: [/* @__PURE__ */ (0, A.jsx)(Ee, {
+							"aria-label": `Gradient color ${t + 1}`,
+							value: e,
+							onChange: (e, n) => i(r.map((n, r) => r === t ? e : n), n)
+						}), /* @__PURE__ */ (0, A.jsx)(De, {
+							label: `Remove gradient color ${t + 1}`,
+							disabled: r.length <= 2,
+							onClick: () => i(r.filter((e, n) => n !== t))
+						})]
+					}, t)),
+					/* @__PURE__ */ (0, A.jsx)("button", {
+						type: "button",
+						disabled: r.length >= 4,
+						onClick: () => i([...r, "#22c55e"]),
+						children: "Add color"
+					})
+				] }),
 				n !== "solid" && /* @__PURE__ */ (0, A.jsxs)("fieldset", { children: [/* @__PURE__ */ (0, A.jsx)("legend", { children: "Gradient pattern" }), /* @__PURE__ */ (0, A.jsxs)("label", { children: ["Pattern repeats", /* @__PURE__ */ (0, A.jsx)("input", {
 					type: "number",
 					min: "1",
@@ -12322,26 +12330,24 @@ function ei({ editor: e, route: t }) {
 						}
 					})] })
 				] }),
-				n !== "solid" && /* @__PURE__ */ (0, A.jsxs)("fieldset", { children: [
-					/* @__PURE__ */ (0, A.jsx)("legend", { children: "Gradient colors" }),
-					r.map((e, t) => /* @__PURE__ */ (0, A.jsxs)("span", {
-						className: "gradient-stop-row",
-						children: [/* @__PURE__ */ (0, A.jsx)(Ee, {
-							"aria-label": `Gradient color ${t + 1}`,
-							value: e,
-							onChange: (e, n) => i(r.map((n, r) => r === t ? e : n), n)
-						}), /* @__PURE__ */ (0, A.jsx)(De, {
-							label: `Remove gradient color ${t + 1}`,
-							disabled: r.length <= 2,
-							onClick: () => i(r.filter((e, n) => n !== t))
-						})]
-					}, t)),
-					/* @__PURE__ */ (0, A.jsx)("button", {
-						type: "button",
-						disabled: r.length >= 4,
-						onClick: () => i([...r, "#22c55e"]),
-						children: "Add color"
-					})
+				/* @__PURE__ */ (0, A.jsxs)("fieldset", { children: [
+					/* @__PURE__ */ (0, A.jsx)("legend", { children: "Names on map" }),
+					/* @__PURE__ */ (0, A.jsxs)("label", { children: [/* @__PURE__ */ (0, A.jsx)("input", {
+						type: "checkbox",
+						checked: t.labels?.routeName === !0,
+						onChange: (t) => e.execute({
+							type: "route.labels.update",
+							labels: { routeName: t.target.checked }
+						})
+					}), "Show route or option name"] }),
+					/* @__PURE__ */ (0, A.jsxs)("label", { children: [/* @__PURE__ */ (0, A.jsx)("input", {
+						type: "checkbox",
+						checked: t.labels?.sectionNames !== !1,
+						onChange: (t) => e.execute({
+							type: "route.labels.update",
+							labels: { sectionNames: t.target.checked }
+						})
+					}), "Show section names"] })
 				] })
 			]
 		})]
@@ -14550,71 +14556,16 @@ function Yi({ experience: e = "builder", contextActions: t = qi, createRenderer:
 								})]
 							})
 						] }),
-						!p && te === "customize" && /* @__PURE__ */ (0, A.jsxs)(A.Fragment, { children: [
-							/* @__PURE__ */ (0, A.jsx)(bi, {
-								editor: B,
-								error: Ie,
-								facts: Ae,
-								hasManualGeometry: Xe,
-								onAnalyze: () => void it(),
-								onVisibilityChange: Ne,
-								provider: v,
-								route: m,
-								status: Pe,
-								visible: Me
-							}),
-							/* @__PURE__ */ (0, A.jsx)(ei, {
-								editor: B,
-								route: m,
-								assets: Gi
-							}),
-							/* @__PURE__ */ (0, A.jsxs)("details", {
-								className: "control-group",
-								children: [/* @__PURE__ */ (0, A.jsx)("summary", { children: "GPX import & export" }), /* @__PURE__ */ (0, A.jsxs)("div", {
-									className: "control-body",
-									children: [
-										/* @__PURE__ */ (0, A.jsxs)("label", { children: ["Import GPX", /* @__PURE__ */ (0, A.jsx)("input", {
-											type: "file",
-											accept: ".gpx,application/gpx+xml",
-											onChange: (e) => void ht(e)
-										})] }),
-										/* @__PURE__ */ (0, A.jsx)("button", {
-											type: "button",
-											disabled: m.segments.length === 0,
-											onClick: gt,
-											children: "Export GPX"
-										}),
-										he && /* @__PURE__ */ (0, A.jsx)("p", {
-											role: "alert",
-											children: he
-										}),
-										m.geometryLocked && /* @__PURE__ */ (0, A.jsxs)("p", { children: [
-											"Imported geometry is locked.",
-											" ",
-											/* @__PURE__ */ (0, A.jsx)("button", {
-												type: "button",
-												onClick: () => B.execute({
-													type: "route.geometryLock",
-													locked: !1
-												}),
-												children: "Unlock"
-											})
-										] })
-									]
-								})]
-							}),
-							/* @__PURE__ */ (0, A.jsx)(ni, {
-								editor: B,
-								route: m,
-								selectedId: E,
-								onSelect: de
-							}),
-							/* @__PURE__ */ (0, A.jsx)(ri, {
-								editor: B,
-								route: m,
-								kinds: _
-							})
-						] }),
+						!p && te === "customize" && /* @__PURE__ */ (0, A.jsxs)(A.Fragment, { children: [/* @__PURE__ */ (0, A.jsx)(ei, {
+							editor: B,
+							route: m,
+							assets: Gi
+						}), /* @__PURE__ */ (0, A.jsx)(ni, {
+							editor: B,
+							route: m,
+							selectedId: E,
+							onSelect: de
+						})] }),
 						N.status === "routing" && /* @__PURE__ */ (0, A.jsx)("p", {
 							className: "notice",
 							role: "status",
@@ -14827,6 +14778,60 @@ function Yi({ experience: e = "builder", contextActions: t = qi, createRenderer:
 								children: e.name || `Section ${t + 1}`
 							}) }, e.id)) })]
 						}),
+						!p && te === "customize" && /* @__PURE__ */ (0, A.jsxs)(A.Fragment, { children: [
+							/* @__PURE__ */ (0, A.jsx)(ri, {
+								editor: B,
+								route: m,
+								kinds: _
+							}),
+							/* @__PURE__ */ (0, A.jsx)(bi, {
+								editor: B,
+								error: Ie,
+								facts: Ae,
+								hasManualGeometry: Xe,
+								onAnalyze: () => void it(),
+								onVisibilityChange: Ne,
+								provider: v,
+								route: m,
+								status: Pe,
+								visible: Me
+							}),
+							/* @__PURE__ */ (0, A.jsxs)("details", {
+								className: "control-group",
+								children: [/* @__PURE__ */ (0, A.jsx)("summary", { children: "GPX import & export" }), /* @__PURE__ */ (0, A.jsxs)("div", {
+									className: "control-body",
+									children: [
+										/* @__PURE__ */ (0, A.jsxs)("label", { children: ["Import GPX", /* @__PURE__ */ (0, A.jsx)("input", {
+											type: "file",
+											accept: ".gpx,application/gpx+xml",
+											onChange: (e) => void ht(e)
+										})] }),
+										/* @__PURE__ */ (0, A.jsx)("button", {
+											type: "button",
+											disabled: m.segments.length === 0,
+											onClick: gt,
+											children: "Export GPX"
+										}),
+										he && /* @__PURE__ */ (0, A.jsx)("p", {
+											role: "alert",
+											children: he
+										}),
+										m.geometryLocked && /* @__PURE__ */ (0, A.jsxs)("p", { children: [
+											"Imported geometry is locked.",
+											" ",
+											/* @__PURE__ */ (0, A.jsx)("button", {
+												type: "button",
+												onClick: () => B.execute({
+													type: "route.geometryLock",
+													locked: !1
+												}),
+												children: "Unlock"
+											})
+										] })
+									]
+								})]
+							})
+						] }),
 						p && /* @__PURE__ */ (0, A.jsxs)(A.Fragment, { children: [/* @__PURE__ */ (0, A.jsxs)("details", {
 							className: "control-group",
 							children: [/* @__PURE__ */ (0, A.jsxs)("summary", { children: ["Waypoint diagnostics ", /* @__PURE__ */ (0, A.jsx)("small", { children: m.waypoints.length })] }), /* @__PURE__ */ (0, A.jsx)("ol", {

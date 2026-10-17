@@ -225,3 +225,10 @@ week-of-month filters and undisplayed pace/distance/climbing values are preserve
 generation and archives future inherited dates together. Past dates and individually
 edited dates remain; they are not silently swept into a bulk operation. Dates that
 were edited separately must be reviewed separately.
+
+**Customize** starts with route appearance, then groups section types, sections and
+markers, followed by surface detection and GPX import/export. Appearance opens by
+default: choose a color style, edit its solid color or gradient colors, adjust the
+gradient pattern, then shared animation and map labels. The solid-color picker is
+shown only for solid lines, so it cannot accidentally replace a gradient while
+editing its stops. Animation remains one setting across all variants.

@@ -1247,50 +1247,13 @@ export function EditorPlayground({
           )}
           {!integrationLab && workspaceMode === "customize" && (
             <>
-              <SurfaceAnalysisEditor
-                editor={editor}
-                error={surfaceError}
-                facts={surfaceFacts}
-                hasManualGeometry={hasManualGeometry}
-                onAnalyze={() => void analyzeSurfaces()}
-                onVisibilityChange={setSurfaceVisible}
-                provider={enrichmentProvider}
-                route={route}
-                status={surfaceStatus}
-                visible={surfaceVisible}
-              />
               <RouteStyleEditor editor={editor} route={route} assets={markerAssets} />
-              <details className="control-group">
-                <summary>GPX import &amp; export</summary>
-                <div className="control-body">
-                  <label>
-                    Import GPX
-                    <input type="file" accept=".gpx,application/gpx+xml" onChange={(event) => void importGpx(event)} />
-                  </label>
-                  <button type="button" disabled={route.segments.length === 0} onClick={exportGpx}>
-                    Export GPX
-                  </button>
-                  {importError && <p role="alert">{importError}</p>}
-                  {route.geometryLocked && (
-                    <p>
-                      Imported geometry is locked.{" "}
-                      <button
-                        type="button"
-                        onClick={() => editor.execute({ type: "route.geometryLock", locked: false })}
-                      >
-                        Unlock
-                      </button>
-                    </p>
-                  )}
-                </div>
-              </details>
               <AnnotationTypesEditor
                 editor={editor}
                 route={route}
                 selectedId={annotationTypeId}
                 onSelect={setAnnotationTypeId}
               />
-              <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
             </>
           )}
 
@@ -1533,6 +1496,48 @@ export function EditorPlayground({
                 ))}
               </ul>
             </section>
+          )}
+
+          {!integrationLab && workspaceMode === "customize" && (
+            <>
+              <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
+              <SurfaceAnalysisEditor
+                editor={editor}
+                error={surfaceError}
+                facts={surfaceFacts}
+                hasManualGeometry={hasManualGeometry}
+                onAnalyze={() => void analyzeSurfaces()}
+                onVisibilityChange={setSurfaceVisible}
+                provider={enrichmentProvider}
+                route={route}
+                status={surfaceStatus}
+                visible={surfaceVisible}
+              />
+              <details className="control-group">
+                <summary>GPX import &amp; export</summary>
+                <div className="control-body">
+                  <label>
+                    Import GPX
+                    <input type="file" accept=".gpx,application/gpx+xml" onChange={(event) => void importGpx(event)} />
+                  </label>
+                  <button type="button" disabled={route.segments.length === 0} onClick={exportGpx}>
+                    Export GPX
+                  </button>
+                  {importError && <p role="alert">{importError}</p>}
+                  {route.geometryLocked && (
+                    <p>
+                      Imported geometry is locked.{" "}
+                      <button
+                        type="button"
+                        onClick={() => editor.execute({ type: "route.geometryLock", locked: false })}
+                      >
+                        Unlock
+                      </button>
+                    </p>
+                  )}
+                </div>
+              </details>
+            </>
           )}
 
           {integrationLab && (

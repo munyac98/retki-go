@@ -46,51 +46,14 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
   }
 
   return (
-    <details className="control-group">
+    <details className="control-group" open>
       <summary>Route appearance</summary>
       <section className="control-body" aria-label="Route appearance">
+      <p className="control-hint">Style the selected variant. Animation is shared by every variant.</p>
       <label>
-        Route color
-        <ColorPicker aria-label="Route color"
-          value={route.style.color ?? "#2563eb"}
-          onChange={(color, historyGroup) => editor.execute({
-            type: "route.style.update",
-            style: { color, gradient: [] },
-          }, {
-            historyGroup,
-          })}
-        />
-      </label>
-
-      <fieldset>
-        <legend>Names on map</legend>
-        <label>
-          <input
-            type="checkbox"
-            checked={route.labels?.routeName === true}
-            onChange={(event) => editor.execute({
-              type: "route.labels.update",
-              labels: { routeName: event.target.checked },
-            })}
-          />
-          Show route or option name
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={route.labels?.sectionNames !== false}
-            onChange={(event) => editor.execute({
-              type: "route.labels.update",
-              labels: { sectionNames: event.target.checked },
-            })}
-          />
-          Show section names
-        </label>
-      </fieldset>
-
-      <label>
-        Line appearance
+        Color style
         <select
+          aria-label="Color style"
           value={choice}
           onChange={(event) => {
             const selected = GRADIENT_OPTIONS.find(({ id }) => id === event.target.value);
@@ -104,6 +67,52 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
           {GRADIENT_OPTIONS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
+
+      {choice === "solid" && (
+        <label>
+          Route color
+          <ColorPicker aria-label="Route color"
+            value={route.style.color ?? "#2563eb"}
+            onChange={(color, historyGroup) => editor.execute({
+              type: "route.style.update",
+              style: { color, gradient: [] },
+            }, {
+              historyGroup,
+            })}
+          />
+        </label>
+      )}
+
+      {choice !== "solid" && (
+        <fieldset>
+          <legend>Gradient colors</legend>
+          {customColors.map((color, index) => (
+            <span key={index} className="gradient-stop-row">
+              <ColorPicker
+                aria-label={`Gradient color ${index + 1}`}
+                value={color}
+                onChange={(color, historyGroup) => updateCustomColors(
+                  customColors.map((current, colorIndex) => (
+                    colorIndex === index ? color : current
+                  )),
+                  historyGroup,
+                )}
+              />
+              <DeleteButton label={`Remove gradient color ${index + 1}`}
+                disabled={customColors.length <= 2}
+                onClick={() => updateCustomColors(customColors.filter((_, colorIndex) => colorIndex !== index))}
+              />
+            </span>
+          ))}
+          <button
+            type="button"
+            disabled={customColors.length >= 4}
+            onClick={() => updateCustomColors([...customColors, "#22c55e"])}
+          >
+            Add color
+          </button>
+        </fieldset>
+      )}
 
       {choice !== "solid" && (
         <fieldset>
@@ -176,36 +185,31 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
           )}
       </fieldset>
 
-      {choice !== "solid" && (
-        <fieldset>
-          <legend>Gradient colors</legend>
-          {customColors.map((color, index) => (
-            <span key={index} className="gradient-stop-row">
-              <ColorPicker
-                aria-label={`Gradient color ${index + 1}`}
-                value={color}
-                onChange={(color, historyGroup) => updateCustomColors(
-                  customColors.map((current, colorIndex) => (
-                    colorIndex === index ? color : current
-                  )),
-                  historyGroup,
-                )}
-              />
-              <DeleteButton label={`Remove gradient color ${index + 1}`}
-                disabled={customColors.length <= 2}
-                onClick={() => updateCustomColors(customColors.filter((_, colorIndex) => colorIndex !== index))}
-              />
-            </span>
-          ))}
-          <button
-            type="button"
-            disabled={customColors.length >= 4}
-            onClick={() => updateCustomColors([...customColors, "#22c55e"])}
-          >
-            Add color
-          </button>
-        </fieldset>
-      )}
+      <fieldset>
+        <legend>Names on map</legend>
+        <label>
+          <input
+            type="checkbox"
+            checked={route.labels?.routeName === true}
+            onChange={(event) => editor.execute({
+              type: "route.labels.update",
+              labels: { routeName: event.target.checked },
+            })}
+          />
+          Show route or option name
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={route.labels?.sectionNames !== false}
+            onChange={(event) => editor.execute({
+              type: "route.labels.update",
+              labels: { sectionNames: event.target.checked },
+            })}
+          />
+          Show section names
+        </label>
+      </fieldset>
 
       </section>
     </details>
