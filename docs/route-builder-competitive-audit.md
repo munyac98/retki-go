@@ -107,7 +107,7 @@ Priority: **P0** reliability/release essentials; **P1** next useful product impr
 | --- | --- | --- | --- | --- |
 | 55 | Full-width elevation with distance/height axes | Available | Keep profile visible and useful at narrow sizes | P0 |
 | 56 | Ascent and descent totals | Available when every leg has heights | Align smoothing/provenance rules across editor, library and export | P0 |
-| 57 | Profile cursor highlights route location | Available, pointer/touch/keyboard | Check bidirectional map-to-profile inspection | P1 / [C1](#c1) |
+| 57 | Linked map/profile cursor | Available in both directions; pointer/touch/keyboard profile | Exact-overlap pass chooser remains open | P1 / [C1](#c1) |
 | 58 | Missing-height state and retry | Improved here | Bounded loading, clear unavailable state, no invented flat profile | P0 |
 | 59 | Recover saved heights into older drafts | Added here | Only exact matching geometry; no overwrite of legitimate zero heights | P0 |
 | 60 | DEM sampling independent of animation idle | Fixed here | Abort stale requests; require sampled coverage | P0 |
@@ -117,7 +117,7 @@ Priority: **P0** reliability/release essentials; **P1** next useful product impr
 | 64 | Zoom a profile range | Available: drag, keyboard, reset | Preserve the distinction from geometry cropping | P1 / [K2](#k2) |
 | 65 | Selected-range distance/ascent/descent/grade | Available in section form | Net average grade, independent of route changes | P1 |
 | 66 | Climb list with start, length and grade | Available: estimated sustained climbs | Improve detection against representative terrain; no category claim | P1 |
-| 67 | Grade-colored profile | Missing | Optional diagnostic layer with accessible legend | P1 / [K2](#k2) |
+| 67 | Grade-colored profile | Available optional view with numeric legend | Verify against representative data resolution | P1 / [K2](#k2) |
 | 68 | Elevation-noise smoothing / bridge artifacts | Missing unified policy | Preserve raw heights; use documented display/total calculation | P1 |
 | 69 | Surface classification | Unavailable live provider; saved reports supported | Private/approved analyzer, known/unknown distance, data age | P0 dependency |
 | 70 | Show gravel / dirt spans on the route | Partial: report renderer exists | Enable only with real classification; texture reserved for this | P1 |
@@ -149,11 +149,11 @@ Priority: **P0** reliability/release essentials; **P1** next useful product impr
 | 91 | Shared regroup markers | Available | Add an itinerary of split → regroup → finish | P1 |
 | 92 | Relative arrival estimates at regroup | Missing | User-set group speeds and stop durations; show ranges, no athlete-data dependency | P2, proposal |
 | 93 | Public variant switching without scroll reset | Available | Retain deep links, Back/Forward and matching GPX | P0 |
-| 94 | Effort sections by map or distance range | Available | Better selection preview, short presets and summary | P1 |
+| 94 | Effort sections through the profile | Available: chart selection or distance entry | One creation workflow; preserve existing map editing | P1 |
 | 95 | Custom section names/types/colors | Available | Reusable club templates rather than retyping every route | P1 |
 | 96 | Section boundary dragging | Available desktop; touch partial | Add precise distance fields and touch parity | P0 |
 | 97 | Overlapping effort / surface annotations | Partial graph/render support | Define precedence and separate factual surface from rider intent | P1 |
-| 98 | Automatic effort labels for newly drawn legs | Available optional setting | Explain effect; avoid surprising sticky mode | P2 |
+| 98 | Automatic effort labels for newly drawn legs | Removed by product choice | New sections use the profile exclusively | P2 |
 | 99 | Regroup, water, cafe, repair, hazard, lodging markers | Available | Make insertion and category selection faster | P1 |
 | 100 | Marker details / links and variant assignment | Available structured fields | Validate links and simplify empty fields | P1 |
 | 101 | POI directory search along a route corridor | Missing | Separate directory search from address geocoding; bounded radius/category | P2 |
@@ -235,7 +235,7 @@ Terrain remains a **map-data estimate**, not a surveyed elevation service. Sampl
 
 ## Elevation inspection slice
 
-The profile now shows windowed grade, supports drag/keyboard zoom and reset, and reports visible-range ascent/descent. Builder tools share the profile toolbar. A climb inspector links estimated sustained rises to the map and chart; starting a section from that zoomed view preselects the visible interval and shows distance, ascent, descent and net average grade. Public profiles receive grade and zoom without editing controls. All of this uses existing heights locally, with bounded/cached analysis and no extra routing/enrichment call. Provider provenance, profile surface/grade coloring and map-to-profile hover remain separate work.
+The profile now shows windowed grade, supports drag/keyboard zoom and reset, and reports visible-range ascent/descent. Builder tools share the profile toolbar. A climb inspector links estimated sustained rises to the map and chart; starting a section from that zoomed view preselects the visible interval and shows distance, ascent, descent and net average grade. Public profiles receive grade and zoom without editing controls. All of this uses existing heights locally, with bounded/cached analysis and no extra routing/enrichment call. The follow-on slice adds grade coloring with a numeric legend and hit-tested map-to-profile hover, removes map/automatic section creation, trims distance fields, and preserves section entry when heights arrive. Provider provenance, surface spans and an exact-overlap pass chooser remain separate work.
 
 ## Recommended sequence
 

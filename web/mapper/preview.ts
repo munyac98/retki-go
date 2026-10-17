@@ -4,6 +4,7 @@ import {MapboxRenderer} from '@the-mapper/mapbox';
 import {MapGlContributionRegistry} from '@the-mapper/map-gl';
 import {markerKinds} from './upstream/editor/marker-kinds';
 import {surfaceReport} from './surfaces';
+import {bindProfileHover} from './profile-hover';
 
 const container=document.getElementById('public-route-map');
 const payload=document.getElementById('public-route');
@@ -17,7 +18,7 @@ if(container&&payload){
   if(selected && raw.variants?.some((v:any)=>v.id===selected))editor.execute({type:'variant.select',variantId:selected},{history:'ignore'});
   let doc={...editor.document,geometryLocked:true};
   const contributions=new MapGlContributionRegistry();
-  let map:any=null,hover:any=null,popup:any=null;
+  let map:any=null,hover:any=null,popup:any=null,profileControls:any=null;
   const visuals=(window as any).RetkiRouteVisuals;
   const renderSurfaces=()=>{
    if(!map)return;
@@ -29,7 +30,8 @@ if(container&&payload){
   };
   contributions.register({id:'retki-public',mount(ctx){
    map=ctx.map;map.scrollZoom.disable();renderSurfaces();
-   return {setDocument(){renderSurfaces();},destroy(){hover?.remove();popup?.remove();}};
+   const unbindHover=bindProfileHover(map,()=>doc,()=>profileControls);
+   return {setDocument(){renderSurfaces();},destroy(){unbindHover();hover?.remove();popup?.remove();}};
   }});
   const renderer=new MapboxRenderer({decorativePatterns:false,waypointStyle:{endpointRadius:8,viaRadius:2.5,startColor:'#285b4d',finishColor:'#285b4d',loopColor:'#285b4d'},accessToken:container.dataset.mapboxToken!,style:'mapbox://styles/mapbox/outdoors-v12',markerKinds,contributions});
   const session=renderer.mount(container,doc);
@@ -46,7 +48,7 @@ if(container&&payload){
    hover?.remove();hover=null;
    const points=doc.segments.flatMap((s,i)=>s.geometry.coordinates.slice(i?1:0).map((c,j)=>({lng:c.longitude,lat:c.latitude,elevation:s.elevations?.[j+(i?1:0)]})));
    const profile=document.getElementById('public-route-elevation-profile');
-   if(profile)visuals.renderElevationProfile(profile,points,!!routeElevationMetrics(doc),(p:any)=>{
+   if(profile)profileControls=visuals.renderElevationProfile(profile,points,!!routeElevationMetrics(doc),(p:any)=>{
     if(!p){hover?.remove();hover=null;return;}if(!map)return;
     if(!hover){const el=document.createElement('span');el.className='route-profile-marker';hover=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);}
     else hover.setLngLat([p.lng,p.lat]);

@@ -1010,3 +1010,10 @@ h1 { font-weight: 550; }
  .elevation-profile .elevation-profile__action { padding: 3px 5px; }
  .elevation-profile__action span { display: none; }
 }
+.elevation-profile.is-grade { grid-template-rows: 28px 14px minmax(0, 1fr); }
+.elevation-profile__grade-legend { display: flex; justify-content: flex-end; align-items: center; gap: 14px; min-width: 0; color: #67736d; font: 400 10px/1 Inter, system-ui, sans-serif; }
+.elevation-profile__grade-legend[hidden] { display: none; }
+.elevation-profile__grade-legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.elevation-profile__grade-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; }
+.route-profile-marker { pointer-events: none; }
+@media(max-width:760px) { .elevation-profile__grade-legend { justify-content: center; gap: 12px; font-size: 9px; } }

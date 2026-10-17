@@ -4,6 +4,8 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {MapboxRenderer,MAPBOX_STYLES} from '@the-mapper/mapbox';
 import {MapGlContributionRegistry} from '@the-mapper/map-gl';
 import {routeElevationMetrics} from '@the-mapper/engine';
+import {geometryKey} from './surfaces';
+import {bindProfileHover} from './profile-hover';
 import {RouteReview} from './RouteReview';
 import {ProfileSectionEditor,profileDistance} from './ProfileSectionEditor';
 import {ElevationInspector,elevationRangeCoordinates,type ElevationAnalysis} from './ElevationInspector';
@@ -12,7 +14,7 @@ import {editor,root,initial,flattened,saveDocument,setRideType,currentRideType} 
 import './upstream/styles.css';
 import './retki.css';
 
-let activeMap:any=null, hoverMarker:any=null;
+let activeMap:any=null, hoverMarker:any=null, activeProfileControls:any=null;
 type ElevationState = 'idle' | 'loading' | 'unavailable';
 let elevationState:ElevationState='loading';
 let retryElevation:(()=>void)|undefined;
@@ -65,8 +67,9 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  });
  const retry=()=>{fit(editor.document);enrich(editor.document,true);};
  retryElevation=retry;
+ const unbindHover=bindProfileHover(map,()=>editor.document,()=>activeProfileControls);
  map.scrollZoom.enable();
- return {setDocument:enrich,destroy(){disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
+ return {setDocument:enrich,destroy(){unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
@@ -79,24 +82,20 @@ function App(){
  const [climbsOpen,setClimbsOpen]=useState(false);
  const points=useMemo(()=>flattened(document),[document.segments,document.activeVariantId]);
  const analysis=useMemo(()=>(window as any).RetkiRouteVisuals.analyzeElevation(points) as ElevationAnalysis|null,[points]);
+ const shape=geometryKey(document);
  const profile=useRef<HTMLDivElement>(null);
  const profileControls=useRef<any>(null);
  useEffect(()=>editor.subscribe(()=>setDocument(editor.document)),[]);
  useEffect(()=>changeType(currentRideType(document)),[document.activeVariantId,document.extensions]);
- useEffect(()=>{setRange(null);setSelecting(false);setClimbsOpen(false);},[document.segments,document.activeVariantId]);
+ useEffect(()=>{setRange(null);setSelecting(false);setClimbsOpen(false);},[shape,document.activeVariantId]);
  useEffect(()=>{if(!profile.current)return;profileControls.current=(window as any).RetkiRouteVisuals.renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),(p:any)=>{
   if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  },{
   ...(selecting?{onSelectRange:(start:number,end:number)=>setRange([start,end])}:{}),
-  onToggleSelection:()=>{
-   setClimbsOpen(false);
-   if(selecting){setSelecting(false);setRange(null);return;}
-   const total=profileDistance(document),view=profileControls.current?.getViewport();
-   if(total>1){setSelecting(true);setRange(view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);}
-  },
+  onToggleSelection:toggleSectionSelection,
   onToggleClimbs:()=>{setSelecting(false);setRange(null);setClimbsOpen(!climbsOpen);},climbsOpen,
- });},[points,selecting,climbsOpen]);
+ });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen]);
  useEffect(()=>{
   const m=activeMap;if(!m)return;
   const apply=()=>{
@@ -111,6 +110,12 @@ function App(){
   return()=>{m.off('style.load',apply);};
  },[terrain,theme]);
  const createRenderer=({assets,markerKinds}:any)=>new MapboxRenderer({decorativePatterns:false,fitPadding,waypointStyle:{endpointRadius:8,viaRadius:2.5,startColor:"#285b4d",finishColor:"#285b4d",loopColor:"#285b4d"},accessToken:root.dataset.mapboxToken!,style:MAPBOX_STYLES.outdoors,markerAssets:assets,markerKinds,contributions});
+ function toggleSectionSelection(){
+  setClimbsOpen(false);
+  if(selecting){setSelecting(false);setRange(null);return;}
+  const total=profileDistance(document),view=profileControls.current?.getViewport();
+  if(total>1){setSelecting(true);setRange(view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);}
+ }
  async function save(){setSaving(true);setMessage('Saving route…');try{await saveDocument();setMessage('Route and all variants saved.');}catch(e){setMessage((e as Error).message);}finally{setSaving(false);}}
  const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{initial?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
  const panelFooter=<><RouteReview document={document} getMap={()=>activeMap}/><label>Best for<select aria-label="Best for" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select></label></>;
@@ -125,7 +130,7 @@ function App(){
    if(window.innerWidth<=760)setClimbsOpen(false);
   }}/>}
   {range && <ProfileSectionEditor analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>profileControls.current?.setSelection(start,end)} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage("Section added. Undo is available; save when ready.");}}/>}
-  {document.segments.length>0 && !routeElevationMetrics(document) && <div className="retki-elevation-message" role="status"><span>{elevation==='loading'?'Loading terrain elevation…':'Elevation unavailable for this route. Imported heights are preserved when supplied.'}</span>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>}
+  {document.segments.length>0 && !routeElevationMetrics(document) && <div className="retki-elevation-message" role="status"><button type="button" aria-label="Select section" aria-pressed={selecting} onClick={toggleSectionSelection}>Section</button><span>{elevation==='loading'?'Loading terrain elevation…':'Elevation unavailable for this route. Imported heights are preserved when supplied.'}</span>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>}
   <div ref={profile} id="route-elevation-profile" className="elevation-profile retki-elevation" hidden role="region" aria-label="Route elevation profile"/>
  </>;
 }

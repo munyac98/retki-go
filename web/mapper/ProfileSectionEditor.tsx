@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { ElevationAnalysis } from './ElevationInspector';
 import { lineDistanceMeters, routeOffsetAnchor, sliceLine, type RouteDocument, type RouteEditor } from '@the-mapper/engine';
 
+const distanceText = (metres:number) => String(Number((metres / 1000).toFixed(3)));
+
 export function profileDistance(document: RouteDocument) {
   return document.segments.reduce((sum, segment) => sum + lineDistanceMeters(segment.geometry), 0);
 }
@@ -21,12 +23,12 @@ export function ProfileSectionEditor({ analysis, document, editor, range, getMap
     return()=>{requestAnimationFrame(()=>{if(window.document.activeElement===window.document.body)window.document.querySelector<HTMLButtonElement>('[aria-label="Select section"]')?.focus();});};
   },[]);
   const total = profileDistance(document);
-  const [from, setFrom] = useState((range[0] * total / 1000).toFixed(3));
-  const [to, setTo] = useState((range[1] * total / 1000).toFixed(3));
+  const [from, setFrom] = useState(distanceText(range[0] * total));
+  const [to, setTo] = useState(distanceText(range[1] * total));
   const [type, setType] = useState(document.annotationTypes[0]?.id ?? '');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
-  useEffect(() => { setFrom((range[0] * total / 1000).toFixed(3)); setTo((range[1] * total / 1000).toFixed(3)); setError(''); }, [range, total]);
+  useEffect(() => { setFrom(distanceText(range[0] * total)); setTo(distanceText(range[1] * total)); setError(''); }, [range, total]);
   const startM = Number(from) * 1000, endM = Number(to) * 1000;
   // Display rounds to metres; allow that rounding only at the route endpoint.
   const valid = from.trim() !== '' && to.trim() !== '' && Number.isFinite(startM) && Number.isFinite(endM)
@@ -72,7 +74,7 @@ export function ProfileSectionEditor({ analysis, document, editor, range, getMap
 
   return <form className="retki-range-editor" aria-label="Elevation section editor" onSubmit={event => {
     event.preventDefault();
-    if (!valid || !start || !end) { setError(`Choose at least 1 metre, within 0–${(total / 1000).toFixed(3)} km.`); return; }
+    if (!valid || !start || !end) { setError(`Choose at least 1 metre, within 0–${distanceText(total)} km.`); return; }
     if (type && !document.annotationTypes.some(item => item.id === type)) { setError('Choose an available section type.'); return; }
     editor.execute({ type: 'section.addRange', start, end, annotationTypeId: type || undefined,
       name: name.trim() || document.annotationTypes.find(item => item.id === type)?.label || 'Route section' });
@@ -81,13 +83,13 @@ export function ProfileSectionEditor({ analysis, document, editor, range, getMap
     <div className="retki-range-heading"><span>Add a route section</span><button type="button" aria-label="Cancel section selection" onClick={onClose}>×</button></div>
     <p>Drag across the elevation profile or enter a distance range.</p>
     <div className="retki-range-fields">
-      <label>From (km)<input type="number" step="0.001" min="0" value={from} onChange={event => { setFrom(event.target.value); setError(''); }} /></label>
-      <label>To (km)<input type="number" step="0.001" min="0" value={to} onChange={event => { setTo(event.target.value); setError(''); }} /></label>
+      <label>From (km)<input type="number" step="0.001" min="0" value={from} onChange={event => { setFrom(event.target.value); setError(''); }} onBlur={()=>{if(from.trim()!==''&&Number.isFinite(startM))setFrom(distanceText(startM));}} /></label>
+      <label>To (km)<input type="number" step="0.001" min="0" value={to} onChange={event => { setTo(event.target.value); setError(''); }} onBlur={()=>{if(to.trim()!==''&&Number.isFinite(endM))setTo(distanceText(endM));}} /></label>
       <label>Section type<select value={type} onChange={event => setType(event.target.value)}><option value="">No type</option>{document.annotationTypes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
       <label>Name (optional)<input value={name} maxLength={120} onChange={event => setName(event.target.value)} /></label>
     </div>
     {valid && <div className="retki-range-stats" aria-label="Selected range statistics">
-      <span>{((endM-startM)/1000).toFixed(2)} km <small>Distance</small></span>
+      <span>{String(Number(((endM-startM)/1000).toFixed(3)))} km <small>Distance</small></span>
       {stats?<><span>↑ {Math.round(stats.ascentM)} m <small>Ascent</small></span><span>↓ {Math.round(stats.descentM)} m <small>Descent</small></span><span>{stats.grade>=0?'+':''}{stats.grade.toFixed(1)}% <small>Average grade</small></span></>:<span className="retki-range-no-height">Elevation unavailable for this range.</span>}
     </div>}
     {error && <p role="alert">{error}</p>}

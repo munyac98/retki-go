@@ -6,7 +6,7 @@ type AnnotationTypesEditorProps = Readonly<{
   editor: RouteEditor;
   route: RouteDocument;
   selectedId?: string;
-  onSelect(annotationTypeId: string | undefined): void;
+  onSelect?(annotationTypeId: string | undefined): void;
 }>;
 
 export function AnnotationTypesEditor({
@@ -21,17 +21,17 @@ export function AnnotationTypesEditor({
       label: "Social",
       color: "#0f766e",
     });
-    onSelect(document.annotationTypes.at(-1)?.id);
+    onSelect?.(document.annotationTypes.at(-1)?.id);
   }
 
   return (
     <details className="control-group">
       <summary>Section types</summary>
       <section className="control-body" aria-label="Section types">
-      <p className="control-hint">Choose a type for new sections. Edit its name or color below.</p>
-      <button className="section-type-default" type="button" aria-pressed={selectedId === undefined} onClick={() => onSelect(undefined)}>
+      <p className="control-hint">Edit section names and colors here. Choose a type when adding a section in the elevation profile.</p>
+      {onSelect && <button className="section-type-default" type="button" aria-pressed={selectedId === undefined} onClick={() => onSelect(undefined)}>
         No type
-      </button>
+      </button>}
       {route.annotationTypes.map((annotationType) => {
         const inUse = route.sections.some(({ annotationTypeId }) => (
           annotationTypeId === annotationType.id
@@ -39,8 +39,8 @@ export function AnnotationTypesEditor({
           annotationTypeId === annotationType.id
         ));
         return (
-          <div key={annotationType.id} className="annotation-type-row" data-selected={selectedId === annotationType.id}>
-            <button
+          <div key={annotationType.id} className={`annotation-type-row${onSelect ? "" : " is-definition"}`} data-selected={!!onSelect && selectedId === annotationType.id}>
+            {onSelect && <button
               type="button"
               className="section-type-select"
               aria-label={`Use ${annotationType.label} for new sections`}
@@ -49,7 +49,7 @@ export function AnnotationTypesEditor({
               onClick={() => onSelect(annotationType.id)}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9" />{selectedId === annotationType.id && <path d="m8 12 3 3 5-6" />}</svg>
-            </button>
+            </button>}
             <input
               aria-label={`${annotationType.label} section type name`}
               key={`${annotationType.id}:${annotationType.label}`}
@@ -79,7 +79,7 @@ export function AnnotationTypesEditor({
                   type: "annotationType.remove",
                   annotationTypeId: annotationType.id,
                 });
-                if (selectedId === annotationType.id) onSelect(undefined);
+                if (selectedId === annotationType.id) onSelect?.(undefined);
               }}
             />
           </div>

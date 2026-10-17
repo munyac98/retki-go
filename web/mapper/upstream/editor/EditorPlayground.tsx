@@ -24,7 +24,6 @@ import {
   RouteEditor,
   RoutePlanner,
   type Coordinate,
-  type RouteAnchor,
   type RouteAlternativeSummary,
   type RouteDocument,
   type RouteEnrichmentProvider,
@@ -125,17 +124,6 @@ export function EditorPlayground({
   const [workspaceMode, setWorkspaceMode] = useState<"build" | "customize">("build");
   const [selectedSectionId, setSelectedSectionId] = useState<string>();
   const [sectionEditScope, setSectionEditScope] = useState<"active" | "linked">("active");
-  const [sectionStart, setSectionStart] = useState<RouteAnchor>();
-  const [sectionVariantScope, setSectionVariantScope] = useState<"active" | "all">("active");
-  const [annotationTypeId, setAnnotationTypeId] = useState<string>();
-  const [drawAnnotationTypeId, setDrawAnnotationTypeId] = useState<string>();
-  const pendingDrawSection = useRef<{
-    startWaypointId: string;
-    endWaypointId: string;
-    annotationTypeId: string;
-    routingStarted: boolean;
-    variantScope?: "all";
-  } | undefined>(undefined);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [importError, setImportError] = useState<string>();
   const routeMap = useRef<RouteMapHandle>(null);
@@ -196,7 +184,7 @@ export function EditorPlayground({
           title: "Choose where the alternate starts",
           instruction: `Creating ${String.fromCharCode(65 + (route.variants?.length ?? 0))} from ${String.fromCharCode(65 + branchSourceIndex)}. Click the route where this option splits.`,
         }
-      : routeStage(route, plannerState.status, sectionStart !== undefined, drawingMode);
+      : routeStage(route, plannerState.status, drawingMode);
   const routeAlternatives = useMemo(() => {
     const variants = compareVariants ? (route.variants ?? []).flatMap((variant, rank) => (
       variant.id === route.activeVariantId
@@ -310,33 +298,6 @@ export function EditorPlayground({
       setBranchSourceVariantId(undefined);
     }
   }, [branchSourceVariantId, route.activeVariantId]);
-  useEffect(() => {
-    const pending = pendingDrawSection.current;
-    if (!pending) return;
-    if (plannerState.status === "routing") {
-      pending.routingStarted = true;
-      return;
-    }
-    if (plannerState.status === "error" && pending.routingStarted) {
-      pendingDrawSection.current = undefined;
-      return;
-    }
-    if (plannerState.status !== "success" || !pending.routingStarted) return;
-    const segment = route.segments.find(({ startWaypointId, endWaypointId }) => (
-      startWaypointId === pending.startWaypointId && endWaypointId === pending.endWaypointId
-    ));
-    pendingDrawSection.current = undefined;
-    if (!segment) return;
-    const annotationType = route.annotationTypes.find(({ id }) => id === pending.annotationTypeId);
-    editor.execute({
-      type: "section.add",
-      segmentId: segment.id,
-      annotationTypeId: pending.annotationTypeId,
-      ...(annotationType ? { name: annotationType.label } : {}),
-      style: { width: 6 },
-      ...(pending.variantScope ? { variantScope: pending.variantScope } : {}),
-    });
-  }, [plannerState.status, route.annotationTypes, route.segments]);
 
   function commitRouteName() {
     const next = name.trim();
@@ -385,15 +346,6 @@ export function EditorPlayground({
     });
     const end = document.waypoints.at(-1);
     if (start && end) pendingWaypointAddition.current = { waypointId: end.id, coordinate };
-    if (start && end && drawAnnotationTypeId) {
-      pendingDrawSection.current = {
-        startWaypointId: start.id,
-        endWaypointId: end.id,
-        annotationTypeId: drawAnnotationTypeId,
-        routingStarted: false,
-        ...(sectionVariantScope === "all" ? { variantScope: "all" as const } : {}),
-      };
-    }
   }
 
   function addManualWaypointAt(coordinate: Coordinate) {
@@ -422,17 +374,6 @@ export function EditorPlayground({
       segments: [...document.segments, segment],
     }, { history: "ignore" });
     planner.acceptCurrentGeometry();
-    if (drawAnnotationTypeId) {
-      const annotationType = document.annotationTypes.find(({ id }) => id === drawAnnotationTypeId);
-      editor.execute({
-        type: "section.add",
-        segmentId: segment.id,
-        annotationTypeId: drawAnnotationTypeId,
-        ...(annotationType ? { name: annotationType.label } : {}),
-        style: { width: 6 },
-        ...(sectionVariantScope === "all" ? { variantScope: "all" } : {}),
-      });
-    }
   }
 
   function toggleLoop() {
@@ -440,18 +381,7 @@ export function EditorPlayground({
       editor.execute({ type: "route.openLoop" });
       return;
     }
-    const start = route.waypoints.at(-1);
-    const end = route.waypoints[0];
     editor.execute({ type: "route.closeLoop" });
-    if (start && end && drawAnnotationTypeId) {
-      pendingDrawSection.current = {
-        startWaypointId: start.id,
-        endWaypointId: end.id,
-        annotationTypeId: drawAnnotationTypeId,
-        routingStarted: false,
-        ...(sectionVariantScope === "all" ? { variantScope: "all" as const } : {}),
-      };
-    }
   }
 
   function moveWaypoint(waypointId: string, coordinate: Coordinate) {
@@ -461,7 +391,7 @@ export function EditorPlayground({
   function applyRouteAction(
     segmentId: string,
     coordinate: Coordinate,
-    action: "marker" | "section" | "waypoint" = "waypoint",
+    action: "marker" | "waypoint" = "waypoint",
   ) {
     if (planner.state.status === "routing") return;
     const segment = route.segments.find(({ id }) => id === segmentId);
@@ -481,34 +411,13 @@ export function EditorPlayground({
       }
       return;
     }
-    if (action === "section") {
-      applySectionAnchor(anchor);
-      return;
-    }
+
     editor.execute({
       type: "waypoint.insert",
       segmentId,
       coordinate,
       name: `Waypoint ${route.waypoints.length + 1}`,
     });
-  }
-
-  function applySectionAnchor(anchor: RouteAnchor) {
-    if (!sectionStart) {
-      setSectionStart(anchor);
-      return;
-    }
-    const document = editor.execute({
-      type: "section.addRange",
-      start: sectionStart,
-      end: anchor,
-      ...(annotationTypeId ? { annotationTypeId } : {}),
-      name: `Section ${route.sections.length + 1}`,
-      style: annotationTypeId ? { width: 6 } : { color: "#f97316", width: 6 },
-      ...(sectionVariantScope === "all" ? { variantScope: "all" } : {}),
-    });
-    setSelectedSectionId(document.sections.at(-1)?.id);
-    setSectionStart(undefined);
   }
 
   function removeWaypoint(waypointId: string) {
@@ -633,7 +542,6 @@ export function EditorPlayground({
       if (file.size > 5 * 1024 * 1024) throw new Error("Choose a GPX file smaller than 5 MiB.");
       editor.replaceDocument(importGpxRoute(await file.text(), { id: route.id }));
       setSelectedSectionId(undefined);
-      setSectionStart(undefined);
       setImportError(undefined);
     } catch (error) {
       setImportError(errorMessage(error, "GPX import failed."));
@@ -716,12 +624,6 @@ export function EditorPlayground({
         const anchor = nearestRouteAnchor(route, waypoint.coordinate);
         if (anchor) {
           actions.push({
-            id: "section.toggle",
-            label: sectionStart ? "Finish section here" : "Start section here",
-            group: "annotations",
-            icon: "section",
-            run: () => applySectionAnchor(anchor),
-          }, {
             id: "marker.add",
             label: "Add marker here",
             group: "annotations",
@@ -823,13 +725,6 @@ export function EditorPlayground({
         run: () => applyRouteAction(target.segmentId, routeAction.coordinate, "waypoint"),
       },
       {
-        id: "section.toggle",
-        label: sectionStart ? "Finish section" : "Start section",
-        group: "annotations",
-        icon: "section",
-        run: () => applyRouteAction(target.segmentId, routeAction.coordinate, "section"),
-      },
-      {
         id: "segment.recalculate",
         label: "Route this segment again",
         group: "routing",
@@ -860,12 +755,6 @@ export function EditorPlayground({
   return (
     <section className="editor-workspace" aria-label="Route editor">
       {draftStatus === "error" && <p className="notice is-error" role="alert">Local draft recovery is unavailable.</p>}
-      {sectionStart && (
-        <p className="notice" role="status">
-          Select the end of the section.{" "}
-          <button type="button" onClick={() => setSectionStart(undefined)}>Cancel</button>
-        </p>
-      )}
       {branchDraft && (
         <p className={`notice${branchDraft.error ? " is-error" : ""}`} role="status">
           {branchDraft.error ?? `${branchDraft.via.length} shaping point${branchDraft.via.length === 1 ? "" : "s"} added.`}{" "}
@@ -948,11 +837,7 @@ export function EditorPlayground({
             }}
             onRendererError={(error) => setRendererError(error.message)}
             onTargetActivate={(target, coordinate, screenPoint, trigger) => {
-              if (sectionStart && trigger === "primary" && target.kind === "segment") {
-                applyRouteAction(target.segmentId, coordinate, "section");
-                setRouteAction(undefined);
-                return;
-              }
+
               if (branchSourceVariantId && trigger === "primary") {
                 if (target.kind === "waypoint") {
                   startBranch(target.waypointId);
@@ -1226,45 +1111,7 @@ export function EditorPlayground({
                 onCustomize={() => setWorkspaceMode("customize")}
                 assets={markerAssets}
               />
-              {!route.geometryLocked && route.annotationTypes.length > 0 && (
-                <details className="control-group">
-                  <summary>
-                    Automatic sections
-                    <small>{drawAnnotationTypeId === undefined ? "Off" : "On"}</small>
-                  </summary>
-                  <div className="control-body">
-                    <p className="control-hint">
-                      Optionally turn every new route leg into a section as you extend the route.
-                    </p>
-                    <label>
-                      New route legs
-                      <select
-                        value={drawAnnotationTypeId ?? ""}
-                        onChange={(event) => setDrawAnnotationTypeId(event.target.value || undefined)}
-                      >
-                        <option value="">Do not create a section</option>
-                        {route.annotationTypes.map((annotationType) => (
-                          <option key={annotationType.id} value={annotationType.id}>
-                            Mark as {annotationType.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {drawAnnotationTypeId && (route.variants?.length ?? 0) > 1 && (
-                      <label>
-                        Add each new section to
-                        <select
-                          value={sectionVariantScope}
-                          onChange={(event) => setSectionVariantScope(event.target.value as "active" | "all")}
-                        >
-                          <option value="active">Current route only</option>
-                          <option value="all">Every route variant</option>
-                        </select>
-                      </label>
-                    )}
-                  </div>
-                </details>
-              )}
+
             </>
           )}
           {!integrationLab && workspaceMode === "customize" && (
@@ -1273,8 +1120,6 @@ export function EditorPlayground({
               <AnnotationTypesEditor
                 editor={editor}
                 route={route}
-                selectedId={annotationTypeId}
-                onSelect={setAnnotationTypeId}
               />
             </>
           )}
@@ -1718,15 +1563,12 @@ function hasRouteContent(route: RouteDocument) {
 function routeStage(
   route: RouteDocument,
   plannerStatus: "error" | "idle" | "routing" | "success",
-  sectionStarted: boolean,
   drawingMode: "manual" | "routed",
 ) {
   if (plannerStatus === "routing") {
     return { title: "Finding the best route…", instruction: "Editing is paused until routing finishes." };
   }
-  if (sectionStarted) {
-    return { title: "Finish the section", instruction: "Click the route where this section ends." };
-  }
+
   if (route.geometryLocked) {
     return { title: "Add route details", instruction: "The imported track is protected from reshaping." };
   }

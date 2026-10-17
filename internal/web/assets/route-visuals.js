@@ -97,6 +97,7 @@
 		const cached = profileViews.get(container);
 		let view = cached?.points === rawPoints ? [...cached.view] : [0, total];
 		let selectedDistance = view[0], focused = false, zooming = false, drag = null, selectionRange = null;
+		let grades = cached?.points === rawPoints && !!cached.grades;
 		let width = 0, height = 0, plotOffset = 0, plotTop = 0, left = 48, right = 0, top = 8, bottom = 0, lower = 0, upper = 1;
 		const svgElement = (name, attributes = {}) => {
 			const element = document.createElementNS(svgNS, name);
@@ -112,10 +113,11 @@
 		const grid = svgElement('g', { class: 'elevation-profile__grid' });
 		const fill = svgElement('path', { class: 'elevation-profile__fill', fill: `url(#${gradientID})` });
 		const stroke = svgElement('path', { class: 'elevation-profile__line' });
+		const gradeLines = svgElement('g', { class: 'elevation-profile__grades' });
 		const cursor = svgElement('line', { class: 'elevation-profile__cursor', visibility: 'hidden' });
 		const cursorPoint = svgElement('circle', { class: 'elevation-profile__cursor-point', r: 4.5, visibility: 'hidden' });
 		const selection = svgElement('rect', { class: 'elevation-profile__selection', visibility: 'hidden', fill: '#0f766e', 'fill-opacity': .15 });
-		svg.append(definitions, grid, fill, selection, stroke, cursor, cursorPoint);
+		svg.append(definitions, grid, fill, selection, stroke, gradeLines, cursor, cursorPoint);
 		const header = document.createElement('div'); header.className = 'elevation-profile__header';
 		const title = document.createElement('span'); title.className = 'elevation-profile__title'; title.textContent = 'Elevation';
 		const actions = document.createElement('div'); actions.className = 'elevation-profile__actions';
@@ -143,9 +145,22 @@
 			const climbsButton = button('Inspect climbs', `Climbs ${analysis.climbs.length}`, '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/>', options.onToggleClimbs);
 			climbsButton.setAttribute('aria-pressed', String(!!options.climbsOpen));
 		}
+		const legend = document.createElement('div'); legend.className = 'elevation-profile__grade-legend';
+		const bands = [
+			{ color:'#477aa8', label:'↓ <−3%', detail:'Downhill: below −3%' },
+			{ color:'#347b65', label:'−3–3%', detail:'Gentle: −3% to below 3%' },
+			{ color:'#a97521', label:'3–6%', detail:'Uphill: 3% to below 6%' },
+			{ color:'#b64f48', label:'↑ ≥6%', detail:'Steep uphill: 6% or more' },
+		];
+		for(const band of bands){const item=document.createElement('span'),chip=document.createElement('i');chip.style.backgroundColor=band.color;chip.setAttribute('aria-hidden','true');item.title=band.detail;item.setAttribute('aria-label',band.detail);item.append(chip,document.createTextNode(band.label));legend.append(item);}
+		const gradeButton = button('Color elevation by grade', 'Grade', '<path d="M3 20h18M5 16h4v4M10 11h4v9M15 5h4v15"/>',()=>{
+			grades=!grades;profileViews.set(container,{points:rawPoints,view,grades});draw();
+		});
+		gradeButton.setAttribute('aria-pressed',String(grades));
+		gradeButton.disabled=total<50;if(total<50)gradeButton.title='Grade coloring needs at least 50 metres of elevation data.';
 		header.append(title, actions, totals);
 		const detail = document.createElement('span'); detail.className = 'elevation-profile__detail'; detail.hidden = true;
-		container.replaceChildren(header, svg, detail); container.setAttribute('role', 'region');
+		container.replaceChildren(header, legend, svg, detail); container.setAttribute('role', 'region');
 		container.setAttribute('aria-label', `Elevation profile over ${(total / 1000).toFixed(1)} kilometres. Left and right arrows inspect distance, height and estimated grade. Plus and minus zoom. Grade uses up to 200 metres.`);
 		container.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight Home End + - Escape'); container.tabIndex = 0; container.hidden = false;
 		const plot = sample => ({ x: left + (sample.distance - view[0]) / (view[1] - view[0]) * (right - left), y: bottom - (sample.elevation - lower) / (upper - lower) * (bottom - top) });
@@ -156,7 +171,7 @@
 			cursor.setAttribute('x1', point.x); cursor.setAttribute('x2', point.x); cursorPoint.setAttribute('cx', point.x); cursorPoint.setAttribute('cy', point.y);
 			cursor.setAttribute('visibility', 'visible'); cursorPoint.setAttribute('visibility', 'visible');
 			const gradeText = grade === null ? '' : ` · ~${grade >= 0 ? '+' : ''}${grade.toFixed(1)}% grade`;
-			detail.textContent = `${(sample.distance / 1000).toFixed(2)} km · ${Math.round(sample.elevation)} m${gradeText}`; detail.hidden = false;
+			detail.textContent = `${Number((sample.distance / 1000).toFixed(2))} km · ${Math.round(sample.elevation)} m${gradeText}`; detail.hidden = false;
 			const half = detail.offsetWidth / 2 + 8;
 			detail.style.left = `${plotOffset + Math.max(half, Math.min(width - half, point.x))}px`;
 			const above = plotTop + point.y - detail.offsetHeight - 12;
@@ -171,6 +186,7 @@
 			selection.setAttribute('y', top); selection.setAttribute('height', bottom - top); selection.setAttribute('visibility', 'visible');
 		}
 		function draw() {
+			container.classList.toggle('is-grade',grades);legend.hidden=!grades;gradeButton.setAttribute('aria-pressed',String(grades));
 			const bounds = svg.getBoundingClientRect(); if (!bounds.width || !bounds.height) return;
 			width = bounds.width; height = bounds.height;
 			const containerBounds = container.getBoundingClientRect(); plotOffset = bounds.left - containerBounds.left; plotTop = bounds.top - containerBounds.top;
@@ -190,7 +206,7 @@
 			const ticks = width < 500 ? 2 : 5;
 			for (let tick = 0; tick <= ticks; tick++) {
 				const label = svgElement('text', { x: left + tick / ticks * (right - left), y: height - 4, 'text-anchor': tick === 0 ? 'start' : tick === ticks ? 'end' : 'middle' });
-				label.textContent = `${((view[0] + (view[1] - view[0]) * tick / ticks) / 1000).toFixed(2)} km`; grid.append(label);
+				label.textContent = `${Number(((view[0] + (view[1] - view[0]) * tick / ticks) / 1000).toFixed(2))} km`; grid.append(label);
 			}
 			let visible = visibleSamples;
 			if (visibleSamples.length > width * 2) {
@@ -203,6 +219,16 @@
 				visible = [...new Set([0, ...[...buckets.values()].flat(), visibleSamples.length - 1])].sort((a, b) => a - b).map(index => visibleSamples[index]);
 			}
 			const line = visible.map((sample, index) => { const p = plot(sample); return `${index ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(' ');
+			stroke.style.display=grades?'none':'';gradeLines.replaceChildren();
+			if(grades){
+				const paths=bands.map(()=>[]);
+				for(let i=1;i<visible.length;i++){
+					const a=visible[i-1],b=visible[i],grade=Math.round((analysis.gradeAt((a.distance+b.distance)/2)??0)*10)/10;
+					const band=grade < -3 ? 0 : grade < 3 ? 1 : grade < 6 ? 2 : 3;
+					const start=plot(a),end=plot(b);paths[band].push(`M${start.x.toFixed(1)},${start.y.toFixed(1)} L${end.x.toFixed(1)},${end.y.toFixed(1)}`);
+				}
+				paths.forEach((parts,index)=>{if(parts.length)gradeLines.append(svgElement('path',{d:parts.join(' '),fill:'none',stroke:bands[index].color,'stroke-width':2,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));});
+			}
 			stroke.setAttribute('d', line); fill.setAttribute('d', `${line} L${right},${bottom} L${left},${bottom} Z`);
 			cursor.setAttribute('y1', top); cursor.setAttribute('y2', bottom);
 			if (focused) showDistance(selectedDistance, false); if (selectionRange) paintSelection(...selectionRange);
@@ -210,7 +236,7 @@
 		function setView(start, end) {
 			const a = Math.max(0, Math.min(total, start)), b = Math.max(0, Math.min(total, end));
 			if (b - a < Math.min(25, total)) return;
-			view = [a, b]; profileViews.set(container, { points: rawPoints, view });
+			view = [a, b]; profileViews.set(container, { points: rawPoints, view, grades });
 			zooming = false; zoomButton.setAttribute('aria-pressed', 'false'); zoomButton.title = 'Zoom profile';
 			svg.style.touchAction = options.onSelectRange ? 'none' : 'pan-y'; svg.style.cursor = 'crosshair';
 			resetButton.hidden = a === 0 && b === total; hideSample(); draw();
@@ -254,12 +280,15 @@
 		svg.addEventListener('pointermove', pointerMove); svg.addEventListener('pointerdown', pointerDown); svg.addEventListener('pointerup', pointerUp);
 		svg.addEventListener('pointerleave', () => { if (!drag) hideSample(); }); svg.addEventListener('pointercancel', cancelDrag);
 		container.addEventListener('focus', focus); container.addEventListener('blur', hideSample); container.addEventListener('keydown', keydown);
+		container.classList.toggle('is-grade',grades);legend.hidden=!grades;
 		const observer = new ResizeObserver(draw); observer.observe(svg); draw();
 		profileCleanups.set(container, () => { cancelDrag(); observer.disconnect(); container.removeEventListener('focus', focus); container.removeEventListener('blur', hideSample); container.removeEventListener('keydown', keydown); profileCleanups.delete(container); });
 		return {
 			setSelection(start, end) { if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end <= 1 && end > start) paintSelection(start, end); else { selectionRange = null; selection.setAttribute('visibility', 'hidden'); } },
 			zoomTo(start, end) { if (Number.isFinite(start) && Number.isFinite(end)) setView(start * total, end * total); },
 			getViewport() { return [view[0] / total, view[1] / total]; },
+			focusDistance(distance) { if(!Number.isFinite(distance)||distance<view[0]||distance>view[1]){hideSample();return false;}showDistance(distance);return true; },
+			clearHover() { hideSample(); },
 		};
 	}
 
