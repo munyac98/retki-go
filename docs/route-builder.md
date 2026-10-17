@@ -1,6 +1,8 @@
 # Route builder
 
 Open the ride's **Routes** tab to draw a route or edit an existing drawn route. The route name is editable at the top of the drawer in both Build and Customize. Enter or leaving the field commits an undoable rename; Save persists it along with the route. Escape discards an uncommitted name edit. Variant names remain separate, explicitly labeled names for the group options.
+Save route stays in a persistent drawer footer in Build and Customize; settings, route review and routing preferences scroll above it. Save progress and errors remain visible there, and the action is disabled while saving or when the route is empty.
+
 The builder uses The Mapper's engine, editor and renderer. The [parity inventory](mapper-parity.md)
 records what moved across and what remains separate work.
 

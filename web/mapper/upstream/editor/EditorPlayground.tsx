@@ -89,10 +89,12 @@ export function EditorPlayground({
   createEnrichmentProvider,
   panelHeader,
   panelFooter,
+  panelActions,
   mapTools,
 }: Readonly<{
   panelHeader?: ReactNode;
   panelFooter?: ReactNode;
+  panelActions?: ReactNode;
   mapTools?: ReactNode;
   experience?: "builder" | "integration-lab";
   contextActions?: RouteContextActionRegistry;
@@ -1095,6 +1097,7 @@ export function EditorPlayground({
         </div>
 
         <aside className="editor-panel" aria-label="Route controls">
+          <div className="editor-panel__scroll">
           {draftStatus === "recovered" && <p className="draft-recovery-notice" role="status">Recovered your local draft. Save to keep these changes.</p>}
           {panelHeader}
           <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
@@ -1615,9 +1618,11 @@ export function EditorPlayground({
               </details>
             </>
           )}
-          <section className="retki-route-save" aria-label="Save route">
+          {panelFooter && <section className="retki-route-save" aria-label="Route review and preferences">
             {panelFooter}
-          </section>
+          </section>}
+          </div>
+          {panelActions && <footer className="editor-panel__actions" aria-label="Save route">{panelActions}</footer>}
         </aside>
       </div>
     </section>

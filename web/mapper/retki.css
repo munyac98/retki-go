@@ -8,11 +8,14 @@ body { overflow: hidden; }
 .route-map { height: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
 .editor-panel {
  position: fixed; z-index: 4; top: 20px; left: 20px; width: 384px;
- max-height: calc(100dvh - 200px); height: auto; overflow-y: auto;
- display: grid; gap: 16px; padding: 20px; border: 1px solid #dddcd5;
+ max-height: calc(100dvh - 200px); height: auto; overflow: hidden;
+ display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #dddcd5;
  border-radius: 16px; background: rgb(255 255 255 / 97%);
- box-shadow: 0 20px 48px rgb(20 30 25 / 18%); scrollbar-width: thin;
+ box-shadow: 0 20px 48px rgb(20 30 25 / 18%); scrollbar-gutter: auto;
 }
+.editor-panel__scroll { display: grid; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 16px; padding: 20px; scrollbar-width: thin; }
+.editor-panel__actions { flex: 0 0 auto; display: grid; gap: 8px; padding: 12px 20px; border-top: 1px solid #dddcd5; background: #fff; }
+.editor-panel__actions .retki-save-status { max-height: 3.8em; overflow-y: auto; overflow-wrap: anywhere; }
 .retki-editor-heading { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; }
 .retki-editor-heading .eyebrow { color: #5d6058; font-weight: 500; font-size: 11px; }
 .retki-editor-heading h1 { margin: 3px 0 10px; font-size: 24px; font-weight: 550; letter-spacing: -.03em; }
@@ -67,7 +70,9 @@ body { overflow: hidden; }
 .retki-elevation[hidden] { display: block; }
 @media(max-width:760px){
  .route-map-shell { bottom: 120px; }
- .editor-panel { top: auto; bottom: 120px; left: 8px; right: 8px; width: auto; max-height: min(42dvh, calc(100dvh - 280px)); padding: 16px; gap: 12px; border-radius: 14px 14px 0 0; }
+ .editor-panel { top: auto; bottom: 120px; left: 8px; right: 8px; width: auto; max-height: min(42dvh, calc(100dvh - 280px)); padding: 0; gap: 0; border-radius: 14px 14px 0 0; }
+ .editor-panel__scroll { padding: 16px; gap: 12px; }
+ .editor-panel__actions { padding: 10px 16px; }
  .retki-editor-heading h1 { font-size: 21px; margin-bottom: 0; }
  .retki-editor-intro { display: none; }
  .retki-map-tools { top: 12px; left: 8px; right: auto; gap: 4px; padding: 4px; }
