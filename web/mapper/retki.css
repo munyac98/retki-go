@@ -229,3 +229,11 @@ body { overflow: hidden; }
 .retki-section-manager .section-route-scope input { width: auto; }
 .retki-section-manager .retki-section-add { min-height: 38px; background: #285b4d; border-color: #285b4d; color: white; }
 @media(max-width:760px) { .retki-section-manager .retki-range-heading { top: -10px; } }
+.retki-draft-recovery { width: min(420px, calc(100vw - 32px)); padding: 24px; border: 1px solid #d5dfd5; border-radius: 16px; background: #fff; color: #283e36; box-shadow: 0 16px 48px #14271d26; }
+.retki-draft-recovery::backdrop { background: rgb(22 36 29 / 35%); }
+.retki-draft-recovery h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; }
+.retki-draft-recovery p { margin: 0 0 18px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.retki-draft-recovery > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.retki-draft-recovery button { flex: 1; min-height: 42px; font-size: 13px; font-weight: 400; border-color: #d5dfd5; border-radius: 8px; }
+.retki-draft-recovery button:first-child { background: #285b4d; color: white; border-color: #285b4d; }
+.retki-draft-recovery [role="alert"] { color: #a43a30; }

@@ -9,11 +9,12 @@ import {recoverElevation} from './terrain-elevation';
 import {bindProfileHover} from './profile-hover';
 import {RouteReview} from './RouteReview';
 import {SectionManager} from './SectionManager';
+import {DraftRecoveryPrompt} from './DraftRecoveryPrompt';
 import {ProfileSectionEditor,profileDistance} from './ProfileSectionEditor';
 import {ElevationInspector,elevationRangeCoordinates,type ElevationAnalysis} from './ElevationInspector';
 import {RouteBuilder} from './upstream/editor/RouteBuilder';
 import {createRouteRenderer} from './route-renderer';
-import {editor,root,initial,flattened,saveDocument,setRideType,currentRideType} from './host';
+import {editor,root,initial,flattened,saveDocument,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft} from './host';
 import './upstream/styles.css';
 import './retki.css';
 
@@ -70,6 +71,8 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
+ const [pendingDraft,setPendingDraft]=useState(recoverableNewDraft);
+ const [draftError,setDraftError]=useState('');
  const [elevation,setElevation]=useState<ElevationState>(elevationState);
  useEffect(()=>{const listener=()=>setElevation(elevationState);elevationListeners.add(listener);listener();return()=>{elevationListeners.delete(listener);};},[]);
  const [message,setMessage]=useState('');const [saving,setSaving]=useState(false);const [type,changeType]=useState(currentRideType());
@@ -130,6 +133,10 @@ function App(){
  const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} onClick={()=>void save()}>{saving?'Saving…':'Save route'}</button>{message&&<p className="retki-save-status" role="status">{message}</p>}</>;
  const mapTools=<><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
+  {pendingDraft&&<DraftRecoveryPrompt name={pendingDraft.name} error={draftError} onChoose={restore=>{
+   try{resolveNewRouteDraft(restore);setPendingDraft(undefined);setDraftError('');if(restore)setMessage('Draft restored. Save to create this route.');}
+   catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
+  }}/>}
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
   <RouteBuilder onEditSection={editSection} createRenderer={createRenderer} panelHeader={panelHeader} panelFooter={panelFooter} panelActions={panelActions} mapTools={mapTools}/>
   {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setSectionsOpen(false)}/>}

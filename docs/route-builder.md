@@ -5,6 +5,9 @@ See the [phased route-builder roadmap](route-builder-roadmap.md) for the deliver
 Open the ride's **Routes** tab to draw a route or edit an existing drawn route. The route name is editable at the top of the drawer in both Build and Customize. Enter or leaving the field commits an undoable rename; Save persists it along with the route. Escape discards an uncommitted name edit. Variant names remain separate, explicitly labeled names for the group options.
 Save route stays in a persistent drawer footer in Build and Customize; settings, route review and routing preferences scroll above it. Save progress and errors remain visible there, and the action is disabled while saving or when the route is empty.
 
+**Draw a route** always opens an empty map. If this device has an unfinished new route for that ride, choose **Restore draft** or **Start fresh** before editing. Opening the empty editor does not overwrite that draft. Clearing an unsaved route removes its local draft, and saving it clears the new-route draft slot. Drafts for an existing saved route remain scoped to that route and can recover automatically when its saved baseline still matches. Local recovery is not server-side version history.
+
+
 The builder uses The Mapper's engine, editor and renderer. The [parity inventory](mapper-parity.md)
 records what moved across and what remains separate work. The [competitive audit](route-builder-competitive-audit.md) compares eight major planners and lists 152 detailed capabilities, gaps and proposed priorities.
 

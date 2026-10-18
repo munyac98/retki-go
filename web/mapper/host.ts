@@ -1,6 +1,6 @@
 import {documentFromSavedRoute, fromLegacy, flattened, point} from "./route-document";
 export {flattened} from "./route-document";
-import {surfaceReport,reportFacts} from "./surfaces";
+import {geometryKey,surfaceReport,reportFacts} from "./surfaces";
 import { RouteEditor, coordinate, routeDistanceMeters, routeAnchorOffset, type RouteDocument, type RoutingProvider, type RouteDocumentStore, type GeocodingProvider, type RouteEnrichmentProvider } from '@the-mapper/engine';
 
 export const root = document.getElementById('route-builder')!;
@@ -40,11 +40,40 @@ function restoreSavedElevations(doc:any){
  return doc;
 }
 function draftKey(){return `retki.mapper-draft.${root.dataset.rideId}.${routeID || 'new'}`;}
+function readDraft(){
+ try {
+  const value=JSON.parse(localStorage.getItem(draftKey()) || 'null');
+  return value?.baseline===baseline && value.document?.schemaVersion===1 && Array.isArray(value.document.waypoints) && Array.isArray(value.document.segments) ? value.document as RouteDocument : undefined;
+ } catch {return undefined;}
+}
+let pendingNewDraft = !routeID ? readDraft() : undefined;
+if(pendingNewDraft && !pendingNewDraft.waypoints.length && !pendingNewDraft.segments.length)pendingNewDraft=undefined;
+let hasWrittenNewDraft=false;
+export function recoverableNewDraft(){return pendingNewDraft;}
+export function resolveNewRouteDraft(restore:boolean){
+ const draft=pendingNewDraft;
+ if(restore && draft){editor.replaceDocument(restoreSavedElevations(draft));hasWrittenNewDraft=true;}
+ if(!restore){try{localStorage.removeItem(draftKey());}catch{/* Storage failure must not block starting a route. */}hasWrittenNewDraft=false;}
+ pendingNewDraft=undefined;
+}
 export const draftStore: RouteDocumentStore = {
- async load(){try{const value=JSON.parse(localStorage.getItem(draftKey()) || 'null');return value?.baseline===baseline && value.document ? restoreSavedElevations(value.document) : undefined;}catch{return undefined;}},
- async save(document){ localStorage.setItem(draftKey(),JSON.stringify({baseline,document})); },
+ async load(){return routeID ? restoreDraft() : undefined;},
+ async save(document){
+  // A newly opened empty editor must not overwrite unfinished work while its
+  // owner chooses whether to restore it. New routes never restore implicitly.
+  if(!routeID){
+   if(pendingNewDraft)return;
+   if(!document.waypoints.length && !document.segments.length){
+    if(hasWrittenNewDraft){localStorage.removeItem(draftKey());hasWrittenNewDraft=false;}
+    return;
+   }
+  }
+  localStorage.setItem(draftKey(),JSON.stringify({baseline,document}));
+  if(!routeID)hasWrittenNewDraft=true;
+ },
  async remove(){localStorage.removeItem(draftKey());},
 };
+function restoreDraft(){const draft=readDraft();return draft ? restoreSavedElevations(draft) : undefined;}
 window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
 export const geocoder: GeocodingProvider = { id:'mapbox',async search(request,context){
  const params=new URLSearchParams({q:request.query,limit:String(Math.min(request.limit || 5,5)),access_token:root.dataset.mapboxToken!});
