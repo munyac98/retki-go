@@ -18,7 +18,11 @@
 		return target;
 	};
 	for (const link of document.querySelectorAll("a[data-open-disclosure]")) {
-		link.addEventListener("click", () => { openTarget(link.hash)?.querySelector("input, select")?.focus({ preventScroll: true }); });
+		link.addEventListener("click", () => {
+			const field = openTarget(link.hash)?.querySelector("input, select");
+			// Focus after the browser finishes jumping to the fragment.
+			if (field) requestAnimationFrame(() => field.focus({ preventScroll: true }));
+		});
 	}
 	openTarget(location.hash);
 })();
