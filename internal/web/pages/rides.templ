@@ -194,21 +194,28 @@ templ rideRow(item rideOccurrence) {
 
 templ Organizers() {
 	@publicPage("For organizers", "organizers") {
-		<section class="organizers-page">
-			<div class="organizers-page__pitch">
-				<h1>Run a group ride? Get it in front of riders who aren't in your group chat yet.</h1>
-				<ul>
-					<li><strong>New riders can find you.</strong> Your rides show up for anyone looking nearby, with no invite, Facebook group or club membership needed.</li>
-					<li><strong>One link that's always up to date.</strong> Change a start time or cancel a date once and every rider sees it.</li>
-					<li><strong>Routes people can actually follow.</strong> Upload a GPX or draw the route on a map, and riders can preview it or load it onto their bike computer.</li>
-					<li><strong>Nothing for your riders to sign up for.</strong> They just open the link.</li>
-				</ul>
-				<div class="organizers-page__cta">
-					<a class="button" href="/login">List your ride</a>
-					<small>Free, and takes about five minutes.</small>
-				</div>
+		<header class="page-head">
+			<div>
+				<p class="eyebrow">For organizers</p>
+				<h1>List your group ride</h1>
+				<p class="page-head__description">Put your ride on the map so riders nearby can find it. Listing is free, and riders don't need an account to see it.</p>
 			</div>
-		</section>
+			<a class="button" href="/login">List your ride</a>
+		</header>
+		<ul class="feature-cards">
+			<li>
+				<h2>Riders nearby can find it</h2>
+				<p>Your ride shows on the map and in search for anyone in the area, not just people already in your group chat.</p>
+			</li>
+			<li>
+				<h2>Change a date once</h2>
+				<p>Move a start time or cancel a ride, and the ride page and calendar feeds update for everyone.</p>
+			</li>
+			<li>
+				<h2>Share the route</h2>
+				<p>Upload a GPX file or draw the route on a map. Riders can preview it and download it to their bike computer.</p>
+			</li>
+		</ul>
 	}
 }
 
