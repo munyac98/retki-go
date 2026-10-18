@@ -3,11 +3,12 @@ import {createRoot} from 'react-dom/client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {MAPBOX_STYLES} from '@the-mapper/mapbox';
 import {MapGlContributionRegistry} from '@the-mapper/map-gl';
-import {routeElevationMetrics} from '@the-mapper/engine';
+import {routeElevationMetrics,routeAnchorOffset} from '@the-mapper/engine';
 import {geometryKey} from './surfaces';
 import {recoverElevation} from './terrain-elevation';
 import {bindProfileHover} from './profile-hover';
 import {RouteReview} from './RouteReview';
+import {SectionManager} from './SectionManager';
 import {ProfileSectionEditor,profileDistance} from './ProfileSectionEditor';
 import {ElevationInspector,elevationRangeCoordinates,type ElevationAnalysis} from './ElevationInspector';
 import {RouteBuilder} from './upstream/editor/RouteBuilder';
@@ -76,6 +77,8 @@ function App(){
  const [range,setRange]=useState<readonly [number,number] | null>(null);
  const [selecting,setSelecting]=useState(false);
  const [climbsOpen,setClimbsOpen]=useState(false);
+ const [sectionsOpen,setSectionsOpen]=useState(false);
+ const [selectedSectionId,setSelectedSectionId]=useState<string>();
  const points=useMemo(()=>flattened(document),[document.segments,document.activeVariantId]);
  const analysis=useMemo(()=>(window as any).RetkiRouteVisuals.analyzeElevation(points) as ElevationAnalysis|null,[points]);
  const shape=geometryKey(document);
@@ -83,15 +86,22 @@ function App(){
  const profileControls=useRef<any>(null);
  useEffect(()=>editor.subscribe(()=>setDocument(editor.document)),[]);
  useEffect(()=>changeType(currentRideType(document)),[document.activeVariantId,document.extensions]);
- useEffect(()=>{setRange(null);setSelecting(false);setClimbsOpen(false);},[shape,document.activeVariantId]);
+ useEffect(()=>{setRange(null);setSelecting(false);setClimbsOpen(false);setSectionsOpen(false);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
  useEffect(()=>{if(!profile.current)return;profileControls.current=(window as any).RetkiRouteVisuals.renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),(p:any)=>{
   if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  },{
   ...(selecting?{onSelectRange:(start:number,end:number)=>setRange([start,end])}:{}),
   onToggleSelection:toggleSectionSelection,
-  onToggleClimbs:()=>{setSelecting(false);setRange(null);setClimbsOpen(!climbsOpen);},climbsOpen,
- });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen]);
+  onToggleClimbs:()=>{setSelecting(false);setRange(null);setSectionsOpen(false);setClimbsOpen(!climbsOpen);},climbsOpen,
+  onManageSections:toggleSections,sectionsOpen,
+ });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,sectionsOpen]);
+ useEffect(()=>{
+  const selected=document.sections.find(section=>section.id===selectedSectionId);
+  const start=selected&&routeAnchorOffset(document,selected.start),end=selected&&routeAnchorOffset(document,selected.end);
+  if(sectionsOpen && start!==undefined && end!==undefined)profileControls.current?.setSelection(start,end);
+  else if(!selecting)profileControls.current?.setSelection(null);
+ },[sectionsOpen,selectedSectionId,document.sections,points]);
  useEffect(()=>{
   const m=activeMap;if(!m)return;
   const apply=()=>{
@@ -106,8 +116,10 @@ function App(){
   return()=>{m.off('style.load',apply);};
  },[terrain,theme]);
  const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
+ function toggleSections(){setSelecting(false);setRange(null);setClimbsOpen(false);setSectionsOpen(!sectionsOpen);}
+ function editSection(id:string){setSelectedSectionId(id);setSelecting(false);setRange(null);setClimbsOpen(false);setSectionsOpen(true);}
  function toggleSectionSelection(){
-  setClimbsOpen(false);
+  setClimbsOpen(false);setSectionsOpen(false);
   if(selecting){setSelecting(false);setRange(null);return;}
   const total=profileDistance(document),view=profileControls.current?.getViewport();
   if(total>1){setSelecting(true);setRange(view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);}
@@ -119,14 +131,15 @@ function App(){
  const mapTools=<><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
-  <RouteBuilder createRenderer={createRenderer} panelHeader={panelHeader} panelFooter={panelFooter} panelActions={panelActions} mapTools={mapTools}/>
+  <RouteBuilder onEditSection={editSection} createRenderer={createRenderer} panelHeader={panelHeader} panelFooter={panelFooter} panelActions={panelActions} mapTools={mapTools}/>
+  {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setSectionsOpen(false)}/>}
   {climbsOpen&&analysis&&<ElevationInspector analysis={analysis} getMap={()=>activeMap} onClose={()=>setClimbsOpen(false)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
    if(activeMap){const bounds=new(window as any).mapboxgl.LngLatBounds();for(const coordinate of elevationRangeCoordinates(analysis,start,end))bounds.extend(coordinate);activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}
    if(window.innerWidth<=760)setClimbsOpen(false);
   }}/>}
   {range && <ProfileSectionEditor analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>profileControls.current?.setSelection(start,end)} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage("Section added. Undo is available; save when ready.");}}/>}
-  {document.segments.length>0 && !routeElevationMetrics(document) && <div className="retki-elevation-message" role="status"><button type="button" aria-label="Select section" aria-pressed={selecting} onClick={toggleSectionSelection}>Section</button><span>{elevation==='loading'?'Loading terrain elevation…':'Elevation unavailable for this route. Imported heights are preserved when supplied.'}</span>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>}
+  {document.segments.length>0 && !routeElevationMetrics(document) && <div className="retki-elevation-message" role="status"><button type="button" aria-label="Select section" aria-pressed={selecting} onClick={toggleSectionSelection}>Section</button><button type="button" aria-label="Manage sections" aria-pressed={sectionsOpen} onClick={toggleSections}>Sections</button><span>{elevation==='loading'?'Loading terrain elevation…':'Elevation unavailable for this route. Imported heights are preserved when supplied.'}</span>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>}
   <div ref={profile} id="route-elevation-profile" className="elevation-profile retki-elevation" hidden role="region" aria-label="Route elevation profile"/>
  </>;
 }

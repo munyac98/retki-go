@@ -162,7 +162,7 @@
 		});
 		L.setAttribute("aria-pressed", "false"), L.disabled = !!c.onSelectRange;
 		let ce = I("Reset profile zoom", "Reset", "<path d=\"M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5\"/>", () => fe(0, d));
-		ce.hidden = p[0] === 0 && p[1] === d, c.onToggleSelection && I("Select section", "Section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", c.onToggleSelection).setAttribute("aria-pressed", String(!!c.onSelectRange)), c.onToggleClimbs && I("Inspect climbs", `Climbs ${l.climbs.length}`, "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/>", c.onToggleClimbs).setAttribute("aria-pressed", String(!!c.climbsOpen));
+		ce.hidden = p[0] === 0 && p[1] === d, c.onToggleSelection && I("Select section", "Section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", c.onToggleSelection).setAttribute("aria-pressed", String(!!c.onSelectRange)), c.onManageSections && I("Manage sections", "Sections", "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", c.onManageSections).setAttribute("aria-pressed", String(!!c.sectionsOpen)), c.onToggleClimbs && I("Inspect climbs", `Climbs ${l.climbs.length}`, "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/>", c.onToggleClimbs).setAttribute("aria-pressed", String(!!c.climbsOpen));
 		let le = document.createElement("div");
 		le.className = "elevation-profile__grade-legend";
 		let ue = [
@@ -3480,23 +3480,24 @@ var J = "the-mapper-route-alternatives", Gn = "the-mapper-route-alternatives-cas
 				longitude: e.lngLat.lng,
 				latitude: e.lngLat.lat
 			};
-			t.moved ? this.emit({
+			if (t.moved) this.emit({
 				type: "segment.move",
 				segmentId: t.segmentId,
 				coordinate: n
-			}) : this.queuePrimaryClick(() => this.emit({
-				type: "target.activate",
-				target: {
-					kind: "segment",
-					segmentId: t.segmentId
-				},
-				coordinate: n,
-				screenPoint: {
-					x: e.point.x,
-					y: e.point.y
-				},
-				trigger: "primary"
-			}));
+			});
+			else {
+				let t = this.targetAt(e.point);
+				this.queuePrimaryClick(() => this.emit({
+					type: "target.activate",
+					target: t,
+					coordinate: n,
+					screenPoint: {
+						x: e.point.x,
+						y: e.point.y
+					},
+					trigger: "primary"
+				}));
+			}
 		});
 	}
 	targetAt(e) {

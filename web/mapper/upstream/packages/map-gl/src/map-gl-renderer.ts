@@ -1015,10 +1015,15 @@ class MapGlRendererSession implements RouteRendererSession {
       this.suppressClickUntil = Date.now() + 500;
       const coordinate = { longitude: event.lngLat.lng, latitude: event.lngLat.lat };
       if (drag.moved) this.emit({ type: "segment.move", segmentId: drag.segmentId, coordinate });
-      else this.queuePrimaryClick(() => this.emit({
-        type: "target.activate", target: { kind: "segment", segmentId: drag.segmentId },
-        coordinate, screenPoint: { x: event.point.x, y: event.point.y }, trigger: "primary",
-      }));
+      else {
+        // A click on a section must select that section, while a drag still
+        // reshapes its underlying leg. Preserve the same hit priority as taps.
+        const target = this.targetAt(event.point);
+        this.queuePrimaryClick(() => this.emit({
+          type: "target.activate", target,
+          coordinate, screenPoint: { x: event.point.x, y: event.point.y }, trigger: "primary",
+        }));
+      }
     });
   }
 

@@ -53,7 +53,7 @@ Save to retain variants across devices. History is local to the editing session.
 
 ## Customize
 
-**Customize** contains route appearance, custom annotation types, marker editing,
+**Customize** contains route appearance, marker editing,
 surface checks and GPX import/export. Choose solid colors or gradients, edit
 gradient colors/repeats, and control map labels. Texture cues are reserved for detected gravel and off-road surfaces;
 there is no manual line-texture picker. Older decorative tiles remain stored
@@ -77,9 +77,9 @@ The recovery message sits inside the drawer; it does not cover map guidance.
 
 Uploaded sprite assets need durable storage and are not exposed by this integration.
 
-Use custom annotation types for effort zones or other sections. Edit their names and colors in Customize, or remove an unused type with its trash icon. Choose the type in the profile section form; there is no separate map drawing or automatic new-leg section mode. Sections use
+Use custom annotation types for effort zones or other sections. Open **Sections** in the elevation toolbar to manage saved sections and their types. Edit type names and colors there, or remove an unused type with its trash icon. Types used by any variant are protected from deletion. Choose the type in the profile section form; there is no separate map drawing or automatic new-leg section mode. Sections use
 anchors on the path; their boundaries can be dragged, and their labels, styles
-and variant scope can be edited. Markers include regroup, café, food, water,
+and variant scope can be edited in the profile-side Sections panel. Selecting a saved section highlights its range in the chart. The map’s Edit section action opens this same panel. Markers include regroup, café, food, water,
 repair, first aid, hazards, toilets, parking, lodging, viewpoints and photo stops.
 Their menus support structured fields and assignment to selected variants. The stop editor uses category icons, places the custom name first, and stays above the map controls and drawer. Menus fit within the map area and scroll independently on smaller screens; Escape or the close button dismisses them. Map marker glyphs themselves still need the icon treatment tracked in the roadmap.
 
@@ -235,8 +235,7 @@ generation and archives future inherited dates together. Past dates and individu
 edited dates remain; they are not silently swept into a bulk operation. Dates that
 were edited separately must be reviewed separately.
 
-**Customize** starts with route appearance, then groups section types, sections and
-markers, followed by surface detection and GPX import/export. Appearance opens by
+**Customize** starts with route appearance, followed by markers, surface detection and GPX import/export. Sections and their types live beside the elevation profile. Appearance opens by
 default: choose a color style, edit its solid color or gradient colors, adjust the
 gradient pattern, then shared animation and map labels. The solid-color picker is
 shown only for solid lines, so it cannot accidentally replace a gradient while

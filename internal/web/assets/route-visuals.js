@@ -140,6 +140,10 @@
 			const selectButton = button('Select section', 'Section', '<path d="M8 4H4v16h4m8-16h4v16h-4M8 12h8"/>', options.onToggleSelection);
 			selectButton.setAttribute('aria-pressed', String(!!options.onSelectRange));
 		}
+		if (options.onManageSections) {
+			const manageButton = button('Manage sections', 'Sections', '<path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/>', options.onManageSections);
+			manageButton.setAttribute('aria-pressed', String(!!options.sectionsOpen));
+		}
 		if (options.onToggleClimbs) {
 			const climbsButton = button('Inspect climbs', `Climbs ${analysis.climbs.length}`, '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/>', options.onToggleClimbs);
 			climbsButton.setAttribute('aria-pressed', String(!!options.climbsOpen));

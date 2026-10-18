@@ -16,7 +16,7 @@ modules have explicit responsibilities:
 - `host.ts`: authenticated Go endpoints, local recovery and atomic saving. Full graph data is retained alongside path snapshots required by the Go API and GPX export.
 - `upstream/editor/RouteBuilder.tsx`: Retki's builder shell, route interactions and command wiring. The copied editor UI is now an application fork, rather than an unchanged upstream playground.
 - `upstream/editor/useRouteBranch.ts`: branch drawing/routing/cancellation lifecycle.
-- `upstream/editor/SectionSettings.tsx`: selected section controls and variant assignment.
+- `SectionManager.tsx`: saved sections and type definitions beside the elevation profile. `upstream/editor/SectionSettings.tsx` supplies the single selected-section form and variant assignment.
 - `preview.ts`: read-only public-page host, stop details, profile and in-place variant navigation.
 
 The unused standalone builder/public renderer, integration-lab mode and provider/

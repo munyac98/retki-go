@@ -12,13 +12,11 @@ import {
 import {
   coordinate,
   coordinateDistanceMeters,
-  createRouteDocument,
   nearestLineOffset,
   nearestRouteAnchor,
   routeDistanceMeters,
   routeElevationMetrics,
   routeVariantGeometries,
-  RouteEditor,
   RoutePlanner,
   type Coordinate,
   type RouteAlternativeSummary,
@@ -49,7 +47,6 @@ import {
   type RouteMapHandle,
 } from "@the-mapper/react";
 import { RouteStyleEditor } from "./RouteStyleEditor";
-import { AnnotationTypesEditor } from "./AnnotationTypesEditor";
 import { MarkersEditor } from "./MarkersEditor";
 import { LocationSearch } from "./LocationSearch";
 import { RouteLegend } from "./RouteLegend";
@@ -57,7 +54,6 @@ import { RouteVariantsEditor } from "./RouteVariantsEditor";
 import { MapActionIcon } from "./MapActionIcon";
 import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
-import { SectionSettings } from "./SectionSettings";
 import { SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { errorMessage } from "../error-message";
 import {savedSurfaceFacts} from "../../surfaces";
@@ -75,11 +71,13 @@ export function RouteBuilder({
   panelFooter,
   panelActions,
   mapTools,
+  onEditSection,
 }: Readonly<{
   panelHeader?: ReactNode;
   panelFooter?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
+  onEditSection(sectionId: string): void;
   contextActions?: RouteContextActionRegistry;
   createRenderer: (dependencies: Readonly<{
     assets: MarkerAssetRegistry;
@@ -100,8 +98,6 @@ export function RouteBuilder({
   useEditorHistoryShortcuts(editor);
   const [name, setName] = useState(route.name);
   const [workspaceMode, setWorkspaceMode] = useState<"build" | "customize">("build");
-  const [selectedSectionId, setSelectedSectionId] = useState<string>();
-  const [sectionEditScope, setSectionEditScope] = useState<"active" | "linked">("active");
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [importError, setImportError] = useState<string>();
   const routeMap = useRef<RouteMapHandle>(null);
@@ -136,7 +132,6 @@ export function RouteBuilder({
   });
   const plannerState = useRoutePlanner(planner);
   const draftStatus = useRouteDraft(editor, draftStore);
-  const selectedSection = route.sections.find(({ id }) => id === selectedSectionId);
   const distanceKilometers = routeDistanceMeters(route) / 1_000;
   const elevation = routeElevationMetrics(route);
   const hasManualGeometry = route.segments.some(({ source }) => source?.providerId === "manual");
@@ -220,7 +215,6 @@ export function RouteBuilder({
   ]);
 
   useEffect(() => setName(route.name), [route.name]);
-  useEffect(() => setSectionEditScope("active"), [selectedSectionId]);
   useEffect(() => () => planner.destroy(), [planner]);
   useEffect(() => {
     surfaceRequest.current?.abort();
@@ -372,7 +366,6 @@ export function RouteBuilder({
     try {
       if (file.size > 5 * 1024 * 1024) throw new Error("Choose a GPX file smaller than 5 MiB.");
       editor.replaceDocument(importGpxRoute(await file.text(), { id: route.id }));
-      setSelectedSectionId(undefined);
       setImportError(undefined);
     } catch (error) {
       setImportError(errorMessage(error, "GPX import failed."));
@@ -497,7 +490,7 @@ export function RouteBuilder({
       label: "Edit section",
       group: "section",
       icon: "section.edit",
-      run: () => setSelectedSectionId(target.sectionId),
+      run: () => onEditSection(target.sectionId),
     }, {
       id: "section.remove",
       label: "Remove section",
@@ -506,7 +499,6 @@ export function RouteBuilder({
       tone: "danger",
       run: () => {
         editor.execute({ type: "section.remove", sectionId: target.sectionId });
-        setSelectedSectionId(undefined);
       },
     }];
     if (target.kind !== "segment") return [];
@@ -743,38 +735,6 @@ export function RouteBuilder({
                   />
                 </>
               )}
-              {routeActionTarget?.kind === "section" && (
-                <>
-                  <label>
-                    Label
-                    <input
-                      key={routeActionTarget.sectionId}
-                      defaultValue={route.sections.find(({ id }) => id === routeActionTarget.sectionId)?.name ?? ""}
-                      onBlur={(event) => editor.execute({
-                        type: "section.update",
-                        sectionId: routeActionTarget.sectionId,
-                        name: event.target.value.trim() || null,
-                      })}
-                    />
-                  </label>
-                  <label>
-                    Type
-                    <select
-                      value={route.sections.find(({ id }) => id === routeActionTarget.sectionId)?.annotationTypeId ?? ""}
-                      onChange={(event) => editor.execute({
-                        type: "section.update",
-                        sectionId: routeActionTarget.sectionId,
-                        annotationTypeId: event.target.value || null,
-                      })}
-                    >
-                      <option value="">No type</option>
-                      {route.annotationTypes.map((annotationType) => (
-                        <option key={annotationType.id} value={annotationType.id}>{annotationType.label}</option>
-                      ))}
-                    </select>
-                  </label>
-                </>
-              )}
             </RouteContextMenu>
           )}
           <RouteLegend
@@ -856,8 +816,7 @@ export function RouteBuilder({
                   }
                   const cleared = editor.execute({ type: "route.clear" });
                   void draftStore.save(cleared).catch(() => undefined);
-                  setSelectedSectionId(undefined);
-                  cancelBranch();
+                              cancelBranch();
                   setConfirmingClear(false);
                 }}
               >
@@ -925,10 +884,7 @@ export function RouteBuilder({
           {workspaceMode === "customize" && (
             <>
               <RouteStyleEditor editor={editor} route={route} assets={markerAssets} />
-              <AnnotationTypesEditor
-                editor={editor}
-                route={route}
-              />
+
             </>
           )}
 
@@ -994,29 +950,6 @@ export function RouteBuilder({
                 </button>
               </div>
             </div>
-          )}
-
-          {workspaceMode === "customize" && selectedSection && (
-            <SectionSettings editor={editor} route={route} section={selectedSection} scope={sectionEditScope} onScopeChange={setSectionEditScope} onClose={() => setSelectedSectionId(undefined)} />
-          )}
-
-          {workspaceMode === "customize" && route.sections.length > 0 && (
-            <section className="control-card" aria-labelledby="sections-heading">
-              <h3 id="sections-heading">Sections</h3>
-              <ul>
-                {route.sections.map((section, index) => (
-                  <li key={section.id}>
-                    <button
-                      type="button"
-                      aria-pressed={section.id === selectedSectionId}
-                      onClick={() => setSelectedSectionId(section.id)}
-                    >
-                      {section.name || `Section ${index + 1}`}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
           )}
 
           {workspaceMode === "customize" && (

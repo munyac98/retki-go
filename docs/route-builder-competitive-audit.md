@@ -14,7 +14,7 @@ Retki findings come from the actual editor/engine, host adapters, Go routing pro
 
 Implementation evidence:
 
-- [Editor integration](../web/mapper/main.tsx), [persistence/provider adapters](../web/mapper/host.ts), [editor controls](../web/mapper/upstream/editor/RouteBuilder.tsx).
+- [Editor integration](../web/mapper/main.tsx), [persistence/provider adapters](../web/mapper/host.ts), [editor controls](../web/mapper/upstream/editor/RouteBuilder.tsx), [profile-side section management](../web/mapper/SectionManager.tsx).
 - [Renderer lifecycle](../web/mapper/upstream/packages/map-gl/src/map-gl-renderer.ts), [profile and terrain sampler](../internal/web/assets/route-visuals.js), [route review](../web/mapper/RouteReview.tsx).
 - [Mapbox adapter](../internal/routes/mapbox.go), [BRouter adapter](../internal/routes/brouter.go), [GPX package](../web/mapper/upstream/packages/gpx/src), [operating limits](route-builder.md).
 
