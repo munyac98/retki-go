@@ -895,7 +895,7 @@ func Organizers() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = publicPage("For organizers", "organizers").Render(templ.WithChildren(ctx, templ_7745c5c3_Var39), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = publicPage("List your group ride", "Put your group ride on the map so riders nearby can find it. Listing is free, and riders don't need an account.", "organizers").Render(templ.WithChildren(ctx, templ_7745c5c3_Var39), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
