@@ -286,6 +286,11 @@ class MapGlRendererSession implements RouteRendererSession {
   }
 
   setDocument(document: RouteDocument): void {
+    if (document.segments !== this.document.segments || document.waypoints !== this.document.waypoints) {
+      this.lineDrag = undefined;
+      this.map.dragPan.enable();
+      if (this.ready) source(this.map, ROUTE_DRAG_SOURCE_ID).setData(emptyLineGeoJson());
+    }
     this.document = this.options.decorativePatterns === false ? withoutDecorativePatterns(document) : document;
     this.render();
     for (const session of this.contributionSessions.values()) session.setDocument?.(document);

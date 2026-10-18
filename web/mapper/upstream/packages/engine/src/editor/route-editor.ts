@@ -61,7 +61,7 @@ export class RouteEditor {
       });
     });
     if (options.history !== "ignore") {
-      this.#history.record(patches, inversePatches, options.historyGroup);
+      this.#history.record(patches, inversePatches, options.historyGroup, affectsGeometry(command) ? previous : undefined);
     }
     this.#document = document;
     if (document !== previous) this.#notify({ type: "command", command });
@@ -79,7 +79,7 @@ export class RouteEditor {
       }
     });
     if (options.history !== "ignore") {
-      this.#history.record(patches, inversePatches, options.historyGroup);
+      this.#history.record(patches, inversePatches, options.historyGroup, commands.some(affectsGeometry) ? previous : undefined);
     }
     this.#document = document;
     if (document !== previous) this.#notify({ type: "commands", commands });
@@ -117,4 +117,15 @@ export class RouteEditor {
   #notify(change: RouteEditorChange) {
     for (const listener of this.#listeners) listener(this.#document, change);
   }
+}
+
+// Geometry commands need their immutable pre-action document: routing and terrain
+// arrive asynchronously outside the waypoint patch. Capture the settled state on
+// undo for exact redo, including segment IDs and annotation anchors. Other edits
+// keep small patches so undoing a name/color cannot discard a routing result.
+function affectsGeometry(command: RouteEditorCommand) {
+  return command.type.startsWith("waypoint.") || command.type === "segments.replace"
+    || ["route.clear", "route.reverse", "route.closeLoop", "route.openLoop", "variant.add",
+      "variant.remove", "variant.select", "variant.branch.add", "variant.branch.assign",
+      "variant.branch.unassign"].includes(command.type);
 }

@@ -1,4 +1,4 @@
-import { A as e, C as t, D as n, E as r, M as i, N as a, O as o, P as s, S as c, T as l, _ as u, a as d, b as f, c as p, d as m, f as h, g, h as _, i as v, j as y, k as b, l as x, m as S, n as C, o as w, p as T, r as ee, s as te, t as ne, u as re, v as ie, w as ae, x as oe, y as E } from "./route-renderer-DuInCave.js";
+import { A as e, C as t, D as n, E as r, M as i, N as a, O as o, P as s, S as c, T as l, _ as u, a as d, b as f, c as p, d as m, f as h, g, h as _, i as v, j as y, k as b, l as x, m as S, n as C, o as w, p as T, r as ee, s as te, t as ne, u as re, v as ie, w as ae, x as oe, y as E } from "./route-renderer-0LTgQG9T.js";
 //#region \0rolldown/runtime.js
 var D = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), se = /* @__PURE__ */ D(((e) => {
 	function t(e, t) {
@@ -8073,7 +8073,7 @@ var _e = class {
 	#d;
 	constructor(e, t, n = {}) {
 		this.editor = e, this.provider = t, this.options = n, this.#l = n.createId ?? (() => crypto.randomUUID()), this.#u = n.debounceMs ?? 250, this.#d = n.resultCache ?? new me(), this.#r = xe(e.document), this.rememberDocumentPairs(e.document), this.#c = e.subscribe((e, t) => {
-			e.geometryLocked ? this.cancelRouting() : t.type === "document.replace" ? (this.#r = xe(e), this.#i = [], this.#a = void 0, this.rememberDocumentPairs(e), this.cancelRouting(), Ce(e).some(([t, n]) => !Te(e, t, n)) && this.schedule()) : (t.type === "command" ? [t.command] : t.type === "commands" ? t.commands : []).some((e) => e.type === "variant.select" || e.type === "variant.remove" || e.type === "variant.branch.add") ? (this.#r = xe(e), this.#i = [], this.#a = void 0, this.rememberDocumentPairs(e), this.cancelRouting()) : be(e, t, this.#r) && (this.#r = xe(e), this.schedule());
+			e.geometryLocked ? this.cancelRouting() : (t.type === "history.undo" || t.type === "history.redo") && xe(e) !== this.#r || t.type === "document.replace" ? (this.#r = xe(e), this.#i = [], this.#a = void 0, this.rememberDocumentPairs(e), this.cancelRouting(), Ce(e).some(([t, n]) => !Te(e, t, n)) && this.schedule()) : (t.type === "command" ? [t.command] : t.type === "commands" ? t.commands : []).some((e) => e.type === "variant.select" || e.type === "variant.remove" || e.type === "variant.branch.add") ? (this.#r = xe(e), this.#i = [], this.#a = void 0, this.rememberDocumentPairs(e), this.cancelRouting()) : be(e, t, this.#r) && (this.#r = xe(e), this.schedule());
 		}), !e.document.geometryLocked && e.document.waypoints.length >= 2 && this.schedule();
 	}
 	get state() {
@@ -8312,7 +8312,7 @@ function be(e, t, n) {
 }
 function xe(e) {
 	let t = e.waypoints.map(({ id: e, coordinate: t }) => `${e}:${t.longitude},${t.latitude}`).join(";");
-	return `${e.closed ? "closed" : "open"}:${t}`;
+	return `${e.activeVariantId ?? "primary"}:${e.closed ? "closed" : "open"}:${t}`;
 }
 function Se(e) {
 	let t = e.waypoints.map(({ coordinate: e }) => e), n = t[0];
@@ -15087,31 +15087,41 @@ function ja() {
 				C(null), T(!1), u("Section added. Undo is available; save when ready.");
 			}
 		}),
-		t.segments.length > 0 && !e(t) && /* @__PURE__ */ (0, N.jsxs)("div", {
+		t.segments.length > 0 && !e(t) && /* @__PURE__ */ (0, N.jsxs)("section", {
 			className: "retki-elevation-message",
-			role: "status",
-			children: [
-				/* @__PURE__ */ (0, N.jsx)("button", {
-					type: "button",
-					"aria-label": "Select section",
-					"aria-pressed": w,
-					onClick: O,
-					children: "Section"
-				}),
-				/* @__PURE__ */ (0, N.jsx)("button", {
-					type: "button",
-					"aria-label": "Manage sections",
-					"aria-pressed": re,
-					onClick: fe,
-					children: "Sections"
-				}),
-				/* @__PURE__ */ (0, N.jsx)("span", { children: s === "loading" ? "Loading terrain elevation…" : "Elevation unavailable for this route. Imported heights are preserved when supplied." }),
-				s !== "loading" && /* @__PURE__ */ (0, N.jsx)("button", {
+			"aria-label": "Route elevation status",
+			children: [/* @__PURE__ */ (0, N.jsxs)("div", {
+				className: "elevation-profile__header",
+				children: [/* @__PURE__ */ (0, N.jsx)("span", {
+					className: "elevation-profile__title",
+					children: "Elevation"
+				}), /* @__PURE__ */ (0, N.jsxs)("div", {
+					className: "elevation-profile__actions",
+					children: [/* @__PURE__ */ (0, N.jsx)("button", {
+						type: "button",
+						"aria-label": "Select section",
+						"aria-pressed": w,
+						onClick: O,
+						children: "Add section"
+					}), /* @__PURE__ */ (0, N.jsx)("button", {
+						type: "button",
+						"aria-label": "Manage sections",
+						"aria-pressed": re,
+						onClick: fe,
+						children: "Manage sections"
+					})]
+				})]
+			}), /* @__PURE__ */ (0, N.jsxs)("div", {
+				className: "retki-elevation-status",
+				children: [/* @__PURE__ */ (0, N.jsx)("p", {
+					role: "status",
+					children: s === "loading" ? "Loading terrain elevation…" : "No elevation data is available for this route yet."
+				}), s !== "loading" && /* @__PURE__ */ (0, N.jsx)("button", {
 					type: "button",
 					onClick: () => Ea?.(),
 					children: "Retry elevation"
-				})
-			]
+				})]
+			})]
 		}),
 		/* @__PURE__ */ (0, N.jsx)("div", {
 			ref: le,

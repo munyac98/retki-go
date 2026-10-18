@@ -28,7 +28,11 @@ the next leg explicitly. Existing saved geometry opens without rerouting.
 use that routing preference; existing geometry stays intact. Other variants keep
 their preferences. Reverse, open/close loop, point visibility, undo/redo and
 confirmed clearing are in the toolbar. Cmd/Ctrl-Z and Cmd/Ctrl-Shift-Z use the
-mapper's command history, including variant and annotation edits.
+mapper's command history, including variant and annotation edits. Undoing a
+waypoint change restores its matching calculated geometry immediately; redo
+restores the same segment IDs and shape without another provider request when
+that geometry is complete. Late routing replies cannot overwrite an undo.
+History retains up to 100 actions in memory and clears when the document is replaced.
 
 ## Variants and alternate branches
 
@@ -108,7 +112,7 @@ on the map before saving a section. Its distance, ascent, descent and net averag
 then **Add section**. This is one undoable action and does not reroute or change
 geometry. Cancel or Escape removes the preview. Switching variants or changing
 the path clears the selection so it cannot be applied to a different route.
-Ranges must span at least 1 metre and stay inside the active path. Distance fields trim unnecessary zeros (`0`, `5`, `0.425`) while retaining metre precision. Without heights, the profile area still offers Section and distance entry, with elevation metrics marked unavailable. If heights arrive during entry, the form is preserved for the same route geometry.
+Ranges must span at least 1 metre and stay inside the active path. Distance fields trim unnecessary zeros (`0`, `5`, `0.425`) while retaining metre precision. Without heights, the profile area still offers Add section, Manage sections and distance entry, with elevation metrics marked unavailable. If heights arrive during entry, the form is preserved for the same route geometry.
 
 **Route review**, above the save controls, checks the active route for leg gaps,
 sparse geometry, possible retracing and steep uphill windows (at least 150 m,

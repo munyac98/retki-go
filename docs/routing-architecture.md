@@ -19,8 +19,20 @@ profiles. When Mapbox is unavailable or cannot find a road route, BRouter is
 also the fallback. BRouter uses `fastbike` for road, `trekking` for gravel, and
 `mtb` for mountain-bike requests. Mapbox Directions does not return elevation
 samples, so the editor reports elevation as unavailable for a successful
-Mapbox route instead of displaying a false zero. Elevation enrichment is a
-required follow-up before calling the Mapbox path feature-complete.
+Mapbox route instead of displaying a false zero. Elevation enrichment is
+handled in the editor through bounded Mapbox terrain sampling when coverage is
+available. Missing heights remain unavailable; zero is a valid sea-level height,
+not a missing value. BRouter heights are accepted only when every returned point
+has an elevation.
+
+The current local trial uses `ROUTING_PROVIDER=brouter` in the ignored `.env`.
+Restart the application after changing this setting. Map display and geocoding
+still use Mapbox; the Render blueprint retains its existing production provider.
+Set `ROUTING_PROVIDER=mapbox` and restart to compare road routes. Existing saved
+geometry is preserved: add or move a waypoint, or explicitly recalculate a leg,
+to exercise the newly selected provider. The public BRouter endpoint is a trial
+service dependency, not a production capacity guarantee. Review route quality,
+latency and availability before a launch provider decision.
 
 ## Quality gate
 

@@ -137,7 +137,7 @@
 		const resetButton = button('Reset profile zoom', 'Reset', '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>', () => setView(0, total));
 		resetButton.hidden = view[0] === 0 && view[1] === total;
 		if (options.onToggleSelection) {
-			const selectButton = button('Select section', 'Section', '<path d="M8 4H4v16h4m8-16h4v16h-4M8 12h8"/>', options.onToggleSelection);
+			const selectButton = button('Select section', 'Add section', '<path d="M8 4H4v16h4m8-16h4v16h-4M8 12h8"/>', options.onToggleSelection);
 			selectButton.setAttribute('aria-pressed', String(!!options.onSelectRange));
 		}
 		if (options.onManageSections) {

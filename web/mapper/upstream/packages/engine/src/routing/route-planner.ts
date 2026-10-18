@@ -78,6 +78,15 @@ export class RoutePlanner {
         this.cancelRouting();
         return;
       }
+      if ((change.type === "history.undo" || change.type === "history.redo") && waypointSignature(document) !== this.#signature) {
+        this.#signature = waypointSignature(document);
+        this.#candidates = [];
+        this.#candidatePair = undefined;
+        this.rememberDocumentPairs(document);
+        this.cancelRouting();
+        if (routingWaypointPairs(document).some(([start, end]) => !segmentForPair(document, start, end))) this.schedule();
+        return;
+      }
       if (change.type === "document.replace") {
         this.#signature = waypointSignature(document);
         this.#candidates = [];
@@ -472,7 +481,7 @@ function waypointSignature(document: RouteDocument): string {
   const waypoints = document.waypoints
     .map(({ id, coordinate }) => `${id}:${coordinate.longitude},${coordinate.latitude}`)
     .join(";");
-  return `${document.closed ? "closed" : "open"}:${waypoints}`;
+  return `${document.activeVariantId ?? "primary"}:${document.closed ? "closed" : "open"}:${waypoints}`;
 }
 
 function routingWaypoints(document: RouteDocument) {

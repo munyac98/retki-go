@@ -100,7 +100,7 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 		return SnappedRoute{}, ErrNoRoute
 	}
 	points := make([]Point, 0, len(payload.Features[0].Geometry.Coordinates))
-	elevationAvailable := false
+	elevationAvailable := true
 	for _, coordinate := range payload.Features[0].Geometry.Coordinates {
 		if len(coordinate) < 2 {
 			continue
@@ -108,7 +108,8 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 		point := Point{Longitude: coordinate[0], Latitude: coordinate[1]}
 		if len(coordinate) > 2 {
 			point.Elevation = coordinate[2]
-			elevationAvailable = true
+		} else {
+			elevationAvailable = false
 		}
 		points = append(points, point)
 	}

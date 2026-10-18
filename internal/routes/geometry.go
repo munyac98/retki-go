@@ -17,7 +17,7 @@ func encodeGeometry(points []Point) (json.RawMessage, error) {
 			return nil, ErrInvalidInput
 		}
 		coordinate := []float64{point.Longitude, point.Latitude}
-		if point.Elevation != 0 {
+		if point.hasElevation || point.Elevation != 0 {
 			coordinate = append(coordinate, point.Elevation)
 		}
 		coordinates = append(coordinates, coordinate)
