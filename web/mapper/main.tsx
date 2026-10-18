@@ -147,6 +147,7 @@ function App(){
   }}/>}
   {range && <ProfileSectionEditor analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>profileControls.current?.setSelection(start,end)} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage("Section added. Undo is available; save when ready.");}}/>}
   {document.segments.length>0 && !routeElevationMetrics(document) && <div className="retki-elevation-message" role="status"><button type="button" aria-label="Select section" aria-pressed={selecting} onClick={toggleSectionSelection}>Section</button><button type="button" aria-label="Manage sections" aria-pressed={sectionsOpen} onClick={toggleSections}>Sections</button><span>{elevation==='loading'?'Loading terrain elevation…':'Elevation unavailable for this route. Imported heights are preserved when supplied.'}</span>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>}
+  {document.segments.length===0 && <div className="retki-elevation-message" role="status"><span>Add two or more stops to see the elevation profile.</span></div>}
   <div ref={profile} id="route-elevation-profile" className="elevation-profile retki-elevation" hidden role="region" aria-label="Route elevation profile"/>
  </>;
 }

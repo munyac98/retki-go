@@ -15113,6 +15113,11 @@ function ja() {
 				})
 			]
 		}),
+		t.segments.length === 0 && /* @__PURE__ */ (0, N.jsx)("div", {
+			className: "retki-elevation-message",
+			role: "status",
+			children: /* @__PURE__ */ (0, N.jsx)("span", { children: "Add two or more stops to see the elevation profile." })
+		}),
 		/* @__PURE__ */ (0, N.jsx)("div", {
 			ref: le,
 			id: "route-elevation-profile",

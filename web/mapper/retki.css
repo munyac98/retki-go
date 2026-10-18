@@ -63,6 +63,9 @@ body { overflow: hidden; }
 .map-guidance > strong { font-weight: 500; }
 .map-guidance > span { color: #5d6058; }
 .route-map .mapboxgl-ctrl-top-right { top: 80px; right: 10px; }
+/* The editor panel and guidance own the bottom-left corner, so the Mapbox logo sits above the attribution. */
+.route-map .mapboxgl-ctrl-bottom-left { right: 8px; bottom: 24px; left: auto; }
+.route-map .mapboxgl-ctrl-attrib-button { min-height: 0; padding: 0; }
 .route-legend { left: auto; right: 20px; bottom: 20px; max-width: 240px; }
 .route-legend strong { font-weight: 500; }
 .editor-workspace > .notice { position: fixed; top: 132px; bottom: auto; left: 424px; z-index: 5; max-width: calc(100vw - 450px); margin: 0; font-size: 13px; }
@@ -82,6 +85,11 @@ body { overflow: hidden; }
  .route-legend { display: none; }
  .editor-workspace > .notice { top: 166px; bottom: auto; left: 8px; max-width: calc(100vw - 24px); }
  .route-map .mapboxgl-ctrl-top-right { top: 60px; right: 0; }
+ /* The bottom sheet covers the map's lower edge; logo and attribution sit between the tools and the guidance. */
+ .route-map :is(.mapboxgl-ctrl-bottom-left, .mapboxgl-ctrl-bottom-right) { top: 60px; right: auto; bottom: auto; display: flex; align-items: center; height: 36px; }
+ .route-map .mapboxgl-ctrl-bottom-left { left: 12px; }
+ .route-map .mapboxgl-ctrl-bottom-right { left: 100px; }
+ .route-map :is(.mapboxgl-ctrl-bottom-left, .mapboxgl-ctrl-bottom-right) .mapboxgl-ctrl { margin: 0; }
 }
 
 
