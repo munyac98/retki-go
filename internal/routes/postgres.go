@@ -23,7 +23,8 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 		       routes.source_type, routes.distance_m, routes.elevation_gain_m,
 		       COALESCE(routes.original_filename, ''),
 		       COALESCE(routes.external_url, ''),
-		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL)
+		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL),
+		       CASE WHEN jsonb_typeof(routes.alternatives->'variants') = 'array' THEN jsonb_array_length(routes.alternatives->'variants') ELSE 0 END
 		FROM saved_routes routes
 		JOIN rides ON rides.id = routes.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
@@ -40,7 +41,7 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 	for rows.Next() {
 		var route SavedRoute
 		if err := rows.Scan(&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-			&route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount); err != nil {
+			&route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount, &route.OptionCount); err != nil {
 			return nil, err
 		}
 		result = append(result, route)

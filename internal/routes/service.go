@@ -94,6 +94,8 @@ type SavedRoute struct {
 	Filename       string
 	ExternalURL    string
 	UsageCount     int
+	// OptionCount is the number of route options (A/B variants), loaded only for route lists.
+	OptionCount int
 }
 
 // URLSlug keeps organizer links readable while retaining a short stable suffix

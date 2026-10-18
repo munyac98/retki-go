@@ -9,3 +9,16 @@
 	const current = tabs.querySelector('a[aria-current="page"]');
 	if (current) current.scrollIntoView({ block: "nearest", inline: "center" });
 })();
+
+// Links to a collapsed section (such as "Upload GPX") open it before scrolling there.
+(() => {
+	const openTarget = (hash) => {
+		const target = hash && document.getElementById(hash.slice(1));
+		if (target instanceof HTMLDetailsElement) target.open = true;
+		return target;
+	};
+	for (const link of document.querySelectorAll("a[data-open-disclosure]")) {
+		link.addEventListener("click", () => { openTarget(link.hash)?.querySelector("input, select")?.focus({ preventScroll: true }); });
+	}
+	openTarget(location.hash);
+})();
