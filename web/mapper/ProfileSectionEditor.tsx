@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ElevationAnalysis } from './ElevationInspector';
+import type { ElevationAnalysis } from './elevation-range';
 import { lineDistanceMeters, routeOffsetAnchor, sliceLine, type RouteDocument, type RouteEditor } from '@the-mapper/engine';
 
 const distanceText = (metres:number) => String(Number((metres / 1000).toFixed(3)));

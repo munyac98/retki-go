@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/munyac98/retki-go/internal/places"
@@ -18,7 +17,7 @@ import (
 func (handlers authHandlers) downloadRoute(response http.ResponseWriter, request *http.Request) {
 	viewerID, platformAdmin := "", false
 	if user := handlers.currentUser(request); user != nil {
-		viewerID, platformAdmin = user.ID, user.PlatformRole == "admin"
+		viewerID, platformAdmin = user.ID, user.IsPlatformAdmin()
 	}
 	route, data, err := handlers.routeService.DownloadGPX(request.Context(), viewerID, chi.URLParam(request, "slug"),
 		chi.URLParam(request, "routeID"), platformAdmin, request.URL.Query().Get("variant"))
@@ -131,7 +130,7 @@ func parseRideFilter(values url.Values) (rides.PublicFilter, bool) {
 func (handlers authHandlers) publicRidePage(response http.ResponseWriter, request *http.Request) {
 	viewerID, platformAdmin := "", false
 	if user := handlers.currentUser(request); user != nil {
-		viewerID, platformAdmin = user.ID, user.PlatformRole == "admin"
+		viewerID, platformAdmin = user.ID, user.IsPlatformAdmin()
 	}
 	ride, err := handlers.rideService.GetPublicBySlug(request.Context(), chi.URLParam(request, "slug"), viewerID, platformAdmin, rides.PublicDateQuery{Date: request.URL.Query().Get("date"), DateID: request.URL.Query().Get("date_id"), After: request.URL.Query().Get("dates_after"), Before: request.URL.Query().Get("dates_before")})
 	if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
@@ -196,29 +195,6 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		return
 	}
 	handlers.render(response, request, http.StatusOK, view)
-}
-
-func selectPublicRideDate(dates []rides.RideDate, requested string) (*rides.RideDate, bool) {
-	if requested == "" {
-		if len(dates) == 0 {
-			return nil, true
-		}
-		return &dates[0], true
-	}
-	if _, err := time.Parse("2006-01-02", requested); err != nil {
-		return nil, false
-	}
-	for index := range dates {
-		if dates[index].Date.Format("2006-01-02") == requested {
-			return &dates[index], true
-		}
-	}
-	return nil, false
-}
-
-func mondayFor(value time.Time) time.Time {
-	dayOffset := (int(value.Weekday()) + 6) % 7
-	return time.Date(value.Year(), value.Month(), value.Day()-dayOffset, 0, 0, 0, 0, time.UTC)
 }
 
 func (handlers authHandlers) organizersPage(response http.ResponseWriter, request *http.Request) {

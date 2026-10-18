@@ -17,7 +17,7 @@ export class StravaSegmentLinkProvider implements ExternalSegmentProvider {
   }
 }
 
-export function parseStravaSegmentReference(value: string): RouteExternalReference {
+function parseStravaSegmentReference(value: string): RouteExternalReference {
   let url: URL;
   try {
     url = new URL(value.trim());

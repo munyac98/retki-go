@@ -11,7 +11,8 @@ import {RouteReview} from './RouteReview';
 import {SectionManager} from './SectionManager';
 import {DraftRecoveryPrompt} from './DraftRecoveryPrompt';
 import {ProfileSectionEditor,profileDistance} from './ProfileSectionEditor';
-import {ElevationInspector,elevationRangeCoordinates,type ElevationAnalysis} from './ElevationInspector';
+import {ElevationInspector} from './ElevationInspector';
+import {elevationRangeCoordinates,type ElevationAnalysis} from './elevation-range';
 import {RouteBuilder} from './upstream/editor/RouteBuilder';
 import {createRouteRenderer} from './route-renderer';
 import {editor,root,initial,flattened,saveDocument,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft} from './host';
@@ -152,6 +153,10 @@ function App(){
     <button type="button" aria-label="Manage sections" aria-pressed={sectionsOpen} onClick={toggleSections}>Manage sections</button>
    </div></div>
    <div className="retki-elevation-status"><p role="status">{elevation==='loading'?'Loading terrain elevation…':'No elevation data is available for this route yet.'}</p>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>
+  </section>}
+  {document.segments.length===0 && <section className="retki-elevation-message" aria-label="Route elevation status">
+   <div className="elevation-profile__header"><span className="elevation-profile__title">Elevation</span></div>
+   <div className="retki-elevation-status"><p role="status">Add two or more stops to see the elevation profile.</p></div>
   </section>}
   <div ref={profile} id="route-elevation-profile" className="elevation-profile retki-elevation" hidden role="region" aria-label="Route elevation profile"/>
  </>;

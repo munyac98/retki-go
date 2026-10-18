@@ -175,7 +175,7 @@ func (handlers authHandlers) managePage(response http.ResponseWriter, request *h
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID, user.PlatformRole == "admin")
+	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.logError(request, "list managed rides", err)
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.Manage(user.Email, nil, false, "Your rides could not be loaded."))
@@ -235,7 +235,7 @@ func (handlers authHandlers) updateRide(response http.ResponseWriter, request *h
 		Description: request.FormValue("description"),
 		Visibility:  rides.Visibility(request.FormValue("visibility")),
 	}
-	_, err := handlers.rideService.Update(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
+	_, err := handlers.rideService.Update(request.Context(), user.ID, rideID, input, user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderRideEditError(response, request, rideID, "Enter a ride name and check the field limits.")
 		return
@@ -272,9 +272,9 @@ func (handlers authHandlers) archiveRidePage(response http.ResponseWriter, reque
 		return
 	}
 	ride, err := handlers.rideService.GetForUser(
-		request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin",
+		request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin(),
 	)
-	if errors.Is(err, rides.ErrForbidden) || (err == nil && !ride.Owner && user.PlatformRole != "admin") {
+	if errors.Is(err, rides.ErrForbidden) || (err == nil && !ride.Owner && !user.IsPlatformAdmin()) {
 		handlers.notFound(response, request)
 		return
 	}
@@ -293,14 +293,14 @@ func (handlers authHandlers) archiveRide(response http.ResponseWriter, request *
 		return
 	}
 	rideID := chi.URLParam(request, "rideID")
-	err := handlers.rideService.Archive(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	err := handlers.rideService.Archive(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "archive ride", err)
-		ride, loadErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+		ride, loadErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
 		if loadErr != nil {
 			handlers.unavailable(response, request, "The ride could not be archived.")
 			return
@@ -324,7 +324,7 @@ func (handlers authHandlers) createRideDate(response http.ResponseWriter, reques
 		return
 	}
 	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
-	date, err := handlers.rideService.CreateDate(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
+	date, err := handlers.rideService.CreateDate(request.Context(), user.ID, rideID, input, user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Enter a date, start time, and title.")
 		return
@@ -348,24 +348,24 @@ func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, requ
 		return
 	}
 	rideRef := chi.URLParam(request, "rideID")
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.PlatformRole == "admin")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.notFound(response, request)
 		return
 	}
 	rideID := ride.ID
-	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, chi.URLParam(request, "dateID"), user.PlatformRole == "admin")
+	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, chi.URLParam(request, "dateID"), user.IsPlatformAdmin())
 	if err != nil {
 		handlers.notFound(response, request)
 		return
 	}
-	routes, err := handlers.routeService.ListForRide(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	routes, err := handlers.routeService.ListForRide(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.logError(request, "load routes for ride date", err)
 		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
-	alternateRouteIDs, err := handlers.routeService.DateOptionIDs(request.Context(), user.ID, rideID, date.ID, user.PlatformRole == "admin")
+	alternateRouteIDs, err := handlers.routeService.DateOptionIDs(request.Context(), user.ID, rideID, date.ID, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.logError(request, "load alternate routes for ride date", err)
 		handlers.unavailable(response, request, "Route options could not be loaded.")
@@ -398,7 +398,7 @@ func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *
 		return
 	}
 	_, err = handlers.routeService.UploadGPX(request.Context(), user.ID, rideID, request.FormValue("name"),
-		request.FormValue("ride_type"), header.Filename, data, user.PlatformRole == "admin")
+		request.FormValue("ride_type"), header.Filename, data, user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrInvalidInput) || errors.Is(err, routelib.ErrInvalidGPX) {
 		handlers.renderConsoleError(response, request, user, rideID, "routes", "Enter a route name, choose a ride type, and upload a valid GPX track.")
 		return
@@ -426,7 +426,7 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		return
 	}
 	rideRef := chi.URLParam(request, "rideID")
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.PlatformRole == "admin")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -467,7 +467,7 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 		return
 	}
 	rideID := chi.URLParam(request, "rideID")
-	if _, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin"); err != nil {
+	if _, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.IsPlatformAdmin()); err != nil {
 		if !errors.Is(err, rides.ErrForbidden) {
 			handlers.logError(request, "authorize route builder", err)
 		}
@@ -515,7 +515,7 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		handlers.notFound(response, request)
 		return
 	}
-	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
 	if rideErr != nil {
 		handlers.notFound(response, request)
 		return
@@ -532,7 +532,7 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		return
 	}
 	_, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, rideID, request.FormValue("name"),
-		request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), user.PlatformRole == "admin")
+		request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.renderDrawnRouteError(response, request, user, rideID, "Enter a route name, choose a ride type, and draw at least two points.")
 		return
@@ -561,13 +561,13 @@ func drawnRoutePoints(request *http.Request) ([]routelib.Point, []routelib.Point
 }
 
 func (handlers authHandlers) routeForReference(ctx context.Context, user *auth.User, rideID, routeRef string) (routelib.SavedRoute, error) {
-	routes, err := handlers.routeService.ListForRide(ctx, user.ID, rideID, user.PlatformRole == "admin")
+	routes, err := handlers.routeService.ListForRide(ctx, user.ID, rideID, user.IsPlatformAdmin())
 	if err != nil {
 		return routelib.SavedRoute{}, err
 	}
 	for _, route := range routes {
 		if route.ID == routeRef || route.URLSlug() == routeRef {
-			return handlers.routeService.GetForRide(ctx, user.ID, rideID, route.ID, user.PlatformRole == "admin")
+			return handlers.routeService.GetForRide(ctx, user.ID, rideID, route.ID, user.IsPlatformAdmin())
 		}
 	}
 	return routelib.SavedRoute{}, routelib.ErrForbidden
@@ -580,7 +580,7 @@ func (handlers authHandlers) editDrawnRoutePage(response http.ResponseWriter, re
 		return
 	}
 	rideRef := chi.URLParam(request, "rideID")
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.PlatformRole == "admin")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.notFound(response, request)
 		return
@@ -604,7 +604,7 @@ func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, requ
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
 	if rideErr != nil {
 		handlers.notFound(response, request)
 		return
@@ -623,7 +623,7 @@ func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, requ
 	points, waypoints, err := drawnRoutePoints(request)
 	if err == nil {
 		_, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, rideID, routeID, request.FormValue("name"),
-			request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), user.PlatformRole == "admin")
+			request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), user.IsPlatformAdmin())
 	}
 	if err != nil {
 		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route could not be updated. Check the route and try again.")
@@ -633,8 +633,8 @@ func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, requ
 }
 
 func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
-	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
-	route, routeErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
+	route, routeErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.IsPlatformAdmin())
 	if rideErr != nil || routeErr != nil {
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
@@ -654,7 +654,7 @@ func (handlers authHandlers) featureEnabled(request *http.Request, key featurefl
 }
 
 func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, message string) {
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
@@ -682,7 +682,7 @@ func (handlers authHandlers) attachRoute(response http.ResponseWriter, request *
 		return
 	}
 	err := handlers.routeService.SetDateOptions(request.Context(), user.ID, rideID, dateID,
-		request.FormValue("route_id"), request.Form["alternate_route_id"], user.PlatformRole == "admin")
+		request.FormValue("route_id"), request.Form["alternate_route_id"], user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a route from this ride's library.")
 		return
@@ -707,7 +707,7 @@ func (handlers authHandlers) archiveRoutePage(response http.ResponseWriter, requ
 	}
 	rideID := chi.URLParam(request, "rideID")
 	route, err := handlers.routeService.GetForRide(
-		request.Context(), user.ID, rideID, chi.URLParam(request, "routeID"), user.PlatformRole == "admin",
+		request.Context(), user.ID, rideID, chi.URLParam(request, "routeID"), user.IsPlatformAdmin(),
 	)
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
@@ -729,14 +729,14 @@ func (handlers authHandlers) archiveRoute(response http.ResponseWriter, request 
 	}
 	rideID := chi.URLParam(request, "rideID")
 	routeID := chi.URLParam(request, "routeID")
-	err := handlers.routeService.Archive(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	err := handlers.routeService.Archive(request.Context(), user.ID, rideID, routeID, user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "archive route", err)
-		route, loadErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+		route, loadErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.IsPlatformAdmin())
 		if loadErr != nil {
 			handlers.unavailable(response, request, "The route could not be archived.")
 			return
@@ -753,13 +753,13 @@ func (handlers authHandlers) editRoutePage(response http.ResponseWriter, request
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
 	if err != nil {
 		handlers.notFound(response, request)
 		return
 	}
 	routeID := chi.URLParam(request, "routeID")
-	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, ride.ID, routeID, user.PlatformRole == "admin")
+	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, ride.ID, routeID, user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -778,13 +778,13 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
 	if err != nil {
 		handlers.notFound(response, request)
 		return
 	}
 	rideID, routeID := ride.ID, chi.URLParam(request, "routeID")
-	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -803,7 +803,7 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 		file, header, fileErr := request.FormFile("gpx")
 		if errors.Is(fileErr, http.ErrMissingFile) {
 			_, err = handlers.routeService.Update(request.Context(), user.ID, rideID, routeID,
-				request.FormValue("name"), request.FormValue("ride_type"), user.PlatformRole == "admin")
+				request.FormValue("name"), request.FormValue("ride_type"), user.IsPlatformAdmin())
 		} else if fileErr != nil {
 			err = fileErr
 		} else {
@@ -815,14 +815,14 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 			}
 			if err == nil {
 				_, err = handlers.routeService.ReplaceGPX(request.Context(), user.ID, rideID, routeID,
-					request.FormValue("name"), request.FormValue("ride_type"), header.Filename, data, user.PlatformRole == "admin")
+					request.FormValue("name"), request.FormValue("ride_type"), header.Filename, data, user.IsPlatformAdmin())
 			}
 		}
 	} else {
 		request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 		if err = request.ParseForm(); err == nil {
 			_, err = handlers.routeService.Update(request.Context(), user.ID, rideID, routeID,
-				request.FormValue("name"), request.FormValue("ride_type"), user.PlatformRole == "admin")
+				request.FormValue("name"), request.FormValue("ride_type"), user.IsPlatformAdmin())
 		}
 	}
 	if errors.Is(err, routelib.ErrInvalidInput) {
@@ -846,7 +846,7 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 }
 
 func (handlers authHandlers) renderRouteEditError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
-	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.PlatformRole == "admin")
+	route, err := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -876,7 +876,7 @@ func (handlers authHandlers) updateRideDate(response http.ResponseWriter, reques
 		return
 	}
 	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
-	date, err := handlers.rideService.UpdateDate(request.Context(), user.ID, rideID, dateID, input, user.PlatformRole == "admin")
+	date, err := handlers.rideService.UpdateDate(request.Context(), user.ID, rideID, dateID, input, user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "Check the ride details and try again.")
 		return
@@ -900,7 +900,7 @@ func (handlers authHandlers) archiveRideDatePage(response http.ResponseWriter, r
 		return
 	}
 	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
-	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+	date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -920,14 +920,14 @@ func (handlers authHandlers) archiveRideDate(response http.ResponseWriter, reque
 		return
 	}
 	rideID, dateID := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID")
-	err := handlers.rideService.ArchiveDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+	err := handlers.rideService.ArchiveDate(request.Context(), user.ID, rideID, dateID, user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "archive ride date", err)
-		date, loadErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+		date, loadErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.IsPlatformAdmin())
 		if loadErr != nil {
 			handlers.unavailable(response, request, "The ride date could not be archived.")
 			return
@@ -955,18 +955,18 @@ func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request
 }
 
 func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, dateID, message string) {
-	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
-	date, dateErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
+	date, dateErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.IsPlatformAdmin())
 	if rideErr != nil || dateErr != nil {
 		handlers.unavailable(response, request, "The ride date could not be loaded.")
 		return
 	}
-	routes, routeErr := handlers.routeService.ListForRide(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+	routes, routeErr := handlers.routeService.ListForRide(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
 	if routeErr != nil {
 		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
-	alternateRouteIDs, optionErr := handlers.routeService.DateOptionIDs(request.Context(), user.ID, rideID, dateID, user.PlatformRole == "admin")
+	alternateRouteIDs, optionErr := handlers.routeService.DateOptionIDs(request.Context(), user.ID, rideID, dateID, user.IsPlatformAdmin())
 	if optionErr != nil {
 		handlers.unavailable(response, request, "Route options could not be loaded.")
 		return
@@ -980,19 +980,19 @@ func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, req
 		if err := request.ParseForm(); err != nil {
 			return rides.ErrInvalidInput
 		}
-		return handlers.rideService.InviteManager(request.Context(), user.ID, rideID, request.FormValue("email"), user.PlatformRole == "admin")
+		return handlers.rideService.InviteManager(request.Context(), user.ID, rideID, request.FormValue("email"), user.IsPlatformAdmin())
 	})
 }
 
 func (handlers authHandlers) removeRideManager(response http.ResponseWriter, request *http.Request) {
 	handlers.changeRideAccess(response, request, func(user *auth.User, rideID string) error {
-		return handlers.rideService.RemoveManager(request.Context(), user.ID, rideID, chi.URLParam(request, "managerID"), user.PlatformRole == "admin")
+		return handlers.rideService.RemoveManager(request.Context(), user.ID, rideID, chi.URLParam(request, "managerID"), user.IsPlatformAdmin())
 	})
 }
 
 func (handlers authHandlers) cancelRideInvite(response http.ResponseWriter, request *http.Request) {
 	handlers.changeRideAccess(response, request, func(user *auth.User, rideID string) error {
-		return handlers.rideService.CancelInvite(request.Context(), user.ID, rideID, chi.URLParam(request, "inviteID"), user.PlatformRole == "admin")
+		return handlers.rideService.CancelInvite(request.Context(), user.ID, rideID, chi.URLParam(request, "inviteID"), user.IsPlatformAdmin())
 	})
 }
 
@@ -1021,7 +1021,7 @@ func (handlers authHandlers) changeRideAccess(response http.ResponseWriter, requ
 }
 
 func (handlers authHandlers) renderManageError(response http.ResponseWriter, request *http.Request, user *auth.User, message string) {
-	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID, user.PlatformRole == "admin")
+	managedRides, err := handlers.rideService.ListForUser(request.Context(), user.ID, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.logError(request, "reload managed rides", err)
 	}

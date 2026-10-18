@@ -6,8 +6,8 @@ import { RouteEditor, coordinate, routeDistanceMeters, routeAnchorOffset, type R
 export const root = document.getElementById('route-builder')!;
 export const surfaceAnalysisAvailable = root.dataset.surfaceAnalysisEnabled === 'true';
 export const initial = JSON.parse(document.getElementById('route-initial')?.textContent || 'null');
-export let routeID: string | null = initial?.ID || null;
-export let rideType = initial?.RideType || 'road';
+let routeID: string | null = initial?.ID || null;
+let rideType = initial?.RideType || 'road';
 const library = `/api/manage/rides/${root.dataset.rideId}/routes`;
 let baseline = JSON.stringify(initial);
 export const editor = new RouteEditor(documentFromSavedRoute(initial));
@@ -110,7 +110,7 @@ function legacySnapshot(doc:RouteDocument){
  const markers=doc.markers.map(m=>({id:m.id,type:m.kind==='water'?'WATER':m.kind==='hazard'?'CAUTION':'REGROUP',label:(m.label || '').slice(0,80),distanceM:(routeAnchorOffset(doc,m.anchor) || 0)*distance}));
  return {points,waypoints:doc.waypoints.map(w=>point(w.coordinate)),rideType:currentRideType(doc),annotations:{version:2,guides,sections,markers,...(surfaceReport(doc)?{surface:surfaceReport(doc)}:{}),appearance:{color:style.color || '#2563eb',width:Math.max(3,Math.min(9,Math.round(style.width || 6))),directionIcon:direction?.enabled===false?'none':['arrow','chevron','triangle'].includes(direction?.icon || '')?direction!.icon:'arrow',pattern:style.dash?.length?'dashed':'solid',gradient:'none'}}};
 }
-export function savePayload(){
+function savePayload(){
  const document=editor.document;const clone=new RouteEditor(document);const entries=document.variants || [];
  const variants=entries.length?entries.map(v=>{clone.execute({type:'variant.select',variantId:v.id},{history:'ignore'});const d=clone.document;return {id:v.id,name:v.name.slice(0,100),sourceVariantId:v.sourceVariantId,path:legacySnapshot(d)};}):[{id:'primary',name:document.name,path:legacySnapshot(document)}];
  for(const v of variants){if(v.path.points.length<2 || v.path.waypoints.length<2 || v.path.waypoints.length>50)throw new Error('Complete each route variant before saving.');}

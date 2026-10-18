@@ -1,5 +1,28 @@
-// Keep the current console tab visible when the tab strip scrolls sideways on small screens.
+// Keep the current console tab visible when the tab strip scrolls sideways on small screens,
+// and mark the strip when it overflows so its edges fade.
 (() => {
-	const current = document.querySelector('.console-tabs a[aria-current="page"]');
+	const tabs = document.querySelector(".console-tabs");
+	if (!tabs) return;
+	const markOverflow = () => tabs.classList.toggle("is-scrollable", tabs.scrollWidth > tabs.clientWidth + 1);
+	markOverflow();
+	window.addEventListener("resize", markOverflow);
+	const current = tabs.querySelector('a[aria-current="page"]');
 	if (current) current.scrollIntoView({ block: "nearest", inline: "center" });
+})();
+
+// Links to a collapsed section (such as "Upload GPX") open it before scrolling there.
+(() => {
+	const openTarget = (hash) => {
+		const target = hash && document.getElementById(hash.slice(1));
+		if (target instanceof HTMLDetailsElement) target.open = true;
+		return target;
+	};
+	for (const link of document.querySelectorAll("a[data-open-disclosure]")) {
+		link.addEventListener("click", () => {
+			const field = openTarget(link.hash)?.querySelector("input, select");
+			// Focus after the browser finishes jumping to the fragment.
+			if (field) requestAnimationFrame(() => field.focus({ preventScroll: true }));
+		});
+	}
+	openTarget(location.hash);
 })();

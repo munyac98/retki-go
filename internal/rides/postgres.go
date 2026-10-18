@@ -249,47 +249,7 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 	return ride, err
 }
 
-func (store *PostgresStore) ListPublicDates(ctx context.Context, start, end time.Time, limit int) ([]RideDate, error) {
-	if err := store.refreshScheduleHorizon(ctx); err != nil {
-		return nil, err
-	}
-	rows, err := store.pool.Query(ctx, `
-		SELECT dates.id::text, dates.ride_id::text, rides.slug, rides.name,
-		       COALESCE(dates.route_id::text, ''), dates.ride_date,
-		       dates.name, to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
-		       dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
-		       dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
-		FROM ride_dates dates
-		JOIN rides ON rides.id = dates.ride_id
-		WHERE dates.ride_date >= $1::date AND dates.ride_date < $2::date
-		  AND dates.status = 'scheduled' AND dates.deleted_at IS NULL
-		  AND rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
-		ORDER BY dates.ride_date, dates.start_time, dates.id
-		LIMIT $3
-	`, start, end, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	result := make([]RideDate, 0)
-	for rows.Next() {
-		var date RideDate
-		if err := rows.Scan(&date.ID, &date.RideID, &date.RideSlug, &date.GroupName, &date.RouteID, &date.Date,
-			&date.Name, &date.StartTime, &date.Timezone, &date.Status, &date.MeetupName, &date.MeetupAddress,
-			&date.MeetupLatitude, &date.MeetupLongitude, &date.RideTypes, &date.DropPolicy, &date.PaceKMH,
-			&date.DistanceKM, &date.ElevationM, &date.Notes); err != nil {
-			return nil, err
-		}
-		result = append(result, date)
-	}
-	return result, rows.Err()
-}
-
-type rideDateScanner interface {
-	Scan(...any) error
-}
-
-func scanRideDate(row rideDateScanner, date *RideDate) error {
+func scanRideDate(row pgx.Row, date *RideDate) error {
 	return row.Scan(&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
 		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.MeetupLatitude, &date.MeetupLongitude,
 		&date.RideTypes, &date.DropPolicy, &date.PaceKMH, &date.DistanceKM, &date.ElevationM, &date.Notes)
@@ -342,18 +302,11 @@ func (store *PostgresStore) Update(ctx context.Context, userID, rideID string, i
 }
 
 func (store *PostgresStore) Archive(ctx context.Context, userID, rideID string, platformAdmin bool) error {
-	command, err := store.pool.Exec(ctx, `
+	return affectedOrForbidden(store.pool.Exec(ctx, `
 		UPDATE rides
 		SET deleted_at = now(), published_at = NULL, updated_at = now()
 		WHERE id = $2 AND deleted_at IS NULL AND ($3 OR owner_id = $1)
-	`, userID, rideID, platformAdmin)
-	if err != nil {
-		return err
-	}
-	if command.RowsAffected() == 0 {
-		return ErrForbidden
-	}
-	return nil
+	`, userID, rideID, platformAdmin))
 }
 
 func (store *PostgresStore) AccessForUser(ctx context.Context, requesterID, rideID string, platformAdmin bool) (Access, error) {
@@ -459,7 +412,7 @@ func (store *PostgresStore) InviteManager(ctx context.Context, requesterID, ride
 }
 
 func (store *PostgresStore) RemoveManager(ctx context.Context, requesterID, rideID, managerID string, platformAdmin bool) error {
-	command, err := store.pool.Exec(ctx, `
+	return affectedOrForbidden(store.pool.Exec(ctx, `
 		DELETE FROM ride_managers
 		USING rides
 		WHERE ride_managers.ride_id = rides.id
@@ -467,18 +420,11 @@ func (store *PostgresStore) RemoveManager(ctx context.Context, requesterID, ride
 		  AND ride_managers.user_id = $3
 		  AND rides.deleted_at IS NULL
 		  AND ($4 OR rides.owner_id = $1)
-	`, requesterID, rideID, managerID, platformAdmin)
-	if err != nil {
-		return err
-	}
-	if command.RowsAffected() == 0 {
-		return ErrForbidden
-	}
-	return nil
+	`, requesterID, rideID, managerID, platformAdmin))
 }
 
 func (store *PostgresStore) CancelInvite(ctx context.Context, requesterID, rideID, inviteID string, platformAdmin bool) error {
-	command, err := store.pool.Exec(ctx, `
+	return affectedOrForbidden(store.pool.Exec(ctx, `
 		DELETE FROM ride_manager_invites
 		USING rides
 		WHERE ride_manager_invites.ride_id = rides.id
@@ -487,14 +433,7 @@ func (store *PostgresStore) CancelInvite(ctx context.Context, requesterID, rideI
 		  AND ride_manager_invites.accepted_at IS NULL
 		  AND rides.deleted_at IS NULL
 		  AND ($4 OR rides.owner_id = $1)
-	`, requesterID, rideID, inviteID, platformAdmin)
-	if err != nil {
-		return err
-	}
-	if command.RowsAffected() == 0 {
-		return ErrForbidden
-	}
-	return nil
+	`, requesterID, rideID, inviteID, platformAdmin))
 }
 
 func (store *PostgresStore) AcceptInvites(ctx context.Context, userID, email string) error {
@@ -529,16 +468,7 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	result := make([]RideDate, 0)
-	for rows.Next() {
-		var date RideDate
-		if err := scanRideDate(rows, &date); err != nil {
-			return nil, err
-		}
-		result = append(result, date)
-	}
-	return result, rows.Err()
+	return collectRows(rows, scanRideDate)
 }
 
 func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID string, input DateInput, platformAdmin bool) (RideDate, error) {
@@ -616,7 +546,7 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 }
 
 func (store *PostgresStore) ArchiveDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) error {
-	command, err := store.pool.Exec(ctx, `
+	return affectedOrForbidden(store.pool.Exec(ctx, `
 		UPDATE ride_dates dates
 		SET status = CASE WHEN schedule_id IS NULL THEN status ELSE 'cancelled' END,
 		    deleted_at = CASE WHEN schedule_id IS NULL THEN now() ELSE NULL END,
@@ -628,7 +558,11 @@ func (store *PostgresStore) ArchiveDate(ctx context.Context, userID, rideID, dat
 		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
 		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
 		  ))
-	`, userID, rideID, dateID, platformAdmin)
+	`, userID, rideID, dateID, platformAdmin))
+}
+
+// affectedOrForbidden reports ErrForbidden when a permission-scoped write matched no rows.
+func affectedOrForbidden(command pgconn.CommandTag, err error) error {
 	if err != nil {
 		return err
 	}
@@ -636,4 +570,18 @@ func (store *PostgresStore) ArchiveDate(ctx context.Context, userID, rideID, dat
 		return ErrForbidden
 	}
 	return nil
+}
+
+// collectRows scans every row, returning an empty rather than nil slice when there are none.
+func collectRows[T any](rows pgx.Rows, scan func(pgx.Row, *T) error) ([]T, error) {
+	defer rows.Close()
+	result := make([]T, 0)
+	for rows.Next() {
+		var value T
+		if err := scan(rows, &value); err != nil {
+			return nil, err
+		}
+		result = append(result, value)
+	}
+	return result, rows.Err()
 }

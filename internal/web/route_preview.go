@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
 func (handlers authHandlers) routePreview(response http.ResponseWriter, request *http.Request) {
@@ -19,7 +20,7 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 		return
 	}
 	geometry, err := handlers.routeService.PreviewGeometryForRide(request.Context(), user.ID,
-		chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID"), user.PlatformRole == "admin")
+		chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID"), user.IsPlatformAdmin())
 	if err != nil {
 		http.NotFound(response, request)
 		return
@@ -40,16 +41,18 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 	_, _ = response.Write([]byte(routePreviewSVG(geometry)))
 }
 
+// routePreviewSVG draws a route thumbnail: the route shape, and an elevation strip underneath when heights are known.
 func routePreviewSVG(geometry json.RawMessage) string {
-	const background = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Route outline"><defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#e2e7df" stroke-width=".7"/></pattern></defs><rect width="320" height="160" fill="#f1f4ed"/><rect width="320" height="160" fill="url(#grid)"/>`
+	const background = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Route preview"><rect width="320" height="160" fill="#f3f6f2"/>`
 	var raw [][]float64
 	if json.Unmarshal(geometry, &raw) != nil || len(raw) < 2 {
 		return background + `<text x="160" y="83" text-anchor="middle" fill="#73796d" font-family="system-ui,sans-serif" font-size="12">No route geometry</text></svg>`
 	}
-	type point struct{ x, y float64 }
+	type point struct{ x, y, distance, elevation float64 }
 	points := make([]point, 0, len(raw))
 	minX, minY, maxX, maxY := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
-	previousLongitude := 0.0
+	previousLongitude, previousLatitude, distance := 0.0, 0.0, 0.0
+	hasElevation := true
 	for index, coordinate := range raw {
 		if len(coordinate) < 2 || math.IsNaN(coordinate[0]) || math.IsNaN(coordinate[1]) || math.IsInf(coordinate[0], 0) || math.IsInf(coordinate[1], 0) || math.Abs(coordinate[0]) > 180 || math.Abs(coordinate[1]) > 90 {
 			continue
@@ -59,9 +62,17 @@ func routePreviewSVG(geometry json.RawMessage) string {
 			// A route crossing the antimeridian should not span the whole world.
 			longitude += 360 * math.Round((previousLongitude-longitude)/360)
 		}
-		previousLongitude = longitude
+		if len(points) > 0 {
+			distance += routelib.HaversineMeters(routelib.Point{Latitude: previousLatitude, Longitude: previousLongitude}, routelib.Point{Latitude: coordinate[1], Longitude: longitude})
+		}
+		previousLongitude, previousLatitude = longitude, coordinate[1]
 		latitude := math.Max(-85.051129, math.Min(85.051129, coordinate[1])) * math.Pi / 180
-		p := point{longitude * math.Pi / 180, -math.Log(math.Tan(math.Pi/4 + latitude/2))}
+		p := point{x: longitude * math.Pi / 180, y: -math.Log(math.Tan(math.Pi/4 + latitude/2)), distance: distance}
+		if len(coordinate) > 2 && !math.IsNaN(coordinate[2]) && !math.IsInf(coordinate[2], 0) {
+			p.elevation = coordinate[2]
+		} else {
+			hasElevation = false
+		}
 		points = append(points, p)
 		minX, maxX = math.Min(minX, p.x), math.Max(maxX, p.x)
 		minY, maxY = math.Min(minY, p.y), math.Max(maxY, p.y)
@@ -69,10 +80,17 @@ func routePreviewSVG(geometry json.RawMessage) string {
 	if len(points) < 2 {
 		return routePreviewSVG(nil)
 	}
-	scale := math.Min(272/math.Max(maxX-minX, 1e-9), 112/math.Max(maxY-minY, 1e-9))
-	project := func(p point) point { return point{160 + (p.x-(minX+maxX)/2)*scale, 76 + (p.y-(minY+maxY)/2)*scale} }
+	// The route shape fills the card, or the space above the elevation strip.
+	centerY, height := 80.0, 128.0
+	if hasElevation {
+		centerY, height = 58.0, 92.0
+	}
+	scale := math.Min(272/math.Max(maxX-minX, 1e-9), height/math.Max(maxY-minY, 1e-9))
+	project := func(p point) point {
+		return point{x: 160 + (p.x-(minX+maxX)/2)*scale, y: centerY + (p.y-(minY+maxY)/2)*scale}
+	}
 	var path strings.Builder
-	last := point{math.Inf(1), math.Inf(1)}
+	last := point{x: math.Inf(1), y: math.Inf(1)}
 	stride := max(1, (len(points)+1535)/1536)
 	for index, p := range points {
 		if index%stride != 0 && index != len(points)-1 {
@@ -95,5 +113,42 @@ func routePreviewSVG(geometry json.RawMessage) string {
 	if math.Hypot(start.x-end.x, start.y-end.y) > 4 {
 		finish = fmt.Sprintf(`<rect x="%.1f" y="%.1f" width="8" height="8" rx="1.5" fill="#fff" stroke="#285b4d" stroke-width="2"/>`, end.x-4, end.y-4)
 	}
-	return background + fmt.Sprintf(`<path d="%s" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="%s" fill="none" stroke="#285b4d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="%.1f" cy="%.1f" r="4" fill="#285b4d" stroke="#fff" stroke-width="2"/>%s<path d="m301 20 4-9 4 9-4-2z" fill="#73796d"/><text x="305" y="31" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9" fill="#73796d">N</text><text x="12" y="149" font-family="system-ui,sans-serif" font-size="10" fill="#73796d">Route outline</text></svg>`, path.String(), path.String(), start.x, start.y, finish)
+	return background + elevationStrip(points[len(points)-1].distance, hasElevation, len(points), func(index int) (float64, float64) {
+		return points[index].distance, points[index].elevation
+	}) + fmt.Sprintf(`<path d="%s" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="%s" fill="none" stroke="#285b4d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="%.1f" cy="%.1f" r="4" fill="#285b4d" stroke="#fff" stroke-width="2"/>%s</svg>`, path.String(), path.String(), start.x, start.y, finish)
+}
+
+// elevationStrip draws a filled elevation profile along the bottom of the thumbnail.
+func elevationStrip(total float64, hasElevation bool, count int, at func(int) (float64, float64)) string {
+	if !hasElevation || total <= 0 {
+		return ""
+	}
+	low, high := math.Inf(1), math.Inf(-1)
+	for index := range count {
+		_, elevation := at(index)
+		low, high = math.Min(low, elevation), math.Max(high, elevation)
+	}
+	// Flat routes still read as flat rather than stretching small noise to full height.
+	span := math.Max(high-low, 40)
+	const top, bottom, left, width = 116.0, 150.0, 12.0, 296.0
+	var line strings.Builder
+	columns := make(map[int]bool, 300)
+	for index := range count {
+		distance, elevation := at(index)
+		x := left + distance/total*width
+		column := int(x)
+		if columns[column] && index != count-1 {
+			continue
+		}
+		columns[column] = true
+		y := bottom - (elevation-low)/span*(bottom-top)
+		if line.Len() == 0 {
+			fmt.Fprintf(&line, "M%.1f %.1f", x, y)
+		} else {
+			fmt.Fprintf(&line, "L%.1f %.1f", x, y)
+		}
+	}
+	profile := line.String()
+	return fmt.Sprintf(`<path d="%sL%.1f %.1fL%.1f %.1fZ" fill="#285b4d" fill-opacity=".12"/><path d="%s" fill="none" stroke="#285b4d" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/>`,
+		profile, left+width, bottom, left, bottom, profile)
 }

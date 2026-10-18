@@ -22,16 +22,7 @@ func (store *PostgresStore) ListLinks(ctx context.Context, userID, rideID string
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	links := make([]RideLink, 0)
-	for rows.Next() {
-		var link RideLink
-		if err := scanRideLink(rows, &link); err != nil {
-			return nil, err
-		}
-		links = append(links, link)
-	}
-	return links, rows.Err()
+	return collectRows(rows, scanRideLink)
 }
 
 func (store *PostgresStore) CreateLink(ctx context.Context, userID, rideID string, input RideLinkInput, platformAdmin bool) (RideLink, error) {
@@ -71,28 +62,17 @@ func (store *PostgresStore) UpdateLink(ctx context.Context, userID, rideID, link
 }
 
 func (store *PostgresStore) DeleteLink(ctx context.Context, userID, rideID, linkID string, platformAdmin bool) error {
-	command, err := store.pool.Exec(ctx, `
+	return affectedOrForbidden(store.pool.Exec(ctx, `
 		DELETE FROM ride_links links
 		USING rides
 		WHERE links.id = $3 AND links.ride_id = $2 AND rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
 		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
 		  ))
-	`, userID, rideID, linkID, platformAdmin)
-	if err != nil {
-		return err
-	}
-	if command.RowsAffected() == 0 {
-		return ErrForbidden
-	}
-	return nil
+	`, userID, rideID, linkID, platformAdmin))
 }
 
-type rideLinkScanner interface {
-	Scan(...any) error
-}
-
-func scanRideLink(row rideLinkScanner, link *RideLink) error {
+func scanRideLink(row pgx.Row, link *RideLink) error {
 	return row.Scan(&link.ID, &link.RideID, &link.Label, &link.URL, &link.Type, &link.Required, &link.SortOrder)
 }
 
@@ -104,14 +84,5 @@ func (store *PostgresStore) listPublicLinks(ctx context.Context, rideID string) 
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	links := make([]RideLink, 0)
-	for rows.Next() {
-		var link RideLink
-		if err := scanRideLink(rows, &link); err != nil {
-			return nil, err
-		}
-		links = append(links, link)
-	}
-	return links, rows.Err()
+	return collectRows(rows, scanRideLink)
 }

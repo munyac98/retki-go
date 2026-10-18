@@ -21,6 +21,8 @@ type User struct {
 	PlatformRole string
 }
 
+func (user User) IsPlatformAdmin() bool { return user.PlatformRole == "admin" }
+
 type Store interface {
 	IssueLoginCode(context.Context, string, []byte, time.Time) (string, error)
 	InvalidateLoginCode(context.Context, string) error

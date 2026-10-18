@@ -889,13 +889,13 @@ func Organizers() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<section class=\"organizers-page\"><div class=\"organizers-page__pitch\"><h1>Run a group ride? Get it in front of riders who aren't in your group chat yet.</h1><ul><li><strong>New riders can find you.</strong> Your rides show up for anyone looking nearby, with no invite, Facebook group or club membership needed.</li><li><strong>One link that's always up to date.</strong> Change a start time or cancel a date once and every rider sees it.</li><li><strong>Routes people can actually follow.</strong> Upload a GPX or draw the route on a map, and riders can preview it or load it onto their bike computer.</li><li><strong>Nothing for your riders to sign up for.</strong> They just open the link.</li></ul><div class=\"organizers-page__cta\"><a class=\"button\" href=\"/login\">List your ride</a> <small>Free, and takes about five minutes.</small></div></div></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<header class=\"page-head\"><div><p class=\"eyebrow\">For organizers</p><h1>List your group ride</h1><p class=\"page-head__description\">Put your ride on the map so riders nearby can find it. Listing is free, and riders don't need an account to see it.</p></div><a class=\"button\" href=\"/login\">List your ride</a></header><ul class=\"feature-cards\"><li><h2>Riders nearby can find it</h2><p>Your ride shows on the map and in search for anyone in the area, not just people already in your group chat.</p></li><li><h2>Change a date once</h2><p>Move a start time or cancel a ride, and the ride page and calendar feeds update for everyone.</p></li><li><h2>Share the route</h2><p>Upload a GPX file or draw the route on a map. Riders can preview it and download it to their bike computer.</p></li></ul>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = publicPage("For organizers", "organizers").Render(templ.WithChildren(ctx, templ_7745c5c3_Var39), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = publicPage("List your group ride", "Put your group ride on the map so riders nearby can find it. Listing is free, and riders don't need an account.", "organizers").Render(templ.WithChildren(ctx, templ_7745c5c3_Var39), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1082,7 +1082,7 @@ func placeCategoryFilter(view DiscoverView) templ.Component {
 			var templ_7745c5c3_Var41 string
 			templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.ResolveAttributeValue(option[0])
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 366, Col: 60}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 373, Col: 60}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var41)
 			if templ_7745c5c3_Err != nil {
@@ -1105,7 +1105,7 @@ func placeCategoryFilter(view DiscoverView) templ.Component {
 			var templ_7745c5c3_Var42 string
 			templ_7745c5c3_Var42, templ_7745c5c3_Err = templ.JoinStringErrs(option[1])
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 367, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 374, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var42))
 			if templ_7745c5c3_Err != nil {
@@ -1153,7 +1153,7 @@ func mapFooter() templ.Component {
 		var templ_7745c5c3_Var44 string
 		templ_7745c5c3_Var44, templ_7745c5c3_Err = templ.JoinStringErrs(time.Now().Format("2006"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 380, Col: 38}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/rides.templ`, Line: 387, Col: 38}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var44))
 		if templ_7745c5c3_Err != nil {

@@ -1,0 +1,46 @@
+/* Elevation profile, shared by the route builder and public route pages. */
+.elevation-profile { position: relative; display: grid; grid-template-rows: 24px minmax(0, 1fr); gap: 4px; height: 176px; padding: 10px 16px 8px; overflow: hidden; background: #fff; color: #283e36; }
+.elevation-profile[hidden] { display: none; }
+.elevation-profile svg { display: block; width: 100%; height: 100%; min-height: 0; cursor: crosshair; touch-action: pan-y; }
+.elevation-profile__header { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; line-height: 1.3; }
+.elevation-profile__title { font-weight: 500; letter-spacing: -.01em; }
+.elevation-profile__totals { display: flex; gap: 18px; color: #69756e; font-size: 11px; font-variant-numeric: tabular-nums; }
+.elevation-profile__grid line { stroke: #e9eeeb; stroke-width: 1; }
+.elevation-profile__grid text { fill: #7b8580; font: 10px Inter, ui-sans-serif, system-ui, sans-serif; }
+.elevation-profile__line { fill: none; stroke: #347b65; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.elevation-profile__cursor { stroke: #80978b; stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.elevation-profile__cursor-point { fill: #fff; stroke: #285b4d; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.elevation-profile__cursor[hidden], .elevation-profile__cursor-point[hidden] { display: none; }
+.elevation-profile__detail { position: absolute; top: 38px; z-index: 1; padding: 6px 10px; border: 1px solid #dce6df; border-radius: 7px; background: rgb(255 255 255 / 96%); box-shadow: 0 2px 8px #1432210d; color: #283e36; font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.2; pointer-events: none; transform: translateX(-50%); white-space: nowrap; }
+.elevation-profile__detail[hidden] { display: none; }
+.elevation-profile:focus-visible { outline: 2px solid #347b65; outline-offset: -2px; }
+.elevation-profile--public { border-top: 1px solid var(--border, #dddcd5); }
+.route-profile-marker { display: block; box-sizing: border-box; width: 14px; height: 14px; min-width: 14px; min-height: 14px; aspect-ratio: 1; border: 2px solid white; border-radius: 50%; background: #285b4d; box-shadow: 0 0 0 3px #285b4d26, 0 2px 6px #14322133; }
+@media(max-width:760px) { .elevation-profile { padding: 6px 10px 4px; grid-template-rows: 20px minmax(0, 1fr); gap: 2px; } .elevation-profile__totals { gap: 12px; } .elevation-profile__detail { top: 28px; padding: 4px 8px; font-size: 10px; } }
+/* Profile tools share the same interaction model in the builder and public view. */
+.elevation-profile { grid-template-rows: 28px minmax(0, 1fr); }
+.elevation-profile__header { gap: 8px; min-width: 0; }
+.elevation-profile__title { flex: 0 0 auto; }
+.elevation-profile__actions { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.elevation-profile .elevation-profile__action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 28px; min-height: 26px; height: 26px; margin: 0; padding: 3px 7px; border: 1px solid #dce6df; border-radius: 6px; background: #fff; color: #3b5b4e; font: 400 11px/1.2 Inter, system-ui, sans-serif; white-space: nowrap; }
+.elevation-profile .elevation-profile__action[hidden] { display: none; }
+.elevation-profile .elevation-profile__action svg { flex: 0 0 14px; width: 14px; height: 14px; min-height: 14px; touch-action: auto; cursor: inherit; }
+.elevation-profile .elevation-profile__action[aria-pressed="true"] { background: #e8f2ed; border-color: #88aa9b; }
+.elevation-profile .elevation-profile__action:disabled { opacity: .45; cursor: default; }
+.elevation-profile .elevation-profile__action:focus-visible { outline: 2px solid #347b65; outline-offset: 2px; }
+.elevation-profile__totals { margin-left: auto; white-space: nowrap; gap: 12px; }
+@media(max-width:760px) {
+ .elevation-profile { grid-template-rows: 28px minmax(0, 1fr); }
+ .elevation-profile__header { gap: 6px; }
+ .elevation-profile__title { font-size: 11px; }
+ .elevation-profile__totals { gap: 6px; font-size: 10px; }
+ .elevation-profile .elevation-profile__action { padding: 3px 5px; }
+ .elevation-profile__action span { display: none; }
+}
+.elevation-profile.is-grade { grid-template-rows: 28px 14px minmax(0, 1fr); }
+.elevation-profile__grade-legend { display: flex; justify-content: flex-end; align-items: center; gap: 14px; min-width: 0; color: #67736d; font: 400 10px/1 Inter, system-ui, sans-serif; }
+.elevation-profile__grade-legend[hidden] { display: none; }
+.elevation-profile__grade-legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.elevation-profile__grade-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; }
+.route-profile-marker { pointer-events: none; }
+@media(max-width:760px) { .elevation-profile__grade-legend { justify-content: center; gap: 12px; font-size: 9px; } }

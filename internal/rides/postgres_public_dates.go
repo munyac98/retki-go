@@ -3,6 +3,7 @@ package rides
 import (
 	"context"
 	"errors"
+
 	"github.com/jackc/pgx/v5"
 )
 
@@ -123,7 +124,7 @@ func (store *PostgresStore) loadPublicDatePage(ctx context.Context, ride *Public
 	return err
 }
 
-func scanPublicRideDate(row rideDateScanner, date *RideDate) error {
+func scanPublicRideDate(row pgx.Row, date *RideDate) error {
 	if err := scanRideDate(row, date); err != nil {
 		return err
 	}

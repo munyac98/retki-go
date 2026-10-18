@@ -23,7 +23,7 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 		writeJSONError(response, http.StatusNotFound, "Route builder is unavailable.")
 		return
 	}
-	admin := user.PlatformRole == "admin"
+	admin := user.IsPlatformAdmin()
 	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), admin)
 	if err != nil {
 		writeJSONError(response, http.StatusNotFound, "Ride not found.")

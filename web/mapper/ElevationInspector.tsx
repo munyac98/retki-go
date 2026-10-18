@@ -1,19 +1,6 @@
 import {useEffect, useState} from 'react';
 
-export type ElevationRange = {startM:number; endM:number; distanceM:number; ascentM:number; descentM:number; netM:number; grade:number};
-export type ElevationAnalysis = {
-  total:number;
-  points: {lng:number; lat:number; elevation:number}[];
-  samples: {distance:number; elevation:number}[];
-  climbs: (ElevationRange & {gainM:number})[];
-  sampleStepM:number;
-  range(start:number,end:number):ElevationRange|null;
-  at(distance:number):{point:{lng:number;lat:number};elevation:number};
-};
-export function elevationRangeCoordinates(analysis:ElevationAnalysis,start:number,end:number){
-  const first=analysis.at(start).point,last=analysis.at(end).point;
-  return [[first.lng,first.lat],...analysis.points.flatMap((point,index)=>analysis.samples[index].distance>start&&analysis.samples[index].distance<end?[[point.lng,point.lat]]:[]),[last.lng,last.lat]];
-}
+import {elevationRangeCoordinates, type ElevationAnalysis} from './elevation-range';
 
 export function ElevationInspector({analysis,getMap,onInspect,onClose}:{analysis:ElevationAnalysis;getMap():any;onInspect(start:number,end:number):void;onClose():void}){
   const [selected,setSelected]=useState<number|null>(null);

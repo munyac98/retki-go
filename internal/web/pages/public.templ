@@ -79,7 +79,7 @@ func publicRideURL(slug string, date time.Time, routeID string, dateID ...string
 }
 
 templ PublicRidePage(view PublicRideView) {
-	@publicPage(view.Ride.Name, "discover") {
+	@publicPage(view.Ride.Name, rideShareDescription(view), "discover") {
 		<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Rides</a> <span aria-hidden="true">/</span> { view.Ride.Name }</nav>
 		<header class="ride-head">
 			<div>
@@ -155,8 +155,12 @@ templ PublicRidePage(view PublicRideView) {
 						}
 						if view.Route != nil && view.MapboxToken != "" {
 							<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
-							<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+							<div class="public-route-stage">
+								<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+								<aside id="public-route-legend" class="public-route-legend" aria-label="Route legend" hidden></aside>
+							</div>
 							<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
+							<section id="public-route-details" class="public-route-details" aria-label="Route climbs and sections" hidden></section>
 							@templ.JSONScript("public-route", view.Route)
 							<script type="module" src={ asset("/assets/mapper/preview.js") }></script>
 							<p class="ride-route__foot"><strong data-public-route-name>{ view.Route.Name }</strong> <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
@@ -173,6 +177,7 @@ templ PublicRidePage(view PublicRideView) {
 		<script src={ asset("/assets/public-ride.js") } defer></script>
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
+			<link rel="stylesheet" href={ asset("/assets/elevation-profile.css") }/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
 		}
 	}
@@ -194,6 +199,41 @@ func groupInitials(name string) string {
 		return "R"
 	}
 	return initials
+}
+
+// rideShareDescription summarises the selected date so a shared link shows when, where and what kind of ride it is.
+func rideShareDescription(view PublicRideView) string {
+	var parts []string
+	if date := view.SelectedDate; date != nil {
+		when := date.Date.Format("Monday, January 2")
+		if date.StartTime != "" {
+			when += " at " + formatClock(date.StartTime)
+		}
+		if date.Status == "cancelled" {
+			when = "Cancelled: " + when
+		}
+		parts = append(parts, when)
+		if date.MeetupName != "" {
+			parts = append(parts, date.MeetupName)
+		}
+		if len(date.RideTypes) > 0 {
+			parts = append(parts, rideTypeLabel(date.RideTypes[0]))
+		}
+		parts = append(parts, dropLabel(date.DropPolicy))
+	} else if view.Ride.City != "" {
+		parts = append(parts, view.Ride.City)
+	}
+	summary := strings.Join(parts, " · ")
+	if description := strings.Join(strings.Fields(view.Ride.Description), " "); description != "" {
+		if summary != "" {
+			summary += ". "
+		}
+		summary += description
+	}
+	if runes := []rune(summary); len(runes) > 200 {
+		summary = strings.TrimSpace(string(runes[:199])) + "…"
+	}
+	return summary
 }
 
 func routeSummary(route *routelib.SavedRoute) string {
@@ -273,12 +313,13 @@ func rideSurface(date rides.RideDate) string {
 	return strings.Join(labels, ", ")
 }
 
-templ publicPage(title, current string) {
+templ publicPage(title, description, current string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			@shareMeta(title, description)
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
@@ -317,6 +358,20 @@ templ publicPage(title, current string) {
 	</html>
 }
 
+const siteDescription = "Group rides are organised in private chats, Facebook groups and Instagram stories. Retki puts them in one place, so you can just show up."
+
+// shareMeta describes a page for search results and for link previews in chat apps.
+templ shareMeta(title, description string) {
+	if description != "" {
+		<meta name="description" content={ description }/>
+		<meta property="og:description" content={ description }/>
+	}
+	<meta property="og:title" content={ title }/>
+	<meta property="og:site_name" content="Retki"/>
+	<meta property="og:type" content="website"/>
+	<meta name="twitter:card" content="summary"/>
+}
+
 // mapPage is the public layout for full-screen map pages: the site header, then the page fills the rest of the viewport.
 templ mapPage(title, current string) {
 	<!DOCTYPE html>
@@ -324,7 +379,7 @@ templ mapPage(title, current string) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<meta name="description" content="Group rides are organised in private chats, Facebook groups and Instagram stories. Retki puts them in one place, so you can just show up."/>
+			@shareMeta(title, siteDescription)
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>

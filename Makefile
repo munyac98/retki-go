@@ -3,8 +3,9 @@ export
 
 DATABASE_URL ?= postgres://postgres:postgres@localhost:55432/retki?sslmode=disable
 REDIS_URL ?= redis://localhost:56379/0
+TEST_DATABASE_URL ?= postgres://postgres:postgres@localhost:55432/retki_test?sslmode=disable
 
-.PHONY: dev run db db-down db-logs migrate migrate-status seed generate test
+.PHONY: dev run db db-down db-logs migrate migrate-status seed generate test test-db
 
 dev: db migrate seed
 	go run ./cmd/retki
@@ -35,3 +36,9 @@ generate:
 
 test:
 	go test -race ./...
+
+# Store tests run against a separate, disposable retki_test database.
+test-db: db
+	docker compose exec -T postgres sh -c "psql -U postgres -tAc \"SELECT 1 FROM pg_database WHERE datname = 'retki_test'\" | grep -q 1 || createdb -U postgres retki_test"
+	DATABASE_URL=$(TEST_DATABASE_URL) go run ./cmd/migrate up
+	TEST_DATABASE_URL=$(TEST_DATABASE_URL) go test -race -run Postgres ./...

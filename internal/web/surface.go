@@ -22,7 +22,7 @@ func (handlers authHandlers) analyzeSurface(response http.ResponseWriter, reques
 		writeJSONError(response, http.StatusNotFound, "Route builder is unavailable.")
 		return
 	}
-	if _, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin"); err != nil {
+	if _, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin()); err != nil {
 		writeJSONError(response, http.StatusNotFound, "Ride not found.")
 		return
 	}

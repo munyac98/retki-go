@@ -28,7 +28,7 @@ func encodeGeometry(points []Point) (json.RawMessage, error) {
 func routeMetrics(points []Point) (int, int) {
 	distance, elevation := 0.0, 0.0
 	for index := 1; index < len(points); index++ {
-		distance += haversineMeters(points[index-1], points[index])
+		distance += HaversineMeters(points[index-1], points[index])
 		if gain := points[index].Elevation - points[index-1].Elevation; gain > 0 {
 			elevation += gain
 		}
@@ -36,7 +36,8 @@ func routeMetrics(points []Point) (int, int) {
 	return int(math.Round(distance)), int(math.Round(elevation))
 }
 
-func haversineMeters(left, right Point) float64 {
+// HaversineMeters is the great-circle distance between two points.
+func HaversineMeters(left, right Point) float64 {
 	const earthRadiusM = 6371000.0
 	leftLat, rightLat := left.Latitude*math.Pi/180, right.Latitude*math.Pi/180
 	deltaLat := (right.Latitude - left.Latitude) * math.Pi / 180
