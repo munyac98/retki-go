@@ -1,15 +1,17 @@
 import '../../internal/web/assets/route-visuals.js';
 import {createRoot} from 'react-dom/client';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {MapboxRenderer,MAPBOX_STYLES} from '@the-mapper/mapbox';
+import {MAPBOX_STYLES} from '@the-mapper/mapbox';
 import {MapGlContributionRegistry} from '@the-mapper/map-gl';
 import {routeElevationMetrics} from '@the-mapper/engine';
 import {geometryKey} from './surfaces';
+import {recoverElevation} from './terrain-elevation';
 import {bindProfileHover} from './profile-hover';
 import {RouteReview} from './RouteReview';
 import {ProfileSectionEditor,profileDistance} from './ProfileSectionEditor';
 import {ElevationInspector,elevationRangeCoordinates,type ElevationAnalysis} from './ElevationInspector';
-import {EditorPlayground} from './upstream/editor/EditorPlayground';
+import {RouteBuilder} from './upstream/editor/RouteBuilder';
+import {createRouteRenderer} from './route-renderer';
 import {editor,root,initial,flattened,saveDocument,setRideType,currentRideType} from './host';
 import './upstream/styles.css';
 import './retki.css';
@@ -47,15 +49,9 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
   if(!doc.segments.length || routeElevationMetrics(doc)){setElevationState('idle');return;}
   const original=doc.segments, controller=new AbortController();request=controller;
   setElevationState('loading');
-  void (window as any).RetkiRouteVisuals.enrichElevationFromTerrain(map,flattened(doc),{signal:controller.signal}).then((result:any)=>{
+  void recoverElevation(map,doc,controller.signal).then(segments=>{
    if(disposed || controller.signal.aborted || editor.document.segments!==original)return;
-   if(!result){setElevationState('unavailable');return;}
-   let cursor=0;
-   const segments=original.map((segment:any)=>{
-    const elevations=result.points.slice(cursor,cursor+segment.geometry.coordinates.length).map((p:any)=>p.elevation);
-    cursor+=segment.geometry.coordinates.length-1;
-    return {...segment,elevations};
-   });
+   if(!segments){setElevationState('unavailable');return;}
    editor.execute({type:'segments.replace',segments},{history:'ignore'});
    setElevationState('idle');
   }).catch(()=>{if(!disposed&&!controller.signal.aborted)setElevationState('unavailable');});
@@ -109,7 +105,7 @@ function App(){
   if(m.getLayer('the-mapper-route'))apply();
   return()=>{m.off('style.load',apply);};
  },[terrain,theme]);
- const createRenderer=({assets,markerKinds}:any)=>new MapboxRenderer({decorativePatterns:false,fitPadding,waypointStyle:{endpointRadius:8,viaRadius:2.5,startColor:"#285b4d",finishColor:"#285b4d",loopColor:"#285b4d"},accessToken:root.dataset.mapboxToken!,style:MAPBOX_STYLES.outdoors,markerAssets:assets,markerKinds,contributions});
+ const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
  function toggleSectionSelection(){
   setClimbsOpen(false);
   if(selecting){setSelecting(false);setRange(null);return;}
@@ -123,7 +119,7 @@ function App(){
  const mapTools=<><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
-  <EditorPlayground createRenderer={createRenderer} panelHeader={panelHeader} panelFooter={panelFooter} panelActions={panelActions} mapTools={mapTools}/>
+  <RouteBuilder createRenderer={createRenderer} panelHeader={panelHeader} panelFooter={panelFooter} panelActions={panelActions} mapTools={mapTools}/>
   {climbsOpen&&analysis&&<ElevationInspector analysis={analysis} getMap={()=>activeMap} onClose={()=>setClimbsOpen(false)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
    if(activeMap){const bounds=new(window as any).mapboxgl.LngLatBounds();for(const coordinate of elevationRangeCoordinates(analysis,start,end))bounds.extend(coordinate);activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}

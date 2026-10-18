@@ -226,65 +226,26 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .elevation-profile--public { border-top: 1px solid var(--border, #dddcd5); }
 .route-profile-marker { display: block; box-sizing: border-box; width: 14px; height: 14px; min-width: 14px; min-height: 14px; aspect-ratio: 1; border: 2px solid white; border-radius: 50%; background: #285b4d; box-shadow: 0 0 0 3px #285b4d26, 0 2px 6px #14322133; }
 @media(max-width:760px) { .elevation-profile { padding: 6px 10px 4px; grid-template-rows: 20px minmax(0, 1fr); gap: 2px; } .elevation-profile__totals { gap: 12px; } .elevation-profile__detail { top: 28px; padding: 4px 8px; font-size: 10px; } }
-.route-endpoint { display: block; }
-.route-endpoint-icon { display: grid; width: 1.55rem; height: 1.55rem; min-width: 0; min-height: 0; place-items: center; border: 2px solid white; border-radius: 999px; padding: 0; color: white; box-shadow: 0 1px 5px rgb(0 0 0 / 35%); }
-.route-endpoint-icon svg { width: 0.9rem; height: 0.9rem; overflow: visible; }
-.route-endpoint-icon--start { background: #15803d; }
-.route-endpoint-icon--start path { fill: currentColor; }
-.route-endpoint-icon--finish { background: #b91c1c; }
-.route-endpoint-icon--finish path, .route-endpoint-icon--loop path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.route-endpoint-icon--loop { background: #1d4ed8; }
 .public-route-options { display: flex; gap: 0.35rem; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--paper); padding: 0.5rem; scrollbar-width: thin; }
 .public-route-options a { display: grid; flex: 0 0 auto; gap: 0.1rem; border-radius: var(--radius-ui); padding: 0.45rem 0.75rem; color: var(--muted); font-size: var(--text-sm); }
 .public-route-options a strong { color: inherit; }
 .public-route-options a small { color: inherit; font-weight: 500; opacity: 0.8; }
 .public-route-options a:hover { background: var(--surface-muted); color: var(--ink); }
-.public-route-options a[aria-current="page"] { background: var(--ink); color: white; }
-.public-route-guide { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; border-top: 1px solid var(--border); background: var(--paper); padding: 0.65rem 0.85rem; color: var(--ink); font-size: var(--text-xs); font-weight: 500; }
-.public-route-guide[hidden] { display: none; }
+.public-route-options a[aria-current="true"] { background: var(--ink); color: white; }
 .public-route-guide__title { color: var(--muted); font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .public-route-guide__item { display: inline-flex; align-items: center; gap: 0.4rem; }
 .public-route-guide__line { width: 1.4rem; height: 0.3rem; border-radius: 999px; background: var(--guide-color); }
-.public-route-guide__regroup, .route-regroup-marker { display: grid; width: 1.25rem; height: 1.25rem; place-items: center; border-radius: 999px; background: #7c3aed; color: white; font-size: 0.6rem; font-weight: 500; }
-.route-regroup-marker { width: 1.6rem; height: 1.6rem; border: 2px solid white; box-shadow: 0 1px 5px rgb(0 0 0 / 35%); }
+.public-route-guide__regroup { display: grid; width: 1.25rem; height: 1.25rem; place-items: center; border-radius: 999px; background: #7c3aed; color: white; font-size: 0.6rem; font-weight: 500; }
 
 /* Route builder */
-.route-builder-body { overflow: hidden; background: var(--surface-muted); }
-.route-builder-canvas { position: relative; width: 100vw; height: 100dvh; }
-#route-map, .route-map-unavailable { position: absolute; inset: 0; width: 100%; height: 100%; }
+.route-map-unavailable { position: absolute; inset: 0; width: 100%; height: 100%; }
 .route-map-unavailable { display: grid; background: var(--surface-muted); color: var(--muted); place-items: center; }
-.route-builder-close { position: absolute; top: 1rem; right: 1rem; z-index: 5; display: grid; width: 3rem; height: 3rem; border: 1px solid var(--border); border-radius: 999px; background: var(--paper); font-size: 1.75rem; line-height: 1; box-shadow: var(--shadow-overlay); place-items: center; }
-.route-builder-close:hover { background: var(--surface-muted); color: var(--ink); }
-.route-map-tools { position: absolute; top: 1.25rem; right: 5.25rem; z-index: 4; display: flex; align-items: center; gap: 0.3rem; border: 1px solid var(--border); border-radius: 0.7rem; background: var(--paper); padding: 0.3rem; box-shadow: var(--shadow-overlay); }
-.route-map-tools label { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding-left: 0.5rem; color: var(--muted); font-size: var(--text-xs); }
-.route-map-tools select { width: auto; min-height: 2rem; margin: 0; border: 0; background: transparent; padding: 0.3rem 1.6rem 0.3rem 0.3rem; font-size: var(--text-xs); }
-.route-map-tools button { min-height: 2rem; border: 0; border-radius: 0.4rem; background: var(--surface-muted); padding: 0.3rem 0.65rem; color: var(--ink); font-size: var(--text-xs); }
-.route-map-tools button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-@media (max-width: 759px) { .route-map-tools { top: 1rem; right: 4.5rem; left: 0.75rem; justify-content: space-between; gap: 0.15rem; } .route-map-tools label { padding-left: 0.15rem; } .route-map-tools button { padding-inline: 0.4rem; } }
 /* The map's zoom controls sit below the close button instead of under it. */
-.route-builder-canvas .mapboxgl-ctrl-top-right { top: 4.5rem; }
-.route-builder-drawer { position: absolute; top: 1.25rem; left: 1.25rem; z-index: 4; width: min(24rem, calc(100vw - 6rem)); max-height: calc(100dvh - 2.5rem); overflow-y: auto; border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); border-radius: 1rem; background: color-mix(in srgb, var(--paper) 96%, transparent); padding: 1.25rem; box-shadow: 0 1.25rem 3rem rgb(20 30 25 / 18%); backdrop-filter: blur(12px); }
-.route-builder-drawer h1 { margin-bottom: 0.35rem; font-size: 1.5rem; }
-.route-builder-intro { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
-.route-builder-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-.route-builder-heading h1 { margin: 0.1rem 0 0.6rem; }
-.route-builder-heading > a { flex: 0 0 auto; padding-top: 0.2rem; color: var(--muted); font-size: var(--text-xs); font-weight: 500; }
-.route-place-search { max-width: none; margin-top: 0.85rem; }
-.route-place-search > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; }
-.route-place-search input, .route-place-search button { margin: 0; }
-.route-builder-status { margin: 0.55rem 0 0.75rem; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
-.route-builder-drawer [hidden] { display: none !important; }
-.route-save-form { max-width: none; margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .route-metrics { display: grid; grid-template-columns: repeat(2, 1fr); margin: 0 0 0.75rem; border: 1px solid var(--border); border-radius: 0.65rem; background: var(--surface-muted); }
 .route-metrics > div { padding: 0.65rem 0.75rem; }
 .route-metrics > div + div { border-left: 1px solid var(--border); }
 .route-metrics dt { color: var(--muted); font-size: var(--text-xs); }
 .route-metrics dd { margin: 0.15rem 0 0; font-size: 1.05rem; font-weight: 500; }
-.elevation-profile--builder { position: absolute; right: 0; bottom: 0; left: 0; z-index: 3; margin: 0; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--route) 8%, var(--paper)); box-shadow: 0 -0.35rem 1.25rem rgb(20 30 25 / 14%); }
-.elevation-profile--builder svg { height: clamp(7rem, 18dvh, 10rem); }
-.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .route-builder-drawer { max-height: calc(100dvh - 11rem); }
-.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-left,
-.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-right { bottom: clamp(7rem, 18dvh, 10rem); }
 .route-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; margin-bottom: 0.85rem; }
 .route-history-actions, .route-shape-actions { display: flex; }
 .route-actions button { min-height: 2.35rem; margin: 0; border-radius: 0; padding-inline: 0.7rem; font-size: var(--text-xs); }
@@ -297,55 +258,12 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .route-variants-callout h2 { margin: 0; font-size: var(--text-sm); }
 .route-variants-callout p { margin: 0.25rem 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
 .route-variants-callout .button { justify-self: start; min-height: 2rem; padding: 0.35rem 0.65rem; font-size: var(--text-xs); }
-.route-stops-editor { margin-bottom: 1rem; border: 1px solid var(--border); border-radius: 0.65rem; }
-.route-stops-editor summary { display: flex; align-items: center; justify-content: space-between; padding: 0.65rem 0.75rem; font-size: var(--text-sm); font-weight: 500; cursor: pointer; list-style: none; }
-.route-stops-editor summary::-webkit-details-marker { display: none; }
-.route-stops-editor summary::after { width: 0.45rem; height: 0.45rem; margin-left: 0.6rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; content: ""; transform: rotate(45deg); }
-.route-stops-editor[open] summary::after { transform: rotate(225deg); }
-.route-stops-editor summary small { margin-left: auto; color: var(--muted); font-size: var(--text-xs); font-weight: 500; }
-.route-stops-editor ol { display: grid; gap: 0; max-height: 12rem; overflow-y: auto; margin: 0; border-top: 1px solid var(--border); padding: 0; list-style: none; }
-.route-stops-editor li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.55rem 0.45rem 0.75rem; }
-.route-stops-editor li + li { border-top: 1px solid var(--border); }
-.route-stops-editor li > span:first-child { display: grid; color: var(--ink); font-size: var(--text-xs); }
-.route-stops-editor li small { color: var(--muted); }
-.route-stop-actions { display: flex; }
-.route-stop-actions button { width: 1.8rem; min-height: 1.8rem; border: 0; border-radius: 0.35rem; background: transparent; padding: 0; color: var(--muted); }
-.route-stop-actions button:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
-.route-waypoint { position: relative; min-width: 0; min-height: 0; cursor: grab; }
-.route-waypoint::after { position: absolute; inset: -0.45rem; content: ""; }
-.route-waypoint.is-selected { outline: 3px solid var(--ink); outline-offset: 4px; }
-.route-selected-stop { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; border: 1px solid var(--route); border-radius: 0.65rem; background: var(--highlight); padding: 0.65rem; font-size: var(--text-xs); }
-.route-selected-stop > div { display: flex; gap: 0.25rem; }
-.route-selected-stop button { flex: 1; min-height: 2.25rem; border: 1px solid var(--border); background: var(--paper); padding: 0.3rem 0.4rem; color: var(--ink); font-size: var(--text-xs); }
-.route-line-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-block: -0.25rem 1rem; }
-.route-line-options label { min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-xs); }
-.route-line-options select { min-height: 2.25rem; margin: 0.3rem 0 0; font-size: var(--text-xs); }
-.route-surface-editor { display: grid; gap: 0.6rem; margin-bottom: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
-.route-surface-editor header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.route-surface-editor h2 { margin: 0; font-size: var(--text-sm); }
-.route-surface-editor header button { min-height: 2.1rem; padding: 0.35rem 0.6rem; font-size: var(--text-xs); }
-.route-surface-editor p, .route-surface-editor small, .route-surface-summary small { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
+.route-surface-summary small { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
 #route-surface-summary, .route-surface-summary { display: grid; gap: 0.4rem; font-size: var(--text-xs); }
 .route-surface-summary { margin-block: 0.75rem; border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.75rem; }
 .route-surface-summary[hidden] { display: none; }
 .route-surface-row { display: flex; justify-content: space-between; gap: 0.75rem; }
 .route-surface-row > span:first-child::before { display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.4rem; border-radius: 50%; background: var(--surface-color); content: ""; }
-@media (max-width: 759px) {
-	.route-builder-canvas .route-builder-drawer { max-height: 42dvh; }
-	.route-builder-body .route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .route-builder-drawer { max-height: min(42dvh, calc(100dvh - clamp(7rem, 18dvh, 10rem) - env(safe-area-inset-bottom) - 8rem)); }
-	.route-builder-drawer .route-save-form { position: static; margin: 0; padding: 0.75rem 0; box-shadow: none; }
-}
-.route-waypoint--via { display: grid; width: 1.1rem; height: 1.1rem; place-items: center; border: 1.5px solid white; border-radius: 50%; background: var(--route); padding: 0; color: white; font-size: 0.55rem; font-weight: 500; line-height: 1; box-shadow: 0 1px 4px rgb(0 0 0 / 32%); }
-.route-guide-editor { display: grid; gap: 0.65rem; margin-bottom: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
-.route-guide-editor h2 { margin: 0; font-size: var(--text-md); }
-.route-guide-editor p { margin: 0.15rem 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
-.route-guide-modes { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.route-guide-modes button { min-height: 2rem; border: 1px solid var(--border); background: var(--paper); padding: 0 0.6rem; color: var(--ink); font-size: var(--text-xs); }
-.route-guide-modes button[data-route-guide]::before { content: ""; display: inline-block; width: 0.7rem; height: 0.25rem; margin-right: 0.35rem; border-radius: 999px; background: var(--guide-color); vertical-align: middle; }
-.route-guide-modes button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: white; }
-.route-guide-editor ul { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
-.route-guide-editor li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--muted); font-size: var(--text-xs); }
-.route-guide-editor li button { min-height: auto; border: 0; background: transparent; padding: 0.2rem; color: var(--muted); font-size: var(--text-xs); }
 .route-options-fieldset { display: grid; gap: 0.4rem; margin-block: 1rem; border: 0; padding: 0; }
 .route-options-fieldset legend { margin-bottom: 0.25rem; font-weight: 500; }
 .route-options-fieldset > p { margin: 0 0 0.35rem; color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }
@@ -366,13 +284,6 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 #route-variant-list button[aria-pressed="true"] { border-color: var(--route); background: color-mix(in srgb, var(--route) 8%, var(--paper)); }
 .route-compare-toggle { display: flex; align-items: center; gap: 0.45rem; margin: 0; color: var(--muted); font-size: var(--text-xs); }
 .route-compare-toggle input { width: auto; margin: 0; }
-.route-waypoint-popup .mapboxgl-popup-content { padding: 0; border-radius: 0.65rem; box-shadow: var(--shadow-overlay); }
-.route-builder-canvas .route-waypoint-popup { z-index: 6; }
-.route-waypoint-popup .route-selected-stop { margin: 0; border: 0; background: var(--paper); padding: 0.75rem; color: var(--ink); font-size: var(--text-sm); }
-.route-waypoint-popup .route-selected-stop > div { display: grid; grid-template-columns: 1fr 1fr; }
-.route-waypoint-popup .route-selected-stop button { min-height: 2.5rem; }
-.route-waypoint-popup .route-selected-stop button:last-child { position: absolute; top: 0.25rem; right: 0.25rem; width: 1.8rem; min-height: 1.8rem; border: 0; }
-.route-waypoint-popup .route-selected-stop[hidden] { display: none; }
 
 /* Management */
 .management-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: none; width: 15rem; flex-direction: column; border-right: 1px solid var(--border); background: var(--paper); }
@@ -828,20 +739,9 @@ fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; pad
 	:root { --content-padding-block: 1.5rem; }
 	.site-header__inner { gap: 0.75rem; }
 	.site-nav a { padding-inline: 0.55rem; }
-
-	.route-builder-drawer { top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 60dvh; border-width: 1px 0 0; border-radius: 0.75rem 0.75rem 0 0; padding: 1rem var(--content-padding-inline) calc(1rem + env(safe-area-inset-bottom)); }
-	.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .route-builder-drawer { bottom: calc(clamp(7rem, 18dvh, 10rem) + env(safe-area-inset-bottom)); max-height: min(60dvh, calc(100dvh - clamp(7rem, 18dvh, 10rem) - env(safe-area-inset-bottom) - 0.75rem)); }
-	.route-builder-drawer h1 { margin-bottom: 0.25rem; font-size: 1.35rem; }
 	/* On phones the status line already gives the next step, so the eyebrow and intro are dropped to save height. */
-	.route-builder-drawer > .eyebrow, .route-builder-drawer > p:not(.eyebrow):not([role]) { display: none; }
-	.route-builder-drawer [role="status"] { margin-block: 0.5rem 0.75rem; }
 	/* The sheet covers the bottom of the map, so the Mapbox logo and attribution move to the top left, where Mapbox requires them to stay visible. */
-	.route-builder-canvas .mapboxgl-ctrl-bottom-left { top: 0; bottom: auto; }
-	.route-builder-canvas .mapboxgl-ctrl-bottom-right { top: 2.25rem; right: auto; bottom: auto; left: 0; }
-	.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-left { top: 0; bottom: auto; }
-	.route-builder-canvas:has(.elevation-profile--builder:not([hidden])) .mapboxgl-ctrl-bottom-right { top: 2.25rem; right: auto; bottom: auto; left: 0; }
 	/* Keep the save form in view: it pins to the bottom of the sheet while the rest scrolls. */
-	.route-save-form { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); z-index: 1; margin: 0 calc(-1 * var(--content-padding-inline)) calc(-1rem - env(safe-area-inset-bottom)); background: var(--paper); padding: 0.75rem var(--content-padding-inline) calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--border); }
 	#public-route-map { min-height: 20rem; }
 
 	.management-heading { display: grid; }

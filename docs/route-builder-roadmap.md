@@ -2,6 +2,15 @@
 
 Updated 2026-10-17. This is the delivery plan, not a claim that every item exists. Work through the phases in order; finish each flow before adding another control. The [competitive audit](route-builder-competitive-audit.md) remains the detailed inventory of 152 capabilities across eight planners, including small features and official sources. The [current guide](route-builder.md) documents shipped behavior; [mapper parity](mapper-parity.md) tracks upstream reuse.
 
+## Maintenance baseline
+
+The editor and all public route previews now share one renderer, input adapter,
+terrain recovery and surface overlays. The unused standalone builder, public
+fallback renderer and integration-lab provider/sprite controls have been removed.
+Branch lifecycle and selected-section controls are separate modules. Old builder
+styles have been removed; shared popup controls have a single style definition.
+This cleanup does not mark the unfinished product features below complete.
+
 ## 1. Finish the essentials and establish clear homes
 
 | Area | Current state | Next work / acceptance |

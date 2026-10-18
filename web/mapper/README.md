@@ -6,23 +6,28 @@ The route builder uses the source of `the-mapper` at commit
 renderer registries, and GPX adapter. `upstream/editor` contains its editor UI.
 This is a source snapshot, so checkout and deployment never need that sibling.
 
-Retki's `host.ts` adapts legacy saved routes, authenticated Go routing and surface
-endpoints, route-scoped recovery, and atomic saving. The original full mapper
-document is saved alongside backwards-compatible paths in `alternatives`;
-branches, anchors, marker data and styles survive reopening. The Go service
-validates document size, depth, coordinates, graph references, styles and limits.
-`preview.ts` renders that same document for public previews; the Go GPX endpoint
-uses the matching variant path. Existing routes remain editable without migration.
+The editor and every public route preview use the same Mapbox renderer. Shared
+modules have explicit responsibilities:
 
-Upstream integration edits are confined to dependency injection in
-`EditorPlayground.tsx`, disabling automatic surface checks, keeping initial saved
-geometry without a routing request, changing search attribution, and restoring
-renderer layers after map theme changes. Host layout slots and drawer-aware
-fit padding retain Retki’s floating left drawer and full-map canvas.
-`main.tsx` adds Retki save controls,
-Mapbox themes, terrain and the bottom elevation profile. Provider swapping and
-uploaded image/sprite assets from the playground's integration lab are not
-exposed: they need product configuration and durable asset storage.
+- `route-document.ts`: converts stored geometry/variant paths to a mapper document and flattens a document for API/profile use. Complete saved graphs pass through intact. This is a storage boundary, not a second renderer.
+- `route-renderer.ts`: common rendering defaults, directions and endpoint styling.
+- `terrain-elevation.ts`: bounded, cancellable missing-height recovery used by both hosts.
+- `surface-overlays.ts` and `surfaces.ts`: common surface facts, overlays and geometry-bound report validation.
+- `host.ts`: authenticated Go endpoints, local recovery and atomic saving. Full graph data is retained alongside path snapshots required by the Go API and GPX export.
+- `upstream/editor/RouteBuilder.tsx`: Retki's builder shell, route interactions and command wiring. The copied editor UI is now an application fork, rather than an unchanged upstream playground.
+- `upstream/editor/useRouteBranch.ts`: branch drawing/routing/cancellation lifecycle.
+- `upstream/editor/SectionSettings.tsx`: selected section controls and variant assignment.
+- `preview.ts`: read-only public-page host, stop details, profile and in-place variant navigation.
+
+The unused standalone builder/public renderer, integration-lab mode and provider/
+sprite demo controls have been removed. `route-visuals.js` retains elevation,
+nearest-distance inspection and surface-summary helpers; route drawing belongs to
+the mapper. Reusable control styles live in `upstream/styles.css`; `retki.css`
+contains the app layout and Retki-specific tools. Neither needs a sibling checkout.
+
+Existing local routes remain editable without a database rewrite. Importing a
+stored route never calls the routing provider just to convert its representation.
+The Go service validates graph size, depth, coordinates, references and styles.
 
 Build with Node 22+ (24 recommended):
 

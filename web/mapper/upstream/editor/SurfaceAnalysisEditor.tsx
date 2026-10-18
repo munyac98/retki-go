@@ -1,3 +1,4 @@
+import {isUnpavedSurfaceFact, surfaceLabel} from "../../surfaces";
 import {
   routeAnchorOffset,
   routeDistanceMeters,
@@ -116,11 +117,6 @@ export function SurfaceAnalysisEditor({
   );
 }
 
-export function isUnpavedSurfaceFact(fact: RouteSpanFact) {
-  return fact.data?.unpaved === true
-    || ["compacted", "dirt", "gravel", "path", "impassable", "unpaved"].includes(String(fact.value));
-}
-
 function surfaceTotals(route: RouteDocument, facts: readonly RouteSpanFact[]) {
   const total = routeDistanceMeters(route);
   const meters = new Map<string, number>();
@@ -132,10 +128,6 @@ function surfaceTotals(route: RouteDocument, facts: readonly RouteSpanFact[]) {
     meters.set(label, (meters.get(label) ?? 0) + Math.max(0, end - start) * total);
   }
   return [...meters].map(([label, value]) => ({ label, meters: value })).sort((left, right) => right.meters - left.meters);
-}
-
-export function surfaceLabel(value: string) {
-  return value.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
 }
 
 function formatDistance(meters: number) {

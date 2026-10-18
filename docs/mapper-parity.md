@@ -30,7 +30,7 @@ The following remain separate work, not claims of parity:
   in the shared renderer. Waypoint touch selection/dragging has been adapted.
 - Uploaded marker/pattern images and route sprites: the playground holds images
   in memory; production needs durable storage, validation and asset lifecycle.
-- Integration-lab provider switching is development infrastructure, not a rider
+- The unused integration-lab provider/sprite controls were removed; provider selection is configuration, not a rider
   control. Retki keeps routing tokens and provider configuration on the server.
 - Provider-generated routing suggestions depend on provider support. The current
   Go snap API returns one route; manually drawn/copy variants and branches do not

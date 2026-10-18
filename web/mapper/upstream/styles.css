@@ -219,25 +219,10 @@ main {
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
-
-.integration-lab { display: grid; gap: 10px; }
 .surface-summary { display: grid; gap: 5px; margin: 0; }
 .surface-summary div { display: flex; justify-content: space-between; gap: 12px; }
 .surface-summary dt { color: #52627a; }
 .surface-summary dd { margin: 0; font-weight: 700; }
-.integration-lab-heading {
-  padding: 14px;
-  border: 1px solid #bfdbfe;
-  border-radius: 10px;
-  background: #eff6ff;
-}
-.integration-lab-heading h2 { margin-bottom: 5px; }
-.integration-lab-heading > p:last-child {
-  margin: 0;
-  color: #52627a;
-  font-size: 12px;
-  line-height: 1.45;
-}
 
 .control-card, .control-group, .route-alternatives {
   margin: 0;
@@ -412,35 +397,6 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
 
 .waypoint-list li:last-child { border-bottom: 0; }
 .waypoint-list button { min-height: 28px; margin: 5px 3px 0 0; padding: 3px 7px; font-size: 11px; }
-.route-action-popup {
-  position: absolute;
-  z-index: 3;
-  display: grid;
-  gap: 2px;
-  width: max-content;
-  max-width: 320px;
-  max-height: calc(100% - 16px);
-  padding: 6px;
-  overflow-y: auto;
-  transform: translate(8px, 8px);
-  border: 1px solid rgb(255 255 255 / 65%);
-  border-radius: 12px;
-  background: rgb(255 255 255 / 96%);
-  box-shadow: 0 18px 48px rgb(15 23 42 / 20%), 0 2px 8px rgb(15 23 42 / 10%);
-  backdrop-filter: blur(18px) saturate(140%);
-}
-.route-action-popup > button {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  min-height: 34px;
-  padding: 7px 9px;
-  border: 0;
-  border-radius: 7px;
-  text-align: left;
-}
-.route-action-popup > button:hover:not(:disabled) { background: #eef2f7; }
 .route-action-icon {
   width: 17px;
   height: 17px;
@@ -453,36 +409,8 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
 }
 .route-action-popup > button[data-group-start="true"] { margin-top: 5px; border-top: 1px solid #e2e8f0; border-radius: 0 0 7px 7px; }
 .route-action-popup > button.is-danger { color: #b91c1c; }
-.route-context-menu-header { display: flex; align-items: center; justify-content: space-between; min-height: 29px; padding: 2px 3px 3px 9px; }
-.route-context-menu-header strong { color: #64748b; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
-.route-context-menu-header button { width: 27px; min-height: 27px; padding: 0; border: 0; color: #64748b; background: transparent; font-size: 18px; }
-.route-action-popup label { min-width: 188px; text-align: left; }
 .route-action-popup input, .route-action-popup select { min-height: 32px; font-size: 12px; }
 .route-action-popup > p[role="alert"] { margin: 5px; color: #b91c1c; font-size: 11px; }
-.marker-kind-picker { display: grid; gap: 8px; width: 290px; padding: 4px; }
-.marker-kind-picker > p { padding: 0 5px; }
-.marker-kind-picker fieldset { gap: 5px; padding: 6px; }
-.marker-kind-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.marker-kind-options button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 5px 7px;
-  text-align: left;
-}
-.marker-kind-options button[aria-pressed="true"] { border-color: #2563eb; background: #eff6ff; }
-.marker-kind-options span {
-  display: grid;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-}
 
 .route-legend {
   position: absolute;
@@ -534,15 +462,6 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
 
 .route-legend-marker.is-animated { animation: route-legend-pulse 1.5s ease-in-out infinite; }
 @keyframes route-legend-pulse { 50% { transform: scale(1.2); opacity: .6; } }
-.route-document pre {
-  max-height: 360px;
-  margin: 0;
-  padding: 12px;
-  overflow: auto;
-  color: #e5e7eb;
-  background: #111827;
-  font-size: 11px;
-}
 
 @media (max-width: 980px) {
   .editor-toolbar { align-items: flex-start; flex-direction: column; }
@@ -557,4 +476,80 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
   main { width: min(100% - 20px, 1440px); padding-top: 14px; }
   .route-map { height: 480px; }
   .inline-form { grid-template-columns: 1fr; }
+}
+
+/* Map context panels sit above the drawer and stay inside the map viewport. */
+
+.route-action-popup {
+  backdrop-filter: blur(18px) saturate(140%);
+  overflow-y: auto;
+  display: grid;
+  position: absolute;
+ z-index: 8; box-sizing: border-box; width: 316px; max-width: calc(100% - 16px);
+ max-height: calc(100% - 16px); transform: none; padding: 10px;
+ gap: 4px; border: 1px solid #dce3dd; border-radius: 16px;
+ background: #fff; color: #283e36; box-shadow: 0 16px 48px #14271d26;
+ overscroll-behavior: contain; scrollbar-width: thin; font-size: 13px;
+}
+
+.route-action-popup :is(button,input,select) { font: inherit; font-weight: 400; }
+
+.route-action-popup > button {
+  text-align: left;
+  border: 0;
+  padding: 7px 9px;
+  width: 100%;
+  gap: 9px;
+  align-items: center;
+  display: flex; min-height: 40px; border-radius: 9px; background: transparent; }
+
+.route-action-popup > button:hover:not(:disabled) { background: #f1f5f2; }
+
+.route-context-menu-header { min-height: 29px; justify-content: space-between; align-items: center; display: flex; position: sticky; top: -10px; z-index: 1; background: white; padding: 2px 0 8px 4px; }
+
+.route-context-menu-header strong { color: #283e36; font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+.route-context-menu-header button { color: #64748b; border: 0; padding: 0; width: 36px; min-height: 36px; border-radius: 50%; background: #f1f5f2; font-size: 22px; }
+
+.route-action-popup label { text-align: left; display: grid; gap: 6px; min-width: 0; color: #53655c; font-size: 12px; font-weight: 400; }
+
+.route-action-popup label:has(input[type="checkbox"]) { display: flex; align-items: center; }
+
+.route-action-popup :is(input:not([type="checkbox"]),select) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid #dce3dd; border-radius: 8px; background: #fff; color: #283e36; }
+
+.route-action-popup :is(button,input,select):focus-visible { outline: 2px solid #285b4d; outline-offset: 2px; }
+
+.marker-kind-picker { display: grid; width: auto; min-width: 0; gap: 12px; padding: 4px; }
+
+.marker-kind-picker > p { margin: 0; padding: 0; color: #657269; font-size: 12px; line-height: 1.5; }
+
+.marker-kind-picker fieldset { gap: 5px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.marker-kind-picker legend { padding: 0 0 6px; color: #657269; font-size: 11px; font-weight: 400; }
+
+.marker-kind-options { grid-template-columns: repeat(2, minmax(0, 1fr)); display: grid; gap: 6px; }
+
+.marker-kind-options button {
+  text-align: left;
+  gap: 6px;
+  align-items: center;
+  display: flex; min-width: 0; min-height: 40px; padding: 6px 8px; border: 1px solid #e3e8e3; border-radius: 9px; background: #fff; color: #3d5146; font-size: 12px; }
+
+.marker-kind-options button:hover { background: #f1f5f2; }
+
+.marker-kind-options button[aria-pressed="true"] { border-color: #285b4d; background: #edf4ef; color: #214d3f; }
+
+.marker-kind-options span {
+  font-weight: 800;
+  font-size: 10px;
+  color: #fff;
+  place-items: center;
+  flex: 0 0 auto;
+  display: grid; width: 26px; height: 26px; border-radius: 8px; }
+
+.marker-kind-options svg { width: 17px; height: 17px; }
+
+@media (pointer: coarse) {
+ .route-action-popup > button, .marker-kind-options button { min-height: 44px; }
+ .route-action-popup :is(input:not([type="checkbox"]),select) { font-size: 16px; }
 }

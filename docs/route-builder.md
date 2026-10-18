@@ -95,7 +95,7 @@ The profile toolbar keeps **Zoom**, **Section**, **Climbs** and **Grade** togeth
 
 **Grade** optionally colors the chart with an explicit legend: downhill below −3%, gentle −3% to below 3%, uphill 3% to below 6%, and steep uphill 6% or more. Colors use the same estimated distance-window grade as the cursor; they do not change saved route styling. The view toggle survives section/zoom changes on the current geometry.
 
-In the builder and mapper-based public previews, hover an active route leg on the map to inspect its distance, height and grade in the chart. Pointer work is limited to one animation frame and the hit-tested leg; no routing request or camera change occurs. Moving off the route clears the cursor. A zoomed chart does not jump or clamp an out-of-view map location to the wrong endpoint. At exact overlaps, the hit-tested leg is used; a repeated traversal of the same leg resolves to its first active occurrence, pending a dedicated pass chooser.
+In the builder and all public route previews, hover an active route leg on the map to inspect its distance, height and grade in the chart. Pointer work is limited to one animation frame and the hit-tested leg; no routing request or camera change occurs. Moving off the route clears the cursor. A zoomed chart does not jump or clamp an out-of-view map location to the wrong endpoint. At exact overlaps, the hit-tested leg is used; a repeated traversal of the same leg resolves to its first active occurrence, pending a dedicated pass chooser.
 
 **Climbs** lists estimated sustained rises of at least 500 m, 20 m net rise and 3% average grade. Small dips are allowed; an 8 m descent or 200 m without a new high ends a candidate. Select a climb to highlight it on the map and zoom its elevation range. On phones, selecting a climb closes the list to expose the map. Detection samples every 50 m, coarsening for very long routes to keep work bounded. This is not a climb category or a guarantee that shorter ramps are easy. Missing heights produce no fabricated climb list.
 
@@ -161,7 +161,7 @@ Direction symbols use compact filled shapes with restrained spacing and no
 heavy default halo. The mapper draws them as signed-distance images that stay
 aligned with travel direction when the camera rotates. Legacy routes receive
 160-pixel default spacing when opened; saved custom size/spacing/halo settings
-remain unchanged. Older public previews use smaller, unoutlined direction glyphs.
+remain unchanged. All public previews now use the same renderer and direction treatment as the builder.
 
 ## Route library previews
 
@@ -199,10 +199,10 @@ geocoding; it does not promise a complete business/POI directory.
 
 Future dates are grouped into collapsible months with the year shown. Open a
 month to edit, cancel or restore a date; those actions do not alter the repeat.
-On the public ride page, supported mapper variants switch in place using the
+On the public ride page, route variants switch in place using the
 loaded document, updating the map, elevation, metrics and GPX link. The URL stays
 shareable and browser Back/Forward restores the choice without a page reload.
-Legacy routes keep native links anchored to the route section.
+Geometry-only routes and stored variant paths use the same input adapter and mapper as complete documents; there is no separate public fallback renderer.
 
 Public ride dates are a six-date picker grouped by month and year. Earlier/Later
 uses validated `(date, exact start time, ID)` cursors and a seven-row database

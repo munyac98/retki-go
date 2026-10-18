@@ -1,8 +1,6 @@
-import { ColorPicker } from "./ColorPicker";
+import {useRouteBranch, VARIANT_COLORS} from "./useRouteBranch";
 import { DeleteButton } from "./DeleteButton";
 import {
-  lazy,
-  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -17,7 +15,6 @@ import {
   createRouteDocument,
   nearestLineOffset,
   nearestRouteAnchor,
-  sliceLine,
   routeDistanceMeters,
   routeElevationMetrics,
   routeVariantGeometries,
@@ -31,7 +28,6 @@ import {
   type RoutingProvider,
 } from "@the-mapper/engine";
 
-import { MapGlContributionRegistry } from "@the-mapper/map-gl";
 import {
   MarkerAssetRegistry,
   RouteContextActionRegistry,
@@ -56,36 +52,25 @@ import { RouteStyleEditor } from "./RouteStyleEditor";
 import { AnnotationTypesEditor } from "./AnnotationTypesEditor";
 import { MarkersEditor } from "./MarkersEditor";
 import { LocationSearch } from "./LocationSearch";
-import type { RoutingPreferences } from "./RoutingProviderEditor";
 import { RouteLegend } from "./RouteLegend";
 import { RouteVariantsEditor } from "./RouteVariantsEditor";
 import { MapActionIcon } from "./MapActionIcon";
 import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
-import { StravaSegmentLinkEditor } from "./StravaSegmentLinkEditor";
-import { isUnpavedSurfaceFact, surfaceLabel, SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
+import { SectionSettings } from "./SectionSettings";
+import { SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { errorMessage } from "../error-message";
 import {savedSurfaceFacts} from "../../surfaces";
+import {surfaceOverlays, surfaceLegendEntries, surfaceStatusText} from "../../surface-overlays";
 import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
 const markerAssets = new MarkerAssetRegistry();
-const mapContributions = new MapGlContributionRegistry();
 const defaultContextActions = new RouteContextActionRegistry();
-const VARIANT_COLORS = ["#2563eb", "#f97316", "#8b5cf6", "#059669", "#e11d48"];
-type BranchDraft = Readonly<{
-  sourceVariantId: string;
-  startWaypointId: string;
-  via: readonly Coordinate[];
-  status: "drawing" | "routing";
-  error?: string;
-}>;
 
-export function EditorPlayground({
-  experience = "builder",
+
+export function RouteBuilder({
   contextActions = defaultContextActions,
   createRenderer,
-  createRoutingProvider,
-  createEnrichmentProvider,
   panelHeader,
   panelFooter,
   panelActions,
@@ -95,30 +80,23 @@ export function EditorPlayground({
   panelFooter?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
-  experience?: "builder" | "integration-lab";
   contextActions?: RouteContextActionRegistry;
-  createRenderer?: (dependencies: Readonly<{
+  createRenderer: (dependencies: Readonly<{
     assets: MarkerAssetRegistry;
-    contributions: MapGlContributionRegistry;
     markerKinds: typeof markerKinds;
   }>) => RouteRenderer;
-  createRoutingProvider?: () => RoutingProvider;
-  createEnrichmentProvider?: () => RouteEnrichmentProvider;
 }>) {
-  const integrationLab = experience === "integration-lab";
   const route = useRouteEditor(editor);
-  const [routingProvider, setRoutingProvider] = useState<RoutingProvider>(() => (
-    createRoutingProvider?.() ?? retkiRouter()
+  const [routingProvider] = useState<RoutingProvider>(() => (
+    retkiRouter()
   ));
   const [enrichmentProvider] = useState<RouteEnrichmentProvider>(() => (
-    createEnrichmentProvider?.() ?? retkiEnricher()
+    retkiEnricher()
   ));
-  const [routingPreferences, setRoutingPreferences] = useState<RoutingPreferences>({ alternatives: 2 });
   const planner = useMemo(() => { const planner = new RoutePlanner(editor, routingProvider, {
-    ...routingPreferences,
-    routingOptions: routingPreferences.options,
+    alternatives: 2,
     debounceMs: 100,
-  }); if (editor.document.segments.length) planner.acceptCurrentGeometry(); return planner; }, [routingPreferences, routingProvider]);
+  }); if (editor.document.segments.length) planner.acceptCurrentGeometry(); return planner; }, [routingProvider]);
   useEditorHistoryShortcuts(editor);
   const [name, setName] = useState(route.name);
   const [workspaceMode, setWorkspaceMode] = useState<"build" | "customize">("build");
@@ -128,8 +106,8 @@ export function EditorPlayground({
   const [importError, setImportError] = useState<string>();
   const routeMap = useRef<RouteMapHandle>(null);
   const mapShell = useRef<HTMLDivElement>(null);
-  const [renderer, setRenderer] = useState<RouteRenderer>(() => (
-    createRenderer!({ assets: markerAssets, contributions: mapContributions, markerKinds })
+  const [renderer] = useState<RouteRenderer>(() => (
+    createRenderer({ assets: markerAssets, markerKinds })
   ));
   const [rendererError, setRendererError] = useState<string>();
   const [waypointsVisible, setWaypointsVisible] = useState(true);
@@ -148,20 +126,17 @@ export function EditorPlayground({
     coordinate: Coordinate;
     message: string;
   }>>();
-  const [branchSourceVariantId, setBranchSourceVariantId] = useState<string>();
-  const [branchDraft, setBranchDraft] = useState<BranchDraft>();
-  const branchRequest = useRef<AbortController | undefined>(undefined);
   const [routeAction, setRouteAction] = useState<Readonly<{
     target: RouteRendererTarget;
     coordinate: Coordinate;
     screenPoint: RendererScreenPoint;
   }>>();
+  const {branchDraft, setBranchDraft, startBranch, startBranchFromSegment, finishBranchAtSegment, finishBranch, cancelBranch} = useRouteBranch({
+    editor, route, routingProvider, onStart: () => setWaypointsVisible(true), onMenuClose: () => setRouteAction(undefined),
+  });
   const plannerState = useRoutePlanner(planner);
   const draftStatus = useRouteDraft(editor, draftStore);
   const selectedSection = route.sections.find(({ id }) => id === selectedSectionId);
-  const selectedSectionType = route.annotationTypes.find(({ id }) => (
-    id === selectedSection?.annotationTypeId
-  ));
   const distanceKilometers = routeDistanceMeters(route) / 1_000;
   const elevation = routeElevationMetrics(route);
   const hasManualGeometry = route.segments.some(({ source }) => source?.providerId === "manual");
@@ -172,7 +147,6 @@ export function EditorPlayground({
     index > 0 && !connectedWaypointIds.has(waypoint.id)
   ));
   const routeActionTarget = routeAction?.target;
-  const branchSourceIndex = route.variants?.findIndex(({ id }) => id === branchSourceVariantId) ?? -1;
   const stage = branchDraft
     ? {
         title: branchDraft.status === "routing" ? "Routing alternate path" : "Drawing alternate path",
@@ -180,12 +154,7 @@ export function EditorPlayground({
           ? "Wait for the branch to finish before editing the route."
           : "Click open map for shaping points, then click the route where this option rejoins.",
       }
-    : branchSourceVariantId
-      ? {
-          title: "Choose where the alternate starts",
-          instruction: `Creating ${String.fromCharCode(65 + (route.variants?.length ?? 0))} from ${String.fromCharCode(65 + branchSourceIndex)}. Click the route where this option splits.`,
-        }
-      : routeStage(route, plannerState.status, drawingMode);
+    : routeStage(route, plannerState.status, drawingMode);
   const routeAlternatives = useMemo(() => {
     const variants = compareVariants ? (route.variants ?? []).flatMap((variant, rank) => (
       variant.id === route.activeVariantId
@@ -226,23 +195,7 @@ export function EditorPlayground({
           label: "Branch draft",
         }]
       : [];
-    const surfaces = surfaceVisible
-      ? (surfaceFacts ?? []).filter(isUnpavedSurfaceFact).flatMap((fact) => {
-          const geometry = routeSpanGeometry(route, fact);
-          const appearance = surfaceAppearance(String(fact.value));
-          return geometry ? [{
-            id: `surface:${fact.id}`,
-            geometry,
-            interactive: false,
-            placement: "above-route" as const,
-            color: appearance.color,
-            decoration: appearance.decoration,
-            decorationColor: appearance.decorationColor,
-            opacity: 1,
-            width: 3,
-          }] : [];
-        })
-      : [];
+    const surfaces = surfaceVisible ? surfaceOverlays(route, surfaceFacts ?? []) : [];
     if (plannerState.status !== "success") return [...variants, ...branches, ...draft, ...surfaces];
     const suggestions = rankAlternatives(plannerState.alternatives).flatMap((alternative, rank) => (
       alternative.index === plannerState.selectedIndex ? [] : [{
@@ -269,7 +222,6 @@ export function EditorPlayground({
   useEffect(() => setName(route.name), [route.name]);
   useEffect(() => setSectionEditScope("active"), [selectedSectionId]);
   useEffect(() => () => planner.destroy(), [planner]);
-  useEffect(() => () => branchRequest.current?.abort(), []);
   useEffect(() => {
     surfaceRequest.current?.abort();
     setSurfaceFacts(savedSurfaceFacts(route));
@@ -288,17 +240,6 @@ export function EditorPlayground({
     setFailedConnection({ coordinate: pending.coordinate, message: plannerState.error.message });
     editor.execute({ type: "waypoint.remove", waypointId: pending.waypointId }, { history: "ignore" });
   }, [plannerState]);
-  useEffect(() => {
-    if (branchDraft && route.activeVariantId !== branchDraft.sourceVariantId) {
-      branchRequest.current?.abort();
-      setBranchDraft(undefined);
-    }
-  }, [branchDraft, route.activeVariantId]);
-  useEffect(() => {
-    if (branchSourceVariantId && route.activeVariantId !== branchSourceVariantId) {
-      setBranchSourceVariantId(undefined);
-    }
-  }, [branchSourceVariantId, route.activeVariantId]);
 
   function commitRouteName() {
     const next = name.trim();
@@ -313,7 +254,7 @@ export function EditorPlayground({
   }
 
   async function analyzeSurfaces() {
-    if (!surfaceAnalysisAvailable && !createEnrichmentProvider) return;
+    if (!surfaceAnalysisAvailable) return;
     surfaceRequest.current?.abort();
     const request = new AbortController();
     surfaceRequest.current = request;
@@ -423,117 +364,6 @@ export function EditorPlayground({
 
   function removeWaypoint(waypointId: string) {
     editor.execute({ type: "waypoint.remove", waypointId });
-  }
-
-  function startBranch(startWaypointId: string) {
-    let document = editor.document;
-    if (!document.activeVariantId) {
-      document = editor.execute({
-        type: "variant.add",
-        name: "A · Base route",
-        color: VARIANT_COLORS[0],
-      });
-    }
-    const sourceVariantId = branchSourceVariantId ?? document.activeVariantId;
-    if (!sourceVariantId) return;
-    setWaypointsVisible(true);
-    setBranchSourceVariantId(undefined);
-    setBranchDraft({
-      sourceVariantId,
-      startWaypointId,
-      via: [],
-      status: "drawing",
-    });
-    setRouteAction(undefined);
-  }
-
-  function startBranchFromSegment(segmentId: string, coordinate: Coordinate) {
-    const existingIds = new Set(editor.document.waypoints.map(({ id }) => id));
-    const document = editor.execute({
-      type: "waypoint.insert",
-      segmentId,
-      coordinate,
-      name: `Waypoint ${editor.document.waypoints.length + 1}`,
-    });
-    const inserted = document.waypoints.find(({ id }) => !existingIds.has(id));
-    if (inserted) startBranch(inserted.id);
-  }
-
-  function finishBranchAtSegment(segmentId: string, coordinate: Coordinate) {
-    const draft = branchDraft;
-    if (!draft || draft.status === "routing") return;
-    const document = editor.document;
-    const startIndex = document.waypoints.findIndex(({ id }) => id === draft.startWaypointId);
-    const segmentIndex = document.segments.findIndex(({ id }) => id === segmentId);
-    if (startIndex === -1 || segmentIndex < startIndex) {
-      setBranchDraft({ ...draft, error: "Choose a rejoin point later in the route." });
-      setRouteAction(undefined);
-      return;
-    }
-    const existingIds = new Set(document.waypoints.map(({ id }) => id));
-    const updated = editor.execute({
-      type: "waypoint.insert",
-      segmentId,
-      coordinate,
-      name: `Waypoint ${document.waypoints.length + 1}`,
-    });
-    const inserted = updated.waypoints.find(({ id }) => !existingIds.has(id));
-    if (inserted) void finishBranch(inserted.id);
-  }
-
-  async function finishBranch(endWaypointId: string) {
-    const draft = branchDraft;
-    const document = editor.document;
-    if (!draft || draft.status === "routing" || document.activeVariantId !== draft.sourceVariantId) {
-      return;
-    }
-    const startIndex = document.waypoints.findIndex(({ id }) => id === draft.startWaypointId);
-    const endIndex = document.waypoints.findIndex(({ id }) => id === endWaypointId);
-    if (startIndex === -1 || endIndex <= startIndex) {
-      setBranchDraft({ ...draft, error: "Choose a waypoint later in the route." });
-      setRouteAction(undefined);
-      return;
-    }
-    const start = document.waypoints[startIndex];
-    const end = document.waypoints[endIndex];
-    if (!start || !end) return;
-
-    branchRequest.current?.abort();
-    const request = new AbortController();
-    branchRequest.current = request;
-    setBranchDraft({ ...draft, status: "routing", error: undefined });
-    setRouteAction(undefined);
-    try {
-      const result = await routingProvider.route({
-        waypoints: [start.coordinate, ...draft.via, end.coordinate],
-      }, { signal: request.signal });
-      if (request.signal.aborted) return;
-      const candidate = result.routes[0];
-      if (!candidate) throw new Error(`${routingProvider.id} returned no branch route.`);
-      const variants = document.variants ?? [];
-      const label = String.fromCharCode(65 + variants.length);
-      editor.execute({
-        type: "variant.branch.add",
-        sourceVariantId: draft.sourceVariantId,
-        name: `${label} · Alternate path`,
-        color: VARIANT_COLORS[variants.length % VARIANT_COLORS.length],
-        startWaypointId: draft.startWaypointId,
-        endWaypointId,
-        via: draft.via,
-        legs: candidate.legs,
-        providerId: routingProvider.id,
-      });
-      setBranchDraft(undefined);
-    } catch (error) {
-      if (request.signal.aborted) return;
-      setBranchDraft({
-        ...draft,
-        status: "drawing",
-        error: errorMessage(error),
-      });
-    } finally {
-      if (branchRequest.current === request) branchRequest.current = undefined;
-    }
   }
 
   async function importGpx(event: ChangeEvent<HTMLInputElement>) {
@@ -766,16 +596,7 @@ export function EditorPlayground({
               error: undefined,
             })}>Undo point</button>
           )}{" "}
-          <button type="button" onClick={() => {
-            branchRequest.current?.abort();
-            setBranchDraft(undefined);
-          }}>Cancel branch</button>
-        </p>
-      )}
-      {branchSourceVariantId && !branchDraft && (
-        <p className="notice" role="status">
-          Click the route where the alternate should begin.{" "}
-          <button type="button" onClick={() => setBranchSourceVariantId(undefined)}>Cancel</button>
+          <button type="button" onClick={cancelBranch}>Cancel branch</button>
         </p>
       )}
 
@@ -830,7 +651,6 @@ export function EditorPlayground({
                 return;
               }
               if (branchDraft?.status === "routing") return;
-              if (branchSourceVariantId) return;
               if (!route.geometryLocked) {
                 if (drawingMode === "manual") addManualWaypointAt(coordinate);
                 else addWaypointAt(coordinate);
@@ -839,16 +659,6 @@ export function EditorPlayground({
             onRendererError={(error) => setRendererError(error.message)}
             onTargetActivate={(target, coordinate, screenPoint, trigger) => {
 
-              if (branchSourceVariantId && trigger === "primary") {
-                if (target.kind === "waypoint") {
-                  startBranch(target.waypointId);
-                  return;
-                }
-                if (target.kind === "segment") {
-                  startBranchFromSegment(target.segmentId, coordinate);
-                  return;
-                }
-              }
               if (branchDraft?.status === "drawing" && trigger === "primary") {
                 if (target.kind === "waypoint") {
                   void finishBranch(target.waypointId);
@@ -888,11 +698,11 @@ export function EditorPlayground({
               setRouteAction({ target, coordinate, screenPoint });
             }}
             onSegmentMove={(segmentId, coordinate) => {
-              if (branchDraft || branchSourceVariantId) return;
+              if (branchDraft) return;
               applyRouteAction(segmentId, coordinate);
             }}
             onWaypointMove={(waypointId, coordinate) => {
-              if (!branchDraft && !branchSourceVariantId && !route.geometryLocked) {
+              if (!branchDraft && !route.geometryLocked) {
                 moveWaypoint(waypointId, coordinate);
               }
             }}
@@ -994,7 +804,7 @@ export function EditorPlayground({
               />
             </label>
           </form>
-          {!integrationLab && <LocationSearch
+          {<LocationSearch
             provider={geocoder}
             onResult={(result) => {
               routeMap.current?.focus(result.coordinate);
@@ -1047,8 +857,7 @@ export function EditorPlayground({
                   const cleared = editor.execute({ type: "route.clear" });
                   void draftStore.save(cleared).catch(() => undefined);
                   setSelectedSectionId(undefined);
-                  setBranchSourceVariantId(undefined);
-                  setBranchDraft(undefined);
+                  cancelBranch();
                   setConfirmingClear(false);
                 }}
               >
@@ -1059,7 +868,7 @@ export function EditorPlayground({
               )}
             </div>
           </div>
-          {!integrationLab && <nav className="workspace-mode" aria-label="Workspace view">
+          {<nav className="workspace-mode" aria-label="Workspace view">
             <button
               type="button"
               aria-pressed={workspaceMode === "build"}
@@ -1078,7 +887,7 @@ export function EditorPlayground({
 
 
           {rendererError && <p className="notice is-error" role="alert">Map rendering failed: {rendererError}</p>}
-          {!integrationLab && workspaceMode === "build" && (
+          {workspaceMode === "build" && (
             <>
               <fieldset className="route-drawing-mode">
                 <legend>Drawing mode</legend>
@@ -1113,7 +922,7 @@ export function EditorPlayground({
 
             </>
           )}
-          {!integrationLab && workspaceMode === "customize" && (
+          {workspaceMode === "customize" && (
             <>
               <RouteStyleEditor editor={editor} route={route} assets={markerAssets} />
               <AnnotationTypesEditor
@@ -1187,165 +996,11 @@ export function EditorPlayground({
             </div>
           )}
 
-          {!integrationLab && workspaceMode === "customize" && selectedSection && (
-            <section className="control-card" aria-labelledby="section-editor-heading">
-              <h3 id="section-editor-heading">Selected section</h3>
-              {(route.variants?.filter((variant) => (
-                variant.id === route.activeVariantId
-                  ? route.sections.some(({ id }) => id === selectedSection.id)
-                  : variant.sections?.some(({ id }) => id === selectedSection.id)
-              )).length ?? 0) > 1 && (
-                <label>
-                  Apply edits to
-                  <select
-                    value={sectionEditScope}
-                    onChange={(event) => setSectionEditScope(event.target.value as "active" | "linked")}
-                  >
-                    <option value="active">This route only</option>
-                    <option value="linked">All routes using this section</option>
-                  </select>
-                </label>
-              )}
-              {(route.variants?.length ?? 0) > 1 && (
-                <fieldset className="section-route-scope">
-                  <legend>Applies to routes</legend>
-                  {route.variants?.map((variant) => {
-                    const applied = variant.id === route.activeVariantId
-                      ? route.sections.some(({ id }) => id === selectedSection.id)
-                      : variant.sections?.some(({ id }) => id === selectedSection.id) === true;
-                    return (
-                      <label key={variant.id}>
-                        <input
-                          type="checkbox"
-                          checked={applied}
-                          onChange={(event) => {
-                            const selectedVariantIds = route.variants
-                              ?.filter((candidate) => (
-                                candidate.id === route.activeVariantId
-                                  ? route.sections.some(({ id }) => id === selectedSection.id)
-                                  : candidate.sections?.some(({ id }) => id === selectedSection.id)
-                              ))
-                              .map(({ id }) => id) ?? [];
-                            const nextVariantIds = event.target.checked
-                              ? [...new Set([...selectedVariantIds, variant.id])]
-                              : selectedVariantIds.filter((id) => id !== variant.id);
-                            editor.execute({
-                              type: "section.variants.set",
-                              sectionId: selectedSection.id,
-                              variantIds: nextVariantIds,
-                            });
-                            if (variant.id === route.activeVariantId && !event.target.checked) {
-                              setSelectedSectionId(undefined);
-                            }
-                          }}
-                        />
-                        <span
-                          className="variant-swatch"
-                          style={{ background: variant.color ?? "#64748b" }}
-                        />
-                        {variant.name}
-                      </label>
-                    );
-                  })}
-                </fieldset>
-              )}
-              <label>
-                Section name
-                <input
-                  key={`${selectedSection.id}:${selectedSection.name}`}
-                  defaultValue={selectedSection.name ?? ""}
-                  onBlur={(event) => editor.execute({
-                    type: "section.update",
-                    sectionId: selectedSection.id,
-                    applyTo: sectionEditScope,
-                    name: event.target.value.trim() || null,
-                  })}
-                />
-              </label>
-              <label>
-                Section type
-                <select
-                  value={selectedSection.annotationTypeId ?? ""}
-                  onChange={(event) => editor.execute({
-                    type: "section.update",
-                    sectionId: selectedSection.id,
-                    applyTo: sectionEditScope,
-                    annotationTypeId: event.target.value || null,
-                  })}
-                >
-                  <option value="">No type</option>
-                  {route.annotationTypes.map((annotationType) => (
-                    <option key={annotationType.id} value={annotationType.id}>
-                      {annotationType.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <StravaSegmentLinkEditor
-                references={selectedSection.externalReferences ?? []}
-                onChange={(externalReferences) => editor.execute({
-                  type: "section.update",
-                  sectionId: selectedSection.id,
-                  applyTo: sectionEditScope,
-                  externalReferences,
-                })}
-              />
-              <label>
-                Section color
-                <ColorPicker aria-label="Section color"
-                  value={selectedSection.style?.color ?? selectedSectionType?.color ?? route.style.color ?? "#2563eb"}
-                  onChange={(color, historyGroup) => editor.execute({
-                    type: "section.update",
-                    sectionId: selectedSection.id,
-                    applyTo: sectionEditScope,
-                    style: { color },
-                  }, {
-                    historyGroup,
-                  })}
-                />
-              </label>
-              <label>
-                Section width
-                <input
-                  type="range"
-                  min="2"
-                  max="18"
-                  step="1"
-                  value={selectedSection.style?.width ?? 6}
-                  onChange={(event) => editor.execute({
-                    type: "section.update",
-                    sectionId: selectedSection.id,
-                    applyTo: sectionEditScope,
-                    style: { width: event.target.valueAsNumber },
-                  })}
-                />
-              </label>
-              <label>
-                Section opacity
-                <input
-                  type="range"
-                  min="0.1"
-                  max="1"
-                  step="0.05"
-                  value={selectedSection.style?.opacity ?? 1}
-                  onChange={(event) => editor.execute({
-                    type: "section.update",
-                    sectionId: selectedSection.id,
-                    applyTo: sectionEditScope,
-                    style: { opacity: event.target.valueAsNumber },
-                  })}
-                />
-              </label>
-              <DeleteButton label="Remove section"
-                onClick={() => {
-                  editor.execute({ type: "section.remove", sectionId: selectedSection.id });
-                  setSelectedSectionId(undefined);
-                }}
-              />
-            </section>
+          {workspaceMode === "customize" && selectedSection && (
+            <SectionSettings editor={editor} route={route} section={selectedSection} scope={sectionEditScope} onScopeChange={setSectionEditScope} onClose={() => setSelectedSectionId(undefined)} />
           )}
 
-          {!integrationLab && workspaceMode === "customize" && route.sections.length > 0 && (
+          {workspaceMode === "customize" && route.sections.length > 0 && (
             <section className="control-card" aria-labelledby="sections-heading">
               <h3 id="sections-heading">Sections</h3>
               <ul>
@@ -1364,11 +1019,11 @@ export function EditorPlayground({
             </section>
           )}
 
-          {!integrationLab && workspaceMode === "customize" && (
+          {workspaceMode === "customize" && (
             <>
               <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
               <SurfaceAnalysisEditor
-                available={surfaceAnalysisAvailable || createEnrichmentProvider !== undefined}
+                available={surfaceAnalysisAvailable}
                 editor={editor}
                 error={surfaceError}
                 facts={surfaceFacts}
@@ -1407,61 +1062,6 @@ export function EditorPlayground({
             </>
           )}
 
-          {integrationLab && (
-            <>
-              <details className="control-group">
-                <summary>Waypoint diagnostics <small>{route.waypoints.length}</small></summary>
-                <ol className="waypoint-list control-body">
-            {route.waypoints.map((waypoint, index) => {
-              const outgoingSegment = route.segments.find(({ startWaypointId }) => (
-                startWaypointId === waypoint.id
-              ));
-              return <li key={waypoint.id}>
-                {waypoint.name}: {waypoint.coordinate.latitude.toFixed(4)}, {waypoint.coordinate.longitude.toFixed(4)}
-                {" "}
-                <button
-                  type="button"
-                  disabled={route.geometryLocked || index === 0}
-                  onClick={() => editor.execute({
-                    type: "waypoint.reorder",
-                    waypointId: waypoint.id,
-                    toIndex: index - 1,
-                  })}
-                >
-                  Up
-                </button>
-                <button
-                  type="button"
-                  disabled={route.geometryLocked || index === route.waypoints.length - 1}
-                  onClick={() => editor.execute({
-                    type: "waypoint.reorder",
-                    waypointId: waypoint.id,
-                    toIndex: index + 1,
-                  })}
-                >
-                  Down
-                </button>
-                {outgoingSegment && (
-                  <button
-                    type="button"
-                    disabled={plannerState.status === "routing"}
-                    onClick={() => void planner.recalculateSegment(outgoingSegment.id)}
-                  >
-                    Route again
-                  </button>
-                )}
-                <DeleteButton label="Remove waypoint" disabled={route.geometryLocked} onClick={() => removeWaypoint(waypoint.id)} />
-              </li>
-            })}
-                </ol>
-              </details>
-
-              <details className="control-group route-document">
-                <summary>Route document</summary>
-                <pre>{JSON.stringify(route, null, 2)}</pre>
-              </details>
-            </>
-          )}
           {panelFooter && <section className="retki-route-save" aria-label="Route review and preferences">
             {panelFooter}
           </section>}
@@ -1471,65 +1071,6 @@ export function EditorPlayground({
       </div>
     </section>
   );
-}
-
-function routeSpanGeometry(route: RouteDocument, fact: RouteSpanFact) {
-  const startIndex = route.segments.findIndex(({ id }) => id === fact.start.segmentId);
-  const endIndex = route.segments.findIndex(({ id }) => id === fact.end.segmentId);
-  if (startIndex === -1 || endIndex < startIndex) return undefined;
-
-  const coordinates: Coordinate[] = [];
-  for (let index = startIndex; index <= endIndex; index += 1) {
-    const segment = route.segments[index];
-    if (!segment) continue;
-    const geometry = sliceLine(
-      segment.geometry,
-      index === startIndex ? fact.start.offset : 0,
-      index === endIndex ? fact.end.offset : 1,
-    );
-    for (const coordinate of geometry.coordinates) {
-      const previous = coordinates.at(-1);
-      if (
-        previous?.latitude !== coordinate.latitude
-        || previous.longitude !== coordinate.longitude
-      ) coordinates.push(coordinate);
-    }
-  }
-  return coordinates.length < 2 ? undefined : { type: "LineString" as const, coordinates };
-}
-
-function surfaceLegendEntries(facts: readonly RouteSpanFact[]) {
-  return [...new Set(facts.filter(isUnpavedSurfaceFact).map(({ value }) => String(value)))].map((value) => {
-    const appearance = surfaceAppearance(value);
-    return {
-      id: `surface:${value}`,
-      label: `${surfaceLabel(value)} surface`,
-      color: appearance.color,
-      decoration: appearance.decoration,
-    };
-  });
-}
-
-function surfaceStatusText(facts: readonly RouteSpanFact[]) {
-  const unpaved = facts.filter(isUnpavedSurfaceFact).length;
-  return unpaved === 0
-    ? "Surfaces checked · no mapped gravel"
-    : `Surfaces checked · ${unpaved} unpaved ${unpaved === 1 ? "span" : "spans"}`;
-}
-
-function surfaceAppearance(value: string) {
-  const dotted = "dotted" as const;
-  switch (value) {
-    case "paved_smooth": return { color: "#0d9488", decorationColor: "#134e4a" };
-    case "paved": return { color: "#2563eb", decorationColor: "#1e3a8a" };
-    case "paved_rough": return { color: "#7c3aed", decorationColor: "#3b0764" };
-    case "gravel": return { color: "#f59e0b", decorationColor: "#451a03", decoration: dotted };
-    case "compacted": return { color: "#eab308", decorationColor: "#422006", decoration: dotted };
-    case "dirt": return { color: "#b45309", decorationColor: "#fffbeb", decoration: dotted };
-    case "path": return { color: "#a855f7", decorationColor: "#faf5ff", decoration: dotted };
-    case "impassable": return { color: "#dc2626", decorationColor: "#fff7ed", decoration: dotted };
-    default: return { color: "#64748b", decorationColor: "#0f172a", decoration: "dashed" as const };
-  }
 }
 
 function fileName(name: string) {

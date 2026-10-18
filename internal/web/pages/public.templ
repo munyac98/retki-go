@@ -156,12 +156,9 @@ templ PublicRidePage(view PublicRideView) {
 						if view.Route != nil && view.MapboxToken != "" {
 							<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
 							<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
-							<div id="public-route-guide" class="public-route-guide" aria-label="Route guide" hidden></div>
 							<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
 							@templ.JSONScript("public-route", view.Route)
-							if len(view.Route.VariantOptions()) > 0 {
-								<script type="module" src={ asset("/assets/mapper/preview.js") }></script>
-							}
+							<script type="module" src={ asset("/assets/mapper/preview.js") }></script>
 							<p class="ride-route__foot"><strong data-public-route-name>{ view.Route.Name }</strong> <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
 						} else {
 							<p class="ride-route__empty">A route map has not been published for this ride.</p>
@@ -177,8 +174,6 @@ templ PublicRidePage(view PublicRideView) {
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
-			<script src={ asset("/assets/route-visuals.js") } defer></script>
-			<script src={ asset("/assets/public-route-map.js") } defer></script>
 		}
 	}
 }
