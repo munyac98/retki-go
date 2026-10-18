@@ -38,6 +38,7 @@ terminal running the app. The seed command refuses to run when
 
 ```sh
 make test              # unit tests with the race detector
+make test-db           # database access-rule tests against a separate retki_test database
 make generate          # regenerate templ components
 make migrate-status    # show applied database migrations
 make db-logs           # follow PostgreSQL logs
