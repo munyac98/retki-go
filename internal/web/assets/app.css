@@ -703,7 +703,14 @@ fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; pad
 	.hide-sm { display: none; }
 	.console-table th, .console-table td { padding-inline: 0.75rem; }
 	.console-table__date { white-space: normal; }
-	.console-row-actions { flex-direction: column; align-items: flex-end; gap: 0; }
+	.console-row-actions { flex-wrap: nowrap; gap: 0; }
+	.console-row-actions .button { padding-inline: 0.6rem; }
+	/* Table rows are too narrow for a row of actions, so they stack there. */
+	.console-table .console-row-actions { flex-direction: column; align-items: flex-end; }
+	/* Five tabs fit on a standard phone; smaller screens scroll the row. */
+	.console-tabs { gap: 0; }
+	.console-tabs a { padding-inline: 0.45rem; font-size: var(--text-sm); }
+	.console-tabs.is-scrollable { mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent); }
 }
 
 /* Small phones: the icon alone identifies the brand, and the header tightens so everything fits on one line. */
@@ -830,3 +837,14 @@ h1 { font-weight: 550; }
 .console-repeat > div:not(.repeat-actions) { overflow-wrap: anywhere; }
 .repeat-remove button { white-space: normal; text-align: left; }
 @media(max-width:600px) { .console-repeat > .repeat-actions { flex-basis: 100%; } }
+
+/* Smallest phones: table rows become compact cards (details on the left, actions on the right) instead of scrolling sideways. */
+@media (max-width: 420px) {
+	.console-table thead { display: none; }
+	.console-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); padding: 0.85rem 0.75rem; }
+	.console-table tbody tr:last-child { border-bottom: 0; }
+	.management-body .console-table tbody td { border: 0; padding: 0; }
+	.console-table tbody td { grid-column: 1; }
+	.console-table tbody td:last-child { grid-column: 2; grid-row: 1 / span 2; }
+	.console-table .console-row-actions { flex-direction: row; align-items: center; }
+}
