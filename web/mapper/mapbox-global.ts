@@ -9,4 +9,4 @@ const sdk = await new Promise<any>((resolve,reject)=>{
  script.addEventListener('load',()=>{clearTimeout(timer);(window as any).mapboxgl?resolve((window as any).mapboxgl):fail();},{once:true});
  script.addEventListener('error',()=>{clearTimeout(timer);fail();},{once:true});
 });
-export const {Map, NavigationControl, LngLatBounds, Marker} = sdk;
+export const {Map, NavigationControl, LngLatBounds} = sdk;

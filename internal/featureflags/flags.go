@@ -13,22 +13,10 @@ import (
 
 type Key string
 
-const (
-	RouteBuilder     Key = "route-builder"
-	NaturalSearch    Key = "natural-ride-search"
-	PlacesAlongRoute Key = "places-along-route"
-	AIRoutePlanner   Key = "ai-route-planner"
-	InstagramStory   Key = "instagram-story-composer"
-	AlternateRoutes  Key = "alternate-routes"
-)
+const RouteBuilder Key = "route-builder"
 
 var defaults = map[Key]bool{
-	RouteBuilder:     true,
-	NaturalSearch:    false,
-	PlacesAlongRoute: false,
-	AIRoutePlanner:   false,
-	InstagramStory:   false,
-	AlternateRoutes:  false,
+	RouteBuilder: true,
 }
 
 type Subject struct {

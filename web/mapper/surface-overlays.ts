@@ -9,7 +9,7 @@ export function surfaceOverlays(route: RouteDocument, facts: readonly RouteSpanF
                 color: appearance.color, decoration: appearance.decoration, decorationColor: appearance.decorationColor, opacity: 1, width: 3 }] : [];
     });
 }
-export function routeSpanGeometry(route: RouteDocument, fact: RouteSpanFact) {
+function routeSpanGeometry(route: RouteDocument, fact: RouteSpanFact) {
     const startIndex = route.segments.findIndex(({ id }) => id === fact.start.segmentId);
     const endIndex = route.segments.findIndex(({ id }) => id === fact.end.segmentId);
     if (startIndex === -1 || endIndex < startIndex)
@@ -46,7 +46,7 @@ export function surfaceStatusText(facts: readonly RouteSpanFact[]) {
         ? "Surfaces checked · no mapped gravel"
         : `Surfaces checked · ${unpaved} unpaved ${unpaved === 1 ? "span" : "spans"}`;
 }
-export function surfaceAppearance(value: string) {
+function surfaceAppearance(value: string) {
     const dotted = "dotted" as const;
     switch (value) {
         case "paved_smooth": return { color: "#0d9488", decorationColor: "#134e4a" };

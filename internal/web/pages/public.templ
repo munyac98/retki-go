@@ -173,6 +173,7 @@ templ PublicRidePage(view PublicRideView) {
 		<script src={ asset("/assets/public-ride.js") } defer></script>
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
+			<link rel="stylesheet" href={ asset("/assets/elevation-profile.css") }/>
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
 		}
 	}

@@ -156,7 +156,6 @@ type Store interface {
 	ArchiveDate(context.Context, string, string, string, bool) error
 	ListPublic(context.Context, PublicFilter) ([]PublicRide, error)
 	GetPublicBySlug(context.Context, string, string, bool, ...PublicDateQuery) (PublicRide, error)
-	ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error)
 	HasCompleteUpcomingDate(context.Context, string) (bool, error)
 }
 
@@ -473,13 +472,6 @@ func (service *Service) GetPublicBySlug(ctx context.Context, slug, viewerID stri
 		}
 	}
 	return service.store.GetPublicBySlug(ctx, slug, viewerID, platformAdmin, options...)
-}
-
-func (service *Service) ListPublicDates(ctx context.Context, start, end time.Time, limit int) ([]RideDate, error) {
-	if !end.After(start) || limit < 1 || limit > 500 {
-		return nil, ErrInvalidInput
-	}
-	return service.store.ListPublicDates(ctx, start, end, limit)
 }
 
 func normalizeDateInput(input DateInput) (DateInput, error) {

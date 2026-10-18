@@ -5,7 +5,6 @@ import (
 	"errors"
 	"math"
 	"testing"
-	"time"
 )
 
 type rideStoreStub struct {
@@ -66,9 +65,6 @@ func (store *rideStoreStub) ListPublic(_ context.Context, filter PublicFilter) (
 }
 func (*rideStoreStub) GetPublicBySlug(context.Context, string, string, bool, ...PublicDateQuery) (PublicRide, error) {
 	return PublicRide{}, nil
-}
-func (*rideStoreStub) ListPublicDates(context.Context, time.Time, time.Time, int) ([]RideDate, error) {
-	return nil, nil
 }
 func (*rideStoreStub) HasCompleteUpcomingDate(context.Context, string) (bool, error) {
 	return true, nil

@@ -48,7 +48,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		handlers.notFound(response, request)
 		return pages.ConsoleView{}, false
 	}
-	ctx, admin := request.Context(), user.PlatformRole == "admin"
+	ctx, admin := request.Context(), user.IsPlatformAdmin()
 	ride, err := handlers.rideService.GetForUser(ctx, user.ID, rideID, admin)
 	if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
 		handlers.notFound(response, request)
@@ -148,7 +148,7 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 	}
 	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
 	if scheduleID := chi.URLParam(request, "scheduleID"); scheduleID != "" {
-		schedules, loadErr := handlers.rideService.ListSchedules(request.Context(), user.ID, rideID, user.PlatformRole == "admin")
+		schedules, loadErr := handlers.rideService.ListSchedules(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
 		if loadErr != nil {
 			handlers.unavailable(response, request, "The repeat could not be loaded.")
 			return
@@ -170,9 +170,9 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 		if !request.Form.Has("route_id") {
 			input.RouteID = existing.RouteID
 		}
-		_, err = handlers.rideService.UpdateSchedule(request.Context(), user.ID, rideID, scheduleID, input, user.PlatformRole == "admin")
+		_, err = handlers.rideService.UpdateSchedule(request.Context(), user.ID, rideID, scheduleID, input, user.IsPlatformAdmin())
 	} else {
-		_, err = handlers.rideService.CreateSchedule(request.Context(), user.ID, rideID, input, user.PlatformRole == "admin")
+		_, err = handlers.rideService.CreateSchedule(request.Context(), user.ID, rideID, input, user.IsPlatformAdmin())
 	}
 	if errors.Is(err, rides.ErrInvalidInput) {
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "Enter a title, day and start time for the repeat.")
@@ -198,7 +198,7 @@ func (handlers authHandlers) archiveScheduleForm(response http.ResponseWriter, r
 		return
 	}
 	rideID := chi.URLParam(request, "rideID")
-	err := handlers.rideService.ArchiveSchedule(request.Context(), user.ID, rideID, chi.URLParam(request, "scheduleID"), user.PlatformRole == "admin")
+	err := handlers.rideService.ArchiveSchedule(request.Context(), user.ID, rideID, chi.URLParam(request, "scheduleID"), user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
 		handlers.notFound(response, request)
 		return
@@ -219,7 +219,7 @@ func (handlers authHandlers) setDateStatus(status string) http.HandlerFunc {
 			http.Redirect(response, request, "/login", http.StatusSeeOther)
 			return
 		}
-		rideID, dateID, admin := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID"), user.PlatformRole == "admin"
+		rideID, dateID, admin := chi.URLParam(request, "rideID"), chi.URLParam(request, "dateID"), user.IsPlatformAdmin()
 		date, err := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, admin)
 		if errors.Is(err, rides.ErrForbidden) || errors.Is(err, rides.ErrInvalidInput) {
 			handlers.notFound(response, request)

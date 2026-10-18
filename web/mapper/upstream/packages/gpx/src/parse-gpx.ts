@@ -16,7 +16,7 @@ export type GpxTrack = Readonly<{
   routeData?: PortableRouteData;
 }>;
 
-export class GpxParseError extends Error {
+class GpxParseError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "GpxParseError";

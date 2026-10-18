@@ -27,16 +27,7 @@ func (store *PostgresStore) ListSchedules(ctx context.Context, userID, rideID st
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	result := make([]Schedule, 0)
-	for rows.Next() {
-		var schedule Schedule
-		if err := scanSchedule(rows, &schedule); err != nil {
-			return nil, err
-		}
-		result = append(result, schedule)
-	}
-	return result, rows.Err()
+	return collectRows(rows, scanSchedule)
 }
 
 func (store *PostgresStore) CreateSchedule(ctx context.Context, userID, rideID string, input ScheduleInput, platformAdmin bool) (Schedule, error) {
@@ -166,7 +157,7 @@ func (store *PostgresStore) ArchiveSchedule(ctx context.Context, userID, rideID,
 		return err
 	}
 	defer tx.Rollback(ctx)
-	command, err := tx.Exec(ctx, `
+	if err := affectedOrForbidden(tx.Exec(ctx, `
 		UPDATE ride_schedules schedules
 		SET deleted_at = now(), active = false, updated_at = now()
 		FROM rides
@@ -175,12 +166,8 @@ func (store *PostgresStore) ArchiveSchedule(ctx context.Context, userID, rideID,
 		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
 		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
 		  ))
-	`, userID, rideID, scheduleID, platformAdmin)
-	if err != nil {
+	`, userID, rideID, scheduleID, platformAdmin)); err != nil {
 		return err
-	}
-	if command.RowsAffected() == 0 {
-		return ErrForbidden
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE ride_dates
@@ -192,11 +179,7 @@ func (store *PostgresStore) ArchiveSchedule(ctx context.Context, userID, rideID,
 	return tx.Commit(ctx)
 }
 
-type scheduleScanner interface {
-	Scan(...any) error
-}
-
-func scanSchedule(row scheduleScanner, schedule *Schedule) error {
+func scanSchedule(row pgx.Row, schedule *Schedule) error {
 	return row.Scan(&schedule.ID, &schedule.RideID, &schedule.RouteID, &schedule.Name, &schedule.DayOfWeek,
 		&schedule.WeeksOfMonth, &schedule.StartsOn, &schedule.EndsOn, &schedule.StartTime, &schedule.Timezone,
 		&schedule.Active, &schedule.MeetupName, &schedule.MeetupAddress, &schedule.MeetupLatitude,

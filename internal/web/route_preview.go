@@ -19,7 +19,7 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 		return
 	}
 	geometry, err := handlers.routeService.PreviewGeometryForRide(request.Context(), user.ID,
-		chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID"), user.PlatformRole == "admin")
+		chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID"), user.IsPlatformAdmin())
 	if err != nil {
 		http.NotFound(response, request)
 		return

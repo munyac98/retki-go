@@ -28,7 +28,7 @@ func (handlers authHandlers) updateMapDefaults(response http.ResponseWriter, req
 		writeJSONError(response, http.StatusBadRequest, "Check the map settings and try again.")
 		return
 	}
-	defaults, err := handlers.mapSettings.Update(request.Context(), input, user.PlatformRole == "admin")
+	defaults, err := handlers.mapSettings.Update(request.Context(), input, user.IsPlatformAdmin())
 	if errors.Is(err, mapsettings.ErrForbidden) {
 		writeJSONError(response, http.StatusForbidden, "Only administrators can change map settings.")
 		return

@@ -412,5 +412,5 @@
 		note.textContent = `Valhalla / OpenStreetMap estimate${Number.isNaN(checked.getTime()) ? "" : ` · Checked ${checked.toLocaleDateString()}`}`;
 		container.append(note);
 	}
-	window.RetkiRouteVisuals = { analyzeElevation, enrichElevationFromTerrain, hasElevation, nearestRouteDistance, renderElevationProfile, renderSurfaceSummary };
+	window.RetkiRouteVisuals = { analyzeElevation, enrichElevationFromTerrain, nearestRouteDistance, renderElevationProfile, renderSurfaceSummary };
 })();

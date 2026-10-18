@@ -31,29 +31,29 @@ func TestUnconfiguredServiceUsesSafeDefaults(t *testing.T) {
 	if !service.Enabled(context.Background(), RouteBuilder, Subject{}) {
 		t.Fatal("RouteBuilder disabled without LaunchDarkly, want true")
 	}
-	if service.Enabled(context.Background(), NaturalSearch, Subject{}) {
-		t.Fatal("NaturalSearch enabled without LaunchDarkly, want false")
+	if service.Enabled(context.Background(), Key("unknown-flag"), Subject{}) {
+		t.Fatal("unknown flag enabled without LaunchDarkly, want false")
 	}
 }
 
 func TestEvaluationFailureUsesSafeDefault(t *testing.T) {
 	service := &Service{
-		evaluator: evaluatorStub{value: true, err: errors.New("unavailable")},
+		evaluator: evaluatorStub{value: false, err: errors.New("unavailable")},
 		logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 
-	if service.Enabled(context.Background(), AlternateRoutes, Subject{Key: "user-1"}) {
-		t.Fatal("AlternateRoutes enabled after evaluation error, want false")
+	if !service.Enabled(context.Background(), RouteBuilder, Subject{Key: "user-1"}) {
+		t.Fatal("RouteBuilder disabled after evaluation error, want default true")
 	}
 }
 
 func TestConfiguredServiceUsesEvaluatedValue(t *testing.T) {
 	service := &Service{
-		evaluator: evaluatorStub{value: true},
+		evaluator: evaluatorStub{value: false},
 		logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 
-	if !service.Enabled(context.Background(), PlacesAlongRoute, Subject{Key: "user-1"}) {
-		t.Fatal("PlacesAlongRoute disabled, want evaluated true")
+	if service.Enabled(context.Background(), RouteBuilder, Subject{Key: "user-1"}) {
+		t.Fatal("RouteBuilder enabled, want evaluated false")
 	}
 }

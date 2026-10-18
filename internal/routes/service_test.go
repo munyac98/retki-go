@@ -28,18 +28,12 @@ func (*routeStoreStub) DateOptionIDs(context.Context, string, string, string, bo
 func (*routeStoreStub) SetDateOptions(context.Context, string, string, string, string, []string, bool) error {
 	return nil
 }
-func (*routeStoreStub) ListForPublicDate(context.Context, string, string, string, bool) ([]SavedRoute, error) {
-	return nil, nil
-}
 func (store *routeStoreStub) GetForRide(context.Context, string, string, string, bool) (SavedRoute, error) {
 	return store.managedRoute, nil
 }
 func (store *routeStoreStub) Create(_ context.Context, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
 	store.created = route
 	return route, nil
-}
-func (*routeStoreStub) AttachToDate(context.Context, string, string, string, string, bool) error {
-	return nil
 }
 func (store *routeStoreStub) Archive(_ context.Context, _, _, routeID string, _ bool) error {
 	store.archivedID = routeID

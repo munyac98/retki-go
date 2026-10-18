@@ -1628,7 +1628,7 @@ function allCoordinates(document: RouteDocument): Coordinate[] {
     : document.waypoints.map(({ coordinate }) => coordinate);
 }
 
-export function routeGeoJson(document: RouteDocument) {
+function routeGeoJson(document: RouteDocument) {
   const connectedLines: Array<{
     id: string;
     coordinates: Coordinate[];
@@ -1678,7 +1678,7 @@ function coordinatesMatch(left: Coordinate, right: Coordinate) {
     && Math.abs(left.longitude - right.longitude) < tolerance;
 }
 
-export function alternativeGeoJson(alternatives: readonly RouteAlternativeOverlay[]) {
+function alternativeGeoJson(alternatives: readonly RouteAlternativeOverlay[]) {
   return {
     type: "FeatureCollection" as const,
     features: alternatives.flatMap(({ id, geometry, interactive = true, placement = "below-route", label, color, opacity, width, decoration, decorationColor, style }) => (
@@ -1747,7 +1747,7 @@ function segmentGeoJson(document: RouteDocument) {
   };
 }
 
-export function waypointGeoJson(
+function waypointGeoJson(
   document: RouteDocument,
   movedWaypointId?: string,
   movedCoordinate?: [number, number],
@@ -1823,7 +1823,7 @@ function waypointAppearance(
   }
 }
 
-export function markerAssetLayer(
+function markerAssetLayer(
   id: string,
   allowOverlap: boolean,
 ): SymbolLayerSpecification {

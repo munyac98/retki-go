@@ -18,7 +18,7 @@ func (handlers authHandlers) listSchedules(response http.ResponseWriter, request
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to manage schedules.")
 		return
 	}
-	schedules, err := handlers.rideService.ListSchedules(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	schedules, err := handlers.rideService.ListSchedules(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
 	if err != nil {
 		handlers.writeScheduleError(response, request, "list schedules", err)
 		return
@@ -38,7 +38,7 @@ func (handlers authHandlers) createSchedule(response http.ResponseWriter, reques
 		return
 	}
 	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
-	schedule, err := handlers.rideService.CreateSchedule(request.Context(), user.ID, chi.URLParam(request, "rideID"), input, user.PlatformRole == "admin")
+	schedule, err := handlers.rideService.CreateSchedule(request.Context(), user.ID, chi.URLParam(request, "rideID"), input, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.writeScheduleError(response, request, "create schedule", err)
 		return
@@ -59,7 +59,7 @@ func (handlers authHandlers) updateSchedule(response http.ResponseWriter, reques
 	}
 	input.MeetupLatitude, input.MeetupLongitude = handlers.meetingCoordinates(request.Context(), input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude)
 	schedule, err := handlers.rideService.UpdateSchedule(request.Context(), user.ID, chi.URLParam(request, "rideID"),
-		chi.URLParam(request, "scheduleID"), input, user.PlatformRole == "admin")
+		chi.URLParam(request, "scheduleID"), input, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.writeScheduleError(response, request, "update schedule", err)
 		return
@@ -74,7 +74,7 @@ func (handlers authHandlers) archiveSchedule(response http.ResponseWriter, reque
 		return
 	}
 	err := handlers.rideService.ArchiveSchedule(request.Context(), user.ID, chi.URLParam(request, "rideID"),
-		chi.URLParam(request, "scheduleID"), user.PlatformRole == "admin")
+		chi.URLParam(request, "scheduleID"), user.IsPlatformAdmin())
 	if err != nil {
 		handlers.writeScheduleError(response, request, "archive schedule", err)
 		return

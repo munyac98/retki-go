@@ -10,7 +10,6 @@ export * from "./editor/error.js";
 export * from "./editor/route-editor.js";
 export * from "./enrichment/provider.js";
 export * from "./extensions/extension-data.js";
-export * from "./extensions/plugin-host.js";
 export * from "./external-segments/provider.js";
 export * from "./geo/coordinate.js";
 export * from "./geo/line-position.js";

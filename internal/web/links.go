@@ -16,7 +16,7 @@ func (handlers authHandlers) listRideLinks(response http.ResponseWriter, request
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to manage ride links.")
 		return
 	}
-	links, err := handlers.rideService.ListLinks(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.PlatformRole == "admin")
+	links, err := handlers.rideService.ListLinks(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
 	if err != nil {
 		handlers.writeRideLinkError(response, request, "list ride links", err)
 		return
@@ -35,7 +35,7 @@ func (handlers authHandlers) createRideLink(response http.ResponseWriter, reques
 		writeJSONError(response, http.StatusBadRequest, "Check the link details and try again.")
 		return
 	}
-	link, err := handlers.rideService.CreateLink(request.Context(), user.ID, chi.URLParam(request, "rideID"), input, user.PlatformRole == "admin")
+	link, err := handlers.rideService.CreateLink(request.Context(), user.ID, chi.URLParam(request, "rideID"), input, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.writeRideLinkError(response, request, "create ride link", err)
 		return
@@ -55,7 +55,7 @@ func (handlers authHandlers) updateRideLink(response http.ResponseWriter, reques
 		return
 	}
 	link, err := handlers.rideService.UpdateLink(request.Context(), user.ID, chi.URLParam(request, "rideID"),
-		chi.URLParam(request, "linkID"), input, user.PlatformRole == "admin")
+		chi.URLParam(request, "linkID"), input, user.IsPlatformAdmin())
 	if err != nil {
 		handlers.writeRideLinkError(response, request, "update ride link", err)
 		return
@@ -70,7 +70,7 @@ func (handlers authHandlers) deleteRideLink(response http.ResponseWriter, reques
 		return
 	}
 	err := handlers.rideService.DeleteLink(request.Context(), user.ID, chi.URLParam(request, "rideID"),
-		chi.URLParam(request, "linkID"), user.PlatformRole == "admin")
+		chi.URLParam(request, "linkID"), user.IsPlatformAdmin())
 	if err != nil {
 		handlers.writeRideLinkError(response, request, "delete ride link", err)
 		return

@@ -4,7 +4,7 @@ import {
   type RouteMarkerKind,
 } from "@the-mapper/renderer";
 
-export const DEFAULT_MARKER_KINDS: readonly RouteMarkerKind[] = [
+const DEFAULT_MARKER_KINDS: readonly RouteMarkerKind[] = [
   markerKind("regroup", "Regroup", "Ride", "R", "#0f766e", "Wait here so the group can come back together.", [
     { key: "waitMinutes", label: "Maximum wait (minutes)", type: "number" },
     { key: "instructions", label: "Regroup instructions", type: "text", placeholder: "Wait past the intersection" },
