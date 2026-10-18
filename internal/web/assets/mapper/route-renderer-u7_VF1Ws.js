@@ -162,7 +162,7 @@
 		});
 		L.setAttribute("aria-pressed", "false"), L.disabled = !!c.onSelectRange;
 		let ce = I("Reset profile zoom", "Reset", "<path d=\"M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5\"/>", () => fe(0, d));
-		ce.hidden = p[0] === 0 && p[1] === d, c.onToggleSelection && I("Select section", "Section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", c.onToggleSelection).setAttribute("aria-pressed", String(!!c.onSelectRange)), c.onManageSections && I("Manage sections", "Sections", "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", c.onManageSections).setAttribute("aria-pressed", String(!!c.sectionsOpen)), c.onToggleClimbs && I("Inspect climbs", `Climbs ${l.climbs.length}`, "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/>", c.onToggleClimbs).setAttribute("aria-pressed", String(!!c.climbsOpen));
+		ce.hidden = p[0] === 0 && p[1] === d, c.onToggleSelection && I("Select section", "Section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", c.onToggleSelection).setAttribute("aria-pressed", String(!!c.onSelectRange)), c.onManageSections && I(c.sectionCount == null ? "Manage sections" : "Show sections", c.sectionCount == null ? "Sections" : `Sections ${c.sectionCount}`, "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", c.onManageSections).setAttribute("aria-pressed", String(!!c.sectionsOpen)), c.onToggleClimbs && I("Inspect climbs", `Climbs ${l.climbs.length}`, "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/>", c.onToggleClimbs).setAttribute("aria-pressed", String(!!c.climbsOpen));
 		let le = document.createElement("div");
 		le.className = "elevation-profile__grade-legend";
 		let ue = [
@@ -4490,8 +4490,18 @@ function Di(e, t, n) {
 	};
 }
 //#endregion
+//#region web/mapper/elevation-range.ts
+function Oi(e, t, n) {
+	let r = e.at(t).point, i = e.at(n).point;
+	return [
+		[r.lng, r.lat],
+		...e.points.flatMap((r, i) => e.samples[i].distance > t && e.samples[i].distance < n ? [[r.lng, r.lat]] : []),
+		[i.lng, i.lat]
+	];
+}
+//#endregion
 //#region web/mapper/upstream/packages/renderer/src/marker-kinds.ts
-var Oi = class {
+var ki = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
 	constructor(e = []) {
@@ -4519,7 +4529,7 @@ var Oi = class {
 };
 //#endregion
 //#region web/mapper/route-legend.ts
-function ki(e) {
+function Ai(e) {
 	let t = /* @__PURE__ */ new Set([...e.sections.map(({ annotationTypeId: e }) => e), ...e.markers.map(({ annotationTypeId: e }) => e)]), n = e.annotationTypes.filter(({ id: e }) => t.has(e)).map(({ id: e, label: t, color: n, icon: r }) => ({
 		id: `type:${e}`,
 		label: t,
@@ -4534,15 +4544,15 @@ function ki(e) {
 	});
 	return n;
 }
-function Ai(e) {
+function ji(e) {
 	let t = e.variants ?? [], n = t.findIndex(({ id: t }) => t === e.activeVariantId);
 	return n > 0 && t[n].name || e.name;
 }
-function ji(e) {
+function Mi(e) {
 	let t = e.style.gradient;
 	return !t || t.length < 2 ? e.style.color ?? "#2563eb" : `linear-gradient(90deg, ${t.map(({ offset: e, color: t }) => `${t} ${Math.round(e * 100)}%`).join(", ")})`;
 }
-var Mi = new Oi([
+var Ni = new ki([
 	$("regroup", "Regroup", "Ride", "R", "#0f766e", "Wait here so the group can come back together.", [{
 		key: "waitMinutes",
 		label: "Maximum wait (minutes)",
@@ -4613,9 +4623,9 @@ function $(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region web/mapper/surface-overlays.ts
-function Ni(e, t) {
+function Pi(e, t) {
 	return t.filter(_i).flatMap((t) => {
-		let n = Pi(e, t), r = Li(String(t.value));
+		let n = Fi(e, t), r = Ri(String(t.value));
 		return n ? [{
 			id: `surface:${t.id}`,
 			geometry: n,
@@ -4629,7 +4639,7 @@ function Ni(e, t) {
 		}] : [];
 	});
 }
-function Pi(e, t) {
+function Fi(e, t) {
 	let n = e.segments.findIndex(({ id: e }) => e === t.start.segmentId), r = e.segments.findIndex(({ id: e }) => e === t.end.segmentId);
 	if (n === -1 || r < n) return;
 	let i = [];
@@ -4647,9 +4657,9 @@ function Pi(e, t) {
 		coordinates: i
 	};
 }
-function Fi(e) {
+function Ii(e) {
 	return [...new Set(e.filter(_i).map(({ value: e }) => String(e)))].map((e) => {
-		let t = Li(e);
+		let t = Ri(e);
 		return {
 			id: `surface:${e}`,
 			label: `${vi(e)} surface`,
@@ -4658,11 +4668,11 @@ function Fi(e) {
 		};
 	});
 }
-function Ii(e) {
+function Li(e) {
 	let t = e.filter(_i).length;
 	return t === 0 ? "Surfaces checked · no mapped gravel" : `Surfaces checked · ${t} unpaved ${t === 1 ? "span" : "spans"}`;
 }
-function Li(e) {
+function Ri(e) {
 	let t = "dotted";
 	switch (e) {
 		case "paved_smooth": return {
@@ -4711,7 +4721,7 @@ function Li(e) {
 }
 //#endregion
 //#region web/mapper/route-renderer.ts
-function Ri(e) {
+function zi(e) {
 	return new di({
 		decorativePatterns: !1,
 		style: ui.outdoors,
@@ -4726,4 +4736,4 @@ function Ri(e) {
 	});
 }
 //#endregion
-export { $e as A, In as C, rt as D, Nn as E, r as F, n as I, e as L, Xe as M, Ze as N, tt as O, i as P, Fn as S, Pn as T, hi as _, Mi as a, mi as b, ji as c, wi as d, Ti as f, _i as g, pi as h, Ii as i, K as j, nt as k, Di as l, xi as m, Fi as n, ki as o, Ci as p, Ni as r, Ai as s, Ri as t, Ei as u, gi as v, Ln as w, ui as x, vi as y };
+export { nt as A, Fn as C, Nn as D, Pn as E, i as F, r as I, n as L, K as M, Xe as N, rt as O, Ze as P, e as R, ui as S, Ln as T, _i as _, Ni as a, vi as b, Mi as c, Ei as d, wi as f, pi as g, xi as h, Li as i, $e as j, tt as k, Oi as l, Ci as m, Ii as n, Ai as o, Ti as p, Pi as r, ji as s, zi as t, Di as u, hi as v, In as w, mi as x, gi as y };

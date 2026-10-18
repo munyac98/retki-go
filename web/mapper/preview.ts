@@ -9,6 +9,8 @@ import { bindProfileHover } from './profile-hover';
 import { documentFromSavedRoute, flattened } from './route-document';
 import { recoverElevation } from './terrain-elevation';
 import { legendEntries, legendTitle, routeBackground } from './route-legend';
+import { elevationRangeCoordinates, type ElevationAnalysis } from './elevation-range';
+import { routeAnchorOffset } from '@the-mapper/engine';
 const container = document.getElementById('public-route-map');
 const payload = document.getElementById('public-route');
 if (container && payload) {
@@ -122,6 +124,7 @@ if (container && payload) {
             hover?.remove();
             hover = null;
             const points = flattened(doc);
+            analysis = routeElevationMetrics(doc) ? visuals.analyzeElevation(points) : null;
             const profile = document.getElementById('public-route-elevation-profile');
             if (profile)
                 profileControls = visuals.renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
@@ -139,7 +142,92 @@ if (container && payload) {
                     }
                     else
                         hover.setLngLat([p.lng, p.lat]);
+                }, {
+                    onToggleClimbs: () => showDetails(details === 'climbs' ? null : 'climbs'), climbsOpen: details === 'climbs',
+                    ...(doc.sections.length ? { onManageSections: () => showDetails(details === 'sections' ? null : 'sections'), sectionsOpen: details === 'sections', sectionCount: doc.sections.length } : {}),
                 });
+            renderDetails();
+        };
+        // Climbs and sections are read-only here: choosing one highlights it on the map and the profile.
+        let analysis: ElevationAnalysis | null = null;
+        let details: 'climbs' | 'sections' | null = null;
+        let selectedRange = '';
+        const highlightId = 'retki-public-range';
+        const clearHighlight = () => {
+            selectedRange = '';
+            profileControls?.setSelection(NaN, NaN);
+            if (map?.getLayer(highlightId)) map.removeLayer(highlightId);
+            if (map?.getSource(highlightId)) map.removeSource(highlightId);
+        };
+        const highlight = (key: string, startM: number, endM: number) => {
+            if (!analysis || !map || endM <= startM) return;
+            selectedRange = key;
+            profileControls?.setSelection(startM / analysis.total, endM / analysis.total);
+            const coordinates = elevationRangeCoordinates(analysis, startM, endM);
+            const data = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }] };
+            if (map.getSource(highlightId)) map.getSource(highlightId).setData(data);
+            else {
+                map.addSource(highlightId, { type: 'geojson', data });
+                map.addLayer({ id: highlightId, type: 'line', source: highlightId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0f766e', 'line-width': 14, 'line-opacity': 0.45 } });
+            }
+            const bounds = new (window as any).mapboxgl.LngLatBounds();
+            for (const coordinate of coordinates) bounds.extend(coordinate);
+            map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 400 });
+            renderDetails();
+        };
+        const showDetails = (next: typeof details) => {
+            details = next;
+            clearHighlight();
+            renderProfile();
+        };
+        const km = (meters: number) => `${Number((meters / 1000).toFixed(1))} km`;
+        const renderDetails = () => {
+            const panel = document.getElementById('public-route-details');
+            if (!panel) return;
+            panel.hidden = !details || !analysis;
+            if (panel.hidden || !analysis) { panel.replaceChildren(); return; }
+            const heading = document.createElement('h3');
+            const items: { key: string; title: string; meta: string; detail: string; startM: number; endM: number }[] = [];
+            if (details === 'climbs') {
+                heading.textContent = `Climbs (${analysis.climbs.length})`;
+                analysis.climbs.slice(0, 20).forEach((climb, index) => items.push({
+                    key: `climb:${index}`, title: `Climb ${index + 1}`, meta: `${km(climb.startM)}–${km(climb.endM)}`,
+                    detail: `${km(climb.distanceM)} · ${Math.round(climb.gainM)} m rise · ${climb.grade.toFixed(1)}% average`, startM: climb.startM, endM: climb.endM,
+                }));
+            } else {
+                heading.textContent = `Sections (${doc.sections.length})`;
+                doc.sections.forEach((section, index) => {
+                    const start = routeAnchorOffset(doc, section.start), end = routeAnchorOffset(doc, section.end);
+                    if (start === undefined || end === undefined) return;
+                    const startM = Math.min(start, end) * analysis!.total, endM = Math.max(start, end) * analysis!.total;
+                    const range = analysis!.range(startM, endM);
+                    const type = doc.annotationTypes.find(({ id }) => id === section.annotationTypeId)?.label;
+                    items.push({
+                        key: `section:${section.id}`, title: section.name || type || `Section ${index + 1}`, meta: `${km(startM)}–${km(endM)}`,
+                        detail: [type && type !== section.name ? type : '', km(endM - startM), range ? `${Math.round(range.ascentM)} m climbing` : ''].filter(Boolean).join(' · '), startM, endM,
+                    });
+                });
+            }
+            const note = document.createElement('p');
+            note.className = 'public-route-details__note';
+            note.textContent = details === 'climbs'
+                ? (items.length ? 'Estimated from elevation: at least 500 m long, 20 m of rise and 3% average grade.' : 'No sustained climbs on this route. Short ramps can still be steep.')
+                : 'Sections are marked by the organizer.';
+            const list = document.createElement('ol');
+            for (const item of items) {
+                const entry = document.createElement('li');
+                const choose = document.createElement('button');
+                choose.type = 'button';
+                choose.setAttribute('aria-pressed', String(selectedRange === item.key));
+                const name = document.createElement('strong'); name.textContent = item.title;
+                const where = document.createElement('span'); where.textContent = item.meta;
+                const what = document.createElement('small'); what.textContent = item.detail;
+                choose.append(name, where, what);
+                choose.addEventListener('click', () => selectedRange === item.key ? (clearHighlight(), session.fitToRoute(), renderDetails()) : highlight(item.key, item.startM, item.endM));
+                entry.append(choose);
+                list.append(entry);
+            }
+            panel.replaceChildren(heading, note, ...(items.length ? [list] : []));
         };
         const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-public-variant]')];
         const update = (id: string) => {
@@ -149,6 +237,7 @@ if (container && payload) {
             editor.execute({ type: 'variant.select', variantId: id }, { history: 'ignore' });
             doc = { ...editor.document, geometryLocked: true };
             popup?.remove();
+            clearHighlight();
             session.setDocument(doc);
             session.fitToRoute();
             renderProfile();

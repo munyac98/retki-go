@@ -141,7 +141,10 @@
 			selectButton.setAttribute('aria-pressed', String(!!options.onSelectRange));
 		}
 		if (options.onManageSections) {
-			const manageButton = button('Manage sections', 'Sections', '<path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/>', options.onManageSections);
+			// The builder manages sections; the public page only lists them, with their count.
+			const sectionsLabel = options.sectionCount == null ? 'Manage sections' : 'Show sections';
+			const sectionsText = options.sectionCount == null ? 'Sections' : `Sections ${options.sectionCount}`;
+			const manageButton = button(sectionsLabel, sectionsText, '<path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/>', options.onManageSections);
 			manageButton.setAttribute('aria-pressed', String(!!options.sectionsOpen));
 		}
 		if (options.onToggleClimbs) {
