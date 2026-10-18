@@ -8,6 +8,7 @@ import { surfaceOverlays } from './surface-overlays';
 import { bindProfileHover } from './profile-hover';
 import { documentFromSavedRoute, flattened } from './route-document';
 import { recoverElevation } from './terrain-elevation';
+import { legendEntries, legendTitle, routeBackground } from './route-legend';
 const container = document.getElementById('public-route-map');
 const payload = document.getElementById('public-route');
 if (container && payload) {
@@ -89,6 +90,34 @@ if (container && payload) {
             popup?.remove();
             popup = new (window as any).mapboxgl.Popup().setLngLat([event.coordinate.longitude, event.coordinate.latitude]).setDOMContent(el).addTo(map);
         });
+        // The legend explains section and stop colours; a route without any shows none.
+        const renderLegend = () => {
+            const legend = document.getElementById('public-route-legend');
+            if (!legend)
+                return;
+            const entries = legendEntries(doc);
+            legend.hidden = entries.length === 0;
+            const list = document.createElement('ul');
+            const routeItem = document.createElement('li');
+            routeItem.className = 'public-route-legend__route';
+            const line = document.createElement('span');
+            line.className = 'public-route-legend__line';
+            line.style.background = routeBackground(doc);
+            const name = document.createElement('strong');
+            name.textContent = legendTitle(doc);
+            routeItem.append(line, name);
+            list.append(routeItem);
+            for (const entry of entries) {
+                const item = document.createElement('li');
+                const swatch = document.createElement('span');
+                swatch.className = 'public-route-legend__marker';
+                swatch.style.background = entry.color;
+                swatch.textContent = entry.icon ?? '';
+                item.append(swatch, entry.label);
+                list.append(item);
+            }
+            legend.replaceChildren(list);
+        };
         const renderProfile = () => {
             hover?.remove();
             hover = null;
@@ -123,6 +152,7 @@ if (container && payload) {
             session.setDocument(doc);
             session.fitToRoute();
             renderProfile();
+            renderLegend();
             const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km`, climbing = `${meta.elevationGainMeters} m`;
             for (const [selector, text] of [['[data-public-route-name]', meta.name], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`], ['[data-public-distance]', distance], ['[data-public-climbing]', climbing]]) {
                 const el = document.querySelector(selector);
@@ -161,5 +191,6 @@ if (container && payload) {
         window.addEventListener('popstate', () => { const id = new URL(location.href).searchParams.get('variant') || variants[0].id; if (id !== doc.activeVariantId)
             update(id); });
         renderProfile();
+        renderLegend();
     }
 }

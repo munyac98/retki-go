@@ -4489,7 +4489,9 @@ function Di(e, t, n) {
 		c(), e.off("mousemove", u), e.off("mouseout", c), e.off("movestart", c);
 	};
 }
-var Oi = new class {
+//#endregion
+//#region web/mapper/upstream/packages/renderer/src/marker-kinds.ts
+var Oi = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
 	constructor(e = []) {
@@ -4514,7 +4516,33 @@ var Oi = new class {
 	#n() {
 		for (let e of this.#t) e();
 	}
-}([
+};
+//#endregion
+//#region web/mapper/route-legend.ts
+function ki(e) {
+	let t = /* @__PURE__ */ new Set([...e.sections.map(({ annotationTypeId: e }) => e), ...e.markers.map(({ annotationTypeId: e }) => e)]), n = e.annotationTypes.filter(({ id: e }) => t.has(e)).map(({ id: e, label: t, color: n, icon: r }) => ({
+		id: `type:${e}`,
+		label: t,
+		color: n,
+		...r ? { icon: r } : {}
+	}));
+	for (let t of e.sections) !t.annotationTypeId && t.name && n.push({
+		id: `section:${t.id}`,
+		label: t.name,
+		color: t.style?.color ?? e.style.color ?? "#2563eb",
+		animated: t.style?.animation?.enabled === !0
+	});
+	return n;
+}
+function Ai(e) {
+	let t = e.variants ?? [], n = t.findIndex(({ id: t }) => t === e.activeVariantId);
+	return n > 0 && t[n].name || e.name;
+}
+function ji(e) {
+	let t = e.style.gradient;
+	return !t || t.length < 2 ? e.style.color ?? "#2563eb" : `linear-gradient(90deg, ${t.map(({ offset: e, color: t }) => `${t} ${Math.round(e * 100)}%`).join(", ")})`;
+}
+var Mi = new Oi([
 	$("regroup", "Regroup", "Ride", "R", "#0f766e", "Wait here so the group can come back together.", [{
 		key: "waitMinutes",
 		label: "Maximum wait (minutes)",
@@ -4585,9 +4613,9 @@ function $(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region web/mapper/surface-overlays.ts
-function ki(e, t) {
+function Ni(e, t) {
 	return t.filter(_i).flatMap((t) => {
-		let n = Ai(e, t), r = Ni(String(t.value));
+		let n = Pi(e, t), r = Li(String(t.value));
 		return n ? [{
 			id: `surface:${t.id}`,
 			geometry: n,
@@ -4601,7 +4629,7 @@ function ki(e, t) {
 		}] : [];
 	});
 }
-function Ai(e, t) {
+function Pi(e, t) {
 	let n = e.segments.findIndex(({ id: e }) => e === t.start.segmentId), r = e.segments.findIndex(({ id: e }) => e === t.end.segmentId);
 	if (n === -1 || r < n) return;
 	let i = [];
@@ -4619,9 +4647,9 @@ function Ai(e, t) {
 		coordinates: i
 	};
 }
-function ji(e) {
+function Fi(e) {
 	return [...new Set(e.filter(_i).map(({ value: e }) => String(e)))].map((e) => {
-		let t = Ni(e);
+		let t = Li(e);
 		return {
 			id: `surface:${e}`,
 			label: `${vi(e)} surface`,
@@ -4630,11 +4658,11 @@ function ji(e) {
 		};
 	});
 }
-function Mi(e) {
+function Ii(e) {
 	let t = e.filter(_i).length;
 	return t === 0 ? "Surfaces checked · no mapped gravel" : `Surfaces checked · ${t} unpaved ${t === 1 ? "span" : "spans"}`;
 }
-function Ni(e) {
+function Li(e) {
 	let t = "dotted";
 	switch (e) {
 		case "paved_smooth": return {
@@ -4683,7 +4711,7 @@ function Ni(e) {
 }
 //#endregion
 //#region web/mapper/route-renderer.ts
-function Pi(e) {
+function Ri(e) {
 	return new di({
 		decorativePatterns: !1,
 		style: ui.outdoors,
@@ -4698,4 +4726,4 @@ function Pi(e) {
 	});
 }
 //#endregion
-export { Ze as A, Nn as C, $e as D, nt as E, r as M, n as N, K as O, e as P, Pn as S, tt as T, mi as _, Oi as a, In as b, wi as c, xi as d, pi as f, vi as g, gi as h, Mi as i, i as j, Xe as k, Ti as l, hi as m, ji as n, Di as o, _i as p, ki as r, Ei as s, Pi as t, Ci as u, ui as v, rt as w, Ln as x, Fn as y };
+export { $e as A, In as C, rt as D, Nn as E, r as F, n as I, e as L, Xe as M, Ze as N, tt as O, i as P, Fn as S, Pn as T, hi as _, Mi as a, mi as b, ji as c, wi as d, Ti as f, _i as g, pi as h, Ii as i, K as j, nt as k, Di as l, xi as m, Fi as n, ki as o, Ci as p, Ni as r, Ai as s, Ri as t, Ei as u, gi as v, Ln as w, ui as x, vi as y };

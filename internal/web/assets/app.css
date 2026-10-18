@@ -208,6 +208,21 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .place-icon .bike-mark { width: 1.4rem; height: 1.4rem; }
 
 #public-route-map { width: 100%; height: min(52vh, 34rem); min-height: 24rem; }
+/* The route legend matches the builder's: a small card over the map, or a strip under it on phones. */
+.public-route-stage { position: relative; }
+.public-route-legend { position: absolute; top: 0.75rem; left: 0.75rem; z-index: 2; max-width: 15rem; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--paper); padding: 0.5rem 0.65rem; box-shadow: var(--shadow-overlay); font-size: var(--text-xs); }
+.public-route-legend[hidden] { display: none; }
+.public-route-legend ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.public-route-legend li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.public-route-legend__route { border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+.public-route-legend__route strong { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.public-route-legend__line { width: 1.5rem; height: 4px; flex: none; border-radius: 999px; }
+.public-route-legend__marker { display: grid; width: 1.1rem; height: 1.1rem; flex: none; place-items: center; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(15 23 42 / 20%); color: #fff; font-size: 0.6rem; }
+@media (max-width: 760px) {
+	.public-route-legend { position: static; max-width: none; border-width: 1px 0 0; border-radius: 0; box-shadow: none; padding: 0.65rem var(--panel-inset); }
+	.public-route-legend ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+	.public-route-legend__route { border-bottom: 0; padding-bottom: 0; }
+}
 .public-route-options { display: flex; gap: 0.35rem; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--paper); padding: 0.5rem; scrollbar-width: thin; }
 .public-route-options a { display: grid; flex: 0 0 auto; gap: 0.1rem; border-radius: var(--radius-ui); padding: 0.45rem 0.75rem; color: var(--muted); font-size: var(--text-sm); }
 .public-route-options a strong { color: inherit; }
