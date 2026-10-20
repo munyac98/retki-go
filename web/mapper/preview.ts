@@ -218,7 +218,7 @@ if (container && payload) {
             const note = document.createElement('p');
             note.className = 'public-route-details__note';
             note.textContent = details === 'climbs'
-                ? (items.length ? 'Estimated from elevation: at least 500 m long, 20 m of rise and 3% average grade.' : 'No sustained climbs on this route. Short ramps can still be steep.')
+                ? (items.length ? 'Estimated from elevation: at least 250 m long, 15 m of rise and 2% average grade. Brief flatter sections and small dips stay within a climb.' : 'No sustained climbs on this route. Short ramps can still be steep.')
                 : 'Sections are marked by the organizer.';
             const list = document.createElement('ol');
             for (const item of items) {

@@ -72,19 +72,29 @@
 		}, f = (e) => {
 			let t = Math.max(0, e - 100), n = Math.min(a, e + 100);
 			return n - t >= 50 ? (u(n).elevation - u(t).elevation) / (n - t) * 100 : null;
-		}, p = Math.max(50, a / 6e3), m = [], h = u(0), g = h, _ = () => {
-			let e = d(h.distance, g.distance);
-			e && e.distanceM >= 500 - 1e-6 && e.netM >= 20 - 1e-6 && e.grade >= 3 - 1e-6 && m.push({
+		}, p = Math.max(25, a / 6e3), m = [], h = (e) => {
+			let t = u(e), n = [
+				u(e - p).elevation,
+				t.elevation,
+				u(e + p).elevation
+			].sort((e, t) => e - t);
+			return {
+				...t,
+				elevation: n[1]
+			};
+		}, g = h(0), _ = g, v = !1, y = () => {
+			let e = d(g.distance, _.distance);
+			v && e && e.distanceM >= 250 - 1e-6 && e.netM >= 15 - 1e-6 && e.grade >= 2 - 1e-6 && _.elevation - g.elevation >= 15 - 1e-6 && m.push({
 				...e,
 				gainM: e.netM
 			});
 		};
 		for (let e = p; e < a + p; e += p) {
-			let t = u(Math.min(a, e));
-			if (t.elevation < h.elevation - .1 ? (_(), h = t, g = t) : t.elevation > g.elevation + .1 ? g = t : (g.elevation - t.elevation >= 8 || t.distance - g.distance >= 200) && (_(), h = t, g = t), e >= a) break;
+			let t = h(Math.min(a, e)), n = t.elevation - g.elevation, r = t.distance - g.distance;
+			if (!v && n >= 3 && n / r >= .01 && (v = !0), t.elevation < g.elevation - .1 || !v && (n <= .5 || r >= 100 && n / r < .01) ? (y(), g = t, _ = t, v = !1) : t.elevation > _.elevation + .1 ? _ = t : (_.elevation - t.elevation >= Math.max(8, Math.min(15, (_.elevation - g.elevation) * .15)) || t.distance - _.distance >= 500) && (y(), g = t, _ = t, v = !1), e >= a) break;
 		}
-		_();
-		let v = {
+		y();
+		let b = {
 			points: i,
 			samples: c,
 			total: a,
@@ -96,7 +106,7 @@
 			climbs: m,
 			sampleStepM: p
 		};
-		return r.set(t, v), v;
+		return r.set(t, b), b;
 	}
 	let a = /* @__PURE__ */ new WeakMap(), o = 0, s = /* @__PURE__ */ new WeakMap();
 	function c(e, t, n = !0, r = null, c = {}) {

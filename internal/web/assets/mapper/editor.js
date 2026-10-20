@@ -1,4 +1,4 @@
-import { A as e, C as t, D as n, E as r, F as i, I as a, L as o, M as s, N as c, O as l, P as u, R as d, S as f, T as p, _ as m, a as h, b as g, c as _, d as v, f as y, g as b, h as x, i as S, j as ee, k as C, l as w, m as te, n as ne, o as T, p as re, r as ie, s as ae, t as oe, u as E, v as D, w as se, x as ce, y as le, z as ue } from "./route-renderer-C-wv2Bjc.js";
+import { A as e, C as t, D as n, E as r, F as i, I as a, L as o, M as s, N as c, O as l, P as u, R as d, S as f, T as p, _ as m, a as h, b as g, c as _, d as v, f as y, g as b, h as x, i as S, j as ee, k as C, l as w, m as te, n as ne, o as T, p as re, r as ie, s as ae, t as oe, u as E, v as D, w as se, x as ce, y as le, z as ue } from "./route-renderer-BGL_eEp8.js";
 //#region \0rolldown/runtime.js
 var O = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), k = /* @__PURE__ */ O(((e) => {
 	function t(e, t) {
@@ -9306,7 +9306,7 @@ function Ze({ analysis: e, getMap: t, onInspect: n, onClose: r, showClimbs: i, o
 					onChange: a
 				}), "Show climbs on map"]
 			}),
-			/* @__PURE__ */ (0, P.jsx)("p", { children: "Estimated from elevation: at least 500 m long, 20 m of rise and 3% average grade. Select one to inspect the map and profile." }),
+			/* @__PURE__ */ (0, P.jsx)("p", { children: "Estimated from elevation: at least 250 m long, 15 m of rise and 2% average grade. Brief flatter sections and small dips stay within a climb. Select one to inspect the map and profile." }),
 			e.climbs.length === 0 ? /* @__PURE__ */ (0, P.jsx)("p", { children: "No sustained climbs found at this resolution. Short ramps can still be steep." }) : /* @__PURE__ */ (0, P.jsx)("ol", { children: e.climbs.slice(0, 20).map((e, t) => /* @__PURE__ */ (0, P.jsx)("li", { children: /* @__PURE__ */ (0, P.jsxs)("button", {
 				type: "button",
 				"aria-pressed": o === t,
@@ -9333,7 +9333,7 @@ function Ze({ analysis: e, getMap: t, onInspect: n, onClose: r, showClimbs: i, o
 			e.climbs.length > 20 && /* @__PURE__ */ (0, P.jsx)("p", { children: "Showing the first 20 climbs." }),
 			/* @__PURE__ */ (0, P.jsxs)("p", {
 				className: "retki-climb-note",
-				children: ["Terrain and imported heights are estimates. Small rises and descents may be smoothed together.", e.sampleStepM > 50 && ` Long-route sampling: about ${Math.round(e.sampleStepM)} m.`]
+				children: ["Terrain and imported heights are estimates. Small rises and descents may be smoothed together.", e.sampleStepM > 25 && ` Long-route sampling: about ${Math.round(e.sampleStepM)} m.`]
 			})
 		]
 	});

@@ -62,19 +62,31 @@
 			const start = Math.max(0, distance - 100), end = Math.min(total, distance + 100);
 			return end - start >= 50 ? (at(end).elevation - at(start).elevation) / (end - start) * 100 : null;
 		};
-		// Sustained rises: >=500 m, >=20 m net rise and >=3% average.
-		// Small dips are allowed; an 8 m descent or 200 m without a new high ends one.
-		const step = Math.max(50, total / 6000), climbs = [];
-		let valley = at(0), peak = valley;
+		// Distance-based sampling keeps short climbs visible regardless of point density.
+		// A three-sample median rejects isolated height spikes without flattening summits.
+		const step = Math.max(25, total / 6000), climbs = [];
+		const climbSample = distance => {
+			const sample = at(distance);
+			const heights = [at(distance - step).elevation, sample.elevation, at(distance + step).elevation].sort((a, b) => a - b);
+			return { ...sample, elevation: heights[1] };
+		};
+		let valley = climbSample(0), peak = valley, rising = false;
 		const finishClimb = () => {
 			const stats = range(valley.distance, peak.distance);
-			if (stats && stats.distanceM >= 500 - 1e-6 && stats.netM >= 20 - 1e-6 && stats.grade >= 3 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
+			if (rising && stats && stats.distanceM >= 250 - 1e-6 && stats.netM >= 15 - 1e-6 && stats.grade >= 2 - 1e-6 && peak.elevation - valley.elevation >= 15 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
 		};
 		for (let distance = step; distance < total + step; distance += step) {
-			const sample = at(Math.min(total, distance));
-			if (sample.elevation < valley.elevation - .1) { finishClimb(); valley = sample; peak = sample; }
-			else if (sample.elevation > peak.elevation + .1) peak = sample;
-			else if (peak.elevation - sample.elevation >= 8 || sample.distance - peak.distance >= 200) { finishClimb(); valley = sample; peak = sample; }
+			const sample = climbSample(Math.min(total, distance));
+			const rise = sample.elevation - valley.elevation, run = sample.distance - valley.distance;
+			if (!rising && rise >= 3 && rise / run >= .01) rising = true;
+			// Don't dilute a climb's average grade with a long flat approach.
+			if (sample.elevation < valley.elevation - .1 || (!rising && (rise <= .5 || (run >= 100 && rise / run < .01)))) {
+				finishClimb(); valley = sample; peak = sample; rising = false;
+			} else if (sample.elevation > peak.elevation + .1) peak = sample;
+			// Keep short rests and minor dips within one climb, but separate real descents.
+			else if (peak.elevation - sample.elevation >= Math.max(8, Math.min(15, (peak.elevation - valley.elevation) * .15)) || sample.distance - peak.distance >= 500) {
+				finishClimb(); valley = sample; peak = sample; rising = false;
+			}
 			if (distance >= total) break;
 		}
 		finishClimb();
