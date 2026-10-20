@@ -6,6 +6,7 @@ import { markerKinds } from './upstream/editor/marker-kinds';
 import { surfaceReport, reportFacts } from './surfaces';
 import { surfaceOverlays } from './surface-overlays';
 import { bindProfileHover } from './profile-hover';
+import { bindMapClimbs } from './map-climbs';
 import { documentFromSavedRoute, flattened } from './route-document';
 import { recoverElevation } from './terrain-elevation';
 import { legendEntries, legendTitle, routeBackground } from './route-legend';
@@ -25,6 +26,8 @@ if (container && payload) {
         let doc = { ...editor.document, geometryLocked: true };
         const contributions = new MapGlContributionRegistry();
         let map: any = null, hover: any = null, popup: any = null, profileControls: any = null;
+        let mapClimbs:ReturnType<typeof bindMapClimbs>|null=null;
+        let showMapClimbs=false;
         const visuals = (window as any).RetkiRouteVisuals;
         let elevationRequest: AbortController | undefined;
         let elevationSegments = doc.segments;
@@ -60,11 +63,13 @@ if (container && payload) {
         };
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
+                mapClimbs=bindMapClimbs(map);
+                mapClimbs.update(analysis,showMapClimbs);
                 map.scrollZoom.disable();
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls);
-                return { setDocument() { renderSurfaces(); enrichElevation(); }, destroy() { elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { renderSurfaces(); enrichElevation(); }, destroy() { mapClimbs?.destroy();mapClimbs=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions });
         const session = renderer.mount(container, doc);
@@ -125,6 +130,7 @@ if (container && payload) {
             hover = null;
             const points = flattened(doc);
             analysis = routeElevationMetrics(doc) ? visuals.analyzeElevation(points) : null;
+            mapClimbs?.update(analysis,showMapClimbs);
             const profile = document.getElementById('public-route-elevation-profile');
             if (profile)
                 profileControls = visuals.renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
@@ -143,6 +149,7 @@ if (container && payload) {
                     else
                         hover.setLngLat([p.lng, p.lat]);
                 }, {
+                    onToggleMapClimbs:()=>{showMapClimbs=!showMapClimbs;renderProfile();},mapClimbsVisible:showMapClimbs,
                     onToggleClimbs: () => showDetails(details === 'climbs' ? null : 'climbs'), climbsOpen: details === 'climbs',
                     ...(doc.sections.length ? { onManageSections: () => showDetails(details === 'sections' ? null : 'sections'), sectionsOpen: details === 'sections', sectionCount: doc.sections.length } : {}),
                 });

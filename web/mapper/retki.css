@@ -200,3 +200,6 @@ body { overflow: hidden; }
 .retki-draft-recovery button { flex: 1; min-height: 42px; font-size: 13px; font-weight: 400; border-color: #d5dfd5; border-radius: 8px; }
 .retki-draft-recovery button:first-child { background: #285b4d; color: white; border-color: #285b4d; }
 .retki-draft-recovery [role="alert"] { color: #a43a30; }
+
+.retki-climb-toggle { display:flex; align-items:center; gap:9px; padding:10px 12px; border:1px solid #fed7aa; border-radius:8px; background:#fff7ed; color:#9a3412; font-size:12px; font-weight:400; cursor:pointer; }
+.retki-climb-toggle input { width:16px; height:16px; margin:0; accent-color:#c2410c; }

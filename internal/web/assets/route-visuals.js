@@ -147,6 +147,13 @@
 			const manageButton = button(sectionsLabel, sectionsText, '<path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/>', options.onManageSections);
 			manageButton.setAttribute('aria-pressed', String(!!options.sectionsOpen));
 		}
+  if (options.onToggleMapClimbs) {
+   const mapButton=button('Show climbs on map', 'Map climbs', '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/><path d="M17 3v5m-2-2 2 2 2-2"/>', options.onToggleMapClimbs);
+   mapButton.setAttribute('aria-pressed', String(!!options.mapClimbsVisible));
+   mapButton.disabled = analysis.climbs.length === 0;
+   mapButton.title = analysis.climbs.length ? (options.mapClimbsVisible ? 'Hide climb highlights and labels' : 'Show climb highlights and labels on the map') : 'No sustained climbs detected';
+  }
+
 		if (options.onToggleClimbs) {
 			const climbsButton = button('Inspect climbs', `Climbs ${analysis.climbs.length}`, '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/>', options.onToggleClimbs);
 			climbsButton.setAttribute('aria-pressed', String(!!options.climbsOpen));
