@@ -85,6 +85,17 @@ function App(){
  const [elevation,setElevation]=useState<ElevationState>(elevationState);
  useEffect(()=>{const listener=()=>setElevation(elevationState);elevationListeners.add(listener);listener();return()=>{elevationListeners.delete(listener);};},[]);
  const [message,setMessage]=useState('');const [saving,setSaving]=useState(false);const [type,changeType]=useState(currentRideType());
+ const [saveFeedback,setSaveFeedback]=useState<{kind:'saving'|'success'|'warning'|'error';title:string;detail:string}|null>(null);
+ const [saveNoticeOpen,setSaveNoticeOpen]=useState(false);
+ const savedSnapshot=useRef(editor.document);
+ useEffect(()=>{
+  if(!saveFeedback||saveFeedback.kind==='saving'||saveFeedback.kind==='error'||!saveNoticeOpen)return;
+  const timer=window.setTimeout(()=>setSaveNoticeOpen(false),8000);
+  return()=>window.clearTimeout(timer);
+ },[saveFeedback,saveNoticeOpen]);
+ useEffect(()=>{
+  if(saveFeedback?.kind==='success'&&document!==savedSnapshot.current){setSaveFeedback(null);setSaveNoticeOpen(false);setMessage('Unsaved changes');}
+ },[document,saveFeedback]);
  const [theme,setTheme]=useState('outdoors'); const [terrain,setTerrain]=useState(false);
  const [range,setRange]=useState<readonly [number,number] | null>(null);
  const [selecting,setSelecting]=useState(false);
@@ -145,12 +156,30 @@ function App(){
   const total=profileDistance(document),view=profileControls.current?.getViewport();
   if(total>1){setSelecting(true);setRange(view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);}
  }
- async function save(){setSaving(true);setMessage('Saving route…');try{const result=await saveDocument(saveConflict);setSaveConflict(false);setMessage(result.changedDuringSave?'Saved. Newer edits are still unsaved.':'Route and all variants saved.');}catch(e){if((e as any).status===409||(e as any).status===428)setSaveConflict(true);setMessage((e as Error).message);}finally{setSaving(false);}}
+ async function save(){
+  if(saving)return;
+  setSaving(true);setMessage('');setSaveNoticeOpen(true);
+  setSaveFeedback({kind:'saving',title:'Saving route…',detail:'Saving your route and all variants.'});
+  try{
+   const result=await saveDocument(saveConflict);setSaveConflict(false);savedSnapshot.current=editor.document;
+   setSaveFeedback(result.changedDuringSave
+    ?{kind:'warning',title:'Saved — newer edits need saving',detail:'Your earlier changes were saved. Save again to keep the edits made while saving.'}
+    :{kind:'success',title:'Route saved',detail:'All variants and changes have been saved.'});
+  }catch(e){
+   if((e as any).status===409||(e as any).status===428)setSaveConflict(true);
+   setSaveFeedback({kind:'error',title:'Route wasn’t saved',detail:(e as Error).message||'Please try again. Your edits are still here.'});
+  }finally{setSaving(false);}
+ }
+ const saveIcon=saveFeedback&&<span className={`retki-save-icon retki-save-icon--${saveFeedback.kind}`} aria-hidden="true">{saveFeedback.kind==='saving'?<span className="retki-save-spinner"/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{saveFeedback.kind==='success'?<path d="m5 12 4 4L19 6"/>:<><path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></>}</svg>}</span>;
  const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{initial?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
  const routingPreferences=<div className="routing-preferences"><label>Routing preference<select aria-label="Routing preference" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Prefer paved roads</option><option value="gravel">Mixed roads and trails</option><option value="mountain_bike">Mountain bike trails</option></select></label><p className="control-hint">Chooses roads for new or recalculated legs. Actual surfaces are detected from map data; missing tags stay unknown.</p></div>;
- const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':'Save route'}</button>{message&&<p className="retki-save-status" role="status">{message}</p>}</>;
+ const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}</>;
  const mapTools=<><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button><button type="button" aria-controls="route-review-panel" aria-expanded={reviewOpen} disabled={!document.segments.length} onClick={()=>openInspector(reviewOpen?null:'review')}>Route review</button></>;
  return <>
+  {saveFeedback&&saveNoticeOpen&&<div className={`retki-save-notice retki-save-result--${saveFeedback.kind}`} role={saveFeedback.kind==='error'?'alert':'status'} aria-atomic="true">
+   {saveIcon}<div><strong>{saveFeedback.title}</strong><p>{saveFeedback.detail}</p></div>
+   {saveFeedback.kind!=='saving'&&<button type="button" aria-label="Dismiss save notification" onClick={()=>setSaveNoticeOpen(false)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>}
+  </div>}
   {pendingDraft&&<DraftRecoveryPrompt stale={staleDraftPending()} name={pendingDraft.name} error={draftError} onChoose={restore=>{
    try{const stale=staleDraftPending();resolveNewRouteDraft(restore);if(stale&&restore)setSaveConflict(true);setPendingDraft(undefined);setDraftError('');if(restore)setMessage(stale?'Older local edits restored. Save as a new route to keep both versions.':'Draft restored. Save to create this route.');}
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
