@@ -20,28 +20,29 @@ export function RouteReview({ document, getMap, onClose }: { document: RouteDocu
   }, [onClose]);
   const findings = useMemo(() => {
     const result: Finding[] = [];
-    let climbCount = 0;
+    let climbCount = 0, sparseCount = 0;
     for (const [index, segment] of document.segments.entries()) {
       const points = segment.geometry.coordinates, previous = document.segments[index - 1];
       if (previous && coordinateDistanceMeters(previous.geometry.coordinates.at(-1)!, points[0]) > 20) {
-        result.push({ text: 'Gap between route legs. Check this connection.', point: points[0] });
+        result.push({ text: 'This connection may be missing. Check the route here.', point: points[0] });
       }
       if (previous && lineDistanceMeters(segment.geometry) > 100
         && coordinateDistanceMeters(previous.geometry.coordinates[0], points.at(-1)!) < 15
         && coordinateDistanceMeters(previous.geometry.coordinates.at(-1)!, points[0]) < 15) {
-        result.push({ text: 'Possible backtrack. Is retracing this leg intentional?', point: points[0] });
+        result.push({ text: 'Possible backtrack. Check that you want to ride this stretch twice.', point: points[0] });
       }
       let windowStart = 0, windowDistance = 0, lastClimb = -Infinity;
       for (let pointIndex = 1; pointIndex < points.length; pointIndex++) {
         const distance = coordinateDistanceMeters(points[pointIndex - 1], points[pointIndex]);
-        if (distance > 1000 && result.filter(f => f.text.startsWith('Sparse')).length < 3) {
-          result.push({ text: `Sparse geometry: ${(distance / 1000).toFixed(1)} km between shape points. Check the path.`, point: points[pointIndex] });
+        if (distance > 1000 && sparseCount < 3) {
+          result.push({ text: `Limited route detail along this ${(distance / 1000).toFixed(1)} km stretch. Check the path.`, point: points[pointIndex] });
+          sparseCount++;
         }
         windowDistance += distance;
         if (segment.elevations?.length === points.length && windowDistance >= 150) {
           const grade = (segment.elevations[pointIndex] - segment.elevations[windowStart]) / windowDistance * 100;
           if (grade >= 12 && climbCount < 3 && pointIndex - lastClimb > 5) {
-            result.push({ text: `Steep climb estimate: ${Math.round(grade)}% over ${Math.round(windowDistance)} m.`, point: points[windowStart] });
+            result.push({ text: `Steep climb: about ${Math.round(grade)}% over ${Math.round(windowDistance)} m.`, point: points[windowStart] });
             climbCount++; lastClimb = pointIndex;
           }
           windowStart = pointIndex; windowDistance = 0;
@@ -51,7 +52,7 @@ export function RouteReview({ document, getMap, onClose }: { document: RouteDocu
     }
     if (document.closed && document.segments.length) {
       const start = document.segments[0].geometry.coordinates[0], end = document.segments.at(-1)!.geometry.coordinates.at(-1)!;
-      if (coordinateDistanceMeters(start, end) > 20) result.push({ text: 'The loop does not meet its start. Check the closing leg.', point: end });
+      if (coordinateDistanceMeters(start, end) > 20) result.push({ text: 'The loop doesn’t meet its start. Check the final connection.', point: end });
     }
     return result.slice(0, 12);
   }, [document.segments, document.closed]);
@@ -86,15 +87,14 @@ export function RouteReview({ document, getMap, onClose }: { document: RouteDocu
   const checkedAt = report?.checkedAt && new Date(report.checkedAt);
   const focus = (point: Coordinate) => getMap()?.easeTo({ center: [point.longitude, point.latitude], zoom: 14, duration: 500 });
   return <section id="route-review-panel" className="retki-climb-inspector retki-route-review" aria-label="Route review">
-    <div className="retki-range-heading"><span>Route review <small>{findings.length ? `${findings.length} to check` : 'Local checks'}</small></span><button ref={close} type="button" aria-label="Close route review" onClick={closePanel}>×</button></div>
+    <div className="retki-range-heading"><span>Route review {findings.length > 0 && <small>{findings.length} to review</small>}</span><button ref={close} type="button" aria-label="Close route review" onClick={closePanel}>×</button></div>
     <div className="retki-review-content">
-      <p className="control-hint">Checks the active variant's geometry and elevation. Road access and current conditions still need a human check.</p>
       {findings.length ? <ul className="retki-review-list">{findings.map((finding, index) => <li key={index}><button type="button" onClick={() => focus(finding.point)}>{finding.text}</button></li>)}</ul>
-        : <p className="control-hint">No geometry warnings found by these checks.</p>}
-      {findings.length === 12 && <p className="control-hint">Showing the first 12 warnings.</p>}
-      <div className="retki-review-surface"><span>Surface coverage</span><p>{report ? `${100 - unknownPercent}% classified · ${unknownPercent}% unknown` : 'Not checked. Surface type is unknown.'}</p>
-        {checkedAt && Number.isFinite(checkedAt.getTime()) && <small>Map-data estimate · checked {checkedAt.toLocaleString()}</small>}</div>
-      {plan && <div className="retki-group-plan"><span>Group plan · {plan.count} variants</span><p>{plan.sameStart ? 'Starts within 25 m of A' : 'Different starts — coordinate meeting points'}</p><p>{plan.sameFinish ? 'Finishes within 25 m of A' : 'Different finishes — plan where to regroup'}</p>
+        : <p className="control-hint">Nothing to review.</p>}
+      {findings.length === 12 && <p className="control-hint">Showing the first 12 places to review.</p>}
+      <div className="retki-review-surface"><span>Surface details</span><p>{report ? `${100 - unknownPercent}% known · ${unknownPercent}% unknown` : 'Surface details aren’t available yet.'}</p>
+        {checkedAt && Number.isFinite(checkedAt.getTime()) && <small>Updated {checkedAt.toLocaleString()}</small>}</div>
+      {plan && <div className="retki-group-plan"><span>Group plan · {plan.count} variants</span><p>{plan.sameStart ? 'Shared starting point' : 'Different starting points'}</p><p>{plan.sameFinish ? 'Shared finish' : 'Different finishes — choose a regroup point'}</p>
         {plan.regroups.length ? <ul className="retki-review-list">{plan.regroups.map((regroup, index) => <li key={index}><button type="button" onClick={() => focus(regroup.point)}>{regroup.label} · shared by {regroup.variants.size} variants</button></li>)}</ul>
           : <p>No shared regroup markers. Add them where groups should meet.</p>}</div>}
     </div>

@@ -8382,28 +8382,28 @@ function Re({ document: e, getMap: t, onClose: n }) {
 		return window.addEventListener("keydown", e), () => window.removeEventListener("keydown", e);
 	}, [n]);
 	let a = (0, M.useMemo)(() => {
-		let t = [], n = 0;
-		for (let [r, i] of e.segments.entries()) {
-			let a = i.geometry.coordinates, o = e.segments[r - 1];
-			o && w(o.geometry.coordinates.at(-1), a[0]) > 20 && t.push({
-				text: "Gap between route legs. Check this connection.",
-				point: a[0]
-			}), o && fe(i.geometry) > 100 && w(o.geometry.coordinates[0], a.at(-1)) < 15 && w(o.geometry.coordinates.at(-1), a[0]) < 15 && t.push({
-				text: "Possible backtrack. Is retracing this leg intentional?",
-				point: a[0]
+		let t = [], n = 0, r = 0;
+		for (let [i, a] of e.segments.entries()) {
+			let o = a.geometry.coordinates, s = e.segments[i - 1];
+			s && w(s.geometry.coordinates.at(-1), o[0]) > 20 && t.push({
+				text: "This connection may be missing. Check the route here.",
+				point: o[0]
+			}), s && fe(a.geometry) > 100 && w(s.geometry.coordinates[0], o.at(-1)) < 15 && w(s.geometry.coordinates.at(-1), o[0]) < 15 && t.push({
+				text: "Possible backtrack. Check that you want to ride this stretch twice.",
+				point: o[0]
 			});
-			let s = 0, c = 0, l = -Infinity;
-			for (let e = 1; e < a.length; e++) {
-				let r = w(a[e - 1], a[e]);
-				if (r > 1e3 && t.filter((e) => e.text.startsWith("Sparse")).length < 3 && t.push({
-					text: `Sparse geometry: ${(r / 1e3).toFixed(1)} km between shape points. Check the path.`,
-					point: a[e]
-				}), c += r, i.elevations?.length === a.length && c >= 150) {
-					let r = (i.elevations[e] - i.elevations[s]) / c * 100;
-					r >= 12 && n < 3 && e - l > 5 && (t.push({
-						text: `Steep climb estimate: ${Math.round(r)}% over ${Math.round(c)} m.`,
-						point: a[s]
-					}), n++, l = e), s = e, c = 0;
+			let c = 0, l = 0, u = -Infinity;
+			for (let e = 1; e < o.length; e++) {
+				let i = w(o[e - 1], o[e]);
+				if (i > 1e3 && r < 3 && (t.push({
+					text: `Limited route detail along this ${(i / 1e3).toFixed(1)} km stretch. Check the path.`,
+					point: o[e]
+				}), r++), l += i, a.elevations?.length === o.length && l >= 150) {
+					let r = (a.elevations[e] - a.elevations[c]) / l * 100;
+					r >= 12 && n < 3 && e - u > 5 && (t.push({
+						text: `Steep climb: about ${Math.round(r)}% over ${Math.round(l)} m.`,
+						point: o[c]
+					}), n++, u = e), c = e, l = 0;
 				}
 			}
 			if (t.length >= 12) break;
@@ -8411,7 +8411,7 @@ function Re({ document: e, getMap: t, onClose: n }) {
 		if (e.closed && e.segments.length) {
 			let n = e.segments[0].geometry.coordinates[0], r = e.segments.at(-1).geometry.coordinates.at(-1);
 			w(n, r) > 20 && t.push({
-				text: "The loop does not meet its start. Check the closing leg.",
+				text: "The loop doesn’t meet its start. Check the final connection.",
 				point: r
 			});
 		}
@@ -8453,7 +8453,7 @@ function Re({ document: e, getMap: t, onClose: n }) {
 		"aria-label": "Route review",
 		children: [/* @__PURE__ */ (0, N.jsxs)("div", {
 			className: "retki-range-heading",
-			children: [/* @__PURE__ */ (0, N.jsxs)("span", { children: ["Route review ", /* @__PURE__ */ (0, N.jsx)("small", { children: a.length ? `${a.length} to check` : "Local checks" })] }), /* @__PURE__ */ (0, N.jsx)("button", {
+			children: [/* @__PURE__ */ (0, N.jsxs)("span", { children: ["Route review ", a.length > 0 && /* @__PURE__ */ (0, N.jsxs)("small", { children: [a.length, " to review"] })] }), /* @__PURE__ */ (0, N.jsx)("button", {
 				ref: r,
 				type: "button",
 				"aria-label": "Close route review",
@@ -8463,10 +8463,6 @@ function Re({ document: e, getMap: t, onClose: n }) {
 		}), /* @__PURE__ */ (0, N.jsxs)("div", {
 			className: "retki-review-content",
 			children: [
-				/* @__PURE__ */ (0, N.jsx)("p", {
-					className: "control-hint",
-					children: "Checks the active variant's geometry and elevation. Road access and current conditions still need a human check."
-				}),
 				a.length ? /* @__PURE__ */ (0, N.jsx)("ul", {
 					className: "retki-review-list",
 					children: a.map((e, t) => /* @__PURE__ */ (0, N.jsx)("li", { children: /* @__PURE__ */ (0, N.jsx)("button", {
@@ -8476,18 +8472,18 @@ function Re({ document: e, getMap: t, onClose: n }) {
 					}) }, t))
 				}) : /* @__PURE__ */ (0, N.jsx)("p", {
 					className: "control-hint",
-					children: "No geometry warnings found by these checks."
+					children: "Nothing to review."
 				}),
 				a.length === 12 && /* @__PURE__ */ (0, N.jsx)("p", {
 					className: "control-hint",
-					children: "Showing the first 12 warnings."
+					children: "Showing the first 12 places to review."
 				}),
 				/* @__PURE__ */ (0, N.jsxs)("div", {
 					className: "retki-review-surface",
 					children: [
-						/* @__PURE__ */ (0, N.jsx)("span", { children: "Surface coverage" }),
-						/* @__PURE__ */ (0, N.jsx)("p", { children: c ? `${100 - d}% classified · ${d}% unknown` : "Not checked. Surface type is unknown." }),
-						f && Number.isFinite(f.getTime()) && /* @__PURE__ */ (0, N.jsxs)("small", { children: ["Map-data estimate · checked ", f.toLocaleString()] })
+						/* @__PURE__ */ (0, N.jsx)("span", { children: "Surface details" }),
+						/* @__PURE__ */ (0, N.jsx)("p", { children: c ? `${100 - d}% known · ${d}% unknown` : "Surface details aren’t available yet." }),
+						f && Number.isFinite(f.getTime()) && /* @__PURE__ */ (0, N.jsxs)("small", { children: ["Updated ", f.toLocaleString()] })
 					]
 				}),
 				o && /* @__PURE__ */ (0, N.jsxs)("div", {
@@ -8498,8 +8494,8 @@ function Re({ document: e, getMap: t, onClose: n }) {
 							o.count,
 							" variants"
 						] }),
-						/* @__PURE__ */ (0, N.jsx)("p", { children: o.sameStart ? "Starts within 25 m of A" : "Different starts — coordinate meeting points" }),
-						/* @__PURE__ */ (0, N.jsx)("p", { children: o.sameFinish ? "Finishes within 25 m of A" : "Different finishes — plan where to regroup" }),
+						/* @__PURE__ */ (0, N.jsx)("p", { children: o.sameStart ? "Shared starting point" : "Different starting points" }),
+						/* @__PURE__ */ (0, N.jsx)("p", { children: o.sameFinish ? "Shared finish" : "Different finishes — choose a regroup point" }),
 						o.regroups.length ? /* @__PURE__ */ (0, N.jsx)("ul", {
 							className: "retki-review-list",
 							children: o.regroups.map((e, t) => /* @__PURE__ */ (0, N.jsx)("li", { children: /* @__PURE__ */ (0, N.jsxs)("button", {
