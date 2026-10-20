@@ -44,6 +44,8 @@ make migrate-status    # show applied database migrations
 make db-logs           # follow PostgreSQL logs
 ```
 
+For a detailed explanation of the product, workflows, available features and
+remaining limitations, read the [product report](docs/product-report.md).
 New contributors should follow [`docs/onboarding.md`](docs/onboarding.md).
 Local evidence and remaining hosted-release gates are tracked in [`docs/launch-readiness.md`](docs/launch-readiness.md).
 Database limits, search behavior, geospatial indexing, and retry rules are in
