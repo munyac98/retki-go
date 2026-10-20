@@ -146,6 +146,8 @@ unlocked. Export uses the current variant. Files larger than 5 MiB are rejected
 before parsing. Public previews use the same renderer and complete saved document;
 their GPX download selects the displayed variant.
 
+Climb entries show average grade and estimated maximum grade; descents show average grade and the steepest estimated downhill grade. The maximum/steepest value uses a 100 m window within the detected stretch, sampled with the detector's bounded distance step and isolated-spike filter. Downhill values are negative. These values are shared by the builder and public preview, cached with elevation analysis, and require no additional provider calls. They do not change the 1 km / 3% detection thresholds or promise the steepest instantaneous ramp.
+
 ## Surface estimates
 
 Surface tags returned with a BRouter routing leg appear immediately, without a second provider request or debounce delay. A bounded browser-local cache retains exact tagged edges on unchanged parts while editing; newly shaped edges stay unknown until evidence exists. Complete native coverage is assembled and saved as a geometry-keyed report locally. Unknown entries cannot erase explicit cached tags. Valid saved reports are reused and seed that same edge cache.

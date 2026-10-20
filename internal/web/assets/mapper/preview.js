@@ -1,4 +1,4 @@
-import { A as e, E as t, O as n, P as r, a as i, c as a, d as o, f as s, l as c, m as l, o as u, p as d, r as f, s as p, t as m, u as h, x as g } from "./route-renderer-D5Edk1dX.js";
+import { A as e, E as t, O as n, P as r, a as i, c as a, d as o, f as s, l as c, m as l, o as u, p as d, r as f, s as p, t as m, u as h, x as g } from "./route-renderer-BMJS0ODC.js";
 import { c as _, t as v } from "./src-DXkpWk1i.js";
 //#region web/mapper/preview.ts
 var y = document.getElementById("public-route-map"), b = document.getElementById("public-route");
@@ -180,7 +180,7 @@ if (y && b) {
 					key: `${W}:${i}`,
 					title: `${r} ${i + 1}`,
 					meta: `${X(t.startM)}–${X(t.endM)}`,
-					detail: `${X(t.distanceM)} · ${Math.round(e ? t.lossM : t.gainM)} m ${e ? "drop" : "rise"} · ${t.grade.toFixed(1)}% average`,
+					detail: `${X(t.distanceM)} · ${Math.round(e ? t.lossM : t.gainM)} m ${e ? "drop" : "rise"} · ${Number(t.grade.toFixed(1))}% average · ~${Number(t.maxGrade.toFixed(1))}% ${e ? "steepest" : "max"}`,
 					startM: t.startM,
 					endM: t.endM
 				}));
@@ -202,7 +202,7 @@ if (y && b) {
 				});
 			});
 			let i = document.createElement("p");
-			i.className = "public-route-details__note", i.textContent = W === "climbs" || W === "descents" ? n.length ? "At least 1 km long and 3% average grade. Select one to inspect it." : `No ${W} meet these minimums.` : "Sections are marked by the organizer.";
+			i.className = "public-route-details__note", i.textContent = W === "climbs" || W === "descents" ? n.length ? "At least 1 km long and 3% average grade. Maximum/steepest grade is estimated over 100 m. Select one to inspect it." : `No ${W} meet these minimums.` : "Sections are marked by the organizer.";
 			let a = document.createElement("ol");
 			for (let e of n) {
 				let t = document.createElement("li"), n = document.createElement("button");

@@ -1,7 +1,7 @@
 // Elevation analysis shapes produced by route-visuals.js, shared by the builder and the public preview.
 export type ElevationRange = {startM:number; endM:number; distanceM:number; ascentM:number; descentM:number; netM:number; grade:number};
 export type SlopeKind = 'climbs' | 'descents';
-export type ElevationSlope = ElevationRange & {gainM:number;lossM:number};
+export type ElevationSlope = ElevationRange & {gainM:number;lossM:number;maxGrade:number;maxGradeWindowM:number};
 export type ElevationAnalysis = {
   total:number;
   points: {lng:number; lat:number; elevation:number}[];

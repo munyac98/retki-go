@@ -83,6 +83,8 @@ Sections are created through the elevation workspace: select a distance range, g
 
 Detected climbs and descents have inspection lists and independent map toggles. Climbs are highlighted in orange and descents in blue, with length, elevation gain/drop and average grade. Selecting one links its map and profile range. The configured detection threshold requires **at least 1 km and at least 3% average grade magnitude**. Smaller or gentler rises can still appear in the profile without being listed as climbs. Noise filtering tolerates small interruptions; the result remains an estimate rather than a surveyed classification.
 
+Climb entries also show estimated maximum gradient alongside the average. Descents show the steepest estimated downhill gradient. These use sustained 100 m windows with spike filtering, rather than the most extreme pair of elevation points, and are available in the builder and public preview.
+
 ## Gravel and surface information
 
 Surface detection is implemented. BRouter surface tags appear as each routed leg arrives, without a second analysis request. Unchanged tagged stretches stay visible while editing other parts. When native coverage is incomplete, a bounded background analysis uses available provider/OSM surface tags after editing pauses. Results can distinguish paved, gravel, compacted, dirt, rough, other unpaved and unknown stretches. The interface shows known/unknown coverage and a distance breakdown, with optional highlighting of unpaved stretches. Detected unpaved ranges can also be added as sections.

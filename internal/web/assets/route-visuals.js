@@ -72,6 +72,19 @@
 			const filtered = { ...sample, elevation: Math.abs(sample.elevation - heights[1]) > 8 ? heights[1] : sample.elevation };
 			filteredSamples.set(distance, filtered); return filtered;
 		};
+		// Steepest sustained 100 m window, using the same spike filter as detection.
+		// Calculate once per detected slope, never during pointer inspection.
+		const steepestGrade = (stats, direction) => {
+			const windowM = 100, last = stats.endM - windowM;
+			let steepest = -Infinity;
+			const inspect = start => {
+				const grade = (filteredAt(start + windowM).elevation - filteredAt(start).elevation) / windowM * 100;
+				if (grade * direction > steepest) steepest = grade * direction;
+			};
+			for (let start = stats.startM; start < last; start += step) inspect(start);
+			inspect(last);
+			return { maxGrade: steepest * direction, maxGradeWindowM: windowM };
+		};
 		const detectSlopes = direction => {
 		const ranges = [];
 		const climbSample = distance => {
@@ -99,7 +112,7 @@
 					}
 				}
 			}
-			if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade * direction >= 3 - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) ranges.push({ ...stats, gainM: Math.max(0, stats.netM), lossM: Math.max(0, -stats.netM) });
+			if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade * direction >= 3 - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) ranges.push({ ...stats, ...steepestGrade(stats, direction), gainM: Math.max(0, stats.netM), lossM: Math.max(0, -stats.netM) });
 		};
 		for (let distance = step; distance < total + step; distance += step) {
 			const sample = climbSample(Math.min(total, distance));

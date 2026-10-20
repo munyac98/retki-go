@@ -29,9 +29,9 @@ export function ElevationInspector({analysis,kind,getMap,onInspect,onClose,showR
     <p>At least 1 km long and 3% average grade. Select one to see it on the map and elevation profile.</p>
     {ranges.length===0?<p>{`No ${kind} meet these minimums.`}</p>:<ol>{ranges.slice(0,20).map((slope,index)=><li key={index}><button type="button" aria-pressed={selected===index} onClick={()=>{setSelected(index);onInspect(slope.startM,slope.endM);}}>
       <span>{name} {index+1}<small>{Number((slope.startM/1000).toFixed(1))}–{Number((slope.endM/1000).toFixed(1))} km</small></span>
-      <span>{Number((slope.distanceM/1000).toFixed(2))} km · {Math.round(kind==='climbs'?slope.gainM:slope.lossM)} m {kind==='climbs'?'rise':'drop'}<small>{slope.grade.toFixed(1)}% average</small></span>
+      <span>{Number((slope.distanceM/1000).toFixed(2))} km · {Math.round(kind==='climbs'?slope.gainM:slope.lossM)} m {kind==='climbs'?'rise':'drop'}<small>{Number(slope.grade.toFixed(1))}% average · ~{Number(slope.maxGrade.toFixed(1))}% {kind==='climbs'?'max':'steepest'}</small></span>
     </button></li>)}</ol>}
     {ranges.length>20&&<p>{`Showing the first 20 ${kind}.`}</p>}
-    <p className="retki-climb-note">Elevation estimates can miss short or abrupt changes.</p>
+    <p className="retki-climb-note">{kind==='climbs'?'Maximum':'Steepest'} grade is estimated over 100 m. Elevation estimates can miss short or abrupt changes.</p>
   </section>;
 }

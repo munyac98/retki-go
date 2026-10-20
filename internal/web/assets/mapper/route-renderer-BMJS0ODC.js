@@ -177,7 +177,17 @@ function v(n) {
 				elevation: Math.abs(t.elevation - n[1]) > 8 ? n[1] : t.elevation
 			};
 			return m.set(e, r), r;
-		}, g = (e) => {
+		}, g = (e, t) => {
+			let n = e.endM - 100, r = -Infinity, i = (e) => {
+				let n = (h(e + 100).elevation - h(e).elevation) / 100 * 100;
+				n * t > r && (r = n * t);
+			};
+			for (let t = e.startM; t < n; t += p) i(t);
+			return i(n), {
+				maxGrade: r * t,
+				maxGradeWindowM: 100
+			};
+		}, _ = (e) => {
 			let t = [], n = (t) => {
 				let n = h(t);
 				return {
@@ -201,6 +211,7 @@ function v(n) {
 				}
 				a && a.distanceM >= 1e3 - 1e-6 && a.grade * e >= 3 - 1e-6 && n(a.endM).elevation - n(a.startM).elevation >= 15 - 1e-6 && t.push({
 					...a,
+					...g(a, e),
 					gainM: Math.max(0, a.netM),
 					lossM: Math.max(0, -a.netM)
 				});
@@ -210,7 +221,7 @@ function v(n) {
 				if (!o && c >= 3 && c / l >= .01 && (o = !0), t.elevation < r.elevation - .1 || !o && (c <= .5 || l >= 100 && c / l < .01) ? (s(), r = t, i = t, o = !1) : t.elevation > i.elevation + .1 ? i = t : (i.elevation - t.elevation >= Math.max(8, Math.min(15, (i.elevation - r.elevation) * .15)) || t.distance - i.distance >= 500) && (s(), r = t, i = t, o = !1), e >= a) break;
 			}
 			return s(), t;
-		}, _ = g(1), v = g(-1), y = {
+		}, v = _(1), y = _(-1), b = {
 			points: i,
 			samples: c,
 			total: a,
@@ -219,11 +230,11 @@ function v(n) {
 			at: u,
 			range: d,
 			gradeAt: f,
-			climbs: _,
-			descents: v,
+			climbs: v,
+			descents: y,
 			sampleStepM: p
 		};
-		return r.set(t, y), y;
+		return r.set(t, b), b;
 	}
 	let a = /* @__PURE__ */ new WeakMap(), o = 0, s = /* @__PURE__ */ new WeakMap();
 	function c(e, t, n = !0, r = null, c = {}) {

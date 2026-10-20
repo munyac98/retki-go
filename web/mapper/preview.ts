@@ -209,7 +209,7 @@ if (container && payload) {
                 heading.textContent = `${down?'Descents':'Climbs'} (${ranges.length})`;
                 ranges.slice(0, 20).forEach((climb, index) => items.push({
                     key: `${details}:${index}`, title: `${name} ${index + 1}`, meta: `${km(climb.startM)}–${km(climb.endM)}`,
-                    detail: `${km(climb.distanceM)} · ${Math.round(down?climb.lossM:climb.gainM)} m ${down?'drop':'rise'} · ${climb.grade.toFixed(1)}% average`, startM: climb.startM, endM: climb.endM,
+                    detail: `${km(climb.distanceM)} · ${Math.round(down?climb.lossM:climb.gainM)} m ${down?'drop':'rise'} · ${Number(climb.grade.toFixed(1))}% average · ~${Number(climb.maxGrade.toFixed(1))}% ${down?'steepest':'max'}`, startM: climb.startM, endM: climb.endM,
                 }));
             } else {
                 heading.textContent = `Sections (${doc.sections.length})`;
@@ -228,7 +228,7 @@ if (container && payload) {
             const note = document.createElement('p');
             note.className = 'public-route-details__note';
             note.textContent = details === 'climbs' || details === 'descents'
-                ? (items.length ? 'At least 1 km long and 3% average grade. Select one to inspect it.' : `No ${details} meet these minimums.`)
+                ? (items.length ? 'At least 1 km long and 3% average grade. Maximum/steepest grade is estimated over 100 m. Select one to inspect it.' : `No ${details} meet these minimums.`)
                 : 'Sections are marked by the organizer.';
             const list = document.createElement('ol');
             for (const item of items) {
