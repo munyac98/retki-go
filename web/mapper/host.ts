@@ -1,7 +1,7 @@
 import {activeCircuitLaps,circuitLaps} from './circuit';
 import {documentFromSavedRoute, fromLegacy, flattened, point} from "./route-document";
 export {flattened} from "./route-document";
-import {geometryKey,surfaceReport,reportFacts} from "./surfaces";
+import {geometryKey,surfaceReport,reportFacts,rememberSurfaceReport,routedSurfaceReport,hashedSurfaceReport} from "./surfaces";
 import { RouteEditor, coordinate, routeDistanceMeters, routeAnchorOffset, type RouteDocument, type RoutingProvider, type RouteDocumentStore, type GeocodingProvider, type RouteEnrichmentProvider } from '@the-mapper/engine';
 
 export const root = document.getElementById('route-builder')!;
@@ -112,6 +112,7 @@ export const createRoutingProvider = (): RoutingProvider => ({ get id(){return `
  if(request.waypoints.length>50) throw new Error('A route can contain up to 50 stops.');
  const response=await fetch(root.dataset.snapUrl!,{method:'POST',headers:{'Content-Type':'application/json'},signal:context?.signal,body:JSON.stringify({points:request.waypoints.map(c=>point(c)),rideType:currentRideType()})});
  const result=await response.json();if(!response.ok) throw new Error(result.error || 'A cycling route could not be found.');
+ rememberSurfaceReport(result.surface);
  const points=result.points.map((p:any)=>({coordinate:coordinate(p.lng,p.lat),elevation:p.elevation}));
  // The planner requests individual legs; retain the route shape and its elevations.
  const geometry={type:'LineString' as const,coordinates:points.map((p:any)=>p.coordinate)};
@@ -124,9 +125,15 @@ export const createRoutingProvider = (): RoutingProvider => ({ get id(){return `
 
 export const createEnrichmentProvider = (): RouteEnrichmentProvider => ({id:'retki',async enrich(document,context){
  if(!surfaceAnalysisAvailable)throw new Error('Surface detection is not enabled yet.');
- const response=await fetch(`${library}/surface`,{method:'POST',headers:{'Content-Type':'application/json'},signal:context?.signal,body:JSON.stringify({points:flattened(document)})});
- const result=await response.json();if(!response.ok)throw new Error(result.error || 'Surface analysis is unavailable.');
- if(!context?.signal?.aborted && editor.document.segments===document.segments && editor.document.activeVariantId===document.activeVariantId)editor.execute({type:'route.extension.set',pluginId:'retki.surfaces',value:{...(editor.document.extensions?.['retki.surfaces'] || {}),[document.activeVariantId || 'primary']:{geometry:geometryKey(document),report:result}}},{history:'ignore'});
+ const native=routedSurfaceReport(document);
+ let result:any;
+ if(native?.complete)result=await hashedSurfaceReport(document,native.report);
+ else{
+  const response=await fetch(`${library}/surface`,{method:'POST',headers:{'Content-Type':'application/json'},signal:context?.signal,body:JSON.stringify({points:flattened(document)})});
+  result=await response.json();if(!response.ok)throw new Error(result.error || 'Surface analysis is unavailable.');
+ }
+ rememberSurfaceReport(result);
+ if(!context?.signal?.aborted && geometryKey(editor.document)===geometryKey(document) && editor.document.activeVariantId===document.activeVariantId)editor.execute({type:'route.extension.set',pluginId:'retki.surfaces',value:{...(editor.document.extensions?.['retki.surfaces'] || {}),[document.activeVariantId || 'primary']:{geometry:geometryKey(document),report:result}}},{history:'ignore'});
  return {facts:reportFacts(document,result) || []};
 } });
 function legacySnapshot(doc:RouteDocument){

@@ -141,8 +141,13 @@ func (analyzer *SurfaceAnalyzer) analyzeBRouter(ctx context.Context, points []Po
 			for i := 1; i < len(s.Geometry); i++ {
 				a, b := s.Geometry[i-1], s.Geometry[i]
 				p, q := Point{Longitude: a[0], Latitude: a[1]}, Point{Longitude: b[0], Latitude: b[1]}
-				edges[surfaceEdgeKey(p, q)] = s.Kind
-				edges[surfaceEdgeKey(q, p)] = s.Kind
+				// Partial checks also contain unknown edges. Map iteration order
+				// must not let those erase explicit tags from routing responses.
+				for _, key := range []string{surfaceEdgeKey(p, q), surfaceEdgeKey(q, p)} {
+					if previous, exists := edges[key]; !exists || previous == "unknown" || s.Kind != "unknown" {
+						edges[key] = s.Kind
+					}
+				}
 			}
 		}
 	}

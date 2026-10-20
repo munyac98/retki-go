@@ -59,7 +59,7 @@ import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
 import { SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { errorMessage } from "../error-message";
-import {geometryKey,savedSurfaceFacts} from "../../surfaces";
+import {geometryKey,savedSurfaceFacts,routedSurfaceFacts,routedSurfaceReport} from "../../surfaces";
 import {surfaceOverlays, surfaceLegendEntries, surfaceStatusText} from "../../surface-overlays";
 import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
@@ -112,7 +112,12 @@ export function RouteBuilder({
   const [waypointsVisible, setWaypointsVisible] = useState(true);
   const [drawingMode, setDrawingMode] = useState<"manual" | "routed">("routed");
   const [compareVariants, setCompareVariants] = useState(false);
-  const [surfaceFacts, setSurfaceFacts] = useState<readonly RouteSpanFact[]>();
+  const [checkedSurface, setCheckedSurface] = useState<{shape:string;variant:string;facts:readonly RouteSpanFact[]}>();
+  const surfaceShape = geometryKey(route);
+  const surfaceVariant = route.activeVariantId || 'primary';
+  const surfaceFacts = useMemo(() => savedSurfaceFacts(route) ?? routedSurfaceFacts(route)
+    ?? (checkedSurface?.shape===surfaceShape && checkedSurface.variant===surfaceVariant ? checkedSurface.facts : undefined),
+    [route.segments,route.extensions,route.activeVariantId,checkedSurface]);
   const [surfaceVisible, setSurfaceVisible] = useState(true);
   const [surfaceStatus, setSurfaceStatus] = useState<"idle" | "running">("idle");
   const [surfaceError, setSurfaceError] = useState<string>();
@@ -225,7 +230,6 @@ export function RouteBuilder({
   useEffect(() => {
     surfaceRequest.current?.abort();
     const saved = savedSurfaceFacts(route);
-    setSurfaceFacts(saved);
     setSurfaceError(undefined);
     setSurfaceStatus("idle");
     const key = `${route.activeVariantId || 'primary'}:${geometryKey(route)}`;
@@ -234,12 +238,13 @@ export function RouteBuilder({
       || unroutedWaypoints.length || automaticSurfaceAttempt.current === key) return;
     // One background attempt after editing settles. Failures wait for an explicit
     // retry or a new shape; edits/unmount cancel both the timer and stale request.
+    const nativeComplete = routedSurfaceReport(route)?.complete;
     const timer = setTimeout(() => {
-      lastAutomaticSurfaceStart.current = Date.now();
+      if (!nativeComplete) lastAutomaticSurfaceStart.current = Date.now();
       void analyzeSurfaces().then(completed => { if (completed) automaticSurfaceAttempt.current = key; });
-    }, Math.max(2000, 15000 - (Date.now() - lastAutomaticSurfaceStart.current)));
+    }, nativeComplete ? 0 : Math.max(2000, 15000 - (Date.now() - lastAutomaticSurfaceStart.current)));
     return () => { clearTimeout(timer); surfaceRequest.current?.abort(); };
-  }, [enrichmentProvider, hasManualGeometry, plannerState.status, route.segments, route.activeVariantId]);
+  }, [enrichmentProvider, hasManualGeometry, plannerState.status, surfaceShape, surfaceVariant]);
   useEffect(() => {
     if (plannerState.status === "success") {
       pendingWaypointAddition.current = undefined;
@@ -275,9 +280,9 @@ export function RouteBuilder({
     try {
       const result = await enrichmentProvider.enrich(route, { signal: request.signal });
       if (request.signal.aborted) return false;
-      setSurfaceFacts(result.facts.filter((fact): fact is RouteSpanFact => (
+      setCheckedSurface({shape:geometryKey(route),variant:route.activeVariantId || 'primary',facts:result.facts.filter((fact): fact is RouteSpanFact => (
         fact.kind === "span" && fact.category === "surface"
-      )));
+      ))});
     } catch (cause) {
       if (!request.signal.aborted) setSurfaceError(errorMessage(cause));
     } finally {
