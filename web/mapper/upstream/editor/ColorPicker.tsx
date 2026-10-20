@@ -68,7 +68,6 @@ export function ColorPicker({ value, compact = false, onChange, "aria-label": la
       onClick={() => { group.current = crypto.randomUUID(); setHex(value); setOpen(!open); }}>
       <span className="color-chip" style={{ background: value }} />
       <span className="color-value">{value.toUpperCase()}</span>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
     </button>
     {open && createPortal(<div ref={popup} id={id} role="dialog" aria-label={`${label} picker`}
       className="retki-color-popover" style={position}>

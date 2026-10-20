@@ -8555,26 +8555,13 @@ function Ie({ value: e, compact: t = !1, onChange: n, "aria-label": r = "Color" 
 			onClick: () => {
 				p.current = crypto.randomUUID(), s(e), a(!i);
 			},
-			children: [
-				/* @__PURE__ */ (0, P.jsx)("span", {
-					className: "color-chip",
-					style: { background: e }
-				}),
-				/* @__PURE__ */ (0, P.jsx)("span", {
-					className: "color-value",
-					children: e.toUpperCase()
-				}),
-				/* @__PURE__ */ (0, P.jsx)("svg", {
-					width: "14",
-					height: "14",
-					viewBox: "0 0 24 24",
-					fill: "none",
-					stroke: "currentColor",
-					strokeWidth: "1.5",
-					"aria-hidden": "true",
-					children: /* @__PURE__ */ (0, P.jsx)("path", { d: "m7 10 5 5 5-5" })
-				})
-			]
+			children: [/* @__PURE__ */ (0, P.jsx)("span", {
+				className: "color-chip",
+				style: { background: e }
+			}), /* @__PURE__ */ (0, P.jsx)("span", {
+				className: "color-value",
+				children: e.toUpperCase()
+			})]
 		}), i && (0, Pe.createPortal)(/* @__PURE__ */ (0, P.jsxs)("div", {
 			ref: d,
 			id: m,
