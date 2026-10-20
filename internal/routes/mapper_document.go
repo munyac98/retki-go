@@ -22,6 +22,11 @@ func validMapperDocument(raw json.RawMessage) bool {
 	if !mapperID(doc["id"]) {
 		return false
 	}
+	if extensions, ok := doc["extensions"].(map[string]any); ok {
+		if value, exists := extensions["retki.circuitSections"]; exists && !validMapperCircuits(value) {
+			return false
+		}
+	}
 	nodes, points := 0, 0
 	var walk func(any, int) bool
 	walk = func(value any, depth int) bool {
@@ -249,6 +254,49 @@ func validMapperDocument(raw json.RawMessage) bool {
 			active, _ := doc["activeVariantId"].(string)
 			if !seen[active] {
 				return false
+			}
+		}
+	}
+	return true
+}
+
+func validMapperCircuits(value any) bool {
+	variants, ok := value.(map[string]any)
+	if !ok || len(variants) > 13 {
+		return false
+	}
+	for key, raw := range variants {
+		if !variantIDPattern.MatchString(key) {
+			return false
+		}
+		sections, ok := raw.([]any)
+		if !ok || len(sections) > maxCircuitSections {
+			return false
+		}
+		seen := map[string]bool{}
+		for _, rawSection := range sections {
+			section, ok := rawSection.(map[string]any)
+			if !ok {
+				return false
+			}
+			id, ok := section["id"].(string)
+			if !ok || !variantIDPattern.MatchString(id) || seen[id] {
+				return false
+			}
+			seen[id] = true
+			name, ok := section["name"].(string)
+			if !ok || len(name) > 80 {
+				return false
+			}
+			laps, ok := section["laps"].(float64)
+			if !ok || math.Trunc(laps) != laps || laps < 2 || laps > maxCircuitLaps {
+				return false
+			}
+			for _, boundary := range []string{"start", "end"} {
+				anchor, ok := section[boundary].(map[string]any)
+				if !ok || !mapperID(anchor["segmentId"]) || !mapperOffset(anchor["offset"]) {
+					return false
+				}
 			}
 		}
 	}

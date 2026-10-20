@@ -1,4 +1,4 @@
-import {activeCircuitLaps} from '../../circuit';
+import {activeCircuitLaps,circuitSections} from '../../circuit';
 import {isUnpavedSurfaceFact, surfaceLabel} from "../../surfaces";
 import {
   routeAnchorOffset,
@@ -98,7 +98,7 @@ export function SurfaceAnalysisEditor({
         </label>
         {facts && (
           <>
-            {activeCircuitLaps(route)>1&&<p className="control-hint">Surface distances describe one lap.</p>}
+            {(activeCircuitLaps(route)>1||circuitSections(route).length>0)&&<p className="control-hint">Surface distances show each road once, before circuit repeats.</p>}
             <dl className="surface-summary">
               {surfaceTotals(route, facts).map(({ label, meters }) => (
                 <div key={label}><dt>{label}</dt><dd>{formatDistance(meters)}</dd></div>

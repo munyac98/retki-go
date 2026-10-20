@@ -1,5 +1,6 @@
 import '../../internal/web/assets/route-flyover.css';
-import {activeCircuitLaps} from './circuit';
+import {activeCircuitLaps,circuitSections} from './circuit';
+import {bindMapCircuits} from './map-circuits';
 import '../../internal/web/assets/route-visuals.js';
 import {createRoot} from 'react-dom/client';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -38,6 +39,7 @@ function fitPadding(){
 const contributions=new MapGlContributionRegistry();
 contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
+ const circuits=bindMapCircuits(map);
  mapClimbs=bindMapSlopes(map,'climbs');mapDescents=bindMapSlopes(map,'descents');
  let disposed=false, request:AbortController|undefined;
  let flyover:{update():void;destroy():void}|undefined;
@@ -75,7 +77,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  retryElevation=retry;
  const unbindHover=bindProfileHover(map,()=>editor.document,()=>activeProfileControls);
  map.scrollZoom.enable();
- return {setDocument(doc){enrich(doc);flyover?.update();},destroy(){flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
+ return {setDocument(doc){enrich(doc);circuits.update(doc);flyover?.update();},destroy(){circuits.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
@@ -98,6 +100,8 @@ function App(){
  },[document,saveFeedback]);
  const [theme,setTheme]=useState('outdoors'); const [terrain,setTerrain]=useState(false);
  const [range,setRange]=useState<readonly [number,number] | null>(null);
+ const [rangePurpose,setRangePurpose]=useState<'section'|'circuit'>('section');
+ const [selectedCircuitId,setSelectedCircuitId]=useState<string>();
  const [selecting,setSelecting]=useState(false);
  const [openPanel,setOpenPanel]=useState<'climbs'|'descents'|'sections'|'review'|null>(null);
  const climbsOpen=openPanel==='climbs',descentsOpen=openPanel==='descents',sectionsOpen=openPanel==='sections',reviewOpen=openPanel==='review';
@@ -105,6 +109,7 @@ function App(){
  const [showDescents,setShowDescents]=useState(false);
  const [selectedSectionId,setSelectedSectionId]=useState<string>();
  const laps=activeCircuitLaps(document);
+ const repeats=circuitSections(document);
  const points=useMemo(()=>flattened(document),[document.segments,document.activeVariantId]);
  const analysis=useMemo(()=>(window as any).RetkiRouteVisuals.analyzeElevation(points) as ElevationAnalysis|null,[points]);
  useEffect(()=>{mapClimbs?.update(analysis,showClimbs);mapDescents?.update(analysis,showDescents);},[analysis,showClimbs,showDescents]);
@@ -119,6 +124,7 @@ function App(){
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  },{
   laps,
+  circuitRepeats:repeats.length>0,
   ...(selecting?{onSelectRange:(start:number,end:number)=>setRange([start,end])}:{}),
   onToggleSelection:toggleSectionSelection,
   onToggleClimbs:()=>openInspector(climbsOpen?null:'climbs'),climbsOpen,
@@ -126,7 +132,7 @@ function App(){
   onToggleDescents:()=>openInspector(descentsOpen?null:'descents'),descentsOpen,
   onToggleMapDescents:()=>setShowDescents(!showDescents),mapDescentsVisible:showDescents,
   onManageSections:toggleSections,sectionsOpen,
- });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps]);
+ });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps,repeats]);
  useEffect(()=>{
   const selected=document.sections.find(section=>section.id===selectedSectionId);
   const start=selected&&routeAnchorOffset(document,selected.start),end=selected&&routeAnchorOffset(document,selected.end);
@@ -151,10 +157,17 @@ function App(){
  function toggleSections(){openInspector(sectionsOpen?null:'sections');}
  function editSection(id:string){setSelectedSectionId(id);openInspector('sections');}
  function toggleSectionSelection(){
+  setRangePurpose('section');setSelectedCircuitId(undefined);
   setOpenPanel(null);
   if(selecting){setSelecting(false);setRange(null);return;}
   const total=profileDistance(document),view=profileControls.current?.getViewport();
   if(total>1){setSelecting(true);setRange(view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);}
+ }
+ function selectCircuit(id?:string){
+  const circuit=repeats.find(item=>item.id===id),start=circuit&&routeAnchorOffset(document,circuit.start),end=circuit&&routeAnchorOffset(document,circuit.end);
+  setOpenPanel(null);setRangePurpose('circuit');setSelectedCircuitId(id);setSelecting(true);
+  const total=profileDistance(document),view=profileControls.current?.getViewport();
+  if(total>1)setRange(start!==undefined&&end!==undefined?[start,end]:view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);
  }
  async function save(){
   if(saving)return;
@@ -185,7 +198,7 @@ function App(){
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
-  <RouteBuilder onEditSection={editSection} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} panelActions={panelActions} mapTools={mapTools}/>
+  <RouteBuilder onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} panelActions={panelActions} mapTools={mapTools}/>
   {reviewOpen&&<RouteReview document={document} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)}/>}
   {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
   {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)} onInspect={(start,end)=>{
@@ -193,7 +206,7 @@ function App(){
    if(activeMap){const bounds=new(window as any).mapboxgl.LngLatBounds();for(const coordinate of elevationRangeCoordinates(analysis,start,end))bounds.extend(coordinate);activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}
    if(window.innerWidth<=760)setOpenPanel(null);
   }}/>}
-  {range && <ProfileSectionEditor analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>profileControls.current?.setSelection(start,end)} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage("Section added. Undo is available; save when ready.");}}/>}
+  {range && <ProfileSectionEditor key={`${rangePurpose}:${selectedCircuitId||'new'}`} purpose={rangePurpose} circuitId={selectedCircuitId} analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>profileControls.current?.setSelection(start,end)} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage(`${rangePurpose==='circuit'?'Circuit updated':'Section added'}. Undo is available; save when ready.`);}}/>}
   {document.segments.length>0 && !routeElevationMetrics(document) && <section className="retki-elevation-message" aria-label="Route elevation status">
    <div className="elevation-profile__header"><span className="elevation-profile__title">Elevation</span><div className="elevation-profile__actions">
     <button type="button" aria-label="Select section" aria-pressed={selecting} onClick={toggleSectionSelection}>Add section</button>

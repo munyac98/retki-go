@@ -14,6 +14,7 @@ export * from "./external-segments/provider.js";
 export * from "./geo/coordinate.js";
 export * from "./geo/line-position.js";
 export * from "./geo/route-position.js";
+export * from "./geo/route-traversal.js";
 export * from "./geocoding/provider.js";
 export * from "./metrics/route-metrics.js";
 export * from "./routing/provider.js";

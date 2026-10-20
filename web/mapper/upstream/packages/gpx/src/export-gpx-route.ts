@@ -1,7 +1,5 @@
 import {
-  lineCoordinateAt,
-  lineDistanceMeters,
-  coordinateDistanceMeters,
+  routeTraversal, routeTraversalPoints, type CircuitRepeat,
   type Coordinate,
   type RouteDocument,
 } from "@the-mapper/engine";
@@ -15,23 +13,17 @@ const builder = new XMLBuilder({
   suppressEmptyNode: true,
 });
 
-export function exportGpxRoute(document: RouteDocument, options: {laps?:number} = {}): string {
-  const laps=options.laps??1, single=routePoints(document);
-  if(!Number.isInteger(laps)||laps<1||laps>50||single.length*laps>200000||(laps>1&&!document.closed))throw new Error('Use a closed circuit with up to 50 laps and 200,000 exported points.');
-  const points=Array.from({length:laps},()=>single).flat();
+export function exportGpxRoute(document: RouteDocument, options: {laps?:number;repeats?:readonly CircuitRepeat[]} = {}): string {
+  const traversal=routeTraversal(routeTraversalPoints(document),options.repeats,options.laps);
+  const points=traversal.points();
   if (points.length < 2) throw new Error("A route requires at least two points to export.");
-  const lapDistance=lineDistanceMeters({type:'LineString',coordinates:single.map(p=>p.coordinate)});
-  const join=single.length>1?coordinateDistanceMeters(single.at(-1)!.coordinate,single[0].coordinate):0;
-  const totalDistance=lapDistance*laps+join*(laps-1);
-  const repeatOffset=(offset:number,lap:number)=>laps===1?offset:totalDistance>0?(lap*(lapDistance+join)+offset*lapDistance)/totalDistance:0;
   const singlePortable = portableRouteData(document);
+  const expanded=traversal.spans.length>1;
+  const markerCoordinates=new Map<string,Coordinate>();
+  const outputOffset=(offset:number,span:typeof traversal.spans[number])=>traversal.distanceMeters>0?(span.outputStartM+(offset-span.startOffset)*traversal.baseDistance)/traversal.distanceMeters:0;
   const portable = {...singlePortable,
-    sections:Array.from({length:laps},(_,lap)=>singlePortable.sections.map(s=>({...s,id:laps===1?s.id:`${s.id}-lap-${lap+1}`,startOffset:repeatOffset(s.startOffset,lap),endOffset:repeatOffset(s.endOffset,lap)}))).flat(),
-    markers:Array.from({length:laps},(_,lap)=>singlePortable.markers.map(m=>({...m,id:laps===1?m.id:`${m.id}-lap-${lap+1}`,offset:repeatOffset(m.offset,lap)}))).flat(),
-  };
-  const line = {
-    type: "LineString" as const,
-    coordinates: points.map(({ coordinate }) => coordinate),
+    sections:traversal.spans.flatMap((span,i)=>singlePortable.sections.flatMap(s=>{const start=Math.max(s.startOffset,span.startOffset),end=Math.min(s.endOffset,span.endOffset);return end>start?[{...s,id:expanded?`${s.id}-pass-${i+1}`:s.id,startOffset:outputOffset(start,span),endOffset:outputOffset(end,span)}]:[];})),
+    markers:singlePortable.markers.flatMap(m=>{const seen=new Set<string>(),coordinate=traversal.pointAtOffset(m.offset).coordinate;return traversal.spans.flatMap((span,i)=>{if(m.offset<span.startOffset||m.offset>span.endOffset)return [];const offset=outputOffset(m.offset,span),key=offset.toFixed(10);if(seen.has(key))return [];seen.add(key);const id=expanded?`pass-${i+1}:${m.id}`:m.id;markerCoordinates.set(id,coordinate);return [{...m,id,offset}];});}),
   };
 
   return builder.build({
@@ -46,7 +38,7 @@ export function exportGpxRoute(document: RouteDocument, options: {laps?:number} 
         extensions: { "tm:route": { "#text": JSON.stringify(portable) } },
       },
       wpt: portable.markers.flatMap((marker) => {
-        const coordinate = lineCoordinateAt(line, marker.offset);
+        const coordinate = markerCoordinates.get(marker.id);
         if (!coordinate) return [];
         return [{
           "@_lat": coordinate.latitude,
@@ -66,33 +58,4 @@ export function exportGpxRoute(document: RouteDocument, options: {laps?:number} 
       },
     },
   });
-}
-
-function routePoints(
-  document: RouteDocument,
-): Array<{ coordinate: Coordinate; elevation?: number }> {
-  if (document.segments.length === 0) {
-    return document.waypoints.map(({ coordinate }) => ({ coordinate }));
-  }
-
-  const points: Array<{ coordinate: Coordinate; elevation?: number }> = [];
-  let hasFullElevation = true;
-  for (const segment of document.segments) {
-    const aligned = segment.elevations?.length === segment.geometry.coordinates.length;
-    if (!aligned) hasFullElevation = false;
-    segment.geometry.coordinates.forEach((coordinate, index) => {
-      const previous = points.at(-1)?.coordinate;
-      if (
-        previous?.longitude === coordinate.longitude
-        && previous.latitude === coordinate.latitude
-      ) return;
-      points.push({
-        coordinate,
-        ...(aligned ? { elevation: segment.elevations?.[index] } : {}),
-      });
-    });
-  }
-  return hasFullElevation
-    ? points
-    : points.map(({ coordinate }) => ({ coordinate }));
 }

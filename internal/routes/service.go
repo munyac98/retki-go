@@ -75,6 +75,7 @@ type RouteAppearance struct {
 }
 
 type RouteAnnotations struct {
+	Circuits   []RouteCircuit   `json:"circuits,omitempty"`
 	Laps       int              `json:"laps,omitempty"`
 	Surface    *SurfaceReport   `json:"surface,omitempty"`
 	Version    int              `json:"version"`
@@ -340,7 +341,7 @@ func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
 	}
 	var annotations RouteAnnotations
 	if err := json.Unmarshal(raw, &annotations); err != nil || annotations.Version != 2 ||
-		(annotations.Laps < 0 || annotations.Laps > maxCircuitLaps) || !validSurfaceReport(annotations.Surface) || len(annotations.Guides) > 12 || len(annotations.Sections) > 30 || len(annotations.Markers) > 50 {
+		(annotations.Laps < 0 || annotations.Laps > maxCircuitLaps) || len(annotations.Circuits) > maxCircuitSections || !validSurfaceReport(annotations.Surface) || len(annotations.Guides) > 12 || len(annotations.Sections) > 30 || len(annotations.Markers) > 50 {
 		return nil, ErrInvalidInput
 	}
 	if annotations.Appearance != nil && (!routeGuideColor.MatchString(annotations.Appearance.Color) ||

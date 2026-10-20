@@ -1,4 +1,5 @@
-import {activeCircuitLaps} from './circuit';
+import {activeCircuitLaps,circuitSections} from './circuit';
+import {bindMapCircuits} from './map-circuits';
 import '../../internal/web/assets/route-visuals.js';
 import { RouteEditor, routeElevationMetrics } from '@the-mapper/engine';
 import { createRouteRenderer } from './route-renderer';
@@ -59,12 +60,13 @@ if (container && payload) {
             const report = surfaceReport(doc) || meta?.path?.annotations?.surface;
             const summary = document.getElementById('public-route-surface-summary');
             session.setRouteAlternatives?.(surfaceOverlays(doc, reportFacts(doc, report) || []));
-            visuals.renderSurfaceSummary(report, summary);
+            visuals.renderSurfaceSummary(report, summary,{repeats:activeCircuitLaps(doc)>1||circuitSections(doc).length>0});
             if (summary)
                 summary.hidden = !report;
         };
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
+                const circuits=bindMapCircuits(map);circuits.update(doc);
                 mapClimbs=bindMapSlopes(map,'climbs');mapDescents=bindMapSlopes(map,'descents');
                 if(container.getAttribute('data-preview-3d-enabled')==='true')void import('./route-flyover').then(({mountRouteFlyover})=>{if(map)flyover=mountRouteFlyover(map,()=>flattened(doc));});
                 mapClimbs.update(analysis,showMapClimbs);mapDescents.update(analysis,showMapDescents);
@@ -72,7 +74,7 @@ if (container && payload) {
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls);
-                return { setDocument() { renderSurfaces(); enrichElevation(); }, destroy() { flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions });
         const session = renderer.mount(container, doc);
@@ -133,6 +135,9 @@ if (container && payload) {
             hover?.remove();
             hover = null;
             const points = flattened(doc);
+            const repeats=circuitSections(doc),meta=variants.find((v:any)=>v.id===doc.activeVariantId);
+            const summary=document.querySelector('[data-public-route-summary]');
+            if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;
             analysis = routeElevationMetrics(doc) ? visuals.analyzeElevation(points) : null;
             mapClimbs?.update(analysis,showMapClimbs);mapDescents?.update(analysis,showMapDescents);
             const profile = document.getElementById('public-route-elevation-profile');
@@ -154,6 +159,7 @@ if (container && payload) {
                         hover.setLngLat([p.lng, p.lat]);
                 }, {
                     laps:activeCircuitLaps(doc),
+                    circuitRepeats:repeats.length>0,
                     onToggleMapClimbs:()=>{showMapClimbs=!showMapClimbs;renderProfile();},mapClimbsVisible:showMapClimbs,
                     onToggleClimbs: () => showDetails(details === 'climbs' ? null : 'climbs'), climbsOpen: details === 'climbs',
                     onToggleMapDescents:()=>{showMapDescents=!showMapDescents;renderProfile();},mapDescentsVisible:showMapDescents,
@@ -259,7 +265,7 @@ if (container && payload) {
             session.fitToRoute();
             renderProfile();
             renderLegend();
-            const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km${activeCircuitLaps(doc)>1?` · ${activeCircuitLaps(doc)} laps`:""}`, climbing = `${meta.elevationGainMeters} m`;
+            const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km${activeCircuitLaps(doc)>1?` · ${activeCircuitLaps(doc)} laps`:""}${circuitSections(doc).length?` · ${circuitSections(doc).map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`:''}`, climbing = `${meta.elevationGainMeters} m`;
             for (const [selector, text] of [['[data-public-route-name]', meta.name], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`], ['[data-public-distance]', distance], ['[data-public-climbing]', climbing]]) {
                 const el = document.querySelector(selector);
                 if (el)

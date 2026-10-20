@@ -103,9 +103,9 @@ Route review has one panel rather than duplicated menus. It highlights possible 
 
 ## Circuit laps, imports and downloads
 
-A closed circuit can have a total lap count rather than being drawn repeatedly. Five means five total laps. Geometry stays stored once, so adding laps does not multiply routing or surface requests. Distance and climbing totals include the laps; the map, profile and surface breakdown describe one lap and label that distinction.
+A repeated circuit can sit inside a larger route: ride to it, complete the chosen laps, then ride onward or finish there. Draw one lap and select its range through the elevation workspace. The approach and onward journey happen once. Circuits can be named, adjusted or removed; variants can use different lap counts. A closed route can also repeat in its entirety through the separate whole-route lap control.
 
-Lap counts are per variant and survive save/reopen. GPX downloads expand the actual repeated track. Counts run from 1–50, subject to a 200,000-point export bound, so very dense circuits support fewer laps.
+Geometry stays stored once, so adding laps does not multiply routing or surface requests. Distance and climbing totals include repeats. The map labels each circuit with its lap count; the profile and surface breakdown describe the physical path with circuits shown once. Save/reopen preserves the settings, and both GPX exports expand the actual repeated track. Up to eight non-overlapping circuits and 50 total laps per circuit are supported, subject to a 200,000-point export bound. Invalid or disconnected circuit ranges need repair before saving/exporting.
 
 GPX import preserves supplied geometry and heights. Imported shapes remain protected from automatic reshaping unless explicitly unlocked for editing. Builder and public downloads export the selected variant. GPX support should not be confused with direct device synchronization or verified support for every computer's interpretation of markers, cues and other metadata. Real-device checks remain a launch task.
 

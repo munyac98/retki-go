@@ -58,6 +58,9 @@ export function fromLegacy(source: any, documentID: string): RouteDocument {
     if (a.surface)
         doc.extensions = { 'retki.surfaces': { primary: { geometry: geometryKey(doc), report: a.surface } } };
     if (a.laps > 1) doc.extensions = {...doc.extensions,'retki.circuit':{primary:a.laps}};
+    if(a.circuits?.length)doc.extensions={...doc.extensions,'retki.circuitSections':{primary:a.circuits.flatMap((c:any)=>{
+        const start=routeOffsetAnchor(doc,c.startOffset),end=routeOffsetAnchor(doc,c.endOffset);return start&&end?[{id:c.id,name:c.name||'Circuit',start,end,laps:c.laps}]:[];
+    })}};
     return doc;
 }
 export function documentFromSavedRoute(initial: any, documentID = initial?.ID || "new"): RouteDocument {

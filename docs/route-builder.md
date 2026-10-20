@@ -39,9 +39,17 @@ History retains up to 100 actions in memory and clears when the document is repl
 
 ## Circuit laps
 
-Close the loop, then set **Total laps** in Build. `5` means five total laps, not five extra repeats. Laps belong to the active variant and copies inherit their source's count. Editing the circuit edits every lap without duplicating roads, waypoints, routing calls or surface checks. Distance and climbing totals include every lap. The map, elevation profile and surface breakdown describe one lap and label this explicitly. Opening the loop temporarily uses one lap; closing it restores its count.
+A circuit can sit **inside** a route: ride to it, complete several laps, then ride onward or finish at its exit. Draw the approach, one complete circuit and any onward leg once. In Build → Circuits, choose **Add circuit from profile**, select that one-lap distance range on the elevation profile (or enter From/To), name it, and choose its total laps. Four means four total laps, including the one already drawn. Elevation heights are optional: distance entry works without them.
 
-Save/reload preserves the count, including variants. Both builder GPX export and public download include the repeated track, so devices receive the actual ridden distance. Counts must be integers from 1–50; export is bounded to 200,000 points, so dense circuits allow fewer laps. The API rejects repeats on shapes whose ends are more than 20 m apart. Small provider-snapping gaps between laps count toward distance and climbing totals. Saving a denser circuit can require reducing its lap count.
+The selected range must be at least 50 m long and return within 20 m of its starting point. Up to eight separate, non-overlapping circuit ranges are supported. Select a circuit's name to adjust its range/name/count, edit its count inline, or remove it with its trash icon. Removing a repeat leaves the drawn lap intact. Undo/redo includes these changes.
+
+The approach, connections between circuits and the onward leg happen once. Distance and climbing totals include every repeated lap and any small endpoint-snapping joins. Both builder GPX and public GPX downloads expand the actual ridden track, preserving available heights. A marker such as **Park laps ×4** identifies each circuit on the builder and public map. The elevation profile and surface distances show the physical path with each circuit once; the profile labels this explicitly so range editing remains unambiguous. The experimental flyover also follows the physical path once.
+
+For a route consisting entirely of a circuit, **Whole-route laps** remains available after closing the loop. Use embedded circuits or whole-route repetition, rather than nesting the two. Whole-route counts are 1–50; embedded circuits use 2–50. Opening a whole-route loop temporarily uses one lap and closing restores its count.
+
+Counts/ranges are per variant. Copies inherit their source's settings and can then change independently. Save/reload preserves everything. Ranges attach to route segments: if an edit removes their anchors or breaks a circuit's closure, the Circuits controls explain that it needs repair or removal. Save/export validation rejects invalid circuits instead of exporting an unintended route.
+
+The entire expanded GPX is bounded to 200,000 points; detailed routes may require fewer laps. Geometry stays stored once, so changing lap counts adds no routing, elevation or surface-provider requests.
 
 ## Experimental 3D preview
 

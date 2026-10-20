@@ -1,5 +1,5 @@
 import {CircuitLaps} from '../../CircuitLaps';
-import {activeCircuitLaps,circuitTotals} from '../../circuit';
+import {circuitTotals,circuitRepeatOptions,circuitIssue} from '../../circuit';
 import {useRouteBranch, VARIANT_COLORS} from "./useRouteBranch";
 import { DeleteButton } from "./DeleteButton";
 import {
@@ -75,12 +75,14 @@ export function RouteBuilder({
   panelActions,
   mapTools,
   onEditSection,
+  onSelectCircuit,
 }: Readonly<{
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
   onEditSection(sectionId: string): void;
+  onSelectCircuit(id?:string): void;
   contextActions?: RouteContextActionRegistry;
   createRenderer: (dependencies: Readonly<{
     assets: MarkerAssetRegistry;
@@ -404,7 +406,7 @@ export function RouteBuilder({
   }
 
   function exportGpx() {
-    const url = URL.createObjectURL(new Blob([exportGpxRoute(route, {laps:activeCircuitLaps(route)})], {
+    const url = URL.createObjectURL(new Blob([exportGpxRoute(route, circuitRepeatOptions(route))], {
       type: "application/gpx+xml",
     }));
     const link = document.createElement("a");
@@ -911,7 +913,7 @@ export function RouteBuilder({
                 </small>
               </fieldset>
               {routingPreferences}
-              <CircuitLaps route={route} editor={editor}/>
+              <CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/>
               <RouteVariantsEditor
                 editor={editor}
                 route={route}
@@ -1017,7 +1019,7 @@ export function RouteBuilder({
                     Import GPX
                     <input type="file" accept=".gpx,application/gpx+xml" onChange={(event) => void importGpx(event)} />
                   </label>
-                  <button type="button" disabled={route.segments.length === 0} onClick={exportGpx}>
+                  <button type="button" disabled={route.segments.length === 0||!!circuitIssue(route)} onClick={exportGpx}>
                     Export GPX
                   </button>
                   {importError && <p role="alert">{importError}</p>}

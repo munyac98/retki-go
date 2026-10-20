@@ -172,7 +172,7 @@
 		const selection = svgElement('rect', { class: 'elevation-profile__selection', visibility: 'hidden', fill: '#0f766e', 'fill-opacity': .15 });
 		svg.append(definitions, grid, fill, selection, stroke, gradeLines, cursor, cursorPoint);
 		const header = document.createElement('div'); header.className = 'elevation-profile__header';
-		const title = document.createElement('span'); title.className = 'elevation-profile__title'; title.textContent = options.laps > 1 ? `Elevation · one of ${options.laps} laps` : 'Elevation';
+		const title = document.createElement('span'); title.className = 'elevation-profile__title'; title.textContent = options.circuitRepeats ? 'Elevation · circuits shown once' : options.laps > 1 ? `Elevation · one of ${options.laps} laps` : 'Elevation';
 		const actions = document.createElement('div'); actions.className = 'elevation-profile__actions';
 		const totals = document.createElement('span'); totals.className = 'elevation-profile__totals';
 		const button = (label, text, icon, action) => {
@@ -472,7 +472,7 @@
 		if (["gravel", "compacted", "dirt", "unpaved"].includes(kind)) return surfaceDefinitions.unpaved;
 		return surfaceDefinitions.unknown;
 	}
-	function renderSurfaceSummary(report, container) {
+	function renderSurfaceSummary(report, container, options = {}) {
 		if (!container) return;
 		container.replaceChildren();
 		if (!report) { container.textContent = "Not checked yet."; return; }
@@ -492,6 +492,7 @@
 		const note = document.createElement("small");
 		const checked = new Date(report.checkedAt);
 		note.textContent = `${report.provider === "brouter-osm" ? "BRouter" : "Valhalla"} / OpenStreetMap estimate${Number.isNaN(checked.getTime()) ? "" : ` · Checked ${checked.toLocaleDateString()}`}`;
+		if (options.repeats) note.textContent += ' · Each circuit shown once';
 		container.append(note);
 	}
 	window.RetkiRouteVisuals = { analyzeElevation, enrichElevationFromTerrain, nearestRouteDistance, renderElevationProfile, renderSurfaceSummary, surfaceCategory };
