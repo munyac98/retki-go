@@ -12,6 +12,7 @@ import {
 import {
   coordinate,
   coordinateDistanceMeters,
+  lineCoordinateAt,
   nearestLineOffset,
   nearestRouteAnchor,
   routeDistanceMeters,
@@ -324,6 +325,11 @@ export function RouteBuilder({
     editor.execute({ type: "waypoint.move", waypointId, coordinate });
   }
 
+  function extendRouteAt(coordinate: Coordinate) {
+    if (drawingMode === "manual") addManualWaypointAt(coordinate);
+    else addWaypointAt(coordinate);
+  }
+
   function applyRouteAction(
     segmentId: string,
     coordinate: Coordinate,
@@ -351,7 +357,7 @@ export function RouteBuilder({
     editor.execute({
       type: "waypoint.insert",
       segmentId,
-      coordinate,
+      coordinate: lineCoordinateAt(segment.geometry, anchor.offset) ?? coordinate,
       name: `Waypoint ${route.waypoints.length + 1}`,
     });
   }
@@ -388,6 +394,16 @@ export function RouteBuilder({
   function defaultContextMenuActions(): readonly RouteContextAction[] {
     if (!routeAction) return [];
     const target = routeAction.target;
+    const anchor = target.kind === "section" ? nearestRouteAnchor(route, routeAction.coordinate) : undefined;
+    const segment = route.segments.find(s => s.id === (target.kind === "segment" ? target.segmentId : anchor?.segmentId));
+    const returnCoordinate = segment
+      ? lineCoordinateAt(segment.geometry, nearestLineOffset(segment.geometry, routeAction.coordinate)) ?? routeAction.coordinate
+      : routeAction.coordinate;
+    const returnActions: RouteContextAction[] = !route.closed && route.waypoints.length > 1 ? [{
+      id: "waypoint.return", label: "Route back here", group: "route", icon: "route.return",
+      disabled: route.geometryLocked || plannerState.status === "routing",
+      run: () => extendRouteAt(returnCoordinate),
+    }] : [];
     if (target.kind === "map") {
       return [{
         id: "waypoint.add",
@@ -413,7 +429,7 @@ export function RouteBuilder({
           run: () => finishBranch(target.waypointId),
         }];
       }
-      const actions: RouteContextAction[] = [];
+      const actions: RouteContextAction[] = index < route.waypoints.length - 1 ? [...returnActions] : [];
       if (!route.closed && index > 0) actions.push({
         id: "waypoint.makeStart",
         label: "Make route start",
@@ -485,7 +501,7 @@ export function RouteBuilder({
       tone: "danger",
       run: () => { editor.execute({ type: "marker.remove", markerId: target.markerId }); },
     }];
-    if (target.kind === "section") return [{
+    if (target.kind === "section") return [...returnActions, {
       id: "section.edit",
       label: "Edit section",
       group: "section",
@@ -526,6 +542,7 @@ export function RouteBuilder({
       ];
     }
     return [
+      ...returnActions,
       {
         id: "branch.start", label: "Draw alternate from here", group: "alternate", icon: "branch.start",
         disabled: route.geometryLocked || plannerState.status === "routing",

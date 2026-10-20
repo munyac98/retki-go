@@ -16,7 +16,9 @@ records what moved across and what remains separate work. The [competitive audit
 **Build** contains drawing modes and variants. Click open map space to extend
 the route. Click or tap a waypoint to open its actions; selection never removes
 it. Drag points or the route line to reshape the path. A line click opens its
-context menu, where you can insert points, place markers and edit existing sections. New sections are created exclusively from the elevation profile.
+context menu, where you can insert points, place markers and edit existing sections. On an open route, choose **Route back here** on an earlier line, section or waypoint to append a new stop at that location. This extends from the current finish, preserving the earlier visit and its path; it follows the selected routed/manual drawing mode. **Insert waypoint** still reshapes the earlier leg instead.
+
+Waypoint dots use routed leg endpoints so they sit on the road even when the provider snaps the requested location. Dragging preserves the grab offset, and a moved dot stays at its new position while routing catches up. Requested stop coordinates remain editable and are preserved in the saved document. New sections are created exclusively from the elevation profile.
 
 **Follow cycling paths** uses the configured Go routing provider. **Draw straight
 lines** traces a missing trail manually. A routing failure offers an explicit

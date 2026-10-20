@@ -1,4 +1,4 @@
-import type { Coordinate, RouteDocument } from "@the-mapper/engine";
+import { coordinateDistanceMeters, type Coordinate, type RouteDocument } from "@the-mapper/engine";
 import type {
   MarkerAssetRegistry,
   RouteMarkerKindRegistry,
@@ -167,6 +167,8 @@ export class MapGlRenderer implements RouteRenderer {
   }
 }
 
+type WaypointRequests = WeakMap<RouteDocument["segments"][number]["geometry"], {start:Coordinate;end:Coordinate}>;
+
 class MapGlRendererSession implements RouteRendererSession {
   private document: RouteDocument;
   private alternatives: readonly RouteAlternativeOverlay[] = [];
@@ -180,6 +182,8 @@ class MapGlRendererSession implements RouteRendererSession {
   private readonly pendingMapClicks = new Set<ReturnType<typeof setTimeout>>();
   private waypointDragStart?: {x:number;y:number};
   private waypointDragCoordinate?: Coordinate;
+  private waypointDragOffset = {x:0,y:0};
+  private readonly waypointRequests: WaypointRequests = new WeakMap();
   private waypointDragMoved = false;
   private gradientAnimationFrame: number | undefined;
   private gradientAnimationStartedAt = 0;
@@ -242,7 +246,7 @@ class MapGlRendererSession implements RouteRendererSession {
       if (Date.now() < this.suppressClickUntil) return;
       if ((event.originalEvent.detail ?? 0) > 1) { this.cancelPendingMapClicks(); return; }
       const target = this.targetAt(event.point);
-      const coordinate = { longitude: event.lngLat.lng, latitude: event.lngLat.lat };
+      const coordinate = this.targetCoordinate(target, { longitude: event.lngLat.lng, latitude: event.lngLat.lat });
       const screenPoint = { x: event.point.x, y: event.point.y };
       // Native double-click zoom also emits two clicks. Keep all primary
       // actions in order so a quick shaping point then rejoin still works.
@@ -254,13 +258,11 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.on("contextmenu", (event) => {
       this.cancelPendingMapClicks();
       event.originalEvent.preventDefault();
+      const target = this.targetAt(event.point);
       this.emit({
         type: "target.activate",
-        target: this.targetAt(event.point),
-        coordinate: {
-          longitude: event.lngLat.lng,
-          latitude: event.lngLat.lat,
-        },
+        target,
+        coordinate: this.targetCoordinate(target, {longitude:event.lngLat.lng,latitude:event.lngLat.lat}),
         screenPoint: { x: event.point.x, y: event.point.y },
         trigger: "context",
       });
@@ -787,7 +789,7 @@ class MapGlRendererSession implements RouteRendererSession {
 
     this.map.addSource(WAYPOINT_SOURCE_ID, {
       type: "geojson",
-      data: waypointGeoJson(this.document, undefined, undefined, this.options.waypointStyle),
+      data: this.waypointData(),
     });
     this.map.addLayer({
       id: WAYPOINT_HIT_LAYER_ID,
@@ -861,15 +863,18 @@ class MapGlRendererSession implements RouteRendererSession {
       if(id===undefined)return;
       event.preventDefault();this.draggedWaypointId=String(id);
       this.waypointDragStart={x:event.point.x,y:event.point.y};this.waypointDragMoved=false;
-      this.waypointDragCoordinate={longitude:event.lngLat.lng,latitude:event.lngLat.lat};
+      this.waypointDragCoordinate=this.targetCoordinate({kind:"waypoint",waypointId:String(id)},{longitude:event.lngLat.lng,latitude:event.lngLat.lat});
+      const center=this.map.project(toLngLat(this.waypointDragCoordinate));
+      this.waypointDragOffset={x:center.x-event.point.x,y:center.y-event.point.y};
       this.map.dragPan.disable();this.map.getCanvas().style.cursor="grabbing";
     };
     const move = (event:any) => {
       if(!this.draggedWaypointId || !this.waypointDragStart)return;
       this.waypointDragMoved ||= Math.hypot(event.point.x-this.waypointDragStart.x,event.point.y-this.waypointDragStart.y)>=4;
       if(!this.waypointDragMoved)return;
-      this.waypointDragCoordinate={longitude:event.lngLat.lng,latitude:event.lngLat.lat};
-      source(this.map,WAYPOINT_SOURCE_ID).setData(waypointGeoJson(this.document,this.draggedWaypointId,[event.lngLat.lng,event.lngLat.lat],this.options.waypointStyle));
+      const position=this.map.unproject([event.point.x+this.waypointDragOffset.x,event.point.y+this.waypointDragOffset.y]);
+      this.waypointDragCoordinate={longitude:position.lng,latitude:position.lat};
+      source(this.map,WAYPOINT_SOURCE_ID).setData(this.waypointData(this.draggedWaypointId,[position.lng,position.lat]));
     };
     const finish = (event:any) => {
       const waypointId=this.draggedWaypointId;const coordinate=this.waypointDragCoordinate;const start=this.waypointDragStart;
@@ -877,7 +882,7 @@ class MapGlRendererSession implements RouteRendererSession {
       this.draggedWaypointId=undefined;this.waypointDragStart=undefined;
       this.map.dragPan.enable();this.map.getCanvas().style.cursor="grab";
       this.suppressClickUntil=Date.now()+500;
-      source(this.map,WAYPOINT_SOURCE_ID).setData(waypointGeoJson(this.document,undefined,undefined,this.options.waypointStyle));
+      source(this.map,WAYPOINT_SOURCE_ID).setData(this.waypointData());
       if (this.waypointDragMoved) this.emit({type:"waypoint.move",waypointId,coordinate});
       else this.queuePrimaryClick(() => this.emit({type:"target.activate",target:{kind:"waypoint",waypointId},coordinate,screenPoint:{x:start.x,y:start.y},trigger:"primary"}));
     };
@@ -885,7 +890,7 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.on("touchstart",WAYPOINT_HIT_LAYER_ID,start);
     this.map.on("mousemove",move);this.map.on("touchmove",move);
     this.map.on("mouseup",finish);this.map.on("touchend",finish);
-    this.map.on("touchcancel",()=>{this.draggedWaypointId=undefined;this.waypointDragStart=undefined;this.map.dragPan.enable();source(this.map,WAYPOINT_SOURCE_ID).setData(waypointGeoJson(this.document,undefined,undefined,this.options.waypointStyle));});
+    this.map.on("touchcancel",()=>{this.draggedWaypointId=undefined;this.waypointDragStart=undefined;this.map.dragPan.enable();source(this.map,WAYPOINT_SOURCE_ID).setData(this.waypointData());});
   }
 
   private setHoveredWaypoint(id: string | undefined): void {
@@ -1032,6 +1037,16 @@ class MapGlRendererSession implements RouteRendererSession {
         }));
       }
     });
+  }
+
+  private waypointData(movedId?:string, movedCoordinate?:[number,number]) {
+    return waypointGeoJson(this.document,movedId,movedCoordinate,this.options.waypointStyle,this.waypointRequests);
+  }
+
+  private targetCoordinate(target:RouteRendererTarget, fallback:Coordinate):Coordinate {
+    return target.kind === "waypoint"
+      ? routedWaypointCoordinates(this.document,this.waypointRequests).get(target.waypointId) ?? fallback
+      : fallback;
   }
 
   private targetAt(point: Readonly<{ x: number; y: number }>): RouteRendererTarget {
@@ -1302,9 +1317,7 @@ class MapGlRendererSession implements RouteRendererSession {
       this.markerKinds(),
     ));
     if (!previous || previous.waypoints !== this.document.waypoints || geometryChanged) {
-      source(this.map, WAYPOINT_SOURCE_ID).setData(waypointGeoJson(
-        this.document, undefined, undefined, this.options.waypointStyle,
-      ));
+      source(this.map, WAYPOINT_SOURCE_ID).setData(this.waypointData());
     }
     this.renderedDocument = this.document;
     this.renderGradient();
@@ -1759,12 +1772,36 @@ function segmentGeoJson(document: RouteDocument) {
   };
 }
 
+// Pair immutable routed legs with the stop requests that produced them. A moved
+// stop must stay at its new position while its old geometry is being replaced.
+function routedWaypointCoordinates(document:RouteDocument,requests:WaypointRequests) {
+  const waypoints=new Map(document.waypoints.map(w=>[w.id,w.coordinate]));
+  const positions=new Map(waypoints), distances=new Map<string,number>();
+  for(const segment of document.segments){
+    const start=waypoints.get(segment.startWaypointId),end=waypoints.get(segment.endWaypointId);
+    if(!start || !end)continue;
+    let original=requests.get(segment.geometry);
+    if(!original){original={start,end};requests.set(segment.geometry,original);}
+    for(const [id,requested,previous,endpoint] of [
+      [segment.startWaypointId,start,original.start,segment.geometry.coordinates[0]],
+      [segment.endWaypointId,end,original.end,segment.geometry.coordinates.at(-1)],
+    ] as const){
+      if(!endpoint || requested.longitude!==previous.longitude || requested.latitude!==previous.latitude)continue;
+      const distance=coordinateDistanceMeters(requested,endpoint);
+      if(distance<(distances.get(id)??Infinity)){positions.set(id,endpoint);distances.set(id,distance);}
+    }
+  }
+  return positions;
+}
+
 function waypointGeoJson(
   document: RouteDocument,
   movedWaypointId?: string,
   movedCoordinate?: [number, number],
   style: MapGlWaypointStyle = {},
+  requests: WaypointRequests = new WeakMap(),
 ) {
+  const positions=routedWaypointCoordinates(document,requests);
   return {
     type: "FeatureCollection" as const,
     features: document.waypoints.map((waypoint, index) => {
@@ -1790,7 +1827,7 @@ function waypointGeoJson(
           type: "Point" as const,
           coordinates: waypoint.id === movedWaypointId && movedCoordinate
             ? movedCoordinate
-            : toLngLat(waypoint.coordinate),
+            : toLngLat(positions.get(waypoint.id) ?? waypoint.coordinate),
         },
       };
     }),
