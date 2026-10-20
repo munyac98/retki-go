@@ -70,7 +70,7 @@ body { overflow: hidden; }
 .retki-save-spinner { width: 17px; height: 17px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: retki-saving .8s linear infinite; }
 @keyframes retki-saving { to { transform: rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .retki-save-spinner { animation: none; border-right-color: currentColor; border-style: dotted; } }
-.retki-save-notice { position: fixed; z-index: 20; top: 90px; left: calc(50% + 190px); transform: translateX(-50%); display: flex; align-items: flex-start; gap: 12px; width: max-content; max-width: min(430px, calc(100vw - 540px)); padding: 15px 16px; border-width: 1px; border-style: solid; border-radius: 12px; box-shadow: 0 8px 32px #14322126; overflow-wrap: anywhere; }
+.retki-save-notice { position: fixed; z-index: 20; top: 90px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-start; gap: 12px; width: max-content; max-width: min(430px, calc(100vw - 24px)); padding: 15px 16px; border-width: 1px; border-style: solid; border-radius: 12px; box-shadow: 0 8px 32px #14322126; overflow-wrap: anywhere; }
 .retki-save-notice strong { display: block; font-size: 15px; font-weight: 550; line-height: 1.4; }
 .retki-save-notice p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; }
 .retki-save-notice button { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; min-height: 32px; margin: -5px -6px 0 0; padding: 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; }
