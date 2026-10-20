@@ -57,7 +57,7 @@ import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
 import { SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { errorMessage } from "../error-message";
-import {savedSurfaceFacts} from "../../surfaces";
+import {geometryKey,savedSurfaceFacts} from "../../surfaces";
 import {surfaceOverlays, surfaceLegendEntries, surfaceStatusText} from "../../surface-overlays";
 import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
@@ -69,13 +69,13 @@ export function RouteBuilder({
   contextActions = defaultContextActions,
   createRenderer,
   panelHeader,
-  panelFooter,
+  routingPreferences,
   panelActions,
   mapTools,
   onEditSection,
 }: Readonly<{
   panelHeader?: ReactNode;
-  panelFooter?: ReactNode;
+  routingPreferences?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
   onEditSection(sectionId: string): void;
@@ -115,6 +115,8 @@ export function RouteBuilder({
   const [surfaceStatus, setSurfaceStatus] = useState<"idle" | "running">("idle");
   const [surfaceError, setSurfaceError] = useState<string>();
   const surfaceRequest = useRef<AbortController | undefined>(undefined);
+  const automaticSurfaceAttempt = useRef<string>();
+  const lastAutomaticSurfaceStart = useRef(0);
   const pendingWaypointAddition = useRef<Readonly<{
     waypointId: string;
     coordinate: Coordinate;
@@ -219,9 +221,21 @@ export function RouteBuilder({
   useEffect(() => () => planner.destroy(), [planner]);
   useEffect(() => {
     surfaceRequest.current?.abort();
-    setSurfaceFacts(savedSurfaceFacts(route));
+    const saved = savedSurfaceFacts(route);
+    setSurfaceFacts(saved);
     setSurfaceError(undefined);
     setSurfaceStatus("idle");
+    const key = `${route.activeVariantId || 'primary'}:${geometryKey(route)}`;
+    if (!surfaceAnalysisAvailable || hasManualGeometry || !route.segments.length || saved
+      || plannerState.status === "routing" || plannerState.status === "error"
+      || unroutedWaypoints.length || automaticSurfaceAttempt.current === key) return;
+    // One background attempt after editing settles. Failures wait for an explicit
+    // retry or a new shape; edits/unmount cancel both the timer and stale request.
+    const timer = setTimeout(() => {
+      lastAutomaticSurfaceStart.current = Date.now();
+      void analyzeSurfaces().then(completed => { if (completed) automaticSurfaceAttempt.current = key; });
+    }, Math.max(2000, 15000 - (Date.now() - lastAutomaticSurfaceStart.current)));
+    return () => { clearTimeout(timer); surfaceRequest.current?.abort(); };
   }, [enrichmentProvider, hasManualGeometry, plannerState.status, route.segments, route.activeVariantId]);
   useEffect(() => {
     if (plannerState.status === "success") {
@@ -249,7 +263,7 @@ export function RouteBuilder({
   }
 
   async function analyzeSurfaces() {
-    if (!surfaceAnalysisAvailable) return;
+    if (!surfaceAnalysisAvailable) return false;
     surfaceRequest.current?.abort();
     const request = new AbortController();
     surfaceRequest.current = request;
@@ -257,7 +271,7 @@ export function RouteBuilder({
     setSurfaceError(undefined);
     try {
       const result = await enrichmentProvider.enrich(route, { signal: request.signal });
-      if (request.signal.aborted) return;
+      if (request.signal.aborted) return false;
       setSurfaceFacts(result.facts.filter((fact): fact is RouteSpanFact => (
         fact.kind === "span" && fact.category === "surface"
       )));
@@ -269,6 +283,7 @@ export function RouteBuilder({
         setSurfaceStatus("idle");
       }
     }
+    return !request.signal.aborted;
   }
 
   function addWaypointAt(coordinate: Coordinate) {
@@ -887,6 +902,7 @@ export function RouteBuilder({
                     : "New points follow roads and trails allowed by the routing provider."}
                 </small>
               </fieldset>
+              {routingPreferences}
               <RouteVariantsEditor
                 editor={editor}
                 route={route}
@@ -1012,9 +1028,6 @@ export function RouteBuilder({
             </>
           )}
 
-          {panelFooter && <section className="retki-route-save" aria-label="Routing preferences">
-            {panelFooter}
-          </section>}
           </div>
           {panelActions && <footer className="editor-panel__actions" aria-label="Save route">{panelActions}</footer>}
         </aside>

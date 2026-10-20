@@ -45,7 +45,10 @@ body { overflow: hidden; }
 .route-stats dt { font-size: 11px; font-weight: 400; text-transform: none; color: #5d6058; }
 .route-stats dd { font-size: 18px; font-weight: 500; color: #16181a; }
 .editor-panel .surface-summary dd { font-weight: 500; }
-.retki-route-save { display: grid; gap: 12px; border-top: 1px solid #dddcd5; padding-top: 16px; }
+.routing-preferences { display: grid; gap: 6px; }
+.routing-preferences label { display: grid; gap: 6px; }
+.routing-preferences select { width: 100%; }
+.routing-preferences p { margin: 0; }
 .route-identity { display: grid; min-width: 0; margin: 0; }
 .route-identity label { display: grid; gap: 6px; }
 .route-identity input { width: 100%; min-width: 0; }

@@ -26,7 +26,7 @@ manual connection. Manual segments have no verified surface classification.
 Routing caches legs and recalculates changed legs. A point's menu can recalculate
 the next leg explicitly. Existing saved geometry opens without rerouting.
 
-**Best for** applies to the active variant. New and explicitly recalculated legs
+**Routing preference**, under Drawing mode in Build, applies to the active variant. It chooses preferred roads, rather than labeling the route’s actual terrain. New and explicitly recalculated legs
 use that routing preference; existing geometry stays intact. Other variants keep
 their preferences. Reverse, open/close loop, point visibility, undo/redo and
 confirmed clearing are in the toolbar. Cmd/Ctrl-Z and Cmd/Ctrl-Shift-Z use the
@@ -135,7 +135,7 @@ their GPX download selects the displayed variant.
 
 ## Surface estimates
 
-Surface checks run only when requested and use the authorized Go endpoint. They
+Surface checks run automatically after editing pauses, using the authorized Go endpoint. The first check waits two seconds; background checks start at most once every 15 seconds. Valid saved reports are reused. Changing the shape or variant cancels stale work. Failed checks wait for **Retry surface detection** or a new shape; **Refresh surfaces** requests an explicit update. Automatic report updates do not consume an undo step. Checks
 leave route geometry intact, map the result to anchored spans, and save the report
 with a geometry fingerprint. Edits invalidate stale reports. Manual segments
 remain unknown. Gravel, compacted ground, dirt/path, paved, rough pavement and
@@ -159,8 +159,7 @@ The underlying BRouter message format is documented in its
 Surface analysis has six requests per minute per user (burst two), two provider
 slots, bounded geometry/responses and a 32-entry, 24-hour cache. Interactive routing
 has four aggregate slots per web process and an 8 MiB response limit. Busy or
-failed checks leave the route unchanged. Surface checks remain explicit so editing
-does not continually send full-route analysis requests.
+failed checks leave the route unchanged. Debouncing, cancellation, one attempt per unchanged shape and the 15-second background cooldown prevent continuous full-route requests. Manual geometry is not automatically matched.
 
 ## Save conflicts and interrupted saves
 

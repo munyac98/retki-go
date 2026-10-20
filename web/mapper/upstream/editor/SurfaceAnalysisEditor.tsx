@@ -75,12 +75,13 @@ export function SurfaceAnalysisEditor({
               ? "New surface checks aren’t available yet. You can still view the saved results."
               : "Surface detection isn’t enabled yet. Unchecked surfaces remain unknown."}
         </p>
+        {available && !hasManualGeometry && <p className="control-hint">Surfaces are detected automatically after editing pauses. Map tags can be incomplete.</p>}
         <button
           type="button"
           disabled={!available || route.segments.length === 0 || status === "running" || hasManualGeometry}
           onClick={onAnalyze}
         >
-          {status === "running" ? "Checking surfaces…" : facts ? "Check surfaces again" : "Check surfaces"}
+          {status === "running" ? "Checking surfaces…" : error ? "Retry surface detection" : "Refresh surfaces"}
         </button>
         {hasManualGeometry && (
           <p className="control-hint">Manual segments have no trustworthy mapped-surface attribution.</p>
