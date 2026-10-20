@@ -1012,7 +1012,7 @@ export function RouteBuilder({
             </>
           )}
 
-          {panelFooter && <section className="retki-route-save" aria-label="Route review and preferences">
+          {panelFooter && <section className="retki-route-save" aria-label="Routing preferences">
             {panelFooter}
           </section>}
           </div>

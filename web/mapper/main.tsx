@@ -84,9 +84,9 @@ function App(){
  const [theme,setTheme]=useState('outdoors'); const [terrain,setTerrain]=useState(false);
  const [range,setRange]=useState<readonly [number,number] | null>(null);
  const [selecting,setSelecting]=useState(false);
- const [climbsOpen,setClimbsOpen]=useState(false);
+ const [openPanel,setOpenPanel]=useState<'climbs'|'sections'|'review'|null>(null);
+ const climbsOpen=openPanel==='climbs',sectionsOpen=openPanel==='sections',reviewOpen=openPanel==='review';
  const [showClimbs,setShowClimbs]=useState(false);
- const [sectionsOpen,setSectionsOpen]=useState(false);
  const [selectedSectionId,setSelectedSectionId]=useState<string>();
  const points=useMemo(()=>flattened(document),[document.segments,document.activeVariantId]);
  const analysis=useMemo(()=>(window as any).RetkiRouteVisuals.analyzeElevation(points) as ElevationAnalysis|null,[points]);
@@ -96,14 +96,14 @@ function App(){
  const profileControls=useRef<any>(null);
  useEffect(()=>editor.subscribe(()=>setDocument(editor.document)),[]);
  useEffect(()=>changeType(currentRideType(document)),[document.activeVariantId,document.extensions]);
- useEffect(()=>{setRange(null);setSelecting(false);setClimbsOpen(false);setSectionsOpen(false);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
+ useEffect(()=>{setRange(null);setSelecting(false);setOpenPanel(current=>current==='review'?current:null);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
  useEffect(()=>{if(!profile.current)return;profileControls.current=(window as any).RetkiRouteVisuals.renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),(p:any)=>{
   if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  },{
   ...(selecting?{onSelectRange:(start:number,end:number)=>setRange([start,end])}:{}),
   onToggleSelection:toggleSectionSelection,
-  onToggleClimbs:()=>{setSelecting(false);setRange(null);setSectionsOpen(false);setClimbsOpen(!climbsOpen);},climbsOpen,
+  onToggleClimbs:()=>openInspector(climbsOpen?null:'climbs'),climbsOpen,
   onToggleMapClimbs:()=>setShowClimbs(!showClimbs),mapClimbsVisible:showClimbs,
   onManageSections:toggleSections,sectionsOpen,
  });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,sectionsOpen,showClimbs]);
@@ -127,19 +127,20 @@ function App(){
   return()=>{m.off('style.load',apply);};
  },[terrain,theme]);
  const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
- function toggleSections(){setSelecting(false);setRange(null);setClimbsOpen(false);setSectionsOpen(!sectionsOpen);}
- function editSection(id:string){setSelectedSectionId(id);setSelecting(false);setRange(null);setClimbsOpen(false);setSectionsOpen(true);}
+ function openInspector(panel:typeof openPanel){setSelecting(false);setRange(null);setOpenPanel(panel);}
+ function toggleSections(){openInspector(sectionsOpen?null:'sections');}
+ function editSection(id:string){setSelectedSectionId(id);openInspector('sections');}
  function toggleSectionSelection(){
-  setClimbsOpen(false);setSectionsOpen(false);
+  setOpenPanel(null);
   if(selecting){setSelecting(false);setRange(null);return;}
   const total=profileDistance(document),view=profileControls.current?.getViewport();
   if(total>1){setSelecting(true);setRange(view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);}
  }
  async function save(){setSaving(true);setMessage('Saving route…');try{const result=await saveDocument(saveConflict);setSaveConflict(false);setMessage(result.changedDuringSave?'Saved. Newer edits are still unsaved.':'Route and all variants saved.');}catch(e){if((e as any).status===409||(e as any).status===428)setSaveConflict(true);setMessage((e as Error).message);}finally{setSaving(false);}}
  const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{initial?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
- const panelFooter=<><RouteReview document={document} getMap={()=>activeMap}/><label>Best for<select aria-label="Best for" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select></label></>;
+ const panelFooter=<><label>Best for<select aria-label="Best for" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select></label></>;
  const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':'Save route'}</button>{message&&<p className="retki-save-status" role="status">{message}</p>}</>;
- const mapTools=<><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
+ const mapTools=<><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button><button type="button" aria-controls="route-review-panel" aria-expanded={reviewOpen} disabled={!document.segments.length} onClick={()=>openInspector(reviewOpen?null:'review')}>Route review</button></>;
  return <>
   {pendingDraft&&<DraftRecoveryPrompt stale={staleDraftPending()} name={pendingDraft.name} error={draftError} onChoose={restore=>{
    try{const stale=staleDraftPending();resolveNewRouteDraft(restore);if(stale&&restore)setSaveConflict(true);setPendingDraft(undefined);setDraftError('');if(restore)setMessage(stale?'Older local edits restored. Save as a new route to keep both versions.':'Draft restored. Save to create this route.');}
@@ -147,11 +148,12 @@ function App(){
   }}/>}
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
   <RouteBuilder onEditSection={editSection} createRenderer={createRenderer} panelHeader={panelHeader} panelFooter={panelFooter} panelActions={panelActions} mapTools={mapTools}/>
-  {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setSectionsOpen(false)}/>}
-  {climbsOpen&&analysis&&<ElevationInspector analysis={analysis} showClimbs={showClimbs} onToggleMapClimbs={()=>setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>setClimbsOpen(false)} onInspect={(start,end)=>{
+  {reviewOpen&&<RouteReview document={document} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)}/>}
+  {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
+  {climbsOpen&&analysis&&<ElevationInspector analysis={analysis} showClimbs={showClimbs} onToggleMapClimbs={()=>setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
    if(activeMap){const bounds=new(window as any).mapboxgl.LngLatBounds();for(const coordinate of elevationRangeCoordinates(analysis,start,end))bounds.extend(coordinate);activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}
-   if(window.innerWidth<=760)setClimbsOpen(false);
+   if(window.innerWidth<=760)setOpenPanel(null);
   }}/>}
   {range && <ProfileSectionEditor analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>profileControls.current?.setSelection(start,end)} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage("Section added. Undo is available; save when ready.");}}/>}
   {document.segments.length>0 && !routeElevationMetrics(document) && <section className="retki-elevation-message" aria-label="Route elevation status">

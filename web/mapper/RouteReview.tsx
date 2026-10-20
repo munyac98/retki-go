@@ -1,10 +1,23 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { coordinateDistanceMeters, lineCoordinateAt, lineDistanceMeters, routeVariantSegments, type Coordinate, type RouteDocument } from '@the-mapper/engine';
 import { surfaceReport } from './surfaces';
 
 type Finding = { text: string; point: Coordinate };
 
-export function RouteReview({ document, getMap }: { document: RouteDocument; getMap(): any }) {
+export function RouteReview({ document, getMap, onClose }: { document: RouteDocument; getMap(): any; onClose(): void }) {
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => { close.current?.focus(); }, []);
+  const closePanel = () => {
+    onClose();
+    requestAnimationFrame(() => window.document.querySelector<HTMLButtonElement>('[aria-controls="route-review-panel"]')?.focus());
+  };
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); closePanel(); }
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [onClose]);
   const findings = useMemo(() => {
     const result: Finding[] = [];
     let climbCount = 0;
@@ -72,9 +85,9 @@ export function RouteReview({ document, getMap }: { document: RouteDocument; get
   const unknownPercent = total > 0 ? Math.min(100, Math.round(unknown / total * 100)) : 100;
   const checkedAt = report?.checkedAt && new Date(report.checkedAt);
   const focus = (point: Coordinate) => getMap()?.easeTo({ center: [point.longitude, point.latitude], zoom: 14, duration: 500 });
-  return <details className="control-group retki-route-review">
-    <summary>Route review <small>{findings.length ? `${findings.length} to check` : 'Local checks'}</small></summary>
-    <div className="control-body">
+  return <section id="route-review-panel" className="retki-climb-inspector retki-route-review" aria-label="Route review">
+    <div className="retki-range-heading"><span>Route review <small>{findings.length ? `${findings.length} to check` : 'Local checks'}</small></span><button ref={close} type="button" aria-label="Close route review" onClick={closePanel}>×</button></div>
+    <div className="retki-review-content">
       <p className="control-hint">Checks the active variant's geometry and elevation. Road access and current conditions still need a human check.</p>
       {findings.length ? <ul className="retki-review-list">{findings.map((finding, index) => <li key={index}><button type="button" onClick={() => focus(finding.point)}>{finding.text}</button></li>)}</ul>
         : <p className="control-hint">No geometry warnings found by these checks.</p>}
@@ -85,5 +98,5 @@ export function RouteReview({ document, getMap }: { document: RouteDocument; get
         {plan.regroups.length ? <ul className="retki-review-list">{plan.regroups.map((regroup, index) => <li key={index}><button type="button" onClick={() => focus(regroup.point)}>{regroup.label} · shared by {regroup.variants.size} variants</button></li>)}</ul>
           : <p>No shared regroup markers. Add them where groups should meet.</p>}</div>}
     </div>
-  </details>;
+  </section>;
 }

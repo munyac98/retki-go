@@ -116,7 +116,7 @@ geometry. Cancel or Escape removes the preview. Switching variants or changing
 the path clears the selection so it cannot be applied to a different route.
 Ranges must span at least 1 metre and stay inside the active path. Distance fields trim unnecessary zeros (`0`, `5`, `0.425`) while retaining metre precision. Without heights, the profile area still offers Add section, Manage sections and distance entry, with elevation metrics marked unavailable. If heights arrive during entry, the form is preserved for the same route geometry.
 
-**Route review**, above the save controls, checks the active route for leg gaps,
+**Route review** has one button in the map toolbar, available from Build and Customize. It opens a separate panel like Sections, showing the active route’s current checks. Review, Sections and Climbs share one inspector slot, so panels never stack. Close it with the close button or Escape; keyboard focus returns to its toolbar button. The panel fits narrow screens and checks the active route for leg gaps,
 sparse geometry, possible retracing and steep uphill windows (at least 150 m,
 12% grade or higher, using available elevation samples). Click a warning to
 inspect its map location. These are review prompts, not proof that a road is
