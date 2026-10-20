@@ -64,11 +64,19 @@
 		};
 		// Distance-based sampling keeps short climbs visible regardless of point density.
 		// Replace isolated >8 m spikes with a three-sample median, preserving ordinary summits.
-		const step = Math.max(25, total / 6000), climbs = [];
-		const climbSample = distance => {
+		const step = Math.max(25, total / 6000), filteredSamples = new Map();
+		const filteredAt = distance => {
+			if (filteredSamples.has(distance)) return filteredSamples.get(distance);
 			const sample = at(distance);
 			const heights = [at(distance - step).elevation, sample.elevation, at(distance + step).elevation].sort((a, b) => a - b);
-			return { ...sample, elevation: Math.abs(sample.elevation - heights[1]) > 8 ? heights[1] : sample.elevation };
+			const filtered = { ...sample, elevation: Math.abs(sample.elevation - heights[1]) > 8 ? heights[1] : sample.elevation };
+			filteredSamples.set(distance, filtered); return filtered;
+		};
+		const detectSlopes = direction => {
+		const ranges = [];
+		const climbSample = distance => {
+			const sample = filteredAt(distance);
+			return { ...sample, elevation: sample.elevation * direction };
 		};
 		let valley = climbSample(0), peak = valley, rising = false;
 		const finishClimb = () => {
@@ -77,11 +85,11 @@
 			// Short steep edges can surround a gentler approach or summit. Search the
 			// whole ascent for its longest qualifying core, rather than stopping the
 			// trim at the first steep 200 m window. Prefix minima keep this linear.
-			if (stats && stats.grade < 3 - 1e-6) {
+			if (stats && stats.grade * direction < 3 - 1e-6) {
 				const core = [], minima = [];
 				for (let d = valley.distance; d < peak.distance; d += step) core.push(at(d));
 				core.push(at(peak.distance));
-				const adjusted = core.map(s => s.elevation - .03 * (s.distance - valley.distance));
+				const adjusted = core.map(s => s.elevation * direction - .03 * (s.distance - valley.distance));
 				for (let i = 0; i < core.length; i++) if (!minima.length || adjusted[i] < adjusted[minima.at(-1)]) minima.push(i);
 				stats = null;
 				for (let end = core.length - 1; end >= 0; end--) {
@@ -91,7 +99,7 @@
 					}
 				}
 			}
-			if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade >= 3 - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
+			if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade * direction >= 3 - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) ranges.push({ ...stats, gainM: Math.max(0, stats.netM), lossM: Math.max(0, -stats.netM) });
 		};
 		for (let distance = step; distance < total + step; distance += step) {
 			const sample = climbSample(Math.min(total, distance));
@@ -108,7 +116,10 @@
 			if (distance >= total) break;
 		}
 		finishClimb();
-		const result = { points, samples, total, ascent, descent, at, range, gradeAt, climbs, sampleStepM: step };
+		return ranges;
+		};
+		const climbs = detectSlopes(1), descents = detectSlopes(-1);
+		const result = { points, samples, total, ascent, descent, at, range, gradeAt, climbs, descents, sampleStepM: step };
 		elevationAnalyses.set(rawPoints, result);
 		return result;
 	}
@@ -188,6 +199,15 @@
 			const climbsButton = button('Inspect climbs', `Climbs ${analysis.climbs.length}`, '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/>', options.onToggleClimbs);
 			climbsButton.setAttribute('aria-pressed', String(!!options.climbsOpen));
 		}
+        if (options.onToggleMapDescents) {
+            const mapButton = button('Show descents on map', 'Map descents', '<path d="M3 5h5l5 14h8M17 14l4 5-4 2"/>', options.onToggleMapDescents);
+            mapButton.setAttribute('aria-pressed', String(!!options.mapDescentsVisible));
+            mapButton.disabled = analysis.descents.length === 0;
+        }
+        if (options.onToggleDescents) {
+            const descentsButton = button('Inspect descents', `Descents ${analysis.descents.length}`, '<path d="M3 5h5l5 14h8M17 14l4 5-4 2"/>', options.onToggleDescents);
+            descentsButton.setAttribute('aria-pressed', String(!!options.descentsOpen));
+        }
 		const legend = document.createElement('div'); legend.className = 'elevation-profile__grade-legend';
 		const bands = [
 			{ color:'#477aa8', label:'↓ <−3%', detail:'Downhill: below −3%' },

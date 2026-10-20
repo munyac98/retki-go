@@ -9,7 +9,7 @@ import {routeElevationMetrics,routeAnchorOffset} from '@the-mapper/engine';
 import {geometryKey} from './surfaces';
 import {recoverElevation} from './terrain-elevation';
 import {bindProfileHover} from './profile-hover';
-import {bindMapClimbs} from './map-climbs';
+import {bindMapSlopes} from './map-slopes';
 import {RouteReview} from './RouteReview';
 import {SectionManager} from './SectionManager';
 import {DraftRecoveryPrompt} from './DraftRecoveryPrompt';
@@ -23,7 +23,7 @@ import './upstream/styles.css';
 import './retki.css';
 
 let activeMap:any=null, hoverMarker:any=null, activeProfileControls:any=null;
-let mapClimbs:ReturnType<typeof bindMapClimbs>|null=null;
+let mapClimbs:ReturnType<typeof bindMapSlopes>|null=null,mapDescents:ReturnType<typeof bindMapSlopes>|null=null;
 type ElevationState = 'idle' | 'loading' | 'unavailable';
 let elevationState:ElevationState='loading';
 let retryElevation:(()=>void)|undefined;
@@ -38,7 +38,7 @@ function fitPadding(){
 const contributions=new MapGlContributionRegistry();
 contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
- mapClimbs=bindMapClimbs(map);
+ mapClimbs=bindMapSlopes(map,'climbs');mapDescents=bindMapSlopes(map,'descents');
  let disposed=false, request:AbortController|undefined;
  let flyover:{update():void;destroy():void}|undefined;
  if(root.getAttribute('data-preview-3d-enabled')==='true')void import('./route-flyover').then(({mountRouteFlyover})=>{if(!disposed)flyover=mountRouteFlyover(map,()=>flattened(getDocument()));});
@@ -75,7 +75,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  retryElevation=retry;
  const unbindHover=bindProfileHover(map,()=>editor.document,()=>activeProfileControls);
  map.scrollZoom.enable();
- return {setDocument(doc){enrich(doc);flyover?.update();},destroy(){flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
+ return {setDocument(doc){enrich(doc);flyover?.update();},destroy(){flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
@@ -88,14 +88,15 @@ function App(){
  const [theme,setTheme]=useState('outdoors'); const [terrain,setTerrain]=useState(false);
  const [range,setRange]=useState<readonly [number,number] | null>(null);
  const [selecting,setSelecting]=useState(false);
- const [openPanel,setOpenPanel]=useState<'climbs'|'sections'|'review'|null>(null);
- const climbsOpen=openPanel==='climbs',sectionsOpen=openPanel==='sections',reviewOpen=openPanel==='review';
+ const [openPanel,setOpenPanel]=useState<'climbs'|'descents'|'sections'|'review'|null>(null);
+ const climbsOpen=openPanel==='climbs',descentsOpen=openPanel==='descents',sectionsOpen=openPanel==='sections',reviewOpen=openPanel==='review';
  const [showClimbs,setShowClimbs]=useState(false);
+ const [showDescents,setShowDescents]=useState(false);
  const [selectedSectionId,setSelectedSectionId]=useState<string>();
  const laps=activeCircuitLaps(document);
  const points=useMemo(()=>flattened(document),[document.segments,document.activeVariantId]);
  const analysis=useMemo(()=>(window as any).RetkiRouteVisuals.analyzeElevation(points) as ElevationAnalysis|null,[points]);
- useEffect(()=>{mapClimbs?.update(analysis,showClimbs);},[analysis,showClimbs]);
+ useEffect(()=>{mapClimbs?.update(analysis,showClimbs);mapDescents?.update(analysis,showDescents);},[analysis,showClimbs,showDescents]);
  const shape=geometryKey(document);
  const profile=useRef<HTMLDivElement>(null);
  const profileControls=useRef<any>(null);
@@ -111,8 +112,10 @@ function App(){
   onToggleSelection:toggleSectionSelection,
   onToggleClimbs:()=>openInspector(climbsOpen?null:'climbs'),climbsOpen,
   onToggleMapClimbs:()=>setShowClimbs(!showClimbs),mapClimbsVisible:showClimbs,
+  onToggleDescents:()=>openInspector(descentsOpen?null:'descents'),descentsOpen,
+  onToggleMapDescents:()=>setShowDescents(!showDescents),mapDescentsVisible:showDescents,
   onManageSections:toggleSections,sectionsOpen,
- });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,sectionsOpen,showClimbs,laps]);
+ });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps]);
  useEffect(()=>{
   const selected=document.sections.find(section=>section.id===selectedSectionId);
   const start=selected&&routeAnchorOffset(document,selected.start),end=selected&&routeAnchorOffset(document,selected.end);
@@ -156,7 +159,7 @@ function App(){
   <RouteBuilder onEditSection={editSection} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} panelActions={panelActions} mapTools={mapTools}/>
   {reviewOpen&&<RouteReview document={document} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)}/>}
   {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
-  {climbsOpen&&analysis&&<ElevationInspector analysis={analysis} showClimbs={showClimbs} onToggleMapClimbs={()=>setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)} onInspect={(start,end)=>{
+  {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
    if(activeMap){const bounds=new(window as any).mapboxgl.LngLatBounds();for(const coordinate of elevationRangeCoordinates(analysis,start,end))bounds.extend(coordinate);activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}
    if(window.innerWidth<=760)setOpenPanel(null);

@@ -7,7 +7,7 @@ import { markerKinds } from './upstream/editor/marker-kinds';
 import { surfaceReport, reportFacts } from './surfaces';
 import { surfaceOverlays } from './surface-overlays';
 import { bindProfileHover } from './profile-hover';
-import { bindMapClimbs } from './map-climbs';
+import { bindMapSlopes } from './map-slopes';
 import { documentFromSavedRoute, flattened } from './route-document';
 import { recoverElevation } from './terrain-elevation';
 import { legendEntries, legendTitle, routeBackground } from './route-legend';
@@ -27,8 +27,8 @@ if (container && payload) {
         let doc = { ...editor.document, geometryLocked: true };
         const contributions = new MapGlContributionRegistry();
         let map: any = null, hover: any = null, popup: any = null, profileControls: any = null;
-        let mapClimbs:ReturnType<typeof bindMapClimbs>|null=null;
-        let showMapClimbs=false;
+        let mapClimbs:ReturnType<typeof bindMapSlopes>|null=null,mapDescents:ReturnType<typeof bindMapSlopes>|null=null;
+        let showMapClimbs=false,showMapDescents=false;
         const visuals = (window as any).RetkiRouteVisuals;
         let flyover:{update():void;destroy():void}|undefined;
         let elevationRequest: AbortController | undefined;
@@ -65,14 +65,14 @@ if (container && payload) {
         };
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
-                mapClimbs=bindMapClimbs(map);
+                mapClimbs=bindMapSlopes(map,'climbs');mapDescents=bindMapSlopes(map,'descents');
                 if(container.getAttribute('data-preview-3d-enabled')==='true')void import('./route-flyover').then(({mountRouteFlyover})=>{if(map)flyover=mountRouteFlyover(map,()=>flattened(doc));});
-                mapClimbs.update(analysis,showMapClimbs);
+                mapClimbs.update(analysis,showMapClimbs);mapDescents.update(analysis,showMapDescents);
                 map.scrollZoom.disable();
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls);
-                return { setDocument() { renderSurfaces(); enrichElevation(); }, destroy() { flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { renderSurfaces(); enrichElevation(); }, destroy() { flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions });
         const session = renderer.mount(container, doc);
@@ -134,7 +134,7 @@ if (container && payload) {
             hover = null;
             const points = flattened(doc);
             analysis = routeElevationMetrics(doc) ? visuals.analyzeElevation(points) : null;
-            mapClimbs?.update(analysis,showMapClimbs);
+            mapClimbs?.update(analysis,showMapClimbs);mapDescents?.update(analysis,showMapDescents);
             const profile = document.getElementById('public-route-elevation-profile');
             if (profile)
                 profileControls = visuals.renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
@@ -156,13 +156,15 @@ if (container && payload) {
                     laps:activeCircuitLaps(doc),
                     onToggleMapClimbs:()=>{showMapClimbs=!showMapClimbs;renderProfile();},mapClimbsVisible:showMapClimbs,
                     onToggleClimbs: () => showDetails(details === 'climbs' ? null : 'climbs'), climbsOpen: details === 'climbs',
+                    onToggleMapDescents:()=>{showMapDescents=!showMapDescents;renderProfile();},mapDescentsVisible:showMapDescents,
+                    onToggleDescents:()=>showDetails(details==='descents'?null:'descents'),descentsOpen:details==='descents',
                     ...(doc.sections.length ? { onManageSections: () => showDetails(details === 'sections' ? null : 'sections'), sectionsOpen: details === 'sections', sectionCount: doc.sections.length } : {}),
                 });
             renderDetails();
         };
         // Climbs and sections are read-only here: choosing one highlights it on the map and the profile.
         let analysis: ElevationAnalysis | null = null;
-        let details: 'climbs' | 'sections' | null = null;
+        let details: 'climbs' | 'descents' | 'sections' | null = null;
         let selectedRange = '';
         const highlightId = 'retki-public-range';
         const clearHighlight = () => {
@@ -174,14 +176,16 @@ if (container && payload) {
         const highlight = (key: string, startM: number, endM: number) => {
             if (!analysis || !map || endM <= startM) return;
             selectedRange = key;
+            const highlightColor=key.startsWith('descents:')?'#2563eb':key.startsWith('climbs:')?'#ea580c':'#0f766e';
             profileControls?.setSelection(startM / analysis.total, endM / analysis.total);
             const coordinates = elevationRangeCoordinates(analysis, startM, endM);
             const data = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }] };
             if (map.getSource(highlightId)) map.getSource(highlightId).setData(data);
             else {
                 map.addSource(highlightId, { type: 'geojson', data });
-                map.addLayer({ id: highlightId, type: 'line', source: highlightId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0f766e', 'line-width': 14, 'line-opacity': 0.45 } });
+                map.addLayer({ id: highlightId, type: 'line', source: highlightId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': highlightColor, 'line-width': 14, 'line-opacity': 0.45 } });
             }
+            map.setPaintProperty(highlightId,'line-color',highlightColor);
             const bounds = new (window as any).mapboxgl.LngLatBounds();
             for (const coordinate of coordinates) bounds.extend(coordinate);
             map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 400 });
@@ -200,11 +204,12 @@ if (container && payload) {
             if (panel.hidden || !analysis) { panel.replaceChildren(); return; }
             const heading = document.createElement('h3');
             const items: { key: string; title: string; meta: string; detail: string; startM: number; endM: number }[] = [];
-            if (details === 'climbs') {
-                heading.textContent = `Climbs (${analysis.climbs.length})`;
-                analysis.climbs.slice(0, 20).forEach((climb, index) => items.push({
-                    key: `climb:${index}`, title: `Climb ${index + 1}`, meta: `${km(climb.startM)}–${km(climb.endM)}`,
-                    detail: `${km(climb.distanceM)} · ${Math.round(climb.gainM)} m rise · ${climb.grade.toFixed(1)}% average`, startM: climb.startM, endM: climb.endM,
+            if (details === 'climbs' || details === 'descents') {
+                const down=details==='descents',name=down?'Descent':'Climb',ranges=analysis[details];
+                heading.textContent = `${down?'Descents':'Climbs'} (${ranges.length})`;
+                ranges.slice(0, 20).forEach((climb, index) => items.push({
+                    key: `${details}:${index}`, title: `${name} ${index + 1}`, meta: `${km(climb.startM)}–${km(climb.endM)}`,
+                    detail: `${km(climb.distanceM)} · ${Math.round(down?climb.lossM:climb.gainM)} m ${down?'drop':'rise'} · ${climb.grade.toFixed(1)}% average`, startM: climb.startM, endM: climb.endM,
                 }));
             } else {
                 heading.textContent = `Sections (${doc.sections.length})`;
@@ -222,8 +227,8 @@ if (container && payload) {
             }
             const note = document.createElement('p');
             note.className = 'public-route-details__note';
-            note.textContent = details === 'climbs'
-                ? (items.length ? 'Estimated from elevation: at least 1 km long and 3% average grade. Brief flatter sections and small dips stay within a climb.' : 'No sustained climbs on this route. Short ramps can still be steep.')
+            note.textContent = details === 'climbs' || details === 'descents'
+                ? (items.length ? 'At least 1 km long and 3% average grade. Select one to inspect it.' : `No ${details} meet these minimums.`)
                 : 'Sections are marked by the organizer.';
             const list = document.createElement('ol');
             for (const item of items) {

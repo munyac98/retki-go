@@ -21,8 +21,9 @@
 .elevation-profile { grid-template-rows: 28px minmax(0, 1fr); }
 .elevation-profile__header { gap: 8px; min-width: 0; }
 .elevation-profile__title { flex: 0 0 auto; }
-.elevation-profile__actions { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.elevation-profile .elevation-profile__action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 28px; min-height: 26px; height: 26px; margin: 0; padding: 3px 7px; border: 1px solid #dce6df; border-radius: 6px; background: #fff; color: #3b5b4e; font: 400 11px/1.2 Inter, system-ui, sans-serif; white-space: nowrap; }
+.elevation-profile__actions { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.elevation-profile__actions::-webkit-scrollbar { display: none; }
+.elevation-profile .elevation-profile__action { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 28px; min-height: 26px; height: 26px; margin: 0; padding: 3px 7px; border: 1px solid #dce6df; border-radius: 6px; background: #fff; color: #3b5b4e; font: 400 11px/1.2 Inter, system-ui, sans-serif; white-space: nowrap; }
 .elevation-profile .elevation-profile__action[hidden] { display: none; }
 .elevation-profile .elevation-profile__action svg { flex: 0 0 14px; width: 14px; height: 14px; min-height: 14px; touch-action: auto; cursor: inherit; }
 .elevation-profile .elevation-profile__action[aria-pressed="true"] { background: #e8f2ed; border-color: #88aa9b; }
