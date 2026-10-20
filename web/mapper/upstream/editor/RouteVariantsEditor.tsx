@@ -1,7 +1,7 @@
+import {circuitTotals} from '../../circuit';
 import { DeleteButton } from "./DeleteButton";
 import type { RendererImageRegistry } from "@the-mapper/renderer";
 import {
-  lineDistanceMeters,
   routeVariantSegments,
   type RouteDocument,
   type RouteEditor,
@@ -132,23 +132,8 @@ export function RouteVariantsEditor({
 }
 
 function variantMetrics(variant: RouteVariant, route: RouteDocument) {
-  const segments = routeVariantSegments(variant, route.variantNetwork);
-  const climbing = segments.length > 0 && segments.every(({ elevations, geometry }) => (
-    elevations?.length === geometry.coordinates.length
-  ))
-    ? segments.reduce((total, segment) => total + (segment.elevations?.slice(1).reduce(
-        (sum, elevation, index) => (
-          sum + Math.max(0, elevation - (segment.elevations?.[index] ?? elevation))
-        ),
-        0,
-      ) ?? 0), 0)
-    : undefined;
-  return {
-    distanceMeters: segments.reduce((total, segment) => (
-      total + (segment.distanceMeters ?? lineDistanceMeters(segment.geometry))
-    ), 0),
-    climbingMeters: climbing,
-  };
+  const totals=circuitTotals({...route,activeVariantId:variant.id,closed:variant.closed??false,segments:routeVariantSegments(variant,route.variantNetwork)});
+  return {distanceMeters:totals.distance,climbingMeters:totals.gain};
 }
 
 function formatDelta(value: number, unit: string) {

@@ -1,3 +1,4 @@
+import {activeCircuitLaps} from './circuit';
 import '../../internal/web/assets/route-visuals.js';
 import { RouteEditor, routeElevationMetrics } from '@the-mapper/engine';
 import { createRouteRenderer } from './route-renderer';
@@ -29,6 +30,7 @@ if (container && payload) {
         let mapClimbs:ReturnType<typeof bindMapClimbs>|null=null;
         let showMapClimbs=false;
         const visuals = (window as any).RetkiRouteVisuals;
+        let flyover:{update():void;destroy():void}|undefined;
         let elevationRequest: AbortController | undefined;
         let elevationSegments = doc.segments;
         const enrichElevation = () => {
@@ -64,12 +66,13 @@ if (container && payload) {
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
                 mapClimbs=bindMapClimbs(map);
+                if(container.getAttribute('data-preview-3d-enabled')==='true')void import('./route-flyover').then(({mountRouteFlyover})=>{if(map)flyover=mountRouteFlyover(map,()=>flattened(doc));});
                 mapClimbs.update(analysis,showMapClimbs);
                 map.scrollZoom.disable();
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls);
-                return { setDocument() { renderSurfaces(); enrichElevation(); }, destroy() { mapClimbs?.destroy();mapClimbs=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { renderSurfaces(); enrichElevation(); }, destroy() { flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions });
         const session = renderer.mount(container, doc);
@@ -126,6 +129,7 @@ if (container && payload) {
             legend.replaceChildren(list);
         };
         const renderProfile = () => {
+            flyover?.update();
             hover?.remove();
             hover = null;
             const points = flattened(doc);
@@ -149,6 +153,7 @@ if (container && payload) {
                     else
                         hover.setLngLat([p.lng, p.lat]);
                 }, {
+                    laps:activeCircuitLaps(doc),
                     onToggleMapClimbs:()=>{showMapClimbs=!showMapClimbs;renderProfile();},mapClimbsVisible:showMapClimbs,
                     onToggleClimbs: () => showDetails(details === 'climbs' ? null : 'climbs'), climbsOpen: details === 'climbs',
                     ...(doc.sections.length ? { onManageSections: () => showDetails(details === 'sections' ? null : 'sections'), sectionsOpen: details === 'sections', sectionCount: doc.sections.length } : {}),
@@ -249,7 +254,7 @@ if (container && payload) {
             session.fitToRoute();
             renderProfile();
             renderLegend();
-            const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km`, climbing = `${meta.elevationGainMeters} m`;
+            const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km${activeCircuitLaps(doc)>1?` · ${activeCircuitLaps(doc)} laps`:""}`, climbing = `${meta.elevationGainMeters} m`;
             for (const [selector, text] of [['[data-public-route-name]', meta.name], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`], ['[data-public-distance]', distance], ['[data-public-climbing]', climbing]]) {
                 const el = document.querySelector(selector);
                 if (el)

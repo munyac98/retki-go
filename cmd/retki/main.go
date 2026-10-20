@@ -142,9 +142,10 @@ func main() {
 	}
 
 	flags, flagError := featureflags.New(featureflags.Config{
-		SDKKey:      cfg.LaunchDarklySDKKey,
-		InitTimeout: cfg.FlagInitTimeout,
-		Logger:      logger,
+		Route3DPreviewEnabled: cfg.Route3DPreviewEnabled,
+		SDKKey:                cfg.LaunchDarklySDKKey,
+		InitTimeout:           cfg.FlagInitTimeout,
+		Logger:                logger,
 	})
 	if flagError != nil {
 		logger.Warn("feature flags unavailable; safe defaults are active", "error", flagError)

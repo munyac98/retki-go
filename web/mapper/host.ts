@@ -1,3 +1,4 @@
+import {activeCircuitLaps,circuitLaps} from './circuit';
 import {documentFromSavedRoute, fromLegacy, flattened, point} from "./route-document";
 export {flattened} from "./route-document";
 import {geometryKey,surfaceReport,reportFacts} from "./surfaces";
@@ -23,6 +24,7 @@ export function currentRideType(doc:RouteDocument=editor.document):string {
 if(!editor.document.extensions?.['retki.routing'])editor.execute({type:'route.extension.set',pluginId:'retki.routing',value:{primary:rideType}},{history:'ignore'});
 editor.subscribe((doc,change)=>{
  const added=change.type==='command' && (change.command.type==='variant.add'||change.command.type==='variant.branch.add');
+ if(added)editor.execute({type:'route.extension.set',pluginId:'retki.circuit',value:{...(doc.extensions?.['retki.circuit'] || {}),[doc.activeVariantId || 'primary']:circuitLaps(doc)}},{history:'ignore'});
  if(!doc.extensions?.['retki.routing'] || added)editor.execute({type:'route.extension.set',pluginId:'retki.routing',value:{...(doc.extensions?.['retki.routing'] || {primary:rideType}),[doc.activeVariantId || 'primary']:currentRideType(doc)}},{history:'ignore'});
 });
 
@@ -133,7 +135,7 @@ function legacySnapshot(doc:RouteDocument){
  const guides=doc.annotationTypes.map(t=>({id:t.id,label:t.label.slice(0,32),color:t.color}));
  const sections=doc.sections.flatMap(s=>{const startM=(routeAnchorOffset(doc,s.start) || 0)*distance,endM=(routeAnchorOffset(doc,s.end) || 0)*distance;return endM>startM?[{id:s.id,guideId:s.annotationTypeId || 'custom',label:(s.name || '').slice(0,80),startM,endM}]:[];});
  const markers=doc.markers.map(m=>({id:m.id,type:m.kind==='water'?'WATER':m.kind==='hazard'?'CAUTION':'REGROUP',label:(m.label || '').slice(0,80),distanceM:(routeAnchorOffset(doc,m.anchor) || 0)*distance}));
- return {points,waypoints:doc.waypoints.map(w=>point(w.coordinate)),rideType:currentRideType(doc),annotations:{version:2,guides,sections,markers,...(surfaceReport(doc)?{surface:surfaceReport(doc)}:{}),appearance:{color:style.color || '#2563eb',width:Math.max(3,Math.min(9,Math.round(style.width || 6))),directionIcon:direction?.enabled===false?'none':['arrow','chevron','triangle'].includes(direction?.icon || '')?direction!.icon:'arrow',pattern:style.dash?.length?'dashed':'solid',gradient:'none'}}};
+ return {points,waypoints:doc.waypoints.map(w=>point(w.coordinate)),rideType:currentRideType(doc),annotations:{version:2,laps:activeCircuitLaps(doc),guides,sections,markers,...(surfaceReport(doc)?{surface:surfaceReport(doc)}:{}),appearance:{color:style.color || '#2563eb',width:Math.max(3,Math.min(9,Math.round(style.width || 6))),directionIcon:direction?.enabled===false?'none':['arrow','chevron','triangle'].includes(direction?.icon || '')?direction!.icon:'arrow',pattern:style.dash?.length?'dashed':'solid',gradient:'none'}}};
 }
 function savePayload(){
  const document=editor.document;const clone=new RouteEditor(document);const entries=document.variants || [];

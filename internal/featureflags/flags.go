@@ -14,9 +14,11 @@ import (
 type Key string
 
 const RouteBuilder Key = "route-builder"
+const Route3DPreview Key = "route-3d-preview"
 
 var defaults = map[Key]bool{
-	RouteBuilder: true,
+	RouteBuilder:   true,
+	Route3DPreview: false,
 }
 
 type Subject struct {
@@ -26,9 +28,10 @@ type Subject struct {
 }
 
 type Config struct {
-	SDKKey      string
-	InitTimeout time.Duration
-	Logger      *slog.Logger
+	Route3DPreviewEnabled bool
+	SDKKey                string
+	InitTimeout           time.Duration
+	Logger                *slog.Logger
 }
 
 type boolEvaluator interface {
@@ -36,10 +39,11 @@ type boolEvaluator interface {
 }
 
 type Service struct {
-	client    *ld.LDClient
-	evaluator boolEvaluator
-	logger    *slog.Logger
-	failures  sync.Map
+	previewDefault bool
+	client         *ld.LDClient
+	evaluator      boolEvaluator
+	logger         *slog.Logger
+	failures       sync.Map
 }
 
 func New(config Config) (*Service, error) {
@@ -47,7 +51,7 @@ func New(config Config) (*Service, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	service := &Service{logger: logger}
+	service := &Service{logger: logger, previewDefault: config.Route3DPreviewEnabled}
 	if config.SDKKey == "" {
 		return service, nil
 	}
@@ -71,6 +75,9 @@ func New(config Config) (*Service, error) {
 
 func (service *Service) Enabled(ctx context.Context, key Key, subject Subject) bool {
 	fallback, known := defaults[key]
+	if key == Route3DPreview {
+		fallback = service.previewDefault
+	}
 	if !known {
 		service.logFailureOnce(key, fmt.Errorf("unknown feature flag"))
 		return false

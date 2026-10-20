@@ -48,6 +48,8 @@ services:
         sync: false
       - key: MAPBOX_ROUTING_TOKEN
         sync: false
+      - key: ROUTE_3D_PREVIEW_ENABLED
+        value: "false"
       - key: ROUTING_PROVIDER
         value: "mapbox"
 

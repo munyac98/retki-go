@@ -1,5 +1,7 @@
 import {
   lineCoordinateAt,
+  lineDistanceMeters,
+  coordinateDistanceMeters,
   type Coordinate,
   type RouteDocument,
 } from "@the-mapper/engine";
@@ -13,10 +15,20 @@ const builder = new XMLBuilder({
   suppressEmptyNode: true,
 });
 
-export function exportGpxRoute(document: RouteDocument): string {
-  const points = routePoints(document);
+export function exportGpxRoute(document: RouteDocument, options: {laps?:number} = {}): string {
+  const laps=options.laps??1, single=routePoints(document);
+  if(!Number.isInteger(laps)||laps<1||laps>50||single.length*laps>200000||(laps>1&&!document.closed))throw new Error('Use a closed circuit with up to 50 laps and 200,000 exported points.');
+  const points=Array.from({length:laps},()=>single).flat();
   if (points.length < 2) throw new Error("A route requires at least two points to export.");
-  const portable = portableRouteData(document);
+  const lapDistance=lineDistanceMeters({type:'LineString',coordinates:single.map(p=>p.coordinate)});
+  const join=single.length>1?coordinateDistanceMeters(single.at(-1)!.coordinate,single[0].coordinate):0;
+  const totalDistance=lapDistance*laps+join*(laps-1);
+  const repeatOffset=(offset:number,lap:number)=>laps===1?offset:totalDistance>0?(lap*(lapDistance+join)+offset*lapDistance)/totalDistance:0;
+  const singlePortable = portableRouteData(document);
+  const portable = {...singlePortable,
+    sections:Array.from({length:laps},(_,lap)=>singlePortable.sections.map(s=>({...s,id:laps===1?s.id:`${s.id}-lap-${lap+1}`,startOffset:repeatOffset(s.startOffset,lap),endOffset:repeatOffset(s.endOffset,lap)}))).flat(),
+    markers:Array.from({length:laps},(_,lap)=>singlePortable.markers.map(m=>({...m,id:laps===1?m.id:`${m.id}-lap-${lap+1}`,offset:repeatOffset(m.offset,lap)}))).flat(),
+  };
   const line = {
     type: "LineString" as const,
     coordinates: points.map(({ coordinate }) => coordinate),

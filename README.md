@@ -104,7 +104,7 @@ The service exposes `/api/health` for process health and `/api/ready` for
 dependency readiness.
 
 The `route-builder` LaunchDarkly flag is enabled by default and can be targeted
-to individual signed-in users. Experimental flags remain disabled by default.
+to individual signed-in users. The experimental `route-3d-preview` flag defaults off for both builder and public maps. Set `ROUTE_3D_PREVIEW_ENABLED=true` for local opt-in without LaunchDarkly; with LaunchDarkly, it is the fallback value. No SDK key reaches the browser.
 
 ## Container deployment
 

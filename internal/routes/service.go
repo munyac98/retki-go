@@ -75,6 +75,7 @@ type RouteAppearance struct {
 }
 
 type RouteAnnotations struct {
+	Laps       int              `json:"laps,omitempty"`
 	Surface    *SurfaceReport   `json:"surface,omitempty"`
 	Version    int              `json:"version"`
 	Appearance *RouteAppearance `json:"appearance,omitempty"`
@@ -296,7 +297,7 @@ func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rid
 	if err != nil {
 		return SavedRoute{}, err
 	}
-	distance, elevation := routeMetrics(points)
+	distance, elevation := circuitMetrics(points, annotations)
 	return service.store.Create(ctx, userID, rideID, SavedRoute{
 		CreationKey: creationKey,
 		Name:        name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
@@ -325,7 +326,7 @@ func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID
 	if err != nil {
 		return SavedRoute{}, err
 	}
-	distance, elevation := routeMetrics(points)
+	distance, elevation := circuitMetrics(points, annotations)
 	return service.store.UpdateDrawn(ctx, userID, rideID, routeID, SavedRoute{
 		Revision: revision,
 		Name:     name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
@@ -339,7 +340,7 @@ func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
 	}
 	var annotations RouteAnnotations
 	if err := json.Unmarshal(raw, &annotations); err != nil || annotations.Version != 2 ||
-		!validSurfaceReport(annotations.Surface) || len(annotations.Guides) > 12 || len(annotations.Sections) > 30 || len(annotations.Markers) > 50 {
+		(annotations.Laps < 0 || annotations.Laps > maxCircuitLaps) || !validSurfaceReport(annotations.Surface) || len(annotations.Guides) > 12 || len(annotations.Sections) > 30 || len(annotations.Markers) > 50 {
 		return nil, ErrInvalidInput
 	}
 	if annotations.Appearance != nil && (!routeGuideColor.MatchString(annotations.Appearance.Color) ||

@@ -210,3 +210,8 @@ body { overflow: hidden; }
 .retki-review-content { display: grid; gap: 12px; }
 .retki-map-tools button[aria-expanded="true"] { border-color: #285b4d; background: #eff6f2; color: #285b4d; }
 @media(max-width:760px) { .retki-map-tools { max-width: calc(100vw - 78px); flex-wrap: wrap; } }
+
+.circuit-laps { display: grid; gap: 8px; border: 1px solid #e1e5df; border-radius: 9px; padding: 12px; }
+.circuit-laps label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.circuit-laps input { width: 82px; }
+.circuit-laps p { margin: 0; }

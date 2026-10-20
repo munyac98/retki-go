@@ -65,7 +65,7 @@ func normalizeVariants(inputs []json.RawMessage, name, rideType string, points, 
 		if err != nil {
 			return nil, err
 		}
-		v.DistanceM, v.ElevationGainM = routeMetrics(v.Path.Points)
+		v.DistanceM, v.ElevationGainM = circuitMetrics(v.Path.Points, v.Path.Annotations)
 	}
 	if !seen[doc.ActiveVariantID] {
 		return nil, ErrInvalidInput

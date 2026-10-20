@@ -332,6 +332,9 @@ func normalizeDrawnAnnotations(raw json.RawMessage, points []Point) (json.RawMes
 	if json.Unmarshal(normalized, &annotations) != nil {
 		return nil, ErrInvalidInput
 	}
+	if annotations.Laps > 1 && (len(points) < 2 || len(points)*annotations.Laps > maxCircuitExportPoints || HaversineMeters(points[0], points[len(points)-1]) > 20) {
+		return nil, ErrInvalidInput
+	}
 	if annotations.Surface != nil && annotations.Surface.GeometryHash != geometryHash(points) {
 		annotations.Surface = nil
 		return json.Marshal(annotations)

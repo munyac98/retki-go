@@ -1,3 +1,5 @@
+import {CircuitLaps} from '../../CircuitLaps';
+import {activeCircuitLaps,circuitTotals} from '../../circuit';
 import {useRouteBranch, VARIANT_COLORS} from "./useRouteBranch";
 import { DeleteButton } from "./DeleteButton";
 import {
@@ -135,7 +137,8 @@ export function RouteBuilder({
   });
   const plannerState = useRoutePlanner(planner);
   const draftStatus = useRouteDraft(editor, draftStore);
-  const distanceKilometers = routeDistanceMeters(route) / 1_000;
+  const circuit = circuitTotals(route);
+  const distanceKilometers = circuit.distance / 1_000;
   const elevation = routeElevationMetrics(route);
   const hasManualGeometry = route.segments.some(({ source }) => source?.providerId === "manual");
   const connectedWaypointIds = new Set(route.segments.flatMap(({ startWaypointId, endWaypointId }) => (
@@ -396,7 +399,7 @@ export function RouteBuilder({
   }
 
   function exportGpx() {
-    const url = URL.createObjectURL(new Blob([exportGpxRoute(route)], {
+    const url = URL.createObjectURL(new Blob([exportGpxRoute(route, {laps:activeCircuitLaps(route)})], {
       type: "application/gpx+xml",
     }));
     const link = document.createElement("a");
@@ -807,7 +810,7 @@ export function RouteBuilder({
           <section className="control-card route-summary" aria-label="Route summary">
             <dl className="route-stats">
               <div><dt>Distance</dt><dd>{distanceKilometers.toFixed(1)} km</dd></div>
-              <div><dt>Climbing</dt><dd>{elevation ? `${Math.round(elevation.gainMeters)} m` : "—"}</dd></div>
+              <div><dt>Climbing</dt><dd>{elevation ? `${Math.round(circuit.gain ?? elevation.gainMeters)} m` : "—"}</dd></div>
               <div><dt>Waypoints</dt><dd>{route.waypoints.length}</dd></div>
             </dl>
           </section>
@@ -903,6 +906,7 @@ export function RouteBuilder({
                 </small>
               </fieldset>
               {routingPreferences}
+              <CircuitLaps route={route} editor={editor}/>
               <RouteVariantsEditor
                 editor={editor}
                 route={route}

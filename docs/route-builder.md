@@ -36,6 +36,18 @@ restores the same segment IDs and shape without another provider request when
 that geometry is complete. Late routing replies cannot overwrite an undo.
 History retains up to 100 actions in memory and clears when the document is replaced.
 
+## Circuit laps
+
+Close the loop, then set **Total laps** in Build. `5` means five total laps, not five extra repeats. Laps belong to the active variant and copies inherit their source's count. Editing the circuit edits every lap without duplicating roads, waypoints, routing calls or surface checks. Distance and climbing totals include every lap. The map, elevation profile and surface breakdown describe one lap and label this explicitly. Opening the loop temporarily uses one lap; closing it restores its count.
+
+Save/reload preserves the count, including variants. Both builder GPX export and public download include the repeated track, so devices receive the actual ridden distance. Counts must be integers from 1–50; export is bounded to 200,000 points, so dense circuits allow fewer laps. The API rejects repeats on shapes whose ends are more than 20 m apart. Small provider-snapping gaps between laps count toward distance and climbing totals. Saving a denser circuit can require reducing its lap count.
+
+## Experimental 3D preview
+
+The `route-3d-preview` feature flag gates a shared, lazy-loaded flyover on builder and public maps. It defaults off. Set `ROUTE_3D_PREVIEW_ENABLED=true` locally or target the LaunchDarkly flag; Render's blueprint keeps the fallback off. This is separate from the ordinary **3D terrain** view.
+
+Open **3D preview**, then Play. Pause, Restart and the progress slider control the camera; dragging the map pauses playback. Close or Escape restores the prior camera and terrain. A changed shape/variant stops playback; a hidden browser tab pauses it. It previews one physical lap regardless of the lap count. Animation is capped at about 30 updates per second, makes no routing request, and begins only on explicit play/seek. Terrain tiles load on demand through the existing map provider and still count toward provider usage. The flyover is an accelerated overview, not navigation or an accurate travel-time estimate.
+
 ## Variants and alternate branches
 
 Create base variant A, then **Duplicate as route B** to make an editable option.

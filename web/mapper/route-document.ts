@@ -24,8 +24,9 @@ export function fromLegacy(source: any, documentID: string): RouteDocument {
         stops = geometry.filter((_: any, i: number) => i % step === 0 || i === geometry.length - 1).map((p: any) => point(p.coordinate));
     }
     const first = toCoordinate(stops[0]), last = toCoordinate(stops.at(-1));
-    doc.closed = stops.length > 2 && coordinateDistanceMeters(first, last) < 1;
-    if (doc.closed)
+    const duplicateEnd = stops.length > 2 && coordinateDistanceMeters(first, last) < 1;
+    doc.closed = duplicateEnd || (source.Annotations?.laps > 1 && coordinateDistanceMeters(geometry[0].coordinate,geometry.at(-1).coordinate) <= 20);
+    if (duplicateEnd)
         stops = stops.slice(0, -1);
     doc.waypoints = stops.map((p: any) => ({ id: id(), coordinate: toCoordinate(p) }));
     let previous = 0;
@@ -56,6 +57,7 @@ export function fromLegacy(source: any, documentID: string): RouteDocument {
     doc.markers = (a.markers || []).flatMap((m: any) => { const anchor = routeOffsetAnchor(doc, m.distanceM / distance); return anchor ? [{ id: m.id, anchor, label: m.label, kind: ({ REGROUP: 'regroup', WATER: 'water', CAUTION: 'hazard' } as any)[m.type] || 'regroup' }] : []; });
     if (a.surface)
         doc.extensions = { 'retki.surfaces': { primary: { geometry: geometryKey(doc), report: a.surface } } };
+    if (a.laps > 1) doc.extensions = {...doc.extensions,'retki.circuit':{primary:a.laps}};
     return doc;
 }
 export function documentFromSavedRoute(initial: any, documentID = initial?.ID || "new"): RouteDocument {

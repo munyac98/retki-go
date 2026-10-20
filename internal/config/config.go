@@ -9,43 +9,44 @@ import (
 )
 
 type Config struct {
-	Environment          string        `env:"APP_ENV" envDefault:"development"`
-	HTTPAddress          string        `env:"HTTP_ADDR" envDefault:":3001"`
-	Release              string        `env:"RELEASE_SHA" envDefault:"local"`
-	DatabaseURL          string        `env:"DATABASE_URL"`
-	DatabaseMaxConns     int32         `env:"DATABASE_MAX_CONNS" envDefault:"10"`
-	DatabaseMinConns     int32         `env:"DATABASE_MIN_CONNS" envDefault:"1"`
-	DatabaseQueryLimit   time.Duration `env:"DATABASE_QUERY_TIMEOUT" envDefault:"5s"`
-	DatabasePingLimit    time.Duration `env:"DATABASE_PING_TIMEOUT" envDefault:"2s"`
-	RedisURL             string        `env:"REDIS_URL"`
-	RedisPingLimit       time.Duration `env:"REDIS_PING_TIMEOUT" envDefault:"1s"`
-	TrustProxyHeaders    bool          `env:"TRUST_PROXY_HEADERS" envDefault:"false"`
-	LaunchDarklySDKKey   string        `env:"LAUNCHDARKLY_SDK_KEY"`
-	FlagInitTimeout      time.Duration `env:"FEATURE_FLAG_INIT_TIMEOUT" envDefault:"5s"`
-	ResendAPIKey         string        `env:"RESEND_API_KEY"`
-	EmailFrom            string        `env:"EMAIL_FROM" envDefault:"sign-in@send.retki.ca"`
-	LoginCodeTTL         time.Duration `env:"LOGIN_CODE_TTL" envDefault:"10m"`
-	SessionTTL           time.Duration `env:"SESSION_TTL" envDefault:"720h"`
-	SecureCookies        bool          `env:"SECURE_COOKIES" envDefault:"false"`
-	DevAuthBypass        bool          `env:"DEV_AUTH_BYPASS" envDefault:"false"`
-	MapboxPublicToken    string        `env:"MAPBOX_PUBLIC_TOKEN"`
-	MapboxRoutingToken   string        `env:"MAPBOX_ROUTING_TOKEN"`
-	MapboxGeocodingToken string        `env:"MAPBOX_GEOCODING_TOKEN"`
-	MapboxDirectionsURL  string        `env:"MAPBOX_DIRECTIONS_URL" envDefault:"https://api.mapbox.com/directions/v5/mapbox"`
-	MapboxGeocodingURL   string        `env:"MAPBOX_GEOCODING_URL" envDefault:"https://api.mapbox.com/search/geocode/v6/forward"`
-	GeocodingTimeout     time.Duration `env:"GEOCODING_TIMEOUT" envDefault:"3s"`
-	RoutingProvider      string        `env:"ROUTING_PROVIDER" envDefault:"brouter"`
-	BRouterURL           string        `env:"BROUTER_URL" envDefault:"https://brouter.de/brouter"`
-	RoutingTimeout       time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
-	SurfaceURL           string        `env:"SURFACE_ANALYSIS_URL"`
-	OTLPEndpoint         string        `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
-	TraceSampleRatio     float64       `env:"OTEL_TRACE_SAMPLE_RATIO" envDefault:"0.1"`
-	TelemetryShutdown    time.Duration `env:"OTEL_SHUTDOWN_TIMEOUT" envDefault:"5s"`
-	ReadHeaderTimeout    time.Duration `env:"HTTP_READ_HEADER_TIMEOUT" envDefault:"5s"`
-	ReadTimeout          time.Duration `env:"HTTP_READ_TIMEOUT" envDefault:"15s"`
-	WriteTimeout         time.Duration `env:"HTTP_WRITE_TIMEOUT" envDefault:"30s"`
-	IdleTimeout          time.Duration `env:"HTTP_IDLE_TIMEOUT" envDefault:"60s"`
-	ShutdownTimeout      time.Duration `env:"HTTP_SHUTDOWN_TIMEOUT" envDefault:"10s"`
+	Environment           string        `env:"APP_ENV" envDefault:"development"`
+	HTTPAddress           string        `env:"HTTP_ADDR" envDefault:":3001"`
+	Release               string        `env:"RELEASE_SHA" envDefault:"local"`
+	DatabaseURL           string        `env:"DATABASE_URL"`
+	DatabaseMaxConns      int32         `env:"DATABASE_MAX_CONNS" envDefault:"10"`
+	DatabaseMinConns      int32         `env:"DATABASE_MIN_CONNS" envDefault:"1"`
+	DatabaseQueryLimit    time.Duration `env:"DATABASE_QUERY_TIMEOUT" envDefault:"5s"`
+	DatabasePingLimit     time.Duration `env:"DATABASE_PING_TIMEOUT" envDefault:"2s"`
+	RedisURL              string        `env:"REDIS_URL"`
+	RedisPingLimit        time.Duration `env:"REDIS_PING_TIMEOUT" envDefault:"1s"`
+	TrustProxyHeaders     bool          `env:"TRUST_PROXY_HEADERS" envDefault:"false"`
+	Route3DPreviewEnabled bool          `env:"ROUTE_3D_PREVIEW_ENABLED" envDefault:"false"`
+	LaunchDarklySDKKey    string        `env:"LAUNCHDARKLY_SDK_KEY"`
+	FlagInitTimeout       time.Duration `env:"FEATURE_FLAG_INIT_TIMEOUT" envDefault:"5s"`
+	ResendAPIKey          string        `env:"RESEND_API_KEY"`
+	EmailFrom             string        `env:"EMAIL_FROM" envDefault:"sign-in@send.retki.ca"`
+	LoginCodeTTL          time.Duration `env:"LOGIN_CODE_TTL" envDefault:"10m"`
+	SessionTTL            time.Duration `env:"SESSION_TTL" envDefault:"720h"`
+	SecureCookies         bool          `env:"SECURE_COOKIES" envDefault:"false"`
+	DevAuthBypass         bool          `env:"DEV_AUTH_BYPASS" envDefault:"false"`
+	MapboxPublicToken     string        `env:"MAPBOX_PUBLIC_TOKEN"`
+	MapboxRoutingToken    string        `env:"MAPBOX_ROUTING_TOKEN"`
+	MapboxGeocodingToken  string        `env:"MAPBOX_GEOCODING_TOKEN"`
+	MapboxDirectionsURL   string        `env:"MAPBOX_DIRECTIONS_URL" envDefault:"https://api.mapbox.com/directions/v5/mapbox"`
+	MapboxGeocodingURL    string        `env:"MAPBOX_GEOCODING_URL" envDefault:"https://api.mapbox.com/search/geocode/v6/forward"`
+	GeocodingTimeout      time.Duration `env:"GEOCODING_TIMEOUT" envDefault:"3s"`
+	RoutingProvider       string        `env:"ROUTING_PROVIDER" envDefault:"brouter"`
+	BRouterURL            string        `env:"BROUTER_URL" envDefault:"https://brouter.de/brouter"`
+	RoutingTimeout        time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
+	SurfaceURL            string        `env:"SURFACE_ANALYSIS_URL"`
+	OTLPEndpoint          string        `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
+	TraceSampleRatio      float64       `env:"OTEL_TRACE_SAMPLE_RATIO" envDefault:"0.1"`
+	TelemetryShutdown     time.Duration `env:"OTEL_SHUTDOWN_TIMEOUT" envDefault:"5s"`
+	ReadHeaderTimeout     time.Duration `env:"HTTP_READ_HEADER_TIMEOUT" envDefault:"5s"`
+	ReadTimeout           time.Duration `env:"HTTP_READ_TIMEOUT" envDefault:"15s"`
+	WriteTimeout          time.Duration `env:"HTTP_WRITE_TIMEOUT" envDefault:"30s"`
+	IdleTimeout           time.Duration `env:"HTTP_IDLE_TIMEOUT" envDefault:"60s"`
+	ShutdownTimeout       time.Duration `env:"HTTP_SHUTDOWN_TIMEOUT" envDefault:"10s"`
 }
 
 func Load() (Config, error) {

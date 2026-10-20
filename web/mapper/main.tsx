@@ -1,3 +1,5 @@
+import '../../internal/web/assets/route-flyover.css';
+import {activeCircuitLaps} from './circuit';
 import '../../internal/web/assets/route-visuals.js';
 import {createRoot} from 'react-dom/client';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -38,6 +40,8 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
  mapClimbs=bindMapClimbs(map);
  let disposed=false, request:AbortController|undefined;
+ let flyover:{update():void;destroy():void}|undefined;
+ if(root.getAttribute('data-preview-3d-enabled')==='true')void import('./route-flyover').then(({mountRouteFlyover})=>{if(!disposed)flyover=mountRouteFlyover(map,()=>flattened(getDocument()));});
  let lastSegments:any=null;
  let userMoved=false;
  const trackMove=(event:any)=>{if(event.originalEvent)userMoved=true;};
@@ -71,7 +75,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  retryElevation=retry;
  const unbindHover=bindProfileHover(map,()=>editor.document,()=>activeProfileControls);
  map.scrollZoom.enable();
- return {setDocument:enrich,destroy(){mapClimbs?.destroy();mapClimbs=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
+ return {setDocument(doc){enrich(doc);flyover?.update();},destroy(){flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
@@ -88,6 +92,7 @@ function App(){
  const climbsOpen=openPanel==='climbs',sectionsOpen=openPanel==='sections',reviewOpen=openPanel==='review';
  const [showClimbs,setShowClimbs]=useState(false);
  const [selectedSectionId,setSelectedSectionId]=useState<string>();
+ const laps=activeCircuitLaps(document);
  const points=useMemo(()=>flattened(document),[document.segments,document.activeVariantId]);
  const analysis=useMemo(()=>(window as any).RetkiRouteVisuals.analyzeElevation(points) as ElevationAnalysis|null,[points]);
  useEffect(()=>{mapClimbs?.update(analysis,showClimbs);},[analysis,showClimbs]);
@@ -101,12 +106,13 @@ function App(){
   if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  },{
+  laps,
   ...(selecting?{onSelectRange:(start:number,end:number)=>setRange([start,end])}:{}),
   onToggleSelection:toggleSectionSelection,
   onToggleClimbs:()=>openInspector(climbsOpen?null:'climbs'),climbsOpen,
   onToggleMapClimbs:()=>setShowClimbs(!showClimbs),mapClimbsVisible:showClimbs,
   onManageSections:toggleSections,sectionsOpen,
- });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,sectionsOpen,showClimbs]);
+ });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,sectionsOpen,showClimbs,laps]);
  useEffect(()=>{
   const selected=document.sections.find(section=>section.id===selectedSectionId);
   const start=selected&&routeAnchorOffset(document,selected.start),end=selected&&routeAnchorOffset(document,selected.end);

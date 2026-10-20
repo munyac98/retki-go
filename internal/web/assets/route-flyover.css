@@ -1,0 +1,10 @@
+.retki-flyover { position: absolute; z-index: 6; top: 84px; right: 88px; max-width: 260px; border: 1px solid #d5dfd5; border-radius: 10px; background: #fff; box-shadow: 0 4px 20px #14271d22; color: #283e36; font: 12px/1.5 system-ui,sans-serif; }
+.retki-flyover summary { cursor: pointer; padding: 9px 12px; font-weight: 400; }
+.retki-flyover summary small { margin-left: 8px; color: #73766f; }
+.retki-flyover-controls { display: grid; gap: 10px; padding: 0 12px 12px; }
+.retki-flyover-controls p { margin: 0; font-size: 11px; }
+.retki-flyover-controls > div { display: flex; gap: 6px; }
+.retki-flyover-controls button { padding: 6px 10px; border: 1px solid #d5dfd5; border-radius: 6px; background: #fff; color: #283e36; font-size: 12px; font-weight: 400; }
+.retki-flyover-controls label { display: grid; gap: 4px; }
+.retki-flyover-controls input { width: 100%; }
+@media(max-width:760px) { .retki-flyover { top: 100px; right: 8px; max-width: calc(100vw - 16px); } }

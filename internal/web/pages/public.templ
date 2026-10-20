@@ -49,6 +49,7 @@ func placeCategory(category places.Category) string {
 }
 
 type PublicRideView struct {
+ Preview3D bool
 	DatesAfter   string
 	DatesBefore  string
 	PageVariant  string
@@ -156,7 +157,7 @@ templ PublicRidePage(view PublicRideView) {
 						if view.Route != nil && view.MapboxToken != "" {
 							<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
 							<div class="public-route-stage">
-								<div id="public-route-map" data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+								<div id="public-route-map" data-preview-3d-enabled={ fmt.Sprint(view.Preview3D) } data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
 								<aside id="public-route-legend" class="public-route-legend" aria-label="Route legend" hidden></aside>
 							</div>
 							<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
@@ -178,6 +179,9 @@ templ PublicRidePage(view PublicRideView) {
 		if view.SelectedDate != nil && view.Route != nil && view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
 			<link rel="stylesheet" href={ asset("/assets/elevation-profile.css") }/>
+            if view.Preview3D {
+                <link rel="stylesheet" href={ asset("/assets/route-flyover.css") }/>
+            }
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
 		}
 	}
