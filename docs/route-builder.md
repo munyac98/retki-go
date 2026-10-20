@@ -150,6 +150,8 @@ Climb entries show average grade and estimated maximum grade; descents show aver
 
 ## Surface estimates
 
+The map and summaries use three categories: **Paved**, **Unpaved** and **Unknown**. Gravel, compacted, dirt and other explicitly unpaved materials share one overlay; adjacent spans in the same category merge for display and section creation. Rough paving remains paved. Detailed provider classifications remain in the saved report rather than cluttering the interface. Surface material alone does not establish technical MTB difficulty. Explicit MTB difficulty tags are not yet preserved or displayed by this integration.
+
 Surface tags returned with a BRouter routing leg appear immediately, without a second provider request or debounce delay. A bounded browser-local cache retains exact tagged edges on unchanged parts while editing; newly shaped edges stay unknown until evidence exists. Complete native coverage is assembled and saved as a geometry-keyed report locally. Unknown entries cannot erase explicit cached tags. Valid saved reports are reused and seed that same edge cache.
 
 When native coverage is incomplete, surface checks run automatically after editing pauses, using the authorized Go endpoint. The first remote check waits two seconds; remote background checks start at most once every 15 seconds. Local report assembly does not consume that cooldown. Changing the shape or variant cancels stale work, while routing-status or height-only updates do not clear current highlights. Failed checks wait for **Retry surface detection** or a new shape; **Refresh surfaces** reuses available native evidence or requests a remote check. Automatic report updates do not consume an undo step. Checks

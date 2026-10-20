@@ -5,8 +5,14 @@ export function geometryKey(doc:RouteDocument){const cached=geometryKeys.get(doc
 export function surfaceReport(doc:RouteDocument):any {const reports=doc.extensions?.['retki.surfaces'] as any;const entry=reports?.[doc.activeVariantId || 'primary'] || reports?.primary;return entry?.geometry===geometryKey(doc)?entry.report:undefined;}
 export function reportFacts(doc:RouteDocument,report:any){
  if(!Array.isArray(report?.segments) || !report.segments.length || !Number.isFinite(report.totalMeters) || !(report.totalMeters>0) || !(routeDistanceMeters(doc)>0))return undefined;
+ const spans:{kind:string;lengthMeters:number}[]=[];
+ for(const segment of report.segments){
+  const kind=surfaceCategory(segment.kind).key,last=spans.at(-1);
+  if(last?.kind===kind)last.lengthMeters+=segment.lengthMeters;
+  else spans.push({kind,lengthMeters:segment.lengthMeters});
+ }
  let meters=0;
- return report.segments.flatMap((segment:any,i:number)=>{
+ return spans.flatMap((segment,i)=>{
   const start=routeOffsetAnchor(doc,Math.min(1,meters/report.totalMeters));
   meters+=segment.lengthMeters;
   const end=routeOffsetAnchor(doc,Math.min(1,meters/report.totalMeters));
@@ -79,9 +85,10 @@ export async function hashedSurfaceReport(doc:RouteDocument,report:any){
 
 export function isUnpavedSurfaceFact(fact: RouteSpanFact) {
   return fact.data?.unpaved === true
-    || ["compacted", "dirt", "gravel", "path", "impassable", "unpaved"].includes(String(fact.value));
+    || surfaceCategory(String(fact.value)).key === 'unpaved';
 }
 
 export function surfaceLabel(value: string) {
-  return value.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+  return surfaceCategory(value).label;
 }
+export function surfaceCategory(value:string):{key:'paved'|'unpaved'|'unknown';label:string;color:string}{return (window as any).RetkiRouteVisuals.surfaceCategory(value);}

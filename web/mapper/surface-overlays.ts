@@ -1,5 +1,5 @@
 import { sliceLine, type Coordinate, type RouteDocument, type RouteSpanFact } from '@the-mapper/engine';
-import { isUnpavedSurfaceFact, surfaceLabel } from './surfaces';
+import { isUnpavedSurfaceFact, surfaceCategory } from './surfaces';
 /** Shared overlays for editor and public map; no host draws its own route layers. */
 export function surfaceOverlays(route: RouteDocument, facts: readonly RouteSpanFact[]) {
     return facts.filter(isUnpavedSurfaceFact).flatMap(fact => {
@@ -30,11 +30,11 @@ function routeSpanGeometry(route: RouteDocument, fact: RouteSpanFact) {
     return coordinates.length < 2 ? undefined : { type: "LineString" as const, coordinates };
 }
 export function surfaceLegendEntries(facts: readonly RouteSpanFact[]) {
-    return [...new Set(facts.filter(isUnpavedSurfaceFact).map(({ value }) => String(value)))].map((value) => {
+    return [...new Set(facts.filter(isUnpavedSurfaceFact).map(({ value }) => surfaceCategory(String(value)).key))].map((value) => {
         const appearance = surfaceAppearance(value);
         return {
             id: `surface:${value}`,
-            label: `${surfaceLabel(value)} surface`,
+            label: surfaceCategory(value).label,
             color: appearance.color,
             decoration: appearance.decoration,
         };
@@ -47,16 +47,5 @@ export function surfaceStatusText(facts: readonly RouteSpanFact[]) {
         : `Surfaces checked · ${unpaved} unpaved ${unpaved === 1 ? "span" : "spans"}`;
 }
 function surfaceAppearance(value: string) {
-    const dotted = "dotted" as const;
-    switch (value) {
-        case "paved_smooth": return { color: "#0d9488", decorationColor: "#134e4a" };
-        case "paved": return { color: "#2563eb", decorationColor: "#1e3a8a" };
-        case "paved_rough": return { color: "#7c3aed", decorationColor: "#3b0764" };
-        case "gravel": return { color: "#f59e0b", decorationColor: "#451a03", decoration: dotted };
-        case "compacted": return { color: "#eab308", decorationColor: "#422006", decoration: dotted };
-        case "dirt": return { color: "#b45309", decorationColor: "#fffbeb", decoration: dotted };
-        case "path": return { color: "#a855f7", decorationColor: "#faf5ff", decoration: dotted };
-        case "impassable": return { color: "#dc2626", decorationColor: "#fff7ed", decoration: dotted };
-        default: return { color: "#64748b", decorationColor: "#0f172a", decoration: "dashed" as const };
-    }
+    return { color: surfaceCategory(value).color, decorationColor: '#451a03', decoration: 'dotted' as const };
 }

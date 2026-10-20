@@ -87,7 +87,7 @@ Climb entries also show estimated maximum gradient alongside the average. Descen
 
 ## Gravel and surface information
 
-Surface detection is implemented. BRouter surface tags appear as each routed leg arrives, without a second analysis request. Unchanged tagged stretches stay visible while editing other parts. When native coverage is incomplete, a bounded background analysis uses available provider/OSM surface tags after editing pauses. Results can distinguish paved, gravel, compacted, dirt, rough, other unpaved and unknown stretches. The interface shows known/unknown coverage and a distance breakdown, with optional highlighting of unpaved stretches. Detected unpaved ranges can also be added as sections.
+Surface detection is implemented. BRouter surface tags appear as each routed leg arrives, without a second analysis request. Unchanged tagged stretches stay visible while editing other parts. When native coverage is incomplete, a bounded background analysis uses available provider/OSM surface tags after editing pauses. The interface groups results into **Paved**, **Unpaved** and **Unknown**, with a distance breakdown and optional unpaved highlighting. Detailed material tags such as gravel, compacted and dirt stay stored in the report. Detected unpaved ranges can also be added as sections. Technical MTB difficulty is separate from surface material and is not currently classified by the application.
 
 Analysis is tied to the exact geometry. Unchanged reports can be reused; editing the path invalidates stale results. Manual/unrouted geometry is not silently presented as verified. Failed checks offer an explicit retry instead of repeatedly hammering the provider. Surface analysis does not move the route or consume an undo step.
 

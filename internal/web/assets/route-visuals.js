@@ -463,18 +463,27 @@
 	}
 
 	const surfaceDefinitions = {
-		gravel: { label: "Gravel", color: "#b45309" }, compacted: { label: "Compacted", color: "#a16207" },
-		dirt: { label: "Dirt / path", color: "#7c3f27" }, paved: { label: "Paved", color: "#0284c7" },
-		rough: { label: "Rough pavement", color: "#7c3aed" }, unknown: { label: "Unknown", color: "#737373" },
+		paved: { key: "paved", label: "Paved", color: "#0284c7" },
+		unpaved: { key: "unpaved", label: "Unpaved", color: "#b45309" },
+		unknown: { key: "unknown", label: "Unknown", color: "#737373" },
 	};
+	function surfaceCategory(kind) {
+		if (["paved", "rough", "paved_smooth", "paved_rough"].includes(kind)) return surfaceDefinitions.paved;
+		if (["gravel", "compacted", "dirt", "unpaved"].includes(kind)) return surfaceDefinitions.unpaved;
+		return surfaceDefinitions.unknown;
+	}
 	function renderSurfaceSummary(report, container) {
 		if (!container) return;
 		container.replaceChildren();
 		if (!report) { container.textContent = "Not checked yet."; return; }
 		container.hidden = false;
 		const title = document.createElement("strong"); title.textContent = "Mapped surface estimate"; container.append(title);
+		const totals = { paved: 0, unpaved: 0, unknown: 0 };
+		for (const [kind, meters] of Object.entries(report.totals || {})) {
+			if (Number.isFinite(meters) && meters > 0) totals[surfaceCategory(kind).key] += meters;
+		}
 		for (const [kind, definition] of Object.entries(surfaceDefinitions)) {
-			const meters = report.totals?.[kind] || 0; if (meters <= 0) continue;
+			const meters = totals[kind]; if (meters <= 0) continue;
 			const row = document.createElement("div"); row.className = "route-surface-row";
 			const label = document.createElement("span"); label.textContent = definition.label; label.style.setProperty("--surface-color", definition.color);
 			const value = document.createElement("span"); value.textContent = `${(meters / 1000).toFixed(1)} km · ${Math.round(meters / report.totalMeters * 100)}%`;
@@ -485,5 +494,5 @@
 		note.textContent = `${report.provider === "brouter-osm" ? "BRouter" : "Valhalla"} / OpenStreetMap estimate${Number.isNaN(checked.getTime()) ? "" : ` · Checked ${checked.toLocaleDateString()}`}`;
 		container.append(note);
 	}
-	window.RetkiRouteVisuals = { analyzeElevation, enrichElevationFromTerrain, nearestRouteDistance, renderElevationProfile, renderSurfaceSummary };
+	window.RetkiRouteVisuals = { analyzeElevation, enrichElevationFromTerrain, nearestRouteDistance, renderElevationProfile, renderSurfaceSummary, surfaceCategory };
 })();
