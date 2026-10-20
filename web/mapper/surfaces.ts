@@ -4,7 +4,7 @@ export function geometryKey(doc:RouteDocument){const cached=geometryKeys.get(doc
 
 export function surfaceReport(doc:RouteDocument):any {const reports=doc.extensions?.['retki.surfaces'] as any;const entry=reports?.[doc.activeVariantId || 'primary'] || reports?.primary;return entry?.geometry===geometryKey(doc)?entry.report:undefined;}
 export function reportFacts(doc:RouteDocument,report:any){
- if(!report?.segments?.length || !(report.totalMeters>0) || !(routeDistanceMeters(doc)>0))return undefined;
+ if(!Array.isArray(report?.segments) || !report.segments.length || !Number.isFinite(report.totalMeters) || !(report.totalMeters>0) || !(routeDistanceMeters(doc)>0))return undefined;
  let meters=0;
  return report.segments.flatMap((segment:any,i:number)=>{
   const start=routeOffsetAnchor(doc,Math.min(1,meters/report.totalMeters));

@@ -221,7 +221,7 @@ export function RouteBuilder({
     setSurfaceFacts(savedSurfaceFacts(route));
     setSurfaceError(undefined);
     setSurfaceStatus("idle");
-  }, [enrichmentProvider, hasManualGeometry, plannerState.status, route.segments]);
+  }, [enrichmentProvider, hasManualGeometry, plannerState.status, route.segments, route.activeVariantId]);
   useEffect(() => {
     if (plannerState.status === "success") {
       pendingWaypointAddition.current = undefined;

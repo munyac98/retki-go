@@ -107,43 +107,43 @@
 			e.hidden = !0, e.replaceChildren();
 			return;
 		}
-		let { samples: u, total: d } = l, f = s.get(e), p = f?.points === t ? [...f.view] : [0, d], m = p[0], h = !1, g = !1, _ = null, v = null, y = f?.points === t && !!f.grades, b = 0, ee = 0, te = 0, x = 0, S = 0, C = 0, ne = 0, re = 1, w = (e, t = {}) => {
+		let { samples: u, total: d } = l, f = s.get(e), p = f?.points === t ? [...f.view] : [0, d], m = p[0], h = !1, g = !1, _ = null, v = null, y = f?.points === t && !!f.grades, b = 0, x = 0, ee = 0, S = 0, C = 0, w = 0, te = 0, ne = 1, T = (e, t = {}) => {
 			let n = document.createElementNS("http://www.w3.org/2000/svg", e);
 			for (let [e, r] of Object.entries(t)) n.setAttribute(e, String(r));
 			return n;
-		}, T = w("svg", { "aria-hidden": "true" }), E = `elevation-fill-${++o}`, D = w("defs"), O = w("linearGradient", {
-			id: E,
+		}, E = T("svg", { "aria-hidden": "true" }), D = `elevation-fill-${++o}`, re = T("defs"), O = T("linearGradient", {
+			id: D,
 			x1: 0,
 			y1: 0,
 			x2: 0,
 			y2: 1
 		});
-		O.append(w("stop", {
+		O.append(T("stop", {
 			offset: "0%",
 			"stop-color": "#40947c",
 			"stop-opacity": .28
-		}), w("stop", {
+		}), T("stop", {
 			offset: "100%",
 			"stop-color": "#40947c",
 			"stop-opacity": .025
-		})), D.append(O);
-		let k = w("g", { class: "elevation-profile__grid" }), ie = w("path", {
+		})), re.append(O);
+		let k = T("g", { class: "elevation-profile__grid" }), ie = T("path", {
 			class: "elevation-profile__fill",
-			fill: `url(#${E})`
-		}), ae = w("path", { class: "elevation-profile__line" }), oe = w("g", { class: "elevation-profile__grades" }), A = w("line", {
+			fill: `url(#${D})`
+		}), ae = T("path", { class: "elevation-profile__line" }), oe = T("g", { class: "elevation-profile__grades" }), A = T("line", {
 			class: "elevation-profile__cursor",
 			visibility: "hidden"
-		}), j = w("circle", {
+		}), j = T("circle", {
 			class: "elevation-profile__cursor-point",
 			r: 4.5,
 			visibility: "hidden"
-		}), M = w("rect", {
+		}), M = T("rect", {
 			class: "elevation-profile__selection",
 			visibility: "hidden",
 			fill: "#0f766e",
 			"fill-opacity": .15
 		});
-		T.append(D, k, ie, M, ae, oe, A, j);
+		E.append(re, k, ie, M, ae, oe, A, j);
 		let se = document.createElement("div");
 		se.className = "elevation-profile__header";
 		let ce = document.createElement("span");
@@ -158,11 +158,15 @@
 			let a = document.createElement("span");
 			return a.textContent = t, i.append(a), i.addEventListener("click", r), le.append(i), i;
 		}, F = P("Zoom profile", "Zoom", "<circle cx=\"10\" cy=\"10\" r=\"6\"/><path d=\"m15 15 5 5M7 10h6M10 7v6\"/>", () => {
-			g = !g, F.setAttribute("aria-pressed", String(g)), F.title = g ? "Drag across the profile to zoom. Escape cancels." : "Zoom profile", T.style.touchAction = g ? "none" : "pan-y", T.style.cursor = g ? "zoom-in" : "crosshair";
+			g = !g, F.setAttribute("aria-pressed", String(g)), F.title = g ? "Drag across the profile to zoom. Escape cancels." : "Zoom profile", E.style.touchAction = g ? "none" : "pan-y", E.style.cursor = g ? "zoom-in" : "crosshair";
 		});
 		F.setAttribute("aria-pressed", "false"), F.disabled = !!c.onSelectRange;
 		let ue = P("Reset profile zoom", "Reset", "<path d=\"M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5\"/>", () => he(0, d));
-		ue.hidden = p[0] === 0 && p[1] === d, c.onToggleSelection && P("Select section", "Add section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", c.onToggleSelection).setAttribute("aria-pressed", String(!!c.onSelectRange)), c.onManageSections && P(c.sectionCount == null ? "Manage sections" : "Show sections", c.sectionCount == null ? "Sections" : `Sections ${c.sectionCount}`, "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", c.onManageSections).setAttribute("aria-pressed", String(!!c.sectionsOpen)), c.onToggleClimbs && P("Inspect climbs", `Climbs ${l.climbs.length}`, "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/>", c.onToggleClimbs).setAttribute("aria-pressed", String(!!c.climbsOpen));
+		if (ue.hidden = p[0] === 0 && p[1] === d, c.onToggleSelection && P("Select section", "Add section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", c.onToggleSelection).setAttribute("aria-pressed", String(!!c.onSelectRange)), c.onManageSections && P(c.sectionCount == null ? "Manage sections" : "Show sections", c.sectionCount == null ? "Sections" : `Sections ${c.sectionCount}`, "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", c.onManageSections).setAttribute("aria-pressed", String(!!c.sectionsOpen)), c.onToggleMapClimbs) {
+			let e = P("Show climbs on map", "Map climbs", "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/><path d=\"M17 3v5m-2-2 2 2 2-2\"/>", c.onToggleMapClimbs);
+			e.setAttribute("aria-pressed", String(!!c.mapClimbsVisible)), e.disabled = l.climbs.length === 0, e.title = l.climbs.length ? c.mapClimbsVisible ? "Hide climb highlights and labels" : "Show climb highlights and labels on the map" : "No sustained climbs detected";
+		}
+		c.onToggleClimbs && P("Inspect climbs", `Climbs ${l.climbs.length}`, "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/>", c.onToggleClimbs).setAttribute("aria-pressed", String(!!c.climbsOpen));
 		let de = document.createElement("div");
 		de.className = "elevation-profile__grade-legend";
 		let fe = [
@@ -200,10 +204,10 @@
 		});
 		pe.setAttribute("aria-pressed", String(y)), pe.disabled = d < 50, d < 50 && (pe.title = "Grade coloring needs at least 50 metres of elevation data."), se.append(ce, le, N);
 		let I = document.createElement("span");
-		I.className = "elevation-profile__detail", I.hidden = !0, e.replaceChildren(se, de, T, I), e.setAttribute("role", "region"), e.setAttribute("aria-label", `Elevation profile over ${(d / 1e3).toFixed(1)} kilometres. Left and right arrows inspect distance, height and estimated grade. Plus and minus zoom. Grade uses up to 200 metres.`), e.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End + - Escape"), e.tabIndex = 0, e.hidden = !1;
+		I.className = "elevation-profile__detail", I.hidden = !0, e.replaceChildren(se, de, E, I), e.setAttribute("role", "region"), e.setAttribute("aria-label", `Elevation profile over ${(d / 1e3).toFixed(1)} kilometres. Left and right arrows inspect distance, height and estimated grade. Plus and minus zoom. Grade uses up to 200 metres.`), e.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End + - Escape"), e.tabIndex = 0, e.hidden = !1;
 		let L = (e) => ({
-			x: 48 + (e.distance - p[0]) / (p[1] - p[0]) * (S - 48),
-			y: C - (e.elevation - ne) / (re - ne) * (C - 8)
+			x: 48 + (e.distance - p[0]) / (p[1] - p[0]) * (C - 48),
+			y: w - (e.elevation - te) / (ne - te) * (w - 8)
 		});
 		function R() {
 			h = !1, A.setAttribute("visibility", "hidden"), j.setAttribute("visibility", "hidden"), I.hidden = !0, r?.(null);
@@ -215,9 +219,9 @@
 			let o = a === null ? "" : ` · ~${a >= 0 ? "+" : ""}${a.toFixed(1)}% grade`;
 			I.textContent = `${Number((n.distance / 1e3).toFixed(2))} km · ${Math.round(n.elevation)} m${o}`, I.hidden = !1;
 			let s = I.offsetWidth / 2 + 8;
-			I.style.left = `${te + Math.max(s, Math.min(b - s, i.x))}px`;
-			let c = x + i.y - I.offsetHeight - 12;
-			I.style.top = `${c >= x - 2 ? c : x + i.y + 12}px`, t && r?.({
+			I.style.left = `${ee + Math.max(s, Math.min(b - s, i.x))}px`;
+			let c = S + i.y - I.offsetHeight - 12;
+			I.style.top = `${c >= S - 2 ? c : S + i.y + 12}px`, t && r?.({
 				...n.point,
 				elevation: n.elevation
 			});
@@ -227,16 +231,16 @@
 			let n = Math.max(p[0], Math.min(e, t) * d), r = Math.min(p[1], Math.max(e, t) * d);
 			r <= n ? M.setAttribute("visibility", "hidden") : (M.setAttribute("x", L({
 				distance: n,
-				elevation: ne
-			}).x), M.setAttribute("width", (r - n) / (p[1] - p[0]) * (S - 48)), M.setAttribute("y", 8), M.setAttribute("height", C - 8), M.setAttribute("visibility", "visible"));
+				elevation: te
+			}).x), M.setAttribute("width", (r - n) / (p[1] - p[0]) * (C - 48)), M.setAttribute("y", 8), M.setAttribute("height", w - 8), M.setAttribute("visibility", "visible"));
 		}
 		function me() {
 			e.classList.toggle("is-grade", y), de.hidden = !y, pe.setAttribute("aria-pressed", String(y));
-			let t = T.getBoundingClientRect();
+			let t = E.getBoundingClientRect();
 			if (!t.width || !t.height) return;
-			b = t.width, ee = t.height;
+			b = t.width, x = t.height;
 			let n = e.getBoundingClientRect();
-			te = t.left - n.left, x = t.top - n.top, S = b - 16, C = ee - 22;
+			ee = t.left - n.left, S = t.top - n.top, C = b - 16, w = x - 22;
 			let r = [
 				l.at(p[0]),
 				...u.filter((e) => e.distance > p[0] && e.distance < p[1]),
@@ -244,21 +248,21 @@
 			], i = Infinity, a = -Infinity;
 			for (let e of r) i = Math.min(i, e.elevation), a = Math.max(a, e.elevation);
 			let o = Math.max(a - i, 10);
-			ne = i - o * .08, re = a + o * .12;
+			te = i - o * .08, ne = a + o * .12;
 			let s = l.range(...p);
-			N.innerHTML = `<span title="${p[0] || p[1] < d ? "Visible range ascent" : "Total ascent"}">↑ ${Math.round(s.ascentM)} m</span><span title="${p[0] || p[1] < d ? "Visible range descent" : "Total descent"}">↓ ${Math.round(s.descentM)} m</span>`, T.setAttribute("viewBox", `0 0 ${b} ${ee}`), k.replaceChildren();
+			N.innerHTML = `<span title="${p[0] || p[1] < d ? "Visible range ascent" : "Total ascent"}">↑ ${Math.round(s.ascentM)} m</span><span title="${p[0] || p[1] < d ? "Visible range descent" : "Total descent"}">↓ ${Math.round(s.descentM)} m</span>`, E.setAttribute("viewBox", `0 0 ${b} ${x}`), k.replaceChildren();
 			for (let e = 0; e < 3; e++) {
 				let t = i + (a - i) * e / 2, n = L({
 					distance: p[0],
 					elevation: t
 				}).y;
-				if (k.append(w("line", {
+				if (k.append(T("line", {
 					x1: 48,
-					x2: S,
+					x2: C,
 					y1: n,
 					y2: n
 				})), e === 0 || a - i >= 4) {
-					let e = w("text", {
+					let e = T("text", {
 						x: 39,
 						y: n + 3,
 						"text-anchor": "end"
@@ -268,9 +272,9 @@
 			}
 			let c = b < 500 ? 2 : 5;
 			for (let e = 0; e <= c; e++) {
-				let t = w("text", {
-					x: 48 + e / c * (S - 48),
-					y: ee - 4,
+				let t = T("text", {
+					x: 48 + e / c * (C - 48),
+					y: x - 4,
 					"text-anchor": e === 0 ? "start" : e === c ? "end" : "middle"
 				});
 				t.textContent = `${Number(((p[0] + (p[1] - p[0]) * e / c) / 1e3).toFixed(2))} km`, k.append(t);
@@ -298,7 +302,7 @@
 					e[a].push(`M${o.x.toFixed(1)},${o.y.toFixed(1)} L${s.x.toFixed(1)},${s.y.toFixed(1)}`);
 				}
 				e.forEach((e, t) => {
-					e.length && oe.append(w("path", {
+					e.length && oe.append(T("path", {
 						d: e.join(" "),
 						fill: "none",
 						stroke: fe[t].color,
@@ -308,7 +312,7 @@
 					}));
 				});
 			}
-			ae.setAttribute("d", g), ie.setAttribute("d", `${g} L${S},${C} L48,${C} Z`), A.setAttribute("y1", 8), A.setAttribute("y2", C), h && z(m, !1), v && B(...v);
+			ae.setAttribute("d", g), ie.setAttribute("d", `${g} L${C},${w} L48,${w} Z`), A.setAttribute("y1", 8), A.setAttribute("y2", w), h && z(m, !1), v && B(...v);
 		}
 		function he(n, r) {
 			let i = Math.max(0, Math.min(d, n)), a = Math.max(0, Math.min(d, r));
@@ -316,10 +320,10 @@
 				points: t,
 				view: p,
 				grades: y
-			}), g = !1, F.setAttribute("aria-pressed", "false"), F.title = "Zoom profile", T.style.touchAction = c.onSelectRange ? "none" : "pan-y", T.style.cursor = "crosshair", ue.hidden = i === 0 && a === d, R(), me());
+			}), g = !1, F.setAttribute("aria-pressed", "false"), F.title = "Zoom profile", E.style.touchAction = c.onSelectRange ? "none" : "pan-y", E.style.cursor = "crosshair", ue.hidden = i === 0 && a === d, R(), me());
 		}
 		let V = (e) => {
-			let t = Math.max(0, Math.min(1, (e.clientX - T.getBoundingClientRect().left - 48) / (S - 48)));
+			let t = Math.max(0, Math.min(1, (e.clientX - E.getBoundingClientRect().left - 48) / (C - 48)));
 			return (p[0] + t * (p[1] - p[0])) / d;
 		}, ge = (e) => {
 			z(V(e) * d), (c.onSelectRange || g) && e.button === 0 && (_ = {
@@ -327,18 +331,18 @@
 				x: e.clientX,
 				id: e.pointerId,
 				zoom: g
-			}, T.setPointerCapture(e.pointerId));
+			}, E.setPointerCapture(e.pointerId));
 		}, _e = (e) => {
 			z(V(e) * d), _ && B(_.start, V(e));
 		}, ve = (e) => {
 			if (!_) return;
 			let { start: t, x: n, zoom: r } = _, i = V(e);
-			_ = null, T.hasPointerCapture(e.pointerId) && T.releasePointerCapture(e.pointerId), Math.abs(e.clientX - n) >= 4 && Math.abs(i - t) * d >= (r ? 25 : 1) ? r ? (v = null, M.setAttribute("visibility", "hidden"), he(Math.min(t, i) * d, Math.max(t, i) * d)) : c.onSelectRange(Math.min(t, i), Math.max(t, i)) : (v = null, M.setAttribute("visibility", "hidden"));
+			_ = null, E.hasPointerCapture(e.pointerId) && E.releasePointerCapture(e.pointerId), Math.abs(e.clientX - n) >= 4 && Math.abs(i - t) * d >= (r ? 25 : 1) ? r ? (v = null, M.setAttribute("visibility", "hidden"), he(Math.min(t, i) * d, Math.max(t, i) * d)) : c.onSelectRange(Math.min(t, i), Math.max(t, i)) : (v = null, M.setAttribute("visibility", "hidden"));
 		}, ye = () => {
-			_ && T.hasPointerCapture(_.id) && T.releasePointerCapture(_.id), _ = null, v = null, M.setAttribute("visibility", "hidden"), R();
+			_ && E.hasPointerCapture(_.id) && E.releasePointerCapture(_.id), _ = null, v = null, M.setAttribute("visibility", "hidden"), R();
 		}, be = () => z(m), xe = (t) => {
 			if (t.target === e) {
-				if (t.key === "Escape") ye(), g = !1, F.setAttribute("aria-pressed", "false"), T.style.touchAction = c.onSelectRange ? "none" : "pan-y", T.style.cursor = "crosshair";
+				if (t.key === "Escape") ye(), g = !1, F.setAttribute("aria-pressed", "false"), E.style.touchAction = c.onSelectRange ? "none" : "pan-y", E.style.cursor = "crosshair";
 				else if ([
 					"ArrowLeft",
 					"ArrowRight",
@@ -356,11 +360,11 @@
 				}
 			}
 		};
-		c.onSelectRange && (T.style.touchAction = "none", T.style.cursor = "crosshair"), T.addEventListener("pointermove", _e), T.addEventListener("pointerdown", ge), T.addEventListener("pointerup", ve), T.addEventListener("pointerleave", () => {
+		c.onSelectRange && (E.style.touchAction = "none", E.style.cursor = "crosshair"), E.addEventListener("pointermove", _e), E.addEventListener("pointerdown", ge), E.addEventListener("pointerup", ve), E.addEventListener("pointerleave", () => {
 			_ || R();
-		}), T.addEventListener("pointercancel", ye), e.addEventListener("focus", be), e.addEventListener("blur", R), e.addEventListener("keydown", xe), e.classList.toggle("is-grade", y), de.hidden = !y;
+		}), E.addEventListener("pointercancel", ye), e.addEventListener("focus", be), e.addEventListener("blur", R), e.addEventListener("keydown", xe), e.classList.toggle("is-grade", y), de.hidden = !y;
 		let Se = new ResizeObserver(me);
-		return Se.observe(T), me(), a.set(e, () => {
+		return Se.observe(E), me(), a.set(e, () => {
 			ye(), Se.disconnect(), e.removeEventListener("focus", be), e.removeEventListener("blur", R), e.removeEventListener("keydown", xe), a.delete(e);
 		}), {
 			setSelection(e, t) {
@@ -751,31 +755,31 @@ var d = class extends Error {
 function h(e, ...t) {
 	throw Error(`[Immer] minified error nr: ${e}. Full error at: https://bit.ly/3cXEKWf`);
 }
-var g = Object, _ = g.getPrototypeOf, v = "constructor", y = "prototype", b = "configurable", ee = "enumerable", te = "writable", x = "value", S = (e) => !!e && !!e[m];
-function C(e) {
-	return e ? w(e) || ae(e) || !!e[p] || !!e[v]?.[p] || oe(e) || A(e) : !1;
-}
-var ne = g[y][v].toString(), re = /* @__PURE__ */ new WeakMap();
+var g = Object, _ = g.getPrototypeOf, v = "constructor", y = "prototype", b = "configurable", x = "enumerable", ee = "writable", S = "value", C = (e) => !!e && !!e[m];
 function w(e) {
+	return e ? T(e) || ae(e) || !!e[p] || !!e[v]?.[p] || oe(e) || A(e) : !1;
+}
+var te = g[y][v].toString(), ne = /* @__PURE__ */ new WeakMap();
+function T(e) {
 	if (!e || !j(e)) return !1;
 	let t = _(e);
 	if (t === null || t === g[y]) return !0;
 	let n = g.hasOwnProperty.call(t, v) && t[v];
 	if (n === Object) return !0;
 	if (!M(n)) return !1;
-	let r = re.get(n);
-	return r === void 0 && (r = Function.toString.call(n), re.set(n, r)), r === ne;
+	let r = ne.get(n);
+	return r === void 0 && (r = Function.toString.call(n), ne.set(n, r)), r === te;
 }
-function T(e, t, n = !0) {
-	E(e) === 0 ? (n ? Reflect.ownKeys(e) : g.keys(e)).forEach((n) => {
+function E(e, t, n = !0) {
+	D(e) === 0 ? (n ? Reflect.ownKeys(e) : g.keys(e)).forEach((n) => {
 		t(n, e[n], e);
 	}) : e.forEach((n, r) => t(r, n, e));
 }
-function E(e) {
+function D(e) {
 	let t = e[m];
 	return t ? t.type_ : ae(e) ? 1 : oe(e) ? 2 : A(e) ? 3 : 0;
 }
-var D = (e, t, n = E(e)) => n === 2 ? e.has(t) : g[y].hasOwnProperty.call(e, t), O = (e, t, n = E(e)) => n === 2 ? e.get(t) : e[t], k = (e, t, n, r = E(e)) => {
+var re = (e, t, n = D(e)) => n === 2 ? e.has(t) : g[y].hasOwnProperty.call(e, t), O = (e, t, n = D(e)) => n === 2 ? e.get(t) : e[t], k = (e, t, n, r = D(e)) => {
 	r === 2 ? e.set(t, n) : r === 3 ? e.add(n) : e[t] = n;
 };
 function ie(e, t) {
@@ -791,18 +795,18 @@ function F(e, t) {
 	if (oe(e)) return new Map(e);
 	if (A(e)) return new Set(e);
 	if (ae(e)) return Array[y].slice.call(e);
-	let n = w(e);
+	let n = T(e);
 	if (t === !0 || t === "class_only" && !n) {
 		let t = g.getOwnPropertyDescriptors(e);
 		delete t[m];
 		let n = Reflect.ownKeys(t);
 		for (let r = 0; r < n.length; r++) {
 			let i = n[r], a = t[i];
-			a[te] === !1 && (a[te] = !0, a[b] = !0), (a.get || a.set) && (t[i] = {
+			a[ee] === !1 && (a[ee] = !0, a[b] = !0), (a.get || a.set) && (t[i] = {
 				[b]: !0,
-				[te]: !0,
-				[ee]: a[ee],
-				[x]: e[i]
+				[ee]: !0,
+				[x]: a[x],
+				[S]: e[i]
 			});
 		}
 		return g.create(_(e), t);
@@ -815,19 +819,19 @@ function F(e, t) {
 	}
 }
 function ue(e, t = !1) {
-	return pe(e) || S(e) || !C(e) || (E(e) > 1 && g.defineProperties(e, {
+	return pe(e) || C(e) || !w(e) || (D(e) > 1 && g.defineProperties(e, {
 		set: fe,
 		add: fe,
 		clear: fe,
 		delete: fe
-	}), g.freeze(e), t && T(e, (e, t) => {
+	}), g.freeze(e), t && E(e, (e, t) => {
 		ue(t, !0);
 	}, !1)), e;
 }
 function de() {
 	h(2);
 }
-var fe = { [x]: de };
+var fe = { [S]: de };
 function pe(e) {
 	return e === null || !j(e) || g.isFrozen(e);
 }
@@ -869,7 +873,7 @@ function Ce(e, t) {
 	t.unfinalizedDrafts_ = t.drafts_.length;
 	let n = t.drafts_[0];
 	if (e !== void 0 && e !== n) {
-		n[m].modified_ && (ye(t), h(4)), C(e) && (e = we(t, e));
+		n[m].modified_ && (ye(t), h(4)), w(e) && (e = we(t, e));
 		let { patchPlugin_: r } = t;
 		r && r.generateReplacementPatches_(n[m].base_, e, t);
 	} else e = we(t, n);
@@ -903,8 +907,8 @@ function ke(e, t, n, r) {
 	}
 	if (!e.draftLocations_) {
 		let t = e.draftLocations_ = /* @__PURE__ */ new Map();
-		T(i, (e, n) => {
-			if (S(n)) {
+		E(i, (e, n) => {
+			if (C(n)) {
 				let r = t.get(n) || [];
 				r.push(e), t.set(n, r);
 			}
@@ -934,22 +938,22 @@ function je(e, t) {
 }
 function Me(e, t, n) {
 	let { scope_: r } = e;
-	if (S(n)) {
+	if (C(n)) {
 		let i = n[m];
 		De(i, r) && i.callbacks_.push(function() {
 			He(e), ke(e, n, P(i), t);
 		});
-	} else C(n) && e.callbacks_.push(function() {
+	} else w(n) && e.callbacks_.push(function() {
 		let i = N(e);
 		e.type_ === 3 ? i.has(n) && Ne(n, r.handledSet_, r) : O(i, t, e.type_) === n && r.drafts_.length > 1 && (e.assigned_.get(t) ?? !1) === !0 && e.copy_ && Ne(O(e.copy_, t, e.type_), r.handledSet_, r);
 	});
 }
 function Ne(e, t, n) {
-	return !n.immer_.autoFreeze_ && n.unfinalizedDrafts_ < 1 || S(e) || t.has(e) || !C(e) || pe(e) || (t.add(e), T(e, (r, i) => {
-		if (S(i)) {
+	return !n.immer_.autoFreeze_ && n.unfinalizedDrafts_ < 1 || C(e) || t.has(e) || !w(e) || pe(e) || (t.add(e), E(e, (r, i) => {
+		if (C(i)) {
 			let t = i[m];
 			De(t, n) && (k(e, r, P(t), e.type_), Ee(t));
-		} else C(i) && Ne(i, t, n);
+		} else w(i) && Ne(i, t, n);
 	})), e;
 }
 function Pe(e, t) {
@@ -977,9 +981,9 @@ var Fe = {
 		let n = e.scope_.arrayMethodsPlugin_, r = e.type_ === 1 && typeof t == "string";
 		if (r && n?.isArrayOperationMethod(t)) return n.createMethodInterceptor(e, t);
 		let i = N(e);
-		if (!D(i, t, e.type_)) return ze(e, i, t);
+		if (!re(i, t, e.type_)) return ze(e, i, t);
 		let a = i[t];
-		if (e.finalized_ || !C(a) || r && e.operationMethod && n?.isMutatingArrayMethod(e.operationMethod) && ce(t)) return a;
+		if (e.finalized_ || !w(a) || r && e.operationMethod && n?.isMutatingArrayMethod(e.operationMethod) && ce(t)) return a;
 		if (a === Le(e.base_, t) || Re(e, t, a)) {
 			He(e);
 			let n = e.type_ === 1 ? +t : t, r = We(e.scope_, a, e, n);
@@ -999,10 +1003,10 @@ var Fe = {
 		if (!e.modified_) {
 			let r = Le(N(e), t), i = r?.[m];
 			if (i && i.base_ === n) return e.copy_[t] = n, e.assigned_.set(t, !1), !0;
-			if (ie(n, r) && (n !== void 0 || D(e.base_, t, e.type_))) return !0;
+			if (ie(n, r) && (n !== void 0 || re(e.base_, t, e.type_))) return !0;
 			He(e), Ve(e);
 		}
-		return e.copy_[t] === n && (n !== void 0 || D(e.copy_, t, e.type_)) || Number.isNaN(n) && Number.isNaN(e.copy_[t]) || (e.copy_[t] = n, e.assigned_.set(t, !0), Me(e, t, n)), !0;
+		return e.copy_[t] === n && (n !== void 0 || re(e.copy_, t, e.type_)) || Number.isNaN(n) && Number.isNaN(e.copy_[t]) || (e.copy_[t] = n, e.assigned_.set(t, !0), Me(e, t, n)), !0;
 	},
 	deleteProperty(e, t) {
 		return He(e), Le(e.base_, t) !== void 0 || t in e.base_ ? (e.assigned_.set(t, !1), Ve(e)) : e.assigned_.delete(t), e.copy_ && delete e.copy_[t], !0;
@@ -1010,10 +1014,10 @@ var Fe = {
 	getOwnPropertyDescriptor(e, t) {
 		let n = N(e), r = Reflect.getOwnPropertyDescriptor(n, t);
 		return r && {
-			[te]: !0,
+			[ee]: !0,
 			[b]: e.type_ !== 1 || t !== "length",
-			[ee]: r[ee],
-			[x]: n[t]
+			[x]: r[x],
+			[S]: n[t]
 		};
 	},
 	defineProperty() {
@@ -1043,11 +1047,11 @@ function Le(e, t) {
 	return (n ? N(n) : e)[t];
 }
 function Re(e, t, n) {
-	return e.type_ !== 1 || !e.allIndicesReassigned_ || e.assigned_?.get(t) || !C(n) || n[m] ? !1 : e.baseRefs_.has(n);
+	return e.type_ !== 1 || !e.allIndicesReassigned_ || e.assigned_?.get(t) || !w(n) || n[m] ? !1 : e.baseRefs_.has(n);
 }
 function ze(e, t, n) {
 	let r = Be(t, n);
-	return r ? x in r ? r[x] : r.get?.call(e.draft_) : void 0;
+	return r ? S in r ? r[S] : r.get?.call(e.draft_) : void 0;
 }
 function Be(e, t) {
 	if (!(t in e)) return;
@@ -1077,7 +1081,7 @@ var Ue = class {
 			}
 			M(t) || h(6), n !== void 0 && !M(n) && h(7);
 			let r;
-			if (C(e)) {
+			if (w(e)) {
 				let i = xe(this), a = We(i, e, void 0), o = !0;
 				try {
 					r = t(a), o = !1;
@@ -1110,7 +1114,7 @@ var Ue = class {
 		}, se(e?.autoFreeze) && this.setAutoFreeze(e.autoFreeze), se(e?.useStrictShallowCopy) && this.setUseStrictShallowCopy(e.useStrictShallowCopy), se(e?.useStrictIteration) && this.setUseStrictIteration(e.useStrictIteration);
 	}
 	createDraft(e) {
-		C(e) || h(8), S(e) && (e = Ge(e));
+		w(e) || h(8), C(e) && (e = Ge(e));
 		let t = xe(this), n = We(t, e, void 0);
 		return n[m].isManual_ = !0, be(t), n;
 	}
@@ -1143,7 +1147,7 @@ var Ue = class {
 		}
 		n > -1 && (t = t.slice(n + 1));
 		let r = B(L).applyPatches_;
-		return S(e) ? r(e, t) : this.produce(e, (e) => r(e, t));
+		return C(e) ? r(e, t) : this.produce(e, (e) => r(e, t));
 	}
 };
 function We(e, t, n, r) {
@@ -1155,16 +1159,16 @@ function We(e, t, n, r) {
 	}), i;
 }
 function Ge(e) {
-	return S(e) || h(10, e), Ke(e);
+	return C(e) || h(10, e), Ke(e);
 }
 function Ke(e) {
-	if (!C(e) || pe(e)) return e;
+	if (!w(e) || pe(e)) return e;
 	let t = e[m], n, r = !0;
 	if (t) {
 		if (!t.modified_) return t.base_;
 		t.finalized_ = !0, n = F(e, t.scope_.immer_.useStrictShallowCopy_), r = t.scope_.immer_.shouldUseStrictIteration();
 	} else n = F(e, !0);
-	return T(n, (e, t) => {
+	return E(n, (e, t) => {
 		k(n, e, Ke(t));
 	}, r), t && (t.finalized_ = !1), n;
 }
@@ -1178,7 +1182,7 @@ function qe() {
 				let e = n.parent_;
 				o = Array.from(e.drafts_.keys()).indexOf(n.key_);
 			} else o = n.key_;
-			if (!(a && e.size > o || D(e, o))) return null;
+			if (!(a && e.size > o || re(e, o))) return null;
 			r.push(o);
 		}
 		if (n.parent_) return e(n.parent_, r);
@@ -1249,8 +1253,8 @@ function qe() {
 	}
 	function o(e, t, i, a) {
 		let { base_: o, copy_: s, type_: c } = e;
-		T(e.assigned_, (e, l) => {
-			let u = O(o, e, c), f = O(s, e, c), p = l ? D(o, e) ? n : "add" : r;
+		E(e.assigned_, (e, l) => {
+			let u = O(o, e, c), f = O(s, e, c), p = l ? re(o, e) ? n : "add" : r;
 			if (u === f && p === n) return;
 			let m = t.concat(e);
 			i.push(p === r ? {
@@ -1322,10 +1326,10 @@ function qe() {
 		return t.forEach((t) => {
 			let { path: i, op: a } = t, o = e;
 			for (let e = 0; e < i.length - 1; e++) {
-				let t = E(o), n = i[e];
+				let t = D(o), n = i[e];
 				typeof n != "string" && typeof n != "number" && (n = "" + n), (t === 0 || t === 1) && (n === "__proto__" || n === v) && h(19), M(o) && n === y && h(19), o = O(o, n), (o === null || !j(o)) && h(18, i.join("/"));
 			}
-			let s = E(o), c = u(t.value), l = i[i.length - 1];
+			let s = D(o), c = u(t.value), l = i[i.length - 1];
 			switch (a) {
 				case n: switch (s) {
 					case 2: return o.set(l, c);
@@ -1349,16 +1353,16 @@ function qe() {
 		}), e;
 	}
 	function u(e) {
-		if (!C(e)) return e;
+		if (!w(e)) return e;
 		if (ae(e)) return e.map(u);
 		if (oe(e)) return new Map(Array.from(e.entries()).map(([e, t]) => [e, u(t)]));
 		if (A(e)) return new Set(Array.from(e).map(u));
 		let t = Object.create(_(e));
 		for (let n in e) t[n] = u(e[n]);
-		return D(e, p) && (t[p] = e[p]), t;
+		return re(e, p) && (t[p] = e[p]), t;
 	}
 	function d(e) {
-		return S(e) ? u(e) : e;
+		return C(e) ? u(e) : e;
 	}
 	he(L, {
 		applyPatches_: l,
@@ -2616,7 +2620,7 @@ function qn(e) {
 }
 //#endregion
 //#region web/mapper/upstream/packages/map-gl/src/map-gl-renderer.ts
-var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-casing", Yn = "the-mapper-route-alternatives", Xn = "the-mapper-route-alternatives-labels", Zn = "the-mapper-route-alternatives-hit-area", q = "the-mapper-route", Qn = "the-mapper-route-shadow", $n = "the-mapper-route-casing", er = "the-mapper-route", tr = "the-mapper-route-pattern", J = "the-mapper-route-arrows", nr = "the-mapper-route-label", rr = "the-mapper-route-overlays", ir = "the-mapper-route-overlays-dashed", ar = "the-mapper-route-overlays-dotted", or = "the-mapper-direction-", sr = "the-mapper-pattern-", cr = "the-mapper-route-drag", lr = "the-mapper-route-drag", ur = "the-mapper-route-hit-area", dr = "the-mapper-route-hit-area", fr = "the-mapper-sections", pr = "the-mapper-section-casing", mr = "the-mapper-sections", hr = "the-mapper-section-patterns", gr = "the-mapper-section-labels", _r = "the-mapper-section-boundaries", vr = "the-mapper-section-boundary-shadows", yr = "the-mapper-section-boundaries", br = "the-mapper-section-boundary-labels", Y = "the-mapper-markers", xr = "the-mapper-marker-shadows", Sr = "the-mapper-markers", Cr = "the-mapper-marker-assets", wr = "the-mapper-marker-overlap-assets", Tr = "the-mapper-marker-labels", Er = "the-mapper-marker-text", Dr = "the-mapper-marker-asset-", X = "the-mapper-waypoints", Or = "the-mapper-waypoint-hit-area", kr = "the-mapper-waypoint-shadows", Ar = "the-mapper-waypoints", jr = "the-mapper-waypoint-labels", Mr = class {
+var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-casing", Yn = "the-mapper-route-alternatives", Xn = "the-mapper-route-alternatives-labels", Zn = "the-mapper-route-alternatives-hit-area", q = "the-mapper-route", Qn = "the-mapper-route-shadow", $n = "the-mapper-route-casing", er = "the-mapper-route", tr = "the-mapper-route-pattern", J = "the-mapper-route-arrows", nr = "the-mapper-route-label", rr = "the-mapper-route-overlays", ir = "the-mapper-route-overlays-dashed", ar = "the-mapper-route-overlays-dotted", or = "the-mapper-direction-", sr = "the-mapper-pattern-", cr = "the-mapper-route-drag", lr = "the-mapper-route-drag", ur = "the-mapper-route-hit-area", dr = "the-mapper-route-hit-area", fr = "the-mapper-sections", pr = "the-mapper-section-casing", mr = "the-mapper-sections", hr = "the-mapper-section-patterns", gr = "the-mapper-section-labels", _r = "the-mapper-section-boundaries", vr = "the-mapper-section-boundary-shadows", yr = "the-mapper-section-boundaries", br = "the-mapper-section-boundary-labels", xr = "the-mapper-markers", Sr = "the-mapper-marker-shadows", Cr = "the-mapper-markers", wr = "the-mapper-marker-assets", Tr = "the-mapper-marker-overlap-assets", Er = "the-mapper-marker-labels", Dr = "the-mapper-marker-text", Or = "the-mapper-marker-asset-", Y = "the-mapper-waypoints", kr = "the-mapper-waypoint-hit-area", Ar = "the-mapper-waypoint-shadows", jr = "the-mapper-waypoints", Mr = "the-mapper-waypoint-labels", Nr = class {
 	runtime;
 	options;
 	id;
@@ -2624,9 +2628,9 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 		this.runtime = e, this.options = t, this.id = e.id;
 	}
 	mount(e, t) {
-		return new Nr(e, t, this.runtime, this.options);
+		return new Pr(e, t, this.runtime, this.options);
 	}
-}, Nr = class {
+}, Pr = class {
 	container;
 	runtime;
 	options;
@@ -2661,14 +2665,14 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 	unsubscribeMarkerKinds;
 	unsubscribeContributions;
 	constructor(e, t, n, r) {
-		this.container = e, this.runtime = n, this.options = r, this.document = r.decorativePatterns === !1 ? si(t) : t, this.unsubscribeAssets = this.imageRegistry()?.subscribe((e) => {
+		this.container = e, this.runtime = n, this.options = r, this.document = r.decorativePatterns === !1 ? ci(t) : t, this.unsubscribeAssets = this.imageRegistry()?.subscribe((e) => {
 			this.ready && this.updateRendererImage(e);
 		}), this.unsubscribeMarkerKinds = r.markerKinds?.subscribe(() => this.render()), this.unsubscribeContributions = r.contributions?.subscribe((e) => {
 			this.ready && (e.type === "set" ? this.mountContribution(e.contribution) : this.removeContribution(e.id));
 		}), this.map = n.createMap({
 			container: e,
 			style: r.style ?? n.defaultStyle,
-			center: Q(r.center ?? {
+			center: Z(r.center ?? {
 				longitude: -79.8711,
 				latitude: 43.2557
 			}),
@@ -2737,7 +2741,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 		});
 	}
 	setDocument(e) {
-		(e.segments !== this.document.segments || e.waypoints !== this.document.waypoints) && (this.lineDrag = void 0, this.map.dragPan.enable(), this.ready && Z(this.map, cr).setData(ti())), this.document = this.options.decorativePatterns === !1 ? si(e) : e, this.render();
+		(e.segments !== this.document.segments || e.waypoints !== this.document.waypoints) && (this.lineDrag = void 0, this.map.dragPan.enable(), this.ready && X(this.map, cr).setData(ni())), this.document = this.options.decorativePatterns === !1 ? ci(e) : e, this.render();
 		for (let t of this.contributionSessions.values()) t.setDocument?.(e);
 	}
 	setRouteAlternatives(e) {
@@ -2748,20 +2752,20 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				pattern: void 0
 			}
 		} : e) : e, this.ready) {
-			Z(this.map, K).setData($r(this.alternatives)), this.renderAlternativeStyles();
+			X(this.map, K).setData(ei(this.alternatives)), this.renderAlternativeStyles();
 			for (let t of this.contributionSessions.values()) t.setRouteAlternatives?.(e);
 		}
 	}
 	setWaypointVisibility(e) {
 		if (this.waypointsVisible = e, !this.ready) return;
 		let t = e ? "visible" : "none";
-		this.map.setLayoutProperty(Ar, "visibility", t), this.map.setLayoutProperty(Or, "visibility", t), this.map.setLayoutProperty(kr, "visibility", t), this.map.setLayoutProperty(jr, "visibility", t);
+		this.map.setLayoutProperty(jr, "visibility", t), this.map.setLayoutProperty(kr, "visibility", t), this.map.setLayoutProperty(Ar, "visibility", t), this.map.setLayoutProperty(Mr, "visibility", t);
 	}
 	fitToRoute() {
-		let e = Yr(this.document), t = e[0];
+		let e = Xr(this.document), t = e[0];
 		if (!t) return;
-		let n = this.runtime.createBounds(Q(t));
-		for (let t of e.slice(1)) n.extend(Q(t));
+		let n = this.runtime.createBounds(Z(t));
+		for (let t of e.slice(1)) n.extend(Z(t));
 		this.map.fitBounds(n, {
 			maxZoom: 15,
 			padding: this.options.fitPadding?.() ?? 48
@@ -2769,7 +2773,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 	}
 	focus(e) {
 		this.map.flyTo({
-			center: Q(e),
+			center: Z(e),
 			zoom: Math.max(this.map.getZoom(), 15)
 		});
 	}
@@ -2797,7 +2801,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 	addRouteLayers() {
 		this.map.addSource(K, {
 			type: "geojson",
-			data: $r(this.alternatives)
+			data: ei(this.alternatives)
 		}), this.map.addLayer({
 			id: Jn,
 			type: "line",
@@ -2846,7 +2850,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				"symbol-placement": "line-center",
 				"text-field": ["get", "label"],
 				"text-size": 11,
-				...oi(this.options.textFont ?? this.runtime.defaultTextFont)
+				...si(this.options.textFont ?? this.runtime.defaultTextFont)
 			},
 			paint: {
 				"text-color": "#334155",
@@ -2873,7 +2877,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			this.map.getCanvas().style.cursor = "";
 		}), this.renderAlternativeStyles(), this.map.addSource(q, {
 			type: "geojson",
-			data: Xr(this.document),
+			data: Zr(this.document),
 			lineMetrics: !0
 		}), this.map.addLayer({
 			id: Qn,
@@ -2912,12 +2916,12 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				"line-join": "round"
 			}
 		});
-		for (let e of Lr()) {
-			let t = Vr(e.id);
+		for (let e of Rr()) {
+			let t = Hr(e.id);
 			this.map.hasImage(t) || this.map.addImage(t, e.image, { pixelRatio: e.pixelRatio ?? 1 });
 		}
 		for (let e of this.options.linePatterns ?? []) {
-			let t = Vr(e.id);
+			let t = Hr(e.id);
 			this.map.hasImage(t) && this.map.removeImage(t), this.map.addImage(t, e.image, { pixelRatio: e.pixelRatio ?? 1 });
 		}
 		this.map.addLayer({
@@ -2930,19 +2934,19 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				visibility: "none"
 			},
 			paint: {
-				"line-pattern": Vr("dots"),
+				"line-pattern": Hr("dots"),
 				"line-width": 5
 			}
 		});
-		for (let e of Ir()) {
-			let t = Br(e.id);
+		for (let e of Lr()) {
+			let t = Vr(e.id);
 			this.map.hasImage(t) || this.map.addImage(t, e.image, {
 				pixelRatio: e.pixelRatio ?? 1,
 				sdf: e.sdf ?? !1
 			});
 		}
 		for (let e of this.options.directionIcons ?? []) {
-			let t = Br(e.id);
+			let t = Vr(e.id);
 			this.map.hasImage(t) && this.map.removeImage(t), this.map.addImage(t, e.image, {
 				pixelRatio: e.pixelRatio ?? 1,
 				sdf: e.sdf ?? !1
@@ -3027,7 +3031,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			layout: {
 				"symbol-placement": "line",
 				"symbol-spacing": 160,
-				"icon-image": Br("chevron"),
+				"icon-image": Vr("chevron"),
 				"icon-keep-upright": !1,
 				"icon-rotation-alignment": "map",
 				"icon-size": .95,
@@ -3052,7 +3056,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				"text-field": ["get", "label"],
 				"text-size": 12,
 				"text-offset": [0, -1.2],
-				...oi(this.options.textFont ?? this.runtime.defaultTextFont)
+				...si(this.options.textFont ?? this.runtime.defaultTextFont)
 			},
 			paint: {
 				"text-color": "#0f172a",
@@ -3061,7 +3065,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			}
 		}), this.map.addSource(cr, {
 			type: "geojson",
-			data: ti()
+			data: ni()
 		}), this.map.addLayer({
 			id: lr,
 			type: "line",
@@ -3077,7 +3081,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			}
 		}), this.map.addSource(ur, {
 			type: "geojson",
-			data: ni(this.document)
+			data: ri(this.document)
 		}), this.map.addLayer({
 			id: dr,
 			type: "line",
@@ -3156,7 +3160,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				"text-field": ["get", "label"],
 				"text-size": 12,
 				"text-offset": [0, -1.1],
-				...oi(this.options.textFont ?? this.runtime.defaultTextFont)
+				...si(this.options.textFont ?? this.runtime.defaultTextFont)
 			},
 			paint: {
 				"text-color": "#111827",
@@ -3170,7 +3174,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			id: vr,
 			type: "circle",
 			source: _r,
-			paint: Pr(10)
+			paint: Fr(10)
 		}), this.map.addLayer({
 			id: yr,
 			type: "circle",
@@ -3188,22 +3192,22 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			layout: {
 				"text-field": ["get", "label"],
 				"text-size": 10,
-				...oi(this.options.textFont ?? this.runtime.defaultTextFont)
+				...si(this.options.textFont ?? this.runtime.defaultTextFont)
 			},
 			paint: { "text-color": "#ffffff" }
-		}), this.map.addSource(Y, {
+		}), this.map.addSource(xr, {
 			type: "geojson",
 			data: Un(this.document, void 0, void 0, this.markerAssetIds(), this.markerKinds())
 		}), this.map.addLayer({
-			id: xr,
-			type: "circle",
-			source: Y,
-			filter: ["!", ["has", "assetId"]],
-			paint: Pr(12)
-		}), this.map.addLayer({
 			id: Sr,
 			type: "circle",
-			source: Y,
+			source: xr,
+			filter: ["!", ["has", "assetId"]],
+			paint: Fr(12)
+		}), this.map.addLayer({
+			id: Cr,
+			type: "circle",
+			source: xr,
 			filter: ["!", ["has", "assetId"]],
 			paint: {
 				"circle-color": ["get", "color"],
@@ -3217,9 +3221,9 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				"circle-stroke-width": 2
 			}
 		}), this.map.addLayer({
-			id: Tr,
+			id: Er,
 			type: "symbol",
-			source: Y,
+			source: xr,
 			filter: ["!", ["has", "assetId"]],
 			layout: {
 				"text-field": ["get", "glyph"],
@@ -3228,16 +3232,16 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 					11,
 					["get", "size"]
 				],
-				...oi(this.options.textFont ?? this.runtime.defaultTextFont)
+				...si(this.options.textFont ?? this.runtime.defaultTextFont)
 			},
 			paint: {
 				"text-color": "#ffffff",
 				"text-opacity": ["get", "opacity"]
 			}
-		}), this.map.addLayer(ai(Cr, !1)), this.map.addLayer(ai(wr, !0)), this.map.addLayer({
-			id: Er,
+		}), this.map.addLayer(oi(wr, !1)), this.map.addLayer(oi(Tr, !0)), this.map.addLayer({
+			id: Dr,
 			type: "symbol",
-			source: Y,
+			source: xr,
 			filter: [
 				"==",
 				["get", "labelVisible"],
@@ -3247,7 +3251,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				"text-field": ["get", "label"],
 				"text-size": ["get", "labelSize"],
 				"text-offset": ["get", "labelOffset"],
-				...oi(this.options.textFont ?? this.runtime.defaultTextFont)
+				...si(this.options.textFont ?? this.runtime.defaultTextFont)
 			},
 			paint: {
 				"text-color": ["get", "labelColor"],
@@ -3258,13 +3262,13 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			this.map.getCanvas().style.cursor = this.document.geometryLocked ? "pointer" : "grab";
 		}), this.map.on("mouseleave", dr, () => {
 			this.draggedWaypointId || (this.map.getCanvas().style.cursor = "");
-		}), this.map.addSource(X, {
+		}), this.map.addSource(Y, {
 			type: "geojson",
-			data: ri(this.document, void 0, void 0, this.options.waypointStyle)
+			data: ii(this.document, void 0, void 0, this.options.waypointStyle)
 		}), this.map.addLayer({
-			id: Or,
+			id: kr,
 			type: "circle",
-			source: X,
+			source: Y,
 			paint: {
 				"circle-radius": [
 					"case",
@@ -3283,16 +3287,16 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				"circle-opacity": .01
 			}
 		}), this.map.addLayer({
-			id: kr,
+			id: Ar,
 			type: "circle",
-			source: X,
+			source: Y,
 			filter: [
 				"!=",
 				["get", "kind"],
 				"via"
 			],
 			paint: {
-				...Pr(7),
+				...Fr(7),
 				"circle-radius": [
 					"+",
 					["get", "radius"],
@@ -3300,9 +3304,9 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				]
 			}
 		}), this.map.addLayer({
-			id: Ar,
+			id: jr,
 			type: "circle",
-			source: X,
+			source: Y,
 			paint: {
 				"circle-color": ["get", "color"],
 				"circle-radius": [
@@ -3337,9 +3341,9 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				"circle-stroke-width": 2.5
 			}
 		}), this.map.addLayer({
-			id: jr,
+			id: Mr,
 			type: "symbol",
-			source: X,
+			source: Y,
 			filter: [
 				"!=",
 				["get", "icon"],
@@ -3348,16 +3352,16 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			layout: {
 				"text-field": ["get", "icon"],
 				"text-size": 10,
-				...oi(this.options.textFont ?? this.runtime.defaultTextFont)
+				...si(this.options.textFont ?? this.runtime.defaultTextFont)
 			},
 			paint: { "text-color": ["get", "textColor"] }
 		});
 	}
 	addWaypointDragging() {
-		this.map.on("mouseenter", Or, (e) => {
+		this.map.on("mouseenter", kr, (e) => {
 			let t = e.features?.[0]?.id;
 			t !== void 0 && this.setHoveredWaypoint(String(t)), this.map.getCanvas().style.cursor = "grab";
-		}), this.map.on("mouseleave", Or, () => {
+		}), this.map.on("mouseleave", kr, () => {
 			this.setHoveredWaypoint(void 0), this.draggedWaypointId || (this.map.getCanvas().style.cursor = "");
 		});
 		let e = (e) => {
@@ -3375,10 +3379,10 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			this.draggedWaypointId && this.waypointDragStart && (this.waypointDragMoved ||= Math.hypot(e.point.x - this.waypointDragStart.x, e.point.y - this.waypointDragStart.y) >= 4, this.waypointDragMoved && (this.waypointDragCoordinate = {
 				longitude: e.lngLat.lng,
 				latitude: e.lngLat.lat
-			}, Z(this.map, X).setData(ri(this.document, this.draggedWaypointId, [e.lngLat.lng, e.lngLat.lat], this.options.waypointStyle))));
+			}, X(this.map, Y).setData(ii(this.document, this.draggedWaypointId, [e.lngLat.lng, e.lngLat.lat], this.options.waypointStyle))));
 		}, n = (e) => {
 			let t = this.draggedWaypointId, n = this.waypointDragCoordinate, r = this.waypointDragStart;
-			t && n && r && (this.draggedWaypointId = void 0, this.waypointDragStart = void 0, this.map.dragPan.enable(), this.map.getCanvas().style.cursor = "grab", this.suppressClickUntil = Date.now() + 500, Z(this.map, X).setData(ri(this.document, void 0, void 0, this.options.waypointStyle)), this.waypointDragMoved ? this.emit({
+			t && n && r && (this.draggedWaypointId = void 0, this.waypointDragStart = void 0, this.map.dragPan.enable(), this.map.getCanvas().style.cursor = "grab", this.suppressClickUntil = Date.now() + 500, X(this.map, Y).setData(ii(this.document, void 0, void 0, this.options.waypointStyle)), this.waypointDragMoved ? this.emit({
 				type: "waypoint.move",
 				waypointId: t,
 				coordinate: n
@@ -3396,24 +3400,24 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				trigger: "primary"
 			})));
 		};
-		this.map.on("mousedown", Or, e), this.map.on("touchstart", Or, e), this.map.on("mousemove", t), this.map.on("touchmove", t), this.map.on("mouseup", n), this.map.on("touchend", n), this.map.on("touchcancel", () => {
-			this.draggedWaypointId = void 0, this.waypointDragStart = void 0, this.map.dragPan.enable(), Z(this.map, X).setData(ri(this.document, void 0, void 0, this.options.waypointStyle));
+		this.map.on("mousedown", kr, e), this.map.on("touchstart", kr, e), this.map.on("mousemove", t), this.map.on("touchmove", t), this.map.on("mouseup", n), this.map.on("touchend", n), this.map.on("touchcancel", () => {
+			this.draggedWaypointId = void 0, this.waypointDragStart = void 0, this.map.dragPan.enable(), X(this.map, Y).setData(ii(this.document, void 0, void 0, this.options.waypointStyle));
 		});
 	}
 	setHoveredWaypoint(e) {
 		this.hoveredWaypointId !== e && (this.hoveredWaypointId && this.map.setFeatureState({
-			source: X,
+			source: Y,
 			id: this.hoveredWaypointId
 		}, { hover: !1 }), this.hoveredWaypointId = e, e && this.map.setFeatureState({
-			source: X,
+			source: Y,
 			id: e
 		}, { hover: !0 }));
 	}
 	addAnnotationDragging() {
 		for (let e of [
-			Sr,
 			Cr,
 			wr,
+			Tr,
 			yr
 		]) this.map.on("mouseenter", e, () => {
 			this.map.getCanvas().style.cursor = "grab";
@@ -3421,9 +3425,9 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			this.draggedAnnotation || (this.map.getCanvas().style.cursor = "");
 		});
 		for (let e of [
-			Sr,
 			Cr,
-			wr
+			wr,
+			Tr
 		]) this.map.on("mousedown", e, (e) => {
 			if (e.originalEvent.button !== 0) return;
 			let t = e.features?.[0], n = t?.properties?.markerId ?? t?.id;
@@ -3444,7 +3448,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			let t = this.draggedAnnotation;
 			if (!t) return;
 			let n = [e.lngLat.lng, e.lngLat.lat];
-			t.kind === "marker" ? Z(this.map, Y).setData(Un(this.document, t.markerId, n, this.markerAssetIds(), this.markerKinds())) : Z(this.map, _r).setData(Wn(this.document, t, n));
+			t.kind === "marker" ? X(this.map, xr).setData(Un(this.document, t.markerId, n, this.markerAssetIds(), this.markerKinds())) : X(this.map, _r).setData(Wn(this.document, t, n));
 		}), this.map.on("mouseup", (e) => {
 			let t = this.draggedAnnotation;
 			if (!t) return;
@@ -3487,14 +3491,14 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			this.lineDrag = {
 				...t,
 				moved: n
-			}, n && Z(this.map, cr).setData(ei(this.document, t.segmentId, {
+			}, n && X(this.map, cr).setData(ti(this.document, t.segmentId, {
 				longitude: e.lngLat.lng,
 				latitude: e.lngLat.lat
 			}));
 		}), this.map.on("mouseup", (e) => {
 			let t = this.lineDrag;
 			if (!t) return;
-			this.lineDrag = void 0, this.map.dragPan.enable(), this.map.getCanvas().style.cursor = "grab", Z(this.map, cr).setData(ti()), this.suppressClickUntil = Date.now() + 500;
+			this.lineDrag = void 0, this.map.dragPan.enable(), this.map.getCanvas().style.cursor = "grab", X(this.map, cr).setData(ni()), this.suppressClickUntil = Date.now() + 500;
 			let n = {
 				longitude: e.lngLat.lng,
 				latitude: e.lngLat.lat
@@ -3520,12 +3524,12 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 		});
 	}
 	targetAt(e) {
-		let t = this.featureAt(e, Or), n = t?.properties?.waypointId ?? t?.id;
+		let t = this.featureAt(e, kr), n = t?.properties?.waypointId ?? t?.id;
 		if (n !== void 0) return {
 			kind: "waypoint",
 			waypointId: String(n)
 		};
-		let r = this.featureAt(e, wr) ?? this.featureAt(e, Cr) ?? this.featureAt(e, Sr), i = r?.properties?.markerId ?? r?.id;
+		let r = this.featureAt(e, Tr) ?? this.featureAt(e, wr) ?? this.featureAt(e, Cr), i = r?.properties?.markerId ?? r?.id;
 		if (i !== void 0) return {
 			kind: "marker",
 			markerId: String(i)
@@ -3556,10 +3560,10 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 	}
 	pointFeatureAt(e) {
 		return this.map.queryRenderedFeatures([e.x, e.y], { layers: [
-			Or,
-			Sr,
+			kr,
 			Cr,
 			wr,
+			Tr,
 			yr
 		] }).length > 0;
 	}
@@ -3568,7 +3572,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 		for (let n of this.document.segments) for (let r = 0; r < n.geometry.coordinates.length - 1; r += 1) {
 			let i = n.geometry.coordinates[r], a = n.geometry.coordinates[r + 1];
 			if (!i || !a) continue;
-			let o = Fr(e, this.map.project(Q(i)), this.map.project(Q(a)));
+			let o = Ir(e, this.map.project(Z(i)), this.map.project(Z(a)));
 			(!t || o < t.distance) && (t = {
 				id: n.id,
 				distance: o
@@ -3586,7 +3590,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 				rendererId: this.runtime.id,
 				container: this.container,
 				assets: this.imageRegistry(),
-				imageId: (e, t) => `${t === "direction" ? or : t === "pattern" ? sr : Dr}${e}`,
+				imageId: (e, t) => `${t === "direction" ? or : t === "pattern" ? sr : Or}${e}`,
 				getDocument: () => this.document
 			});
 			this.contributionSessions.set(e.id, t ?? {});
@@ -3620,7 +3624,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 	updateRendererImage(e) {
 		let t = e.type === "set" ? e.asset.id : e.id;
 		for (let e of [
-			Dr,
+			Or,
 			or,
 			sr
 		]) {
@@ -3631,7 +3635,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 	}
 	setRendererImage(e) {
 		for (let t of [
-			Dr,
+			Or,
 			or,
 			sr
 		]) {
@@ -3653,7 +3657,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 			this.map.addSource(a, {
 				type: "geojson",
 				lineMetrics: !0,
-				data: $r([n])
+				data: ei([n])
 			}), e.push(a);
 			let o = i.width ?? n.width ?? 4, s = i.opacity ?? n.opacity ?? .72;
 			if (i.dash) {
@@ -3720,7 +3724,7 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 						"line-join": "round"
 					},
 					paint: {
-						"line-pattern": Vr(i.pattern.id),
+						"line-pattern": Hr(i.pattern.id),
 						"line-opacity": i.opacity ?? n.opacity ?? .72,
 						"line-width": o,
 						...i.dash ? { "line-dasharray": [...i.dash] } : {}
@@ -3746,20 +3750,20 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 	render() {
 		if (!this.ready) return;
 		let e = this.renderedDocument, t = !e || e.segments !== this.document.segments;
-		(t || e?.labels?.routeName !== this.document.labels?.routeName || Zr(e) !== Zr(this.document)) && Z(this.map, q).setData(Xr(this.document)), t && Z(this.map, ur).setData(ni(this.document)), Z(this.map, fr).setData(Gn(this.document)), this.renderSectionAnimation(), Z(this.map, _r).setData(Wn(this.document)), Z(this.map, Y).setData(Un(this.document, void 0, void 0, this.markerAssetIds(), this.markerKinds())), (!e || e.waypoints !== this.document.waypoints || t) && Z(this.map, X).setData(ri(this.document, void 0, void 0, this.options.waypointStyle)), this.renderedDocument = this.document, this.renderGradient(), this.map.setPaintProperty(er, "line-opacity", this.document.style.opacity ?? 1), this.map.setPaintProperty(tr, "line-opacity", this.document.style.opacity ?? 1);
+		(t || e?.labels?.routeName !== this.document.labels?.routeName || Qr(e) !== Qr(this.document)) && X(this.map, q).setData(Zr(this.document)), t && X(this.map, ur).setData(ri(this.document)), X(this.map, fr).setData(Gn(this.document)), this.renderSectionAnimation(), X(this.map, _r).setData(Wn(this.document)), X(this.map, xr).setData(Un(this.document, void 0, void 0, this.markerAssetIds(), this.markerKinds())), (!e || e.waypoints !== this.document.waypoints || t) && X(this.map, Y).setData(ii(this.document, void 0, void 0, this.options.waypointStyle)), this.renderedDocument = this.document, this.renderGradient(), this.map.setPaintProperty(er, "line-opacity", this.document.style.opacity ?? 1), this.map.setPaintProperty(tr, "line-opacity", this.document.style.opacity ?? 1);
 		let n = this.document.style.width ?? 5, r = this.document.style.dash, i = n + (this.options.routeAppearance?.casingWidth ?? 4), a = n + (this.options.routeAppearance?.shadowWidth ?? 7);
 		this.map.setPaintProperty($n, "line-dasharray", r?.map((e) => e * n / i) ?? [1, 0]), this.map.setPaintProperty(Qn, "line-dasharray", r?.map((e) => e * n / a) ?? [1, 0]), this.map.setPaintProperty(tr, "line-dasharray", r ? [...r] : [1, 0]);
 		let o = this.document.style.opacity ?? 1;
 		this.map.setPaintProperty($n, "line-opacity", o * (this.options.routeAppearance?.casingOpacity ?? .88)), this.map.setPaintProperty(Qn, "line-opacity", o * (this.options.routeAppearance?.shadowOpacity ?? .18)), this.map.setPaintProperty(er, "line-width", n), this.map.setPaintProperty(tr, "line-width", n), this.map.setPaintProperty($n, "line-width", n + (this.options.routeAppearance?.casingWidth ?? 4)), this.map.setPaintProperty(Qn, "line-width", n + (this.options.routeAppearance?.shadowWidth ?? 7)), this.map.setPaintProperty(er, "line-dasharray", this.document.style.dash ? [...this.document.style.dash] : [1, 0]);
 		let s = this.document.style.pattern?.id;
 		if (this.map.setLayoutProperty(tr, "visibility", s ? "visible" : "none"), s) {
-			let e = Vr(s);
+			let e = Hr(s);
 			this.map.hasImage(e) && this.map.setPaintProperty(tr, "line-pattern", e);
 		}
 		let c = this.document.style.direction;
 		this.map.setLayoutProperty(J, "visibility", c?.enabled === !1 ? "none" : "visible");
-		let l = Br(c?.icon ?? "chevron");
-		this.map.setLayoutProperty(J, "icon-image", this.map.hasImage(l) ? l : Br("chevron")), this.map.setPaintProperty(J, "icon-color", c?.color ?? "#ffffff"), this.map.setPaintProperty(J, "icon-halo-color", c?.haloColor ?? "rgba(0,0,0,0)"), this.map.setPaintProperty(J, "icon-halo-width", c?.haloWidth ?? 0), this.map.setPaintProperty(J, "icon-opacity", c?.opacity ?? 1), this.map.setLayoutProperty(J, "icon-size", c?.size ?? .95), this.map.setLayoutProperty(J, "symbol-spacing", c?.spacing ?? 160);
+		let l = Vr(c?.icon ?? "chevron");
+		this.map.setLayoutProperty(J, "icon-image", this.map.hasImage(l) ? l : Vr("chevron")), this.map.setPaintProperty(J, "icon-color", c?.color ?? "#ffffff"), this.map.setPaintProperty(J, "icon-halo-color", c?.haloColor ?? "rgba(0,0,0,0)"), this.map.setPaintProperty(J, "icon-halo-width", c?.haloWidth ?? 0), this.map.setPaintProperty(J, "icon-opacity", c?.opacity ?? 1), this.map.setLayoutProperty(J, "icon-size", c?.size ?? .95), this.map.setLayoutProperty(J, "symbol-spacing", c?.spacing ?? 160);
 	}
 	renderGradient() {
 		if (!(this.document.style.gradientAnimation?.enabled === !0 && (this.document.style.gradient?.length ?? 0) >= 2)) {
@@ -3822,9 +3826,9 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 	}
 	setPatternPhase(e) {
 		let t = new Set(this.options.linePatterns?.map(({ id: e }) => e));
-		for (let n of Lr(e)) {
+		for (let n of Rr(e)) {
 			if (t.has(n.id)) continue;
-			let e = Vr(n.id);
+			let e = Hr(n.id);
 			this.map.hasImage(e) && this.map.updateImage(e, n.image);
 		}
 	}
@@ -3832,12 +3836,12 @@ var K = "the-mapper-route-alternatives", Jn = "the-mapper-route-alternatives-cas
 		for (let t of this.listeners) t(e);
 	}
 };
-function Z(e, t) {
+function X(e, t) {
 	let n = e.getSource(t);
 	if (!n) throw Error(`MapLibre source ${t} was not found.`);
 	return n;
 }
-function Pr(e) {
+function Fr(e) {
 	return {
 		"circle-color": "#0f172a",
 		"circle-radius": e,
@@ -3846,16 +3850,16 @@ function Pr(e) {
 		"circle-translate": [0, 1]
 	};
 }
-function Q(e) {
+function Z(e) {
 	return [e.longitude, e.latitude];
 }
-function Fr(e, t, n) {
+function Ir(e, t, n) {
 	let r = n.x - t.x, i = n.y - t.y, a = r * r + i * i, o = a === 0 ? 0 : Math.max(0, Math.min(1, ((e.x - t.x) * r + (e.y - t.y) * i) / a));
 	return Math.hypot(e.x - (t.x + o * r), e.y - (t.y + o * i));
 }
-function Ir() {
+function Lr() {
 	return [
-		zr("chevron", [
+		Br("chevron", [
 			[17, 16],
 			[22, 16],
 			[30, 24],
@@ -3863,7 +3867,7 @@ function Ir() {
 			[17, 32],
 			[25, 24]
 		]),
-		zr("arrow", [
+		Br("arrow", [
 			[14, 22],
 			[24, 22],
 			[24, 17],
@@ -3872,33 +3876,33 @@ function Ir() {
 			[24, 26],
 			[14, 26]
 		]),
-		zr("triangle", [
+		Br("triangle", [
 			[18, 17],
 			[28, 24],
 			[18, 31]
 		])
 	];
 }
-function Lr(e = 0) {
+function Rr(e = 0) {
 	return [
 		{
 			id: "dots",
-			image: Rr(24, 5, e),
+			image: zr(24, 5, e),
 			pixelRatio: 2
 		},
 		{
 			id: "confetti",
-			image: Hr(12, 1.75, e),
+			image: Ur(12, 1.75, e),
 			pixelRatio: 2
 		},
 		{
 			id: "stripes",
-			image: Ur(16, e),
+			image: Wr(16, e),
 			pixelRatio: 2
 		}
 	];
 }
-function Rr(e, t, n) {
+function zr(e, t, n) {
 	let r = new Uint8Array(e * e * 4), i = e / 2;
 	for (let a = 0; a < e; a += 1) for (let o = 0; o < e; o += 1) {
 		let s = (a * e + o) * 4, c = (o + n * e) % e, l = Math.hypot(c - i, a - i) <= t;
@@ -3910,30 +3914,30 @@ function Rr(e, t, n) {
 		data: r
 	};
 }
-function zr(e, t) {
+function Br(e, t) {
 	return {
 		id: e,
-		image: Kr(t),
+		image: qr(t),
 		pixelRatio: 2,
 		sdf: !0
 	};
 }
-function Br(e) {
+function Vr(e) {
 	return `${or}${e}`;
 }
-function Vr(e) {
+function Hr(e) {
 	return `${sr}${e}`;
 }
-function Hr(e, t, n) {
-	return Wr(e, (r, i) => {
+function Ur(e, t, n) {
+	return Gr(e, (r, i) => {
 		let a = e / 2, o = (r + n * e) % e;
 		return Math.hypot(o - a, i - a) <= t;
 	});
 }
-function Ur(e, t) {
-	return Wr(e, (n, r) => (n + r + t * e) % e < e * .32);
-}
 function Wr(e, t) {
+	return Gr(e, (n, r) => (n + r + t * e) % e < e * .32);
+}
+function Gr(e, t) {
 	let n = new Uint8Array(e * e * 4);
 	for (let r = 0; r < e; r += 1) for (let i = 0; i < e; i += 1) {
 		let a = (r * e + i) * 4;
@@ -3945,13 +3949,13 @@ function Wr(e, t) {
 		data: n
 	};
 }
-function Gr(e) {
+function Kr(e) {
 	return Math.round(Math.max(0, Math.min(255, 255 * (.75 + e / 8))));
 }
-function Kr(e) {
+function qr(e) {
 	let t = /* @__PURE__ */ new Uint8Array(9216);
 	for (let n = 0; n < 48; n += 1) for (let r = 0; r < 48; r += 1) {
-		let i = qr(r + .5, n + .5, e), a = Jr(r + .5, n + .5, e), o = Gr(i ? a : -a), s = (n * 48 + r) * 4;
+		let i = Jr(r + .5, n + .5, e), a = Yr(r + .5, n + .5, e), o = Kr(i ? a : -a), s = (n * 48 + r) * 4;
 		t[s] = 255, t[s + 1] = 255, t[s + 2] = 255, t[s + 3] = o;
 	}
 	return {
@@ -3960,7 +3964,7 @@ function Kr(e) {
 		data: t
 	};
 }
-function qr(e, t, n) {
+function Jr(e, t, n) {
 	let r = !1;
 	for (let i = 0, a = n.length - 1; i < n.length; a = i, i += 1) {
 		let o = n[i], s = n[a];
@@ -3970,11 +3974,11 @@ function qr(e, t, n) {
 	}
 	return r;
 }
-function Jr(e, t, n) {
+function Yr(e, t, n) {
 	let r = Infinity;
 	for (let i = 0; i < n.length; i += 1) {
 		let a = n[i], o = n[(i + 1) % n.length];
-		a && o && (r = Math.min(r, Fr({
+		a && o && (r = Math.min(r, Ir({
 			x: e,
 			y: t
 		}, {
@@ -3987,16 +3991,16 @@ function Jr(e, t, n) {
 	}
 	return r;
 }
-function Yr(e) {
+function Xr(e) {
 	let t = e.segments.flatMap(({ geometry: e }) => e.coordinates);
 	return t.length > 0 ? t : e.waypoints.map(({ coordinate: e }) => e);
 }
-function Xr(e) {
+function Zr(e) {
 	let t = [];
 	for (let { id: n, geometry: r } of e.segments) {
 		if (r.coordinates.length < 2) continue;
 		let e = [...r.coordinates], i = t.at(-1), a = i?.coordinates.at(-1), o = e[0];
-		i && a && o && Qr(a, o) ? i.coordinates.push(...e.slice(1)) : t.push({
+		i && a && o && $r(a, o) ? i.coordinates.push(...e.slice(1)) : t.push({
 			id: n,
 			coordinates: e
 		});
@@ -4008,23 +4012,23 @@ function Xr(e) {
 			id: t,
 			properties: {
 				segmentId: t,
-				label: e.labels?.routeName === !0 && r === 0 ? Zr(e) : ""
+				label: e.labels?.routeName === !0 && r === 0 ? Qr(e) : ""
 			},
 			geometry: {
 				type: "LineString",
-				coordinates: n.map(Q)
+				coordinates: n.map(Z)
 			}
 		}))
 	};
 }
-function Zr(e) {
+function Qr(e) {
 	return e.variants?.find(({ id: t }) => t === e.activeVariantId)?.name ?? e.name;
 }
-function Qr(e, t) {
+function $r(e, t) {
 	let n = 1e-7;
 	return Math.abs(e.latitude - t.latitude) < n && Math.abs(e.longitude - t.longitude) < n;
 }
-function $r(e) {
+function ei(e) {
 	return {
 		type: "FeatureCollection",
 		features: e.flatMap(({ id: e, geometry: t, interactive: n = !0, placement: r = "below-route", label: i, color: a, opacity: o, width: s, decoration: c, decorationColor: l, style: u }) => t.coordinates.length < 2 ? [] : [{
@@ -4044,14 +4048,14 @@ function $r(e) {
 			},
 			geometry: {
 				type: "LineString",
-				coordinates: t.coordinates.map(Q)
+				coordinates: t.coordinates.map(Z)
 			}
 		}])
 	};
 }
-function ei(e, t, n) {
+function ti(e, t, n) {
 	let r = e.segments.find(({ id: e }) => e === t)?.geometry, i = r?.coordinates[0], a = r?.coordinates.at(-1);
-	return !i || !a ? ti() : {
+	return !i || !a ? ni() : {
 		type: "Feature",
 		properties: {},
 		geometry: {
@@ -4060,17 +4064,17 @@ function ei(e, t, n) {
 				i,
 				n,
 				a
-			].map(Q)
+			].map(Z)
 		}
 	};
 }
-function ti() {
+function ni() {
 	return {
 		type: "FeatureCollection",
 		features: []
 	};
 }
-function ni(e) {
+function ri(e) {
 	return {
 		type: "FeatureCollection",
 		features: e.segments.map(({ id: e, geometry: t }) => ({
@@ -4079,16 +4083,16 @@ function ni(e) {
 			properties: { segmentId: e },
 			geometry: {
 				type: "LineString",
-				coordinates: t.coordinates.map(Q)
+				coordinates: t.coordinates.map(Z)
 			}
 		}))
 	};
 }
-function ri(e, t, n, r = {}) {
+function ii(e, t, n, r = {}) {
 	return {
 		type: "FeatureCollection",
 		features: e.waypoints.map((i, a) => {
-			let o = a === e.waypoints.length - 1, s = e.closed && a === 0 ? "loop" : a === 0 ? "start" : o && !e.closed ? "finish" : "via", c = ii(s, r, e.style.color);
+			let o = a === e.waypoints.length - 1, s = e.closed && a === 0 ? "loop" : a === 0 ? "start" : o && !e.closed ? "finish" : "via", c = ai(s, r, e.style.color);
 			return {
 				type: "Feature",
 				id: i.id,
@@ -4100,13 +4104,13 @@ function ri(e, t, n, r = {}) {
 				},
 				geometry: {
 					type: "Point",
-					coordinates: i.id === t && n ? n : Q(i.coordinate)
+					coordinates: i.id === t && n ? n : Z(i.coordinate)
 				}
 			};
 		})
 	};
 }
-function ii(e, t, n) {
+function ai(e, t, n) {
 	let r = t.endpointRadius ?? 10;
 	switch (e) {
 		case "start": return {
@@ -4135,11 +4139,11 @@ function ii(e, t, n) {
 		};
 	}
 }
-function ai(e, t) {
+function oi(e, t) {
 	return {
 		id: e,
 		type: "symbol",
-		source: Y,
+		source: xr,
 		filter: [
 			"all",
 			["has", "assetId"],
@@ -4152,7 +4156,7 @@ function ai(e, t) {
 		layout: {
 			"icon-image": [
 				"concat",
-				Dr,
+				Or,
 				["get", "assetId"]
 			],
 			"icon-size": ["get", "size"],
@@ -4164,10 +4168,10 @@ function ai(e, t) {
 		paint: { "icon-opacity": ["get", "opacity"] }
 	};
 }
-function oi(e) {
+function si(e) {
 	return e ? { "text-font": [...e] } : {};
 }
-function si(e) {
+function ci(e) {
 	return !e.style.pattern && !e.sections.some((e) => e.style?.pattern) ? e : {
 		...e,
 		style: e.style.pattern ? {
@@ -4183,7 +4187,7 @@ function si(e) {
 		} : e)
 	};
 }
-var { Map: ci, NavigationControl: li, LngLatBounds: ui } = await new Promise((e, t) => {
+var { Map: li, NavigationControl: ui, LngLatBounds: di } = await new Promise((e, t) => {
 	if (window.mapboxgl) {
 		e(window.mapboxgl);
 		return;
@@ -4202,7 +4206,7 @@ var { Map: ci, NavigationControl: li, LngLatBounds: ui } = await new Promise((e,
 	}, { once: !0 }), n.addEventListener("error", () => {
 		clearTimeout(i), r();
 	}, { once: !0 });
-}), di = {
+}), fi = {
 	standard: "mapbox://styles/mapbox/standard",
 	standardSatellite: "mapbox://styles/mapbox/standard-satellite",
 	streets: "mapbox://styles/mapbox/streets-v12",
@@ -4213,23 +4217,23 @@ var { Map: ci, NavigationControl: li, LngLatBounds: ui } = await new Promise((e,
 	satelliteStreets: "mapbox://styles/mapbox/satellite-streets-v12",
 	navigationDay: "mapbox://styles/mapbox/navigation-day-v1",
 	navigationNight: "mapbox://styles/mapbox/navigation-night-v1"
-}, fi = class extends Mr {
+}, pi = class extends Nr {
 	constructor({ accessToken: e, ...t }) {
 		if (!e.trim()) throw Error("Mapbox requires an access token.");
 		super({
 			id: "mapbox",
-			defaultStyle: di.standard,
-			createMap: (t) => new ci({
+			defaultStyle: fi.standard,
+			createMap: (t) => new li({
 				...t,
 				accessToken: e
 			}),
-			createNavigationControl: () => new li(),
-			createBounds: (e) => new ui(e, e)
+			createNavigationControl: () => new ui(),
+			createBounds: (e) => new di(e, e)
 		}, t);
 	}
-}, pi = /* @__PURE__ */ new WeakMap();
-function mi(e) {
-	let t = pi.get(e.segments);
+}, mi = /* @__PURE__ */ new WeakMap();
+function hi(e) {
+	let t = mi.get(e.segments);
 	if (t) return t;
 	let n = 2166136261, r = 5381, i = 0;
 	for (let [t, a] of e.segments.entries()) for (let e of a.geometry.coordinates.slice(+!!t)) {
@@ -4238,14 +4242,14 @@ function mi(e) {
 		i++;
 	}
 	let a = `${n >>> 0}-${r >>> 0}-${i}`;
-	return pi.set(e.segments, a), a;
+	return mi.set(e.segments, a), a;
 }
-function hi(e) {
+function gi(e) {
 	let t = e.extensions?.["retki.surfaces"], n = t?.[e.activeVariantId || "primary"] || t?.primary;
-	return n?.geometry === mi(e) ? n.report : void 0;
+	return n?.geometry === hi(e) ? n.report : void 0;
 }
-function gi(e, t) {
-	if (!t?.segments?.length || !(t.totalMeters > 0) || !($e(e) > 0)) return;
+function _i(e, t) {
+	if (!Array.isArray(t?.segments) || !t.segments.length || !Number.isFinite(t.totalMeters) || !(t.totalMeters > 0) || !($e(e) > 0)) return;
 	let n = 0;
 	return t.segments.flatMap((r, i) => {
 		let a = Bn(e, Math.min(1, n / t.totalMeters));
@@ -4261,10 +4265,10 @@ function gi(e, t) {
 		}] : [];
 	});
 }
-function _i(e) {
-	return gi(e, hi(e));
-}
 function vi(e) {
+	return _i(e, gi(e));
+}
+function yi(e) {
 	return e.data?.unpaved === !0 || [
 		"compacted",
 		"dirt",
@@ -4274,17 +4278,17 @@ function vi(e) {
 		"unpaved"
 	].includes(String(e.value));
 }
-function yi(e) {
+function bi(e) {
 	return e.split("_").map((e) => e.charAt(0).toUpperCase() + e.slice(1)).join(" ");
 }
 //#endregion
 //#region web/mapper/route-document.ts
-var bi = () => crypto.randomUUID(), xi = (e) => Ln(e.lng ?? e[0], e.lat ?? e[1]), Si = (e, t) => ({
+var xi = () => crypto.randomUUID(), Si = (e) => Ln(e.lng ?? e[0], e.lat ?? e[1]), Ci = (e, t) => ({
 	lng: e.longitude,
 	lat: e.latitude,
 	...Number.isFinite(t) ? { elevation: t } : {}
 });
-function Ci(e) {
+function wi(e) {
 	let t = e?.appearance || {}, n = {
 		sunset: [
 			"#6d28d9",
@@ -4321,27 +4325,27 @@ function Ci(e) {
 		})) } : {}
 	};
 }
-function wi(e, t) {
+function Ti(e, t) {
 	let r = {
 		...n({
 			id: t,
 			name: e.Name || "Untitled route"
 		}),
-		style: Ci(e.Annotations)
+		style: wi(e.Annotations)
 	}, i = (e.Geometry || []).map((e) => ({
-		coordinate: xi(e),
+		coordinate: Si(e),
 		elevation: e.elevation ?? e[2]
 	}));
 	if (i.length < 2) return r;
 	let a = e.Waypoints || [];
 	if (a.length < 2) {
 		let e = Math.max(1, Math.ceil(i.length / 49));
-		a = i.filter((t, n) => n % e === 0 || n === i.length - 1).map((e) => Si(e.coordinate));
+		a = i.filter((t, n) => n % e === 0 || n === i.length - 1).map((e) => Ci(e.coordinate));
 	}
-	let o = xi(a[0]), s = xi(a.at(-1));
+	let o = Si(a[0]), s = Si(a.at(-1));
 	r.closed = a.length > 2 && nt(o, s) < 1, r.closed && (a = a.slice(0, -1)), r.waypoints = a.map((e) => ({
-		id: bi(),
-		coordinate: xi(e)
+		id: xi(),
+		coordinate: Si(e)
 	}));
 	let c = 0;
 	r.segments = [];
@@ -4361,7 +4365,7 @@ function wi(e, t) {
 			coordinates: n.map((e) => e.coordinate)
 		};
 		r.segments.push({
-			id: bi(),
+			id: xi(),
 			startWaypointId: r.waypoints[e - 1].id,
 			endWaypointId: r.waypoints[e % r.waypoints.length].id,
 			geometry: a,
@@ -4397,17 +4401,17 @@ function wi(e, t) {
 			}[e.type] || "regroup"
 		}] : [];
 	}), l.surface && (r.extensions = { "retki.surfaces": { primary: {
-		geometry: mi(r),
+		geometry: hi(r),
 		report: l.surface
 	} } }), r;
 }
-function Ti(e, t = e?.ID || "new") {
+function Ei(e, t = e?.ID || "new") {
 	if (e?.Variants?.mapperDocument) return e.Variants.mapperDocument;
-	let n = t, r = wi(e || {}, n);
+	let n = t, r = Ti(e || {}, n);
 	if (e?.Variants?.version === 1 && e.Variants.variants?.length) {
 		let t = e.Variants.variants;
 		r.variants = t.map((e, t) => {
-			let r = wi({
+			let r = Ti({
 				Name: e.name,
 				RideType: e.path.rideType,
 				Geometry: e.path.points.map((e) => [
@@ -4443,13 +4447,13 @@ function Ti(e, t = e?.ID || "new") {
 	}
 	return r;
 }
-function Ei(e) {
-	return e.segments.flatMap((e, t) => e.geometry.coordinates.slice(+!!t).map((n, r) => Si(n, e.elevations?.[r + +!!t])));
+function Di(e) {
+	return e.segments.flatMap((e, t) => e.geometry.coordinates.slice(+!!t).map((n, r) => Ci(n, e.elevations?.[r + +!!t])));
 }
 //#endregion
 //#region web/mapper/terrain-elevation.ts
-async function Di(e, t, n) {
-	let r = await window.RetkiRouteVisuals.enrichElevationFromTerrain(e, Ei(t), { signal: n });
+async function Oi(e, t, n) {
+	let r = await window.RetkiRouteVisuals.enrichElevationFromTerrain(e, Di(t), { signal: n });
 	if (!r || n.aborted) return null;
 	let i = 0;
 	return t.segments.map((e) => {
@@ -4462,7 +4466,7 @@ async function Di(e, t, n) {
 }
 //#endregion
 //#region web/mapper/profile-hover.ts
-function Oi(e, t, n) {
+function ki(e, t, n) {
 	let r = 0, i = null, a = !1, o = null, s = /* @__PURE__ */ new Map(), c = () => {
 		r && cancelAnimationFrame(r), r = 0, i = null, a && n()?.clearHover(), a = !1;
 	}, l = () => {
@@ -4516,7 +4520,7 @@ function Oi(e, t, n) {
 }
 //#endregion
 //#region web/mapper/elevation-range.ts
-function ki(e, t, n) {
+function Ai(e, t, n) {
 	let r = e.at(t).point, i = e.at(n).point;
 	return [
 		[r.lng, r.lat],
@@ -4525,8 +4529,156 @@ function ki(e, t, n) {
 	];
 }
 //#endregion
+//#region web/mapper/map-climbs.ts
+var Q = "retki-map-climbs", ji = [
+	`${Q}-halo`,
+	`${Q}-line`,
+	`${Q}-ends`,
+	`${Q}-labels`
+];
+function Mi(e) {
+	let t = null, n = !1, r = null, i = {
+		type: "FeatureCollection",
+		features: []
+	}, a = () => {
+		if (e.getLayer("the-mapper-route")) {
+			e.getSource(Q) || (e.addSource(Q, {
+				type: "geojson",
+				data: i
+			}), e.addLayer({
+				id: ji[0],
+				type: "line",
+				source: Q,
+				filter: [
+					"==",
+					["geometry-type"],
+					"LineString"
+				],
+				layout: {
+					"line-cap": "round",
+					"line-join": "round"
+				},
+				paint: {
+					"line-color": "#fff",
+					"line-width": 13,
+					"line-opacity": .95
+				}
+			}), e.addLayer({
+				id: ji[1],
+				type: "line",
+				source: Q,
+				filter: [
+					"==",
+					["geometry-type"],
+					"LineString"
+				],
+				layout: {
+					"line-cap": "round",
+					"line-join": "round"
+				},
+				paint: {
+					"line-color": "#ea580c",
+					"line-width": 7,
+					"line-opacity": .95
+				}
+			}), e.addLayer({
+				id: ji[2],
+				type: "circle",
+				source: Q,
+				filter: [
+					"==",
+					["get", "role"],
+					"end"
+				],
+				paint: {
+					"circle-radius": 4,
+					"circle-color": "#ea580c",
+					"circle-stroke-color": "#fff",
+					"circle-stroke-width": 2
+				}
+			}), e.addLayer({
+				id: ji[3],
+				type: "symbol",
+				source: Q,
+				filter: [
+					"==",
+					["get", "role"],
+					"label"
+				],
+				layout: {
+					"text-field": ["get", "label"],
+					"text-size": 12,
+					"text-font": ["Open Sans Semibold", "Arial Unicode MS Bold"],
+					"text-anchor": "bottom",
+					"text-offset": [0, -1],
+					"text-padding": 8
+				},
+				paint: {
+					"text-color": "#9a3412",
+					"text-halo-color": "#fff",
+					"text-halo-width": 2
+				}
+			})), e.getSource(Q).setData(i);
+			for (let r of ji) e.setLayoutProperty(r, "visibility", n && t?.climbs.length ? "visible" : "none");
+		}
+	};
+	return e.on("style.load", a), {
+		update: (e, o) => {
+			t = e, n = o, e !== r && (r = e, i = {
+				type: "FeatureCollection",
+				features: e?.climbs.flatMap((t, n) => {
+					let r = Ai(e, t.startM, t.endM), i = e.at((t.startM + t.endM) / 2).point, a = {
+						climb: n + 1,
+						grade: t.grade,
+						distanceMeters: t.distanceM,
+						gainMeters: t.gainM,
+						label: `Climb ${n + 1} · ${Number(t.grade.toFixed(1))}%`
+					};
+					return [
+						{
+							type: "Feature",
+							properties: a,
+							geometry: {
+								type: "LineString",
+								coordinates: r
+							}
+						},
+						{
+							type: "Feature",
+							properties: {
+								...a,
+								role: "label"
+							},
+							geometry: {
+								type: "Point",
+								coordinates: [i.lng, i.lat]
+							}
+						},
+						...[r[0], r.at(-1)].map((e) => ({
+							type: "Feature",
+							properties: {
+								...a,
+								role: "end"
+							},
+							geometry: {
+								type: "Point",
+								coordinates: e
+							}
+						}))
+					];
+				}) || []
+			}), a();
+		},
+		destroy() {
+			e.off("style.load", a);
+			for (let t of [...ji].reverse()) e.getLayer(t) && e.removeLayer(t);
+			e.getSource(Q) && e.removeSource(Q);
+		}
+	};
+}
+//#endregion
 //#region web/mapper/upstream/packages/renderer/src/marker-kinds.ts
-var Ai = class {
+var Ni = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
 	constructor(e = []) {
@@ -4554,7 +4706,7 @@ var Ai = class {
 };
 //#endregion
 //#region web/mapper/route-legend.ts
-function ji(e) {
+function Pi(e) {
 	let t = /* @__PURE__ */ new Set([...e.sections.map(({ annotationTypeId: e }) => e), ...e.markers.map(({ annotationTypeId: e }) => e)]), n = e.annotationTypes.filter(({ id: e }) => t.has(e)).map(({ id: e, label: t, color: n, icon: r }) => ({
 		id: `type:${e}`,
 		label: t,
@@ -4569,15 +4721,15 @@ function ji(e) {
 	});
 	return n;
 }
-function Mi(e) {
+function Fi(e) {
 	let t = e.variants ?? [], n = t.findIndex(({ id: t }) => t === e.activeVariantId);
 	return n > 0 && t[n].name || e.name;
 }
-function Ni(e) {
+function Ii(e) {
 	let t = e.style.gradient;
 	return !t || t.length < 2 ? e.style.color ?? "#2563eb" : `linear-gradient(90deg, ${t.map(({ offset: e, color: t }) => `${t} ${Math.round(e * 100)}%`).join(", ")})`;
 }
-var Pi = new Ai([
+var Li = new Ni([
 	$("regroup", "Regroup", "Ride", "R", "#0f766e", "Wait here so the group can come back together.", [{
 		key: "waitMinutes",
 		label: "Maximum wait (minutes)",
@@ -4648,9 +4800,9 @@ function $(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region web/mapper/surface-overlays.ts
-function Fi(e, t) {
-	return t.filter(vi).flatMap((t) => {
-		let n = Ii(e, t), r = zi(String(t.value));
+function Ri(e, t) {
+	return t.filter(yi).flatMap((t) => {
+		let n = zi(e, t), r = Hi(String(t.value));
 		return n ? [{
 			id: `surface:${t.id}`,
 			geometry: n,
@@ -4664,7 +4816,7 @@ function Fi(e, t) {
 		}] : [];
 	});
 }
-function Ii(e, t) {
+function zi(e, t) {
 	let n = e.segments.findIndex(({ id: e }) => e === t.start.segmentId), r = e.segments.findIndex(({ id: e }) => e === t.end.segmentId);
 	if (n === -1 || r < n) return;
 	let i = [];
@@ -4682,22 +4834,22 @@ function Ii(e, t) {
 		coordinates: i
 	};
 }
-function Li(e) {
-	return [...new Set(e.filter(vi).map(({ value: e }) => String(e)))].map((e) => {
-		let t = zi(e);
+function Bi(e) {
+	return [...new Set(e.filter(yi).map(({ value: e }) => String(e)))].map((e) => {
+		let t = Hi(e);
 		return {
 			id: `surface:${e}`,
-			label: `${yi(e)} surface`,
+			label: `${bi(e)} surface`,
 			color: t.color,
 			decoration: t.decoration
 		};
 	});
 }
-function Ri(e) {
-	let t = e.filter(vi).length;
+function Vi(e) {
+	let t = e.filter(yi).length;
 	return t === 0 ? e.some((e) => e.value === "unknown") ? "Surfaces checked · some coverage unknown" : "Surfaces checked · no mapped unpaved spans" : `Surfaces checked · ${t} unpaved ${t === 1 ? "span" : "spans"}`;
 }
-function zi(e) {
+function Hi(e) {
 	let t = "dotted";
 	switch (e) {
 		case "paved_smooth": return {
@@ -4746,10 +4898,10 @@ function zi(e) {
 }
 //#endregion
 //#region web/mapper/route-renderer.ts
-function Bi(e) {
-	return new fi({
+function Ui(e) {
+	return new pi({
 		decorativePatterns: !1,
-		style: di.outdoors,
+		style: fi.outdoors,
 		waypointStyle: {
 			endpointRadius: 8,
 			viaRadius: 2.5,
@@ -4761,4 +4913,4 @@ function Bi(e) {
 	});
 }
 //#endregion
-export { at as A, Rn as C, Fn as D, Ln as E, i as F, r as I, n as L, U as M, $e as N, ot as O, et as P, e as R, di as S, Bn as T, vi as _, Pi as a, yi as b, Ni as c, Di as d, Ti as f, mi as g, Si as h, Ri as i, nt as j, it as k, ki as l, wi as m, Li as n, ji as o, Ei as p, Fi as r, Mi as s, Bi as t, Oi as u, gi as v, zn as w, hi as x, _i as y };
+export { it as A, fi as C, Ln as D, Bn as E, et as F, i as I, r as L, nt as M, U as N, Fn as O, $e as P, n as R, gi as S, zn as T, hi as _, Li as a, vi as b, Ii as c, ki as d, Oi as f, Ci as g, Ti as h, Vi as i, at as j, ot as k, Mi as l, Di as m, Bi as n, Pi as o, Ei as p, Ri as r, Fi as s, Ui as t, Ai as u, yi as v, Rn as w, bi as x, _i as y, e as z };

@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 
 import {elevationRangeCoordinates, type ElevationAnalysis} from './elevation-range';
 
-export function ElevationInspector({analysis,getMap,onInspect,onClose}:{analysis:ElevationAnalysis;getMap():any;onInspect(start:number,end:number):void;onClose():void}){
+export function ElevationInspector({analysis,getMap,onInspect,onClose,showClimbs,onToggleMapClimbs}:{showClimbs:boolean;onToggleMapClimbs():void;analysis:ElevationAnalysis;getMap():any;onInspect(start:number,end:number):void;onClose():void}){
   const [selected,setSelected]=useState<number|null>(null);
   useEffect(()=>{document.querySelector<HTMLButtonElement>('[aria-label="Close climbs"]')?.focus();return()=>{requestAnimationFrame(()=>{if(document.activeElement===document.body)document.querySelector<HTMLButtonElement>('[aria-label="Inspect climbs"]')?.focus();});};},[]);
   useEffect(()=>{
@@ -24,6 +24,7 @@ export function ElevationInspector({analysis,getMap,onInspect,onClose}:{analysis
   },[analysis,selected]);
   return <section className="retki-climb-inspector" aria-label="Route climbs">
     <div className="retki-range-heading"><span>Climbs <small>{analysis.climbs.length}</small></span><button type="button" aria-label="Close climbs" onClick={onClose}>×</button></div>
+    <label className="retki-climb-toggle"><input type="checkbox" checked={showClimbs} onChange={onToggleMapClimbs}/>Show climbs on map</label>
     <p>Estimated from elevation: at least 500 m long, 20 m of rise and 3% average grade. Select one to inspect the map and profile.</p>
     {analysis.climbs.length===0?<p>No sustained climbs found at this resolution. Short ramps can still be steep.</p>:<ol>{analysis.climbs.slice(0,20).map((climb,index)=><li key={index}><button type="button" aria-pressed={selected===index} onClick={()=>{setSelected(index);onInspect(climb.startM,climb.endM);}}>
       <span>Climb {index+1}<small>{Number((climb.startM/1000).toFixed(1))}–{Number((climb.endM/1000).toFixed(1))} km</small></span>

@@ -45,6 +45,7 @@ make db-logs           # follow PostgreSQL logs
 ```
 
 New contributors should follow [`docs/onboarding.md`](docs/onboarding.md).
+Local evidence and remaining hosted-release gates are tracked in [`docs/launch-readiness.md`](docs/launch-readiness.md).
 Database limits, search behavior, geospatial indexing, and retry rules are in
 [`docs/database-performance.md`](docs/database-performance.md).
 Production alerting, recovery, and scaling guidance is in

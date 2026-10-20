@@ -124,7 +124,7 @@ export const createEnrichmentProvider = (): RouteEnrichmentProvider => ({id:'ret
  if(!surfaceAnalysisAvailable)throw new Error('Surface detection is not enabled yet.');
  const response=await fetch(`${library}/surface`,{method:'POST',headers:{'Content-Type':'application/json'},signal:context?.signal,body:JSON.stringify({points:flattened(document)})});
  const result=await response.json();if(!response.ok)throw new Error(result.error || 'Surface analysis is unavailable.');
- if(editor.document.segments===document.segments)editor.execute({type:'route.extension.set',pluginId:'retki.surfaces',value:{...(document.extensions?.['retki.surfaces'] || {}),[document.activeVariantId || 'primary']:{geometry:geometryKey(document),report:result}}});
+ if(!context?.signal?.aborted && editor.document.segments===document.segments && editor.document.activeVariantId===document.activeVariantId)editor.execute({type:'route.extension.set',pluginId:'retki.surfaces',value:{...(editor.document.extensions?.['retki.surfaces'] || {}),[document.activeVariantId || 'primary']:{geometry:geometryKey(document),report:result}}});
  return {facts:reportFacts(document,result) || []};
 } });
 function legacySnapshot(doc:RouteDocument){

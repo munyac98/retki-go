@@ -174,7 +174,7 @@ and remove only the temporary database they created. Use a restricted local or
 staging server; this command never replaces the application database.
 
 A local pre-migration backup (about 1.2 MB) successfully restored 16 public tables
-at schema version 22 before revision migrations were applied. Retention, encrypted
+at schema version 22 before revision migrations were applied. A second backup/restore drill passed at schema version 24, including revision and creation-key constraints. Retention, encrypted
 off-host storage, scheduling and a restore drill for the hosted production database
 still need configuring on the deployment platform. A local dump alone is not a
 production backup policy. Never commit database archives or credentials.
