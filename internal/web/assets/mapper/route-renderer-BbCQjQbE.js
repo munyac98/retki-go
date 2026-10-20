@@ -84,15 +84,22 @@
 			};
 		}, g = h(0), _ = g, v = !1, y = () => {
 			if (!v) return;
-			let e = g.distance, t = _.distance, n = d(e, t);
-			if (n && n.grade < 3 - 1e-6) {
-				for (; t - e >= 1e3 - 1e-6 && d(e, e + 200)?.grade < 3 - 1e-6;) e += p;
-				for (; t - e >= 1e3 - 1e-6 && d(t - 200, t)?.grade < 3 - 1e-6;) t -= p;
-				n = d(e, t);
+			let e = d(g.distance, _.distance);
+			if (e && e.grade < 3 - 1e-6) {
+				let t = [], n = [];
+				for (let e = g.distance; e < _.distance; e += p) t.push(u(e));
+				t.push(u(_.distance));
+				let r = t.map((e) => e.elevation - .03 * (e.distance - g.distance));
+				for (let e = 0; e < t.length; e++) (!n.length || r[e] < r[n.at(-1)]) && n.push(e);
+				e = null;
+				for (let i = t.length - 1; i >= 0; i--) for (; n.length && r[i] >= r[n.at(-1)] - 1e-8;) {
+					let r = n.pop(), a = t[i].distance - t[r].distance;
+					a >= 1e3 - 1e-6 && (!e || a > e.distanceM) && (e = d(t[r].distance, t[i].distance));
+				}
 			}
-			n && n.distanceM >= 1e3 - 1e-6 && n.grade >= 3 - 1e-6 && h(t).elevation - h(e).elevation >= 15 - 1e-6 && m.push({
-				...n,
-				gainM: n.netM
+			e && e.distanceM >= 1e3 - 1e-6 && e.grade >= 3 - 1e-6 && h(e.endM).elevation - h(e.startM).elevation >= 15 - 1e-6 && m.push({
+				...e,
+				gainM: e.netM
 			});
 		};
 		for (let e = p; e < a + p; e += p) {

@@ -73,16 +73,25 @@
 		let valley = climbSample(0), peak = valley, rising = false;
 		const finishClimb = () => {
 			if (!rising) return;
-			let start = valley.distance, end = peak.distance;
-			let stats = range(start, end);
-			// A rolling summit/approach can dilute an otherwise qualifying climb.
-			// Trim gentle outer slopes only; keep rests and dips inside the ascent.
+			let stats = range(valley.distance, peak.distance);
+			// Short steep edges can surround a gentler approach or summit. Search the
+			// whole ascent for its longest qualifying core, rather than stopping the
+			// trim at the first steep 200 m window. Prefix minima keep this linear.
 			if (stats && stats.grade < 3 - 1e-6) {
-				while (end - start >= 1000 - 1e-6 && range(start, start + 200)?.grade < 3 - 1e-6) start += step;
-				while (end - start >= 1000 - 1e-6 && range(end - 200, end)?.grade < 3 - 1e-6) end -= step;
-				stats = range(start, end);
+				const core = [], minima = [];
+				for (let d = valley.distance; d < peak.distance; d += step) core.push(at(d));
+				core.push(at(peak.distance));
+				const adjusted = core.map(s => s.elevation - .03 * (s.distance - valley.distance));
+				for (let i = 0; i < core.length; i++) if (!minima.length || adjusted[i] < adjusted[minima.at(-1)]) minima.push(i);
+				stats = null;
+				for (let end = core.length - 1; end >= 0; end--) {
+					while (minima.length && adjusted[end] >= adjusted[minima.at(-1)] - 1e-8) {
+						const start = minima.pop(), distance = core[end].distance - core[start].distance;
+						if (distance >= 1000 - 1e-6 && (!stats || distance > stats.distanceM)) stats = range(core[start].distance, core[end].distance);
+					}
+				}
 			}
-			if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade >= 3 - 1e-6 && climbSample(end).elevation - climbSample(start).elevation >= 15 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
+			if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade >= 3 - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
 		};
 		for (let distance = step; distance < total + step; distance += step) {
 			const sample = climbSample(Math.min(total, distance));
