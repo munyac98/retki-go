@@ -33,6 +33,7 @@ type surfaceCacheEntry struct {
 	expires time.Time
 }
 type SurfaceAnalyzer struct {
+	brouter  *BRouter
 	endpoint string
 	client   *http.Client
 	mu       sync.Mutex
@@ -90,6 +91,24 @@ func (analyzer *SurfaceAnalyzer) Analyze(ctx context.Context, points []Point) (S
 	default:
 		return SurfaceReport{}, ErrUnavailable
 	}
+	var report SurfaceReport
+	var err error
+	if analyzer.brouter != nil {
+		report, err = analyzer.analyzeBRouter(ctx, points)
+	} else {
+		report, err = analyzer.analyzeValhalla(ctx, points)
+	}
+	if err != nil {
+		return SurfaceReport{}, err
+	}
+	if !validSurfaceReport(&report) {
+		return SurfaceReport{}, ErrNoRoute
+	}
+	analyzer.rememberSurface(report)
+	return report, nil
+}
+func (analyzer *SurfaceAnalyzer) analyzeValhalla(ctx context.Context, points []Point) (SurfaceReport, error) {
+	key := geometryHash(points)
 	// Preserve corners within approximately two metres; never send just the stops.
 	shape := simplifySurfaceShape(points)
 	if len(shape) > 2000 {
@@ -169,17 +188,9 @@ func (analyzer *SurfaceAnalyzer) Analyze(ctx context.Context, points []Point) (S
 	if report.TotalM <= 0 || !validSurfaceReport(&report) {
 		return SurfaceReport{}, ErrNoRoute
 	}
-	analyzer.mu.Lock()
-	if len(analyzer.cache) >= 32 {
-		for cachedKey := range analyzer.cache {
-			delete(analyzer.cache, cachedKey)
-			break
-		}
-	}
-	analyzer.cache[key] = surfaceCacheEntry{report, time.Now().Add(24 * time.Hour)}
-	analyzer.mu.Unlock()
 	return report, nil
 }
+
 func finiteCoordinate(point Point) bool {
 	return !math.IsNaN(point.Latitude) && !math.IsNaN(point.Longitude) && !math.IsInf(point.Latitude, 0) && !math.IsInf(point.Longitude, 0) && math.Abs(point.Latitude) <= 90 && math.Abs(point.Longitude) <= 180
 }
@@ -276,7 +287,7 @@ func validSurfaceReport(report *SurfaceReport) bool {
 	if report == nil {
 		return true
 	}
-	if report.Provider != "valhalla" || len(report.GeometryHash) != 64 || report.TotalM <= 0 || math.IsNaN(report.TotalM) || math.IsInf(report.TotalM, 0) || len(report.Segments) == 0 || len(report.Segments) > 1000 || len(report.Totals) > 6 {
+	if (report.Provider != "valhalla" && report.Provider != "brouter-osm") || len(report.GeometryHash) != 64 || report.TotalM <= 0 || math.IsNaN(report.TotalM) || math.IsInf(report.TotalM, 0) || len(report.Segments) == 0 || len(report.Segments) > 1000 || len(report.Totals) > 7 {
 		return false
 	}
 	if _, err := hex.DecodeString(report.GeometryHash); err != nil {
@@ -306,7 +317,7 @@ func validSurfaceReport(report *SurfaceReport) bool {
 }
 func validSurfaceKind(kind string) bool {
 	switch kind {
-	case "paved", "rough", "gravel", "compacted", "dirt", "unknown":
+	case "paved", "rough", "gravel", "compacted", "dirt", "unpaved", "unknown":
 		return true
 	}
 	return false

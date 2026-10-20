@@ -81,6 +81,7 @@ func main() {
 	var authService *auth.Service
 	var rideService *rides.Service
 	var routeService *routelib.Service
+	var surfaceAnalyzer *routelib.SurfaceAnalyzer
 	var placeService *places.Service
 	var mapSettingsService *mapsettings.Service
 	var rateLimits *ratelimit.Service
@@ -112,9 +113,13 @@ func main() {
 		})
 		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
+		brouterProvider := routelib.NewBRouter(cfg.BRouterURL, routingClient)
+		if cfg.SurfaceURL == "" {
+			surfaceAnalyzer = routelib.NewBRouterSurfaceAnalyzer(brouterProvider)
+		}
 		brouter := routelib.NewObservedEngine(
 			"brouter",
-			routelib.NewBRouter(cfg.BRouterURL, routingClient),
+			brouterProvider,
 			metrics.RecordRoutingAttempt,
 		)
 		var routingEngine routelib.Engine = brouter
@@ -131,7 +136,7 @@ func main() {
 				brouter,
 			)
 		}
-		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routingEngine)
+		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewConcurrentEngine(routingEngine, 4))
 		placeService = places.NewService(places.NewPostgresStore(databasePool))
 		mapSettingsService = mapsettings.NewService(mapsettings.NewPostgresStore(databasePool))
 	}
@@ -160,7 +165,6 @@ func main() {
 		coordinateGeocoder = geocoding.NewMapbox(cfg.MapboxGeocodingURL, geocodingToken, &http.Client{Timeout: cfg.GeocodingTimeout})
 	}
 
-	var surfaceAnalyzer *routelib.SurfaceAnalyzer
 	if cfg.SurfaceURL != "" {
 		surfaceAnalyzer = routelib.NewSurfaceAnalyzer(cfg.SurfaceURL, &http.Client{Timeout: 12 * time.Second})
 	}

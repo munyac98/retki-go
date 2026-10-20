@@ -66,11 +66,11 @@ export function SurfaceAnalysisEditor({
 
   return (
     <details className="control-group">
-      <summary>Surface detection <small>{!available ? "Unavailable" : facts ? `${unpaved.length} unpaved spans` : provider.id}</small></summary>
+      <summary>Surface detection <small>{!available ? "Unavailable" : facts ? `${unpaved.length} unpaved spans` : "Not checked"}</small></summary>
       <div className="control-body">
         <p className="control-hint">
           {available
-            ? "Matches the finished route to mapped road surfaces. Missing or stale map data remains unknown."
+            ? "Checks OpenStreetMap surface tags through the routing service. The route shape is sent for matching; missing or uncertain coverage remains unknown."
             : facts
               ? "New surface checks aren’t available yet. You can still view the saved results."
               : "Surface detection isn’t enabled yet. Unchecked surfaces remain unknown."}
@@ -103,8 +103,8 @@ export function SurfaceAnalysisEditor({
             </dl>
             <p className="control-hint">
               {unpaved.length > 0
-                ? "The map is now surface-colored; dotted spans are mapped as unpaved."
-                : "The map is now surface-colored. No mapped unpaved spans were returned, which does not prove every road is paved."}
+                ? "Dotted overlays mark mapped unpaved spans. Unknown coverage remains unclassified."
+                : "No unpaved surface tags were found. Review unknown coverage before assuming paved roads."}
             </p>
             <button type="button" disabled={unpaved.length === 0 || added} onClick={addToRoute}>
               {added ? "Added to active route" : "Add unpaved spans as sections"}

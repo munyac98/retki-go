@@ -26,7 +26,7 @@ responses above 2% for 5 minutes, PostgreSQL CPU above 80% for 15 minutes,
 database connections above 80% of the plan limit, and storage above 75%.
 Adjust these thresholds after two weeks of real traffic establishes a baseline.
 
-Public cache policy is intentionally narrow. Static assets cache for five
+Public cache policy is intentionally narrow. Versioned static assets are immutable for a year; unversioned assets cache for five
 minutes. The default discovery page, calendar pages, and complete public ride
 pages cache in browsers for 30 seconds and at a shared edge for five minutes.
 Search queries, coordinate searches, unlisted rides, incomplete route previews,
@@ -51,7 +51,7 @@ small database indefinitely.
 
 ## Availability and recovery
 
-Render polls `/api/ready`, which checks PostgreSQL and Redis. `/api/health`
+Render polls `/api/ready`, which requires PostgreSQL and reports Redis degradation separately. `/api/health`
 only confirms that the process is alive. Use readiness for deployment and
 availability monitoring.
 
@@ -139,3 +139,42 @@ service restart loop.
 Routing design, provider benchmarks, caching, background import work, and the
 self-hosting threshold are documented in
 [`routing-architecture.md`](routing-architecture.md).
+
+## Executable release and uptime checks
+
+Run `go run ./cmd/checkrelease -url https://YOUR_DOMAIN` after a release. It checks
+liveness, database readiness and the rate-limit store, then performs a bounded
+public-discovery latency check. Defaults are 20 reads, concurrency four, and a
+750 ms p95 budget. It never authenticates, writes data or prints response bodies.
+Use `-requests 4 -concurrency 1 -max-p95 2s` for a lightweight periodic check.
+
+The optional Uptime workflow runs every 15 minutes only after the repository
+variable `PUBLIC_BASE_URL` is set. Enable workflow-failure notifications and run
+it manually once. Until a deployed URL, Git hosting and notification settings
+exist, this configuration is not active monitoring. Routing metrics already
+export bounded provider/outcome/latency attributes through optional OTLP.
+
+## Backup and restore drill
+
+`scripts/database-recovery.py` needs Python 3 and PostgreSQL client tools matching
+the server major version, or `--container NAME` for an existing PostgreSQL Docker
+container. It reads connection settings from `DATABASE_URL`; credentials are not
+passed in command arguments or printed. Backups are created exclusively with
+permissions 0600 and never overwrite an existing file.
+
+```sh
+python3 scripts/database-recovery.py backup /PRIVATE_PATH/retki.dump
+# Point DATABASE_URL at a disposable restore server before the drill.
+python3 scripts/database-recovery.py restore-check /PRIVATE_PATH/retki.dump --database retki_restore_drill
+```
+
+Restore checks refuse existing databases and names outside `retki_restore_*`.
+They restore in one transaction, check the public schema and migration version,
+and remove only the temporary database they created. Use a restricted local or
+staging server; this command never replaces the application database.
+
+A local pre-migration backup (about 1.2 MB) successfully restored 16 public tables
+at schema version 22 before revision migrations were applied. Retention, encrypted
+off-host storage, scheduling and a restore drill for the hosted production database
+still need configuring on the deployment platform. A local dump alone is not a
+production backup policy. Never commit database archives or credentials.

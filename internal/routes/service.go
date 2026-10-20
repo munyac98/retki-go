@@ -11,7 +11,10 @@ import (
 	"github.com/gosimple/slug"
 )
 
+var creationKeyPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+
 var (
+	ErrConflict     = errors.New("route changed since it was opened")
 	ErrForbidden    = errors.New("route access denied")
 	ErrInvalidInput = errors.New("invalid route details")
 	ErrNoRoute      = errors.New("routing engine found no route")
@@ -27,10 +30,11 @@ type Point struct {
 }
 
 type SnappedRoute struct {
-	Points             []Point `json:"points"`
-	DistanceM          int     `json:"distanceMeters"`
-	ElevationGain      int     `json:"elevationGainMeters"`
-	ElevationAvailable bool    `json:"elevationAvailable"`
+	Surface            *SurfaceReport `json:"surface,omitempty"`
+	Points             []Point        `json:"points"`
+	DistanceM          int            `json:"distanceMeters"`
+	ElevationGain      int            `json:"elevationGainMeters"`
+	ElevationAvailable bool           `json:"elevationAvailable"`
 }
 
 type Engine interface {
@@ -80,6 +84,8 @@ type RouteAnnotations struct {
 }
 
 type SavedRoute struct {
+	CreationKey    string `json:"-"`
+	Revision       int64
 	ID             string
 	RideID         string
 	Name           string
@@ -268,10 +274,10 @@ func (service *Service) Snap(ctx context.Context, points []Point, rideType strin
 	return service.engine.Snap(ctx, points, rideType)
 }
 
-func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, platformAdmin bool, variants ...json.RawMessage) (SavedRoute, error) {
+func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, creationKey string, platformAdmin bool, variants ...json.RawMessage) (SavedRoute, error) {
 	var err error
 	name, rideType, err = normalizeMetadata(name, rideType)
-	if err != nil || !validDrawnPoints(points, waypoints) {
+	if err != nil || (creationKey != "" && !creationKeyPattern.MatchString(creationKey)) || !validDrawnPoints(points, waypoints) {
 		return SavedRoute{}, ErrInvalidInput
 	}
 	geometry, err := encodeGeometry(points)
@@ -292,12 +298,13 @@ func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rid
 	}
 	distance, elevation := routeMetrics(points)
 	return service.store.Create(ctx, userID, rideID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
+		CreationKey: creationKey,
+		Name:        name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, platformAdmin)
 }
 
-func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, platformAdmin bool, variants ...json.RawMessage) (SavedRoute, error) {
+func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, revision int64, platformAdmin bool, variants ...json.RawMessage) (SavedRoute, error) {
 	name, rideType, err := normalizeMetadata(name, rideType)
 	if err != nil || strings.TrimSpace(routeID) == "" || !validDrawnPoints(points, waypoints) {
 		return SavedRoute{}, ErrInvalidInput
@@ -320,7 +327,8 @@ func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID
 	}
 	distance, elevation := routeMetrics(points)
 	return service.store.UpdateDrawn(ctx, userID, rideID, routeID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
+		Revision: revision,
+		Name:     name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, platformAdmin)
 }

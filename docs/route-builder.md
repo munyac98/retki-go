@@ -139,14 +139,43 @@ with a geometry fingerprint. Edits invalidate stale reports. Manual segments
 remain unknown. Gravel, compacted ground, dirt/path, paved, rough pavement and
 unknown remain distinct estimates from map attributes rather than field surveys.
 
-Set `SURFACE_ANALYSIS_URL` to an appropriate Valhalla service with
-`trace_attributes`. It is disabled by default. Checks send coordinates to that
-provider, including private rides; use a suitable private or contracted service
-in production. No public demo is enabled without explicit consent.
+Surface checks use OpenStreetMap tags from the configured BRouter service by default.
+They reuse surface data returned during routing before requesting a match. Imported
+or other-provider shapes use one bounded matching request; only closely matching
+edges are classified. Unmatched, ambiguous and untagged spans stay unknown. Gravel,
+compacted, dirt, paved, rough pavement, broadly tagged unpaved and unknown remain
+separate. A missing tag never becomes an assertion that a road is paved.
 
-The service has a 12-second deadline, six-per-minute user limit (burst two), two
-provider slots, bounded geometry/responses and a bounded 24-hour success cache.
-Provider failures do not prevent editing or saving. The builder receives only a configured/not-configured flag, never the provider URL or credentials. When disabled, it shows Unavailable and disables new checks before any request. Valid saved reports remain viewable. A configured provider may still fail temporarily; that remains a retryable error rather than a false surface classification.
+Checks send the route shape to the configured routing service, including private
+routes. Use a provider appropriate for production traffic and privacy. Optional
+`SURFACE_ANALYSIS_URL` replaces this with an approved Valhalla `trace_attributes`
+service; no additional public demo is enabled. The browser receives neither the
+service URL nor server credentials. Source and check time are shown publicly.
+The underlying BRouter message format is documented in its
+[GeoJSON formatter](https://github.com/abrensch/brouter/blob/master/brouter-core/src/main/java/btools/router/FormatJson.java).
+
+Surface analysis has six requests per minute per user (burst two), two provider
+slots, bounded geometry/responses and a 32-entry, 24-hour cache. Interactive routing
+has four aggregate slots per web process and an 8 MiB response limit. Busy or
+failed checks leave the route unchanged. Surface checks remain explicit so editing
+does not continually send full-route analysis requests.
+
+## Save conflicts and interrupted saves
+
+Every editor update sends the revision it opened. PostgreSQL compares and updates
+that revision atomically. A stale save returns 409; missing revisions return 428.
+The editor retains the work and offers **Save as a new route**. An older local
+draft discovered after reloading requires an explicit choice: restore it for a
+copy/export, or use the latest saved route. One tab must not clear another tab's
+different draft. Renamed editor URLs still resolve through their stable suffix and
+redirect to the current name; ambiguous suffixes are rejected.
+
+First saves have an idempotency key: retrying the same request returns the original
+route. Reusing the key with different content, or after the route was edited,
+returns a conflict. The client prevents overlapping saves and warns before leaving
+with unsaved work. Editing during a pending save leaves the newer edits unsaved.
+History and drafts remain browser-local; this is not collaborative editing or
+server-side version history.
 
 ## Development
 

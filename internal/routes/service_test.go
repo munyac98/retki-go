@@ -115,7 +115,7 @@ func TestSaveDrawnPersistsCalculatedRoute(t *testing.T) {
 		{Latitude: 43.26, Longitude: -79.85, Elevation: 125},
 	}
 
-	if _, err := service.SaveDrawn(context.Background(), "user", "ride", " Waterfront ", "gravel", points, points, json.RawMessage(`{"version":2,"guides":[],"sections":[],"markers":[]}`), false); err != nil {
+	if _, err := service.SaveDrawn(context.Background(), "user", "ride", " Waterfront ", "gravel", points, points, json.RawMessage(`{"version":2,"guides":[],"sections":[],"markers":[]}`), "", false); err != nil {
 		t.Fatalf("SaveDrawn() error = %v", err)
 	}
 	if store.created.Name != "Waterfront" || store.created.SourceType != "drawn" || store.created.DistanceM <= 0 || store.created.ElevationGainM != 25 {

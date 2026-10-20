@@ -193,6 +193,7 @@ class MapGlRendererSession implements RouteRendererSession {
   private readonly contributionSessions = new globalThis.Map<string, MapGlContributionSession>();
   private waypointsVisible = true;
   private ready = false;
+  private renderedDocument: RouteDocument | undefined;
   private interactionsMounted = false;
   private readonly unsubscribeAssets: (() => void) | undefined;
   private readonly unsubscribeMarkerKinds: (() => void) | undefined;
@@ -267,6 +268,7 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.on("styledataloading", () => { this.ready = false; });
     this.map.on("style.load", () => {
       this.ready = true;
+      this.renderedDocument = undefined;
       for (const asset of this.imageRegistry()?.values() ?? []) this.setRendererImage(asset);
       this.addRouteLayers();
       this.setWaypointVisibility(this.waypointsVisible);
@@ -1282,8 +1284,13 @@ class MapGlRendererSession implements RouteRendererSession {
   private render(): void {
     if (!this.ready) return;
 
-    source(this.map, ROUTE_SOURCE_ID).setData(routeGeoJson(this.document));
-    source(this.map, ROUTE_HIT_SOURCE_ID).setData(segmentGeoJson(this.document));
+    const previous = this.renderedDocument;
+    const geometryChanged = !previous || previous.segments !== this.document.segments;
+    if (geometryChanged || previous?.labels?.routeName !== this.document.labels?.routeName
+      || activeRouteName(previous!) !== activeRouteName(this.document)) {
+      source(this.map, ROUTE_SOURCE_ID).setData(routeGeoJson(this.document));
+    }
+    if (geometryChanged) source(this.map, ROUTE_HIT_SOURCE_ID).setData(segmentGeoJson(this.document));
     source(this.map, SECTION_SOURCE_ID).setData(sectionGeoJson(this.document));
     this.renderSectionAnimation();
     source(this.map, SECTION_BOUNDARY_SOURCE_ID).setData(sectionBoundaryGeoJson(this.document));
@@ -1294,12 +1301,12 @@ class MapGlRendererSession implements RouteRendererSession {
       this.markerAssetIds(),
       this.markerKinds(),
     ));
-    source(this.map, WAYPOINT_SOURCE_ID).setData(waypointGeoJson(
-      this.document,
-      undefined,
-      undefined,
-      this.options.waypointStyle,
-    ));
+    if (!previous || previous.waypoints !== this.document.waypoints || geometryChanged) {
+      source(this.map, WAYPOINT_SOURCE_ID).setData(waypointGeoJson(
+        this.document, undefined, undefined, this.options.waypointStyle,
+      ));
+    }
+    this.renderedDocument = this.document;
     this.renderGradient();
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-opacity", this.document.style.opacity ?? 1);
     this.map.setPaintProperty(ROUTE_PATTERN_LAYER_ID, "line-opacity", this.document.style.opacity ?? 1);

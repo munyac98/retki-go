@@ -38,8 +38,6 @@ The following remain separate work, not claims of parity:
 - Strava route import requires OAuth/route API integration. The mapper's Strava
   section component stores a segment link only; it is not account import.
 
-Surface coverage is limited by provider map data. The live surface provider stays
-disabled until explicitly configured; no private route coordinates are sent to
-a public demo by enabling this editor.
+Surface coverage is limited by provider map data. Surface checks now use OSM tags from the configured BRouter routing service, with optional approved Valhalla matching. Checks explicitly send route coordinates to that service; unmatched and missing coverage remain unknown.
 
 See the [competitive audit](route-builder-competitive-audit.md) for current provider limits and a detailed prioritized feature inventory.

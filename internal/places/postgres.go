@@ -3,6 +3,7 @@ package places
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -25,6 +26,8 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		latitude, longitude = *filter.Latitude, *filter.Longitude
 	}
 
+	// Optional filters need a parameter-aware plan. Cache types, not a named
+	// server plan that can degrade selective searches to broad generic scans.
 	var total int
 	err := store.pool.QueryRow(ctx, `
 		SELECT count(*)
@@ -37,7 +40,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		    ll_to_earth(latitude, longitude) <@ earth_box(ll_to_earth($4, $5), $6 * 1000)
 		    AND earth_distance(ll_to_earth(latitude, longitude), ll_to_earth($4, $5)) <= $6 * 1000
 		  ))
-	`, categories, filter.Query, filter.Near, latitude, longitude, filter.RadiusKM, hasOrigin).Scan(&total)
+	`, pgx.QueryExecModeCacheDescribe, categories, filter.Query, filter.Near, latitude, longitude, filter.RadiusKM, hasOrigin).Scan(&total)
 	if err != nil {
 		return Page{}, err
 	}
@@ -58,7 +61,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter Filter) (Page
 		  ))
 		ORDER BY distance_km NULLS LAST, lower(name), id
 		LIMIT $8 OFFSET $9
-	`, categories, filter.Query, filter.Near, latitude, longitude, filter.RadiusKM, hasOrigin, filter.Limit, filter.Offset)
+	`, pgx.QueryExecModeCacheDescribe, categories, filter.Query, filter.Near, latitude, longitude, filter.RadiusKM, hasOrigin, filter.Limit, filter.Offset)
 	if err != nil {
 		return Page{}, err
 	}

@@ -2,7 +2,10 @@ package routes
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -53,7 +56,7 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 	var route SavedRoute
 	err := store.pool.QueryRow(ctx, `
 		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
-		       routes.source_type, routes.geometry, COALESCE(routes.waypoints, '[]'::jsonb),
+		       routes.revision, routes.source_type, routes.geometry, COALESCE(routes.waypoints, '[]'::jsonb),
 		       COALESCE(routes.annotations, 'null'::jsonb), COALESCE(routes.alternatives, 'null'::jsonb), routes.distance_m, routes.elevation_gain_m,
 		       COALESCE(routes.original_filename, ''),
 		       COALESCE(routes.external_url, ''),
@@ -66,7 +69,7 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
 		  ))
 	`, userID, rideID, routeID, platformAdmin).Scan(
-		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.Revision, &route.SourceType,
 		&route.Geometry, &route.Waypoints, &route.Annotations, &route.Variants, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -78,21 +81,32 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
 	err := store.pool.QueryRow(ctx, `
 		INSERT INTO saved_routes
-		    (ride_id, created_by, name, ride_type, source_type, geometry, waypoints, annotations, distance_m, elevation_gain_m, original_filename, alternatives)
-		SELECT rides.id, $1, $4, $5, $6, $7, $8, $9, $10, $11, $12, COALESCE($13::jsonb, '[]'::jsonb)
+		    (ride_id, created_by, name, ride_type, source_type, geometry, waypoints, annotations, distance_m, elevation_gain_m, original_filename, alternatives, creation_key, creation_digest)
+		SELECT rides.id, $1, $4, $5, $6, $7, $8, $9, $10, $11, $12, COALESCE($13::jsonb, '[]'::jsonb), NULLIF($14,'')::uuid, $15
 		FROM rides
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
-		RETURNING id::text, ride_id::text, name, ride_type, source_type, geometry, COALESCE(waypoints, '[]'::jsonb),
+  ON CONFLICT (created_by, creation_key) DO NOTHING
+		RETURNING id::text, ride_id::text, name, ride_type, revision, source_type, geometry, COALESCE(waypoints, '[]'::jsonb),
 		          COALESCE(annotations, 'null'::jsonb), COALESCE(alternatives, 'null'::jsonb),
 		          distance_m, elevation_gain_m, COALESCE(original_filename, ''), COALESCE(external_url, '')
 	`, userID, rideID, platformAdmin, route.Name, route.RideType, route.SourceType, route.Geometry,
-		route.Waypoints, route.Annotations, route.DistanceM, route.ElevationGainM, route.Filename, route.Variants).Scan(
-		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		route.Waypoints, route.Annotations, route.DistanceM, route.ElevationGainM, route.Filename, route.Variants, route.CreationKey, creationDigest(route)).Scan(
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.Revision, &route.SourceType,
 		&route.Geometry, &route.Waypoints, &route.Annotations, &route.Variants, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
+		if route.CreationKey != "" {
+			var existingID string
+			lookupErr := store.pool.QueryRow(ctx, `SELECT id::text FROM saved_routes WHERE created_by=$1 AND ride_id=$2 AND creation_key=$3::uuid AND deleted_at IS NULL AND revision=1 AND creation_digest=$4`, userID, rideID, route.CreationKey, creationDigest(route)).Scan(&existingID)
+			if lookupErr == nil {
+				return store.GetForRide(ctx, userID, rideID, existingID, platformAdmin)
+			}
+			if _, accessErr := store.getForRideByCreationKey(ctx, userID, rideID, route.CreationKey, platformAdmin); accessErr == nil {
+				return SavedRoute{}, ErrConflict
+			}
+		}
 		return SavedRoute{}, ErrForbidden
 	}
 	return route, err
@@ -105,19 +119,22 @@ func (store *PostgresStore) UpdateDrawn(ctx context.Context, userID, rideID, rou
 		    distance_m = $10, elevation_gain_m = $11, alternatives = COALESCE($12::jsonb, routes.alternatives), updated_at = now()
 		FROM rides
 		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
-		  AND routes.source_type = 'drawn' AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND routes.revision = $13 AND routes.source_type = 'drawn' AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
 		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
 		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
 		  ))
 		RETURNING routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
-		          routes.source_type, routes.geometry, routes.waypoints, COALESCE(routes.annotations, 'null'::jsonb), COALESCE(routes.alternatives, 'null'::jsonb), routes.distance_m,
+		          routes.revision, routes.source_type, routes.geometry, routes.waypoints, COALESCE(routes.annotations, 'null'::jsonb), COALESCE(routes.alternatives, 'null'::jsonb), routes.distance_m,
 		          routes.elevation_gain_m, COALESCE(routes.original_filename, ''), COALESCE(routes.external_url, '')
 	`, userID, rideID, routeID, platformAdmin, route.Name, route.RideType, route.Geometry,
-		route.Waypoints, route.Annotations, route.DistanceM, route.ElevationGainM, route.Variants).Scan(
-		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
+		route.Waypoints, route.Annotations, route.DistanceM, route.ElevationGainM, route.Variants, route.Revision).Scan(
+		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.Revision, &route.SourceType,
 		&route.Geometry, &route.Waypoints, &route.Annotations, &route.Variants, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
+		if _, accessErr := store.GetForRide(ctx, userID, rideID, routeID, platformAdmin); accessErr == nil {
+			return SavedRoute{}, ErrConflict
+		}
 		return SavedRoute{}, ErrForbidden
 	}
 	return route, err
@@ -309,4 +326,19 @@ func affectedOrForbidden(command pgconn.CommandTag, err error) error {
 		return ErrForbidden
 	}
 	return nil
+}
+
+func creationDigest(route SavedRoute) string {
+	payload, _ := json.Marshal(struct {
+		Name, RideType                             string
+		Geometry, Waypoints, Annotations, Variants json.RawMessage
+	}{route.Name, route.RideType, route.Geometry, route.Waypoints, route.Annotations, route.Variants})
+	return fmt.Sprintf("%x", sha256.Sum256(payload))
+}
+func (store *PostgresStore) getForRideByCreationKey(ctx context.Context, userID, rideID, key string, admin bool) (SavedRoute, error) {
+	var id string
+	if err := store.pool.QueryRow(ctx, `SELECT id::text FROM saved_routes WHERE created_by=$1 AND ride_id=$2 AND creation_key=$3::uuid AND deleted_at IS NULL`, userID, rideID, key).Scan(&id); err != nil {
+		return SavedRoute{}, ErrForbidden
+	}
+	return store.GetForRide(ctx, userID, rideID, id, admin)
 }

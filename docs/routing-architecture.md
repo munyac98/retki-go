@@ -125,3 +125,26 @@ tokens, authorization headers, full provider URLs, or route coordinates.
 - [BRouter](https://github.com/abrensch/brouter)
 - [GraphHopper profiles](https://github.com/graphhopper/graphhopper/blob/master/docs/core/profiles.md)
 - [Strava API Policy](https://www.strava.com/legal/api_policy)
+
+## Reproducible provider comparison
+
+Run `go run ./cmd/routebench -provider both` with `MAPBOX_ROUTING_TOKEN` in the
+environment. Public fixtures are in `docs/routing-benchmarks.json`; the command
+prints only case identifiers, outcomes, latency, distance, point counts and
+surface totals. At most 16 cases and 50 stops per case are accepted. It does not
+log credentials, URLs or geometry. Keep private rides out of benchmark fixtures.
+
+The 2026-10-19 local run completed all five BRouter fixtures (Hamilton urban,
+Dundas rural/trail, Berlin and Helsinki). Road calls took 173–917 ms for BRouter
+and 82–237 ms for Mapbox; all four road fixtures succeeded. BRouter supplied
+heights and OSM surface tags. Mapbox correctly reported its gravel profile as
+unsupported. The trail fixture returned roughly 4.18 km gravel, 0.26 km compacted,
+0.86 km dirt, 1.05 km paved and 0.35 km unknown. These are mapped estimates.
+
+Keep the current production road/fallback configuration until route corridors
+are manually reviewed. The benchmark proves interoperability and exposes data
+coverage; it cannot establish traffic safety, cycling preference quality, global
+availability or permission to load a community endpoint at production scale.
+Before public launch, select an appropriate BRouter endpoint for gravel/surface
+traffic or an approved matching service. Hosting the application on Render does
+not provide that routing capacity automatically.

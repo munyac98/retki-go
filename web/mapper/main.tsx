@@ -15,7 +15,7 @@ import {ElevationInspector} from './ElevationInspector';
 import {elevationRangeCoordinates,type ElevationAnalysis} from './elevation-range';
 import {RouteBuilder} from './upstream/editor/RouteBuilder';
 import {createRouteRenderer} from './route-renderer';
-import {editor,root,initial,flattened,saveDocument,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft} from './host';
+import {editor,root,initial,flattened,saveDocument,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
 import './upstream/styles.css';
 import './retki.css';
 
@@ -74,6 +74,7 @@ function App(){
  const [document,setDocument]=useState(editor.document);
  const [pendingDraft,setPendingDraft]=useState(recoverableNewDraft);
  const [draftError,setDraftError]=useState('');
+ const [saveConflict,setSaveConflict]=useState(false);
  const [elevation,setElevation]=useState<ElevationState>(elevationState);
  useEffect(()=>{const listener=()=>setElevation(elevationState);elevationListeners.add(listener);listener();return()=>{elevationListeners.delete(listener);};},[]);
  const [message,setMessage]=useState('');const [saving,setSaving]=useState(false);const [type,changeType]=useState(currentRideType());
@@ -128,14 +129,14 @@ function App(){
   const total=profileDistance(document),view=profileControls.current?.getViewport();
   if(total>1){setSelecting(true);setRange(view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);}
  }
- async function save(){setSaving(true);setMessage('Saving route…');try{await saveDocument();setMessage('Route and all variants saved.');}catch(e){setMessage((e as Error).message);}finally{setSaving(false);}}
+ async function save(){setSaving(true);setMessage('Saving route…');try{const result=await saveDocument(saveConflict);setSaveConflict(false);setMessage(result.changedDuringSave?'Saved. Newer edits are still unsaved.':'Route and all variants saved.');}catch(e){if((e as any).status===409||(e as any).status===428)setSaveConflict(true);setMessage((e as Error).message);}finally{setSaving(false);}}
  const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{initial?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
  const panelFooter=<><RouteReview document={document} getMap={()=>activeMap}/><label>Best for<select aria-label="Best for" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select></label></>;
- const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} onClick={()=>void save()}>{saving?'Saving…':'Save route'}</button>{message&&<p className="retki-save-status" role="status">{message}</p>}</>;
+ const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':'Save route'}</button>{message&&<p className="retki-save-status" role="status">{message}</p>}</>;
  const mapTools=<><label>Map<select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
-  {pendingDraft&&<DraftRecoveryPrompt name={pendingDraft.name} error={draftError} onChoose={restore=>{
-   try{resolveNewRouteDraft(restore);setPendingDraft(undefined);setDraftError('');if(restore)setMessage('Draft restored. Save to create this route.');}
+  {pendingDraft&&<DraftRecoveryPrompt stale={staleDraftPending()} name={pendingDraft.name} error={draftError} onChoose={restore=>{
+   try{const stale=staleDraftPending();resolveNewRouteDraft(restore);if(stale&&restore)setSaveConflict(true);setPendingDraft(undefined);setDraftError('');if(restore)setMessage(stale?'Older local edits restored. Save as a new route to keep both versions.':'Draft restored. Save to create this route.');}
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>

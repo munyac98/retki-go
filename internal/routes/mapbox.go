@@ -111,7 +111,7 @@ func (router *Mapbox) snapChunk(ctx context.Context, waypoints []Point) (Snapped
 			} `json:"geometry"`
 		} `json:"routes"`
 	}
-	decoder := json.NewDecoder(io.LimitReader(response.Body, 20<<20))
+	decoder := json.NewDecoder(io.LimitReader(response.Body, 8<<20))
 	if err := decoder.Decode(&payload); err != nil || len(payload.Routes) == 0 {
 		return SnappedRoute{}, ErrNoRoute
 	}

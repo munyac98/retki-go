@@ -60,6 +60,8 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 		return
 	}
 	input, err := decodeJSONBody[struct {
+		CreationKey string           `json:"creationKey"`
+		Revision    int64            `json:"revision"`
 		Name        string           `json:"name"`
 		RideType    string           `json:"rideType"`
 		Points      []routelib.Point `json:"points"`
@@ -74,15 +76,23 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 	var route routelib.SavedRoute
 	status := http.StatusCreated
 	if request.Method == http.MethodPut {
+		if input.Revision < 1 {
+			writeJSONError(response, http.StatusPreconditionRequired, "Reload this route before saving. Your local changes are still here.")
+			return
+		}
 		existing, loadErr := handlers.routeForReference(request.Context(), user, ride.ID, routeRef)
 		if loadErr != nil {
 			writeJSONError(response, http.StatusNotFound, "Route not found.")
 			return
 		}
-		route, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, ride.ID, existing.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, admin, input.Variants)
+		route, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, ride.ID, existing.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, input.Revision, admin, input.Variants)
 		status = http.StatusOK
 	} else {
-		route, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, ride.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, admin, input.Variants)
+		route, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, ride.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, input.CreationKey, admin, input.Variants)
+	}
+	if errors.Is(err, routelib.ErrConflict) {
+		writeJSONError(response, http.StatusConflict, "This route was changed in another tab or device. Your changes are still here. Download a GPX copy before reloading to review the latest saved version.")
+		return
 	}
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		writeJSONError(response, http.StatusUnprocessableEntity, "Enter a name and complete the route before saving.")

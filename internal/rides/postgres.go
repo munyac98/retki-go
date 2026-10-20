@@ -72,6 +72,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 	if hasOrigin {
 		latitude, longitude = *filter.Latitude, *filter.Longitude
 	}
+	// Preserve parameter-aware plans for optional text, category and spatial filters.
 	rows, err := store.pool.Query(ctx, `
 		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description,
 		       rides.tags, COALESCE(rides.image_url, ''), rides.units, rides.visibility,
@@ -134,7 +135,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		ORDER BY CASE WHEN $13 THEN next_date.proximity_km END NULLS LAST, lower(rides.name), rides.id
 		LIMIT $3
 		OFFSET $14
-	`, filter.Query, filter.Near, filter.Limit, filter.RideTypes, filter.Days, filter.Paces,
+	`, pgx.QueryExecModeCacheDescribe, filter.Query, filter.Near, filter.Limit, filter.RideTypes, filter.Days, filter.Paces,
 		filter.Distances, filter.DropPolicies, filter.TimeWindows, latitude, longitude, filter.RadiusKM,
 		hasOrigin, filter.Offset)
 	if err != nil {

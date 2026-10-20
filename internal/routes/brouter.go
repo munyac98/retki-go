@@ -14,8 +14,9 @@ import (
 )
 
 type BRouter struct {
-	baseURL string
-	client  *http.Client
+	surfaceObserver func(SurfaceReport)
+	baseURL         string
+	client          *http.Client
 }
 
 const maxRoutingAttempts = 2
@@ -82,12 +83,15 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return SnappedRoute{}, ErrUnavailable
 	}
-	body, err := io.ReadAll(io.LimitReader(response.Body, 20<<20))
+	body, err := io.ReadAll(io.LimitReader(response.Body, 8<<20))
 	if err != nil {
 		return SnappedRoute{}, fmt.Errorf("read BRouter response: %w", err)
 	}
 	var payload struct {
 		Features []struct {
+			Properties struct {
+				Messages [][]string `json:"messages"`
+			} `json:"properties"`
 			Geometry struct {
 				Coordinates [][]float64 `json:"coordinates"`
 			} `json:"geometry"`
@@ -96,16 +100,19 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 	if err := json.Unmarshal(body, &payload); err != nil {
 		return SnappedRoute{}, ErrUnavailable
 	}
-	if len(payload.Features) == 0 || len(payload.Features[0].Geometry.Coordinates) < 2 {
+	if len(payload.Features) == 0 || len(payload.Features[0].Geometry.Coordinates) < 2 || len(payload.Features[0].Geometry.Coordinates) > 10000 {
 		return SnappedRoute{}, ErrNoRoute
 	}
 	points := make([]Point, 0, len(payload.Features[0].Geometry.Coordinates))
 	elevationAvailable := true
 	for _, coordinate := range payload.Features[0].Geometry.Coordinates {
 		if len(coordinate) < 2 {
-			continue
+			return SnappedRoute{}, ErrUnavailable
 		}
 		point := Point{Longitude: coordinate[0], Latitude: coordinate[1]}
+		if !finiteCoordinate(point) {
+			return SnappedRoute{}, ErrUnavailable
+		}
 		if len(coordinate) > 2 {
 			point.Elevation = coordinate[2]
 		} else {
@@ -117,7 +124,11 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 		return SnappedRoute{}, ErrNoRoute
 	}
 	distance, elevation := routeMetrics(points)
-	return SnappedRoute{Points: points, DistanceM: distance, ElevationGain: elevation, ElevationAvailable: elevationAvailable}, nil
+	surfaces := brouterSurfaces(points, payload.Features[0].Properties.Messages)
+	if surfaces != nil && router.surfaceObserver != nil {
+		router.surfaceObserver(*surfaces)
+	}
+	return SnappedRoute{Points: points, DistanceM: distance, ElevationGain: elevation, ElevationAvailable: elevationAvailable, Surface: surfaces}, nil
 }
 
 func brouterProfile(rideType string) string {

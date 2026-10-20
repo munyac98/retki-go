@@ -7,6 +7,10 @@ export const root = document.getElementById('route-builder')!;
 export const surfaceAnalysisAvailable = root.dataset.surfaceAnalysisEnabled === 'true';
 export const initial = JSON.parse(document.getElementById('route-initial')?.textContent || 'null');
 let routeID: string | null = initial?.ID || null;
+let revision = initial?.Revision || 0;
+let creationKey=crypto.randomUUID();
+let creationConflict=false;
+const draftWriter=crypto.randomUUID();
 let rideType = initial?.RideType || 'road';
 const library = `/api/manage/rides/${root.dataset.rideId}/routes`;
 let baseline = JSON.stringify(initial);
@@ -40,18 +44,37 @@ function restoreSavedElevations(doc:any){
  return doc;
 }
 function draftKey(){return `retki.mapper-draft.${root.dataset.rideId}.${routeID || 'new'}`;}
-function readDraft(){
+function storedDraft(){
  try {
   const value=JSON.parse(localStorage.getItem(draftKey()) || 'null');
-  return value?.baseline===baseline && value.document?.schemaVersion===1 && Array.isArray(value.document.waypoints) && Array.isArray(value.document.segments) ? value.document as RouteDocument : undefined;
- } catch {return undefined;}
+  return typeof value?.baseline==='string' && value.document?.schemaVersion===1 && Array.isArray(value.document.waypoints) && Array.isArray(value.document.segments) ? value : undefined;
+ }catch{return undefined;}
 }
+function clearOwnedDraft(document?:RouteDocument){
+ const stored=storedDraft();
+ if(stored?.writer===draftWriter || (document&&JSON.stringify(stored?.document)===JSON.stringify(document)))localStorage.removeItem(draftKey());
+}
+function readDraft(){const value=storedDraft();return value?.baseline===baseline?value.document as RouteDocument:undefined;}
+let pendingStaleDraft=routeID&&storedDraft()?.baseline!==baseline?storedDraft():undefined;
+export function staleDraftPending(){return !!pendingStaleDraft;}
 let pendingNewDraft = !routeID ? readDraft() : undefined;
 if(pendingNewDraft && !pendingNewDraft.waypoints.length && !pendingNewDraft.segments.length)pendingNewDraft=undefined;
 let hasWrittenNewDraft=false;
-export function recoverableNewDraft(){return pendingNewDraft;}
+export function recoverableNewDraft(){return pendingNewDraft || pendingStaleDraft?.document;}
 export function resolveNewRouteDraft(restore:boolean){
+ if(pendingStaleDraft){
+  if(restore){
+   const value=pendingStaleDraft;
+   const older=JSON.parse(value.baseline);
+   if(older?.ID!==routeID)throw new Error("This draft does not match the route.");
+   baseline=value.baseline;revision=older.Revision || 0;
+   if(value.creationKey)creationKey=value.creationKey;
+   editor.replaceDocument(restoreSavedElevations(value.document));
+  }else {try{localStorage.removeItem(draftKey());}catch{}}
+  pendingStaleDraft=undefined;return;
+ }
  const draft=pendingNewDraft;
+ if(restore && storedDraft()?.creationKey)creationKey=storedDraft().creationKey;
  if(restore && draft){editor.replaceDocument(restoreSavedElevations(draft));hasWrittenNewDraft=true;}
  if(!restore){try{localStorage.removeItem(draftKey());}catch{/* Storage failure must not block starting a route. */}hasWrittenNewDraft=false;}
  pendingNewDraft=undefined;
@@ -61,6 +84,7 @@ export const draftStore: RouteDocumentStore = {
  async save(document){
   // A newly opened empty editor must not overwrite unfinished work while its
   // owner chooses whether to restore it. New routes never restore implicitly.
+  if(pendingStaleDraft)return;
   if(!routeID){
    if(pendingNewDraft)return;
    if(!document.waypoints.length && !document.segments.length){
@@ -68,10 +92,11 @@ export const draftStore: RouteDocumentStore = {
     return;
    }
   }
-  localStorage.setItem(draftKey(),JSON.stringify({baseline,document}));
+  if(routeID&&JSON.stringify(document)===savedDocument){clearOwnedDraft(document);return;}
+  localStorage.setItem(draftKey(),JSON.stringify({baseline,creationKey,writer:draftWriter,document}));
   if(!routeID)hasWrittenNewDraft=true;
  },
- async remove(){localStorage.removeItem(draftKey());},
+ async remove(){clearOwnedDraft(editor.document);},
 };
 function restoreDraft(){const draft=readDraft();return draft ? restoreSavedElevations(draft) : undefined;}
 window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
@@ -114,14 +139,29 @@ function savePayload(){
  const document=editor.document;const clone=new RouteEditor(document);const entries=document.variants || [];
  const variants=entries.length?entries.map(v=>{clone.execute({type:'variant.select',variantId:v.id},{history:'ignore'});const d=clone.document;return {id:v.id,name:v.name.slice(0,100),sourceVariantId:v.sourceVariantId,path:legacySnapshot(d)};}):[{id:'primary',name:document.name,path:legacySnapshot(document)}];
  for(const v of variants){if(v.path.points.length<2 || v.path.waypoints.length<2 || v.path.waypoints.length>50)throw new Error('Complete each route variant before saving.');}
- return {name:document.name.trim(),...variants[0].path,variants:{version:1,activeVariantId:document.activeVariantId || 'primary',variants,mapperDocument:document}};
+ return {revision,creationKey,name:document.name.trim(),...variants[0].path,variants:{version:1,activeVariantId:document.activeVariantId || 'primary',variants,mapperDocument:document}};
 }
-export async function saveDocument(){
+let saveInFlight: Promise<any> | undefined;
+let savedDocument = JSON.stringify(editor.document);
+export function hasUnsavedChanges(){return JSON.stringify(editor.document)!==savedDocument;}
+window.addEventListener('beforeunload', event=>{if(hasUnsavedChanges()){event.preventDefault();event.returnValue='';}});
+export function saveDocument(asCopy=false){
+ if(saveInFlight)return saveInFlight;
+ if(asCopy&&creationConflict){creationKey=crypto.randomUUID();creationConflict=false;}
+ saveInFlight=saveCurrentDocument(asCopy).finally(()=>{saveInFlight=undefined;});
+ return saveInFlight;
+}
+async function saveCurrentDocument(asCopy:boolean){
+ const documentAtSave=editor.document;
  const payload=savePayload();const body=JSON.stringify(payload);if(new TextEncoder().encode(body).length>1048576)throw new Error('This route exceeds the 1 MiB save limit.');
- const response=await fetch(routeID?`${library}/${routeID}`:library,{method:routeID?'PUT':'POST',headers:{'Content-Type':'application/json'},body});
- const result=await response.json();if(!response.ok)throw new Error(result.error || 'The route could not be saved.');
- try{localStorage.removeItem(draftKey());}catch{}routeID=result.route.ID;baseline=JSON.stringify(result.route);
+ const response=await fetch(routeID&&!asCopy?`${library}/${routeID}`:library,{method:routeID&&!asCopy?'PUT':'POST',headers:{'Content-Type':'application/json'},body});
+ const result=await response.json();if(!response.ok){
+  if(response.status===409&&(!routeID||asCopy))creationConflict=true;
+  throw Object.assign(new Error(result.error || 'The route could not be saved.'),{status:response.status});
+ }
+ try{clearOwnedDraft(documentAtSave);}catch{}routeID=result.route.ID;revision=result.route.Revision;creationKey=crypto.randomUUID();baseline=JSON.stringify(result.route);
+ savedDocument=JSON.stringify(documentAtSave);
  window.history.replaceState(null,'',result.editURL);await draftStore.save(editor.document).catch(()=>{});
- return result;
+ return {...result,changedDuringSave:editor.document!==documentAtSave};
 }
 export function setRideType(value:string){rideType=value;const doc=editor.document;editor.execute({type:"route.extension.set",pluginId:"retki.routing",value:{...(doc.extensions?.["retki.routing"] || {}),[doc.activeVariantId || "primary"]:value}});}

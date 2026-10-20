@@ -141,15 +141,20 @@ text assets are compressed once at process startup and served from memory; the
 editor bundle measured 489,899 bytes plain and 125,468 bytes over gzip (74% less).
 Production still runs one Go service, without a Node runtime.
 
-Two next profiling targets are visible in the source rather than benchmarked:
+Appearance-only edits now reuse the route, hit-area and waypoint geometry sources.
+Changing a route label or path still invalidates the relevant sources, and style
+reloads rebuild them. A 10,000-point route was checked under 4× Chromium CPU
+throttling: four color changes rendered in 44–57 ms with zero route/hit-source
+rebuilds. Initial map/profile readiness took about five seconds in software WebGL;
+this includes network/style startup and is not a real-device benchmark.
 
-- `MapGlRenderer.render` rebuilds geometry sources on style-only document changes.
-  Separating geometry invalidation from paint/label updates would reduce browser
-  work while changing colors and gradients on long routes.
-- Public date loading currently reads up to six complete saved routes. With rich
-  mapper documents, listing metadata first and fetching only the selected graph
-  would reduce PostgreSQL transfer and allocation for rides using several separate
-  route documents. The existing six-route and per-document limits still bound it.
+The public page now fetches only its selected full route. Date-picker fragment
+requests continue to skip geometry. Earlier notes about loading six complete
+routes are superseded by the integrated frontend changes.
+
+A local bounded read check (40 discovery requests, concurrency four) recorded
+p50 3 ms, p95 21 ms and zero failures on development data. Re-run against the
+hosted release; these results do not establish global production capacity.
 
 The public ride date picker now uses six rows plus one lookahead, keyset paging
 on `(ride_date, start_time, id)` and an indexed opposite-direction `EXISTS` probe.
@@ -158,3 +163,17 @@ ID resolves equal-time ties. There is no growing OFFSET or COUNT over the horizo
 A selected departure outside the page needs one indexed lookup under the same
 authorized ride. Date-picker fragment requests skip all route geometry reads.
 Calendar feed queries are unchanged.
+
+## Measured optional-filter planning
+
+A rolled-back 100,000-place fixture used the trigram index for selective text
+search (0.97 ms) and the GiST earth-distance index for proximity (67.57 ms in a
+dense 25 km test area). At 10,000 rows the planner reasonably chose a 7.45 ms
+text scan; do not force indexes simply to make a checklist green.
+
+The actual optional-filter query exposed a generic-plan hazard: a forced generic
+prepared plan scanned 100,000 rows in 45.25 ms, while a parameter-aware plan used
+the trigram index in 1.00 ms. Place count/page and ride discovery now use pgx's
+`QueryExecModeCacheDescribe`: parameter types remain cached, but each execution
+uses a fresh unnamed plan with its current filter values. Other queries retain
+the normal prepared-statement cache. Values remain protocol parameters.

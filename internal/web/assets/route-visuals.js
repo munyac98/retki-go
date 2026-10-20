@@ -412,7 +412,7 @@
 		}
 		const note = document.createElement("small");
 		const checked = new Date(report.checkedAt);
-		note.textContent = `Valhalla / OpenStreetMap estimate${Number.isNaN(checked.getTime()) ? "" : ` · Checked ${checked.toLocaleDateString()}`}`;
+		note.textContent = `${report.provider === "brouter-osm" ? "BRouter" : "Valhalla"} / OpenStreetMap estimate${Number.isNaN(checked.getTime()) ? "" : ` · Checked ${checked.toLocaleDateString()}`}`;
 		container.append(note);
 	}
 	window.RetkiRouteVisuals = { analyzeElevation, enrichElevationFromTerrain, nearestRouteDistance, renderElevationProfile, renderSurfaceSummary };

@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -532,7 +533,7 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		return
 	}
 	_, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, rideID, request.FormValue("name"),
-		request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), user.IsPlatformAdmin())
+		request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), "", user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.renderDrawnRouteError(response, request, user, rideID, "Enter a route name, choose a ride type, and draw at least two points.")
 		return
@@ -565,10 +566,22 @@ func (handlers authHandlers) routeForReference(ctx context.Context, user *auth.U
 	if err != nil {
 		return routelib.SavedRoute{}, err
 	}
+	match := ""
+	matches := 0
 	for _, route := range routes {
 		if route.ID == routeRef || route.URLSlug() == routeRef {
 			return handlers.routeService.GetForRide(ctx, user.ID, rideID, route.ID, user.IsPlatformAdmin())
 		}
+		// The name can change, but the UUID suffix is stable. Keep old bookmarks
+		// usable and let the page redirect to the current canonical name.
+		id := strings.ReplaceAll(route.ID, "-", "")
+		if len(id) >= 8 && strings.HasSuffix(routeRef, "-"+id[len(id)-8:]) {
+			matches++
+			match = route.ID
+		}
+	}
+	if matches == 1 {
+		return handlers.routeService.GetForRide(ctx, user.ID, rideID, match, user.IsPlatformAdmin())
 	}
 	return routelib.SavedRoute{}, routelib.ErrForbidden
 }
@@ -620,10 +633,16 @@ func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, requ
 		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route is too large or incomplete.")
 		return
 	}
+
+	revision, revisionErr := strconv.ParseInt(request.FormValue("revision"), 10, 64)
+	if revisionErr != nil || revision < 1 {
+		writeJSONError(response, http.StatusPreconditionRequired, "Reload this route in the current builder before saving.")
+		return
+	}
 	points, waypoints, err := drawnRoutePoints(request)
 	if err == nil {
 		_, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, rideID, routeID, request.FormValue("name"),
-			request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), user.IsPlatformAdmin())
+			request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), revision, user.IsPlatformAdmin())
 	}
 	if err != nil {
 		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route could not be updated. Check the route and try again.")
