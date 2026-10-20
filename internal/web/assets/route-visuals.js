@@ -73,7 +73,7 @@
 		let valley = climbSample(0), peak = valley, rising = false;
 		const finishClimb = () => {
 			const stats = range(valley.distance, peak.distance);
-			if (rising && stats && stats.distanceM >= 250 - 1e-6 && stats.netM >= 15 - 1e-6 && stats.grade >= 2 - 1e-6 && peak.elevation - valley.elevation >= 15 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
+			if (rising && stats && stats.distanceM >= 1000 - 1e-6 && stats.grade >= 3 - 1e-6 && peak.elevation - valley.elevation >= 15 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
 		};
 		for (let distance = step; distance < total + step; distance += step) {
 			const sample = climbSample(Math.min(total, distance));

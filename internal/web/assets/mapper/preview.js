@@ -1,4 +1,4 @@
-import { F as e, O as t, S as n, T as r, a as i, c as a, d as o, f as s, l as c, m as l, o as u, p as d, r as f, s as p, t as m, u as h, y as g, z as _ } from "./route-renderer-BGL_eEp8.js";
+import { F as e, O as t, S as n, T as r, a as i, c as a, d as o, f as s, l as c, m as l, o as u, p as d, r as f, s as p, t as m, u as h, y as g, z as _ } from "./route-renderer-C12Gg7nR.js";
 //#region web/mapper/preview.ts
 var v = document.getElementById("public-route-map"), y = document.getElementById("public-route");
 if (v && y) {
@@ -187,7 +187,7 @@ if (v && y) {
 				});
 			}));
 			let i = document.createElement("p");
-			i.className = "public-route-details__note", i.textContent = B === "climbs" ? n.length ? "Estimated from elevation: at least 250 m long, 15 m of rise and 2% average grade. Brief flatter sections and small dips stay within a climb." : "No sustained climbs on this route. Short ramps can still be steep." : "Sections are marked by the organizer.";
+			i.className = "public-route-details__note", i.textContent = B === "climbs" ? n.length ? "Estimated from elevation: at least 1 km long and 3% average grade. Brief flatter sections and small dips stay within a climb." : "No sustained climbs on this route. Short ramps can still be steep." : "Sections are marked by the organizer.";
 			let a = document.createElement("ol");
 			for (let e of n) {
 				let t = document.createElement("li"), n = document.createElement("button");

@@ -84,7 +84,7 @@
 			};
 		}, g = h(0), _ = g, v = !1, y = () => {
 			let e = d(g.distance, _.distance);
-			v && e && e.distanceM >= 250 - 1e-6 && e.netM >= 15 - 1e-6 && e.grade >= 2 - 1e-6 && _.elevation - g.elevation >= 15 - 1e-6 && m.push({
+			v && e && e.distanceM >= 1e3 - 1e-6 && e.grade >= 3 - 1e-6 && _.elevation - g.elevation >= 15 - 1e-6 && m.push({
 				...e,
 				gainM: e.netM
 			});
