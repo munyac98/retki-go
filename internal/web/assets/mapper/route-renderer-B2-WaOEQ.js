@@ -80,13 +80,19 @@
 			].sort((e, t) => e - t);
 			return {
 				...t,
-				elevation: n[1]
+				elevation: Math.abs(t.elevation - n[1]) > 8 ? n[1] : t.elevation
 			};
 		}, g = h(0), _ = g, v = !1, y = () => {
-			let e = d(g.distance, _.distance);
-			v && e && e.distanceM >= 1e3 - 1e-6 && e.grade >= 3 - 1e-6 && _.elevation - g.elevation >= 15 - 1e-6 && m.push({
-				...e,
-				gainM: e.netM
+			if (!v) return;
+			let e = g.distance, t = _.distance, n = d(e, t);
+			if (n && n.grade < 3 - 1e-6) {
+				for (; t - e >= 1e3 - 1e-6 && d(e, e + 200)?.grade < 3 - 1e-6;) e += p;
+				for (; t - e >= 1e3 - 1e-6 && d(t - 200, t)?.grade < 3 - 1e-6;) t -= p;
+				n = d(e, t);
+			}
+			n && n.distanceM >= 1e3 - 1e-6 && n.grade >= 3 - 1e-6 && h(t).elevation - h(e).elevation >= 15 - 1e-6 && m.push({
+				...n,
+				gainM: n.netM
 			});
 		};
 		for (let e = p; e < a + p; e += p) {

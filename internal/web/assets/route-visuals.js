@@ -63,17 +63,26 @@
 			return end - start >= 50 ? (at(end).elevation - at(start).elevation) / (end - start) * 100 : null;
 		};
 		// Distance-based sampling keeps short climbs visible regardless of point density.
-		// A three-sample median rejects isolated height spikes without flattening summits.
+		// Replace isolated >8 m spikes with a three-sample median, preserving ordinary summits.
 		const step = Math.max(25, total / 6000), climbs = [];
 		const climbSample = distance => {
 			const sample = at(distance);
 			const heights = [at(distance - step).elevation, sample.elevation, at(distance + step).elevation].sort((a, b) => a - b);
-			return { ...sample, elevation: heights[1] };
+			return { ...sample, elevation: Math.abs(sample.elevation - heights[1]) > 8 ? heights[1] : sample.elevation };
 		};
 		let valley = climbSample(0), peak = valley, rising = false;
 		const finishClimb = () => {
-			const stats = range(valley.distance, peak.distance);
-			if (rising && stats && stats.distanceM >= 1000 - 1e-6 && stats.grade >= 3 - 1e-6 && peak.elevation - valley.elevation >= 15 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
+			if (!rising) return;
+			let start = valley.distance, end = peak.distance;
+			let stats = range(start, end);
+			// A rolling summit/approach can dilute an otherwise qualifying climb.
+			// Trim gentle outer slopes only; keep rests and dips inside the ascent.
+			if (stats && stats.grade < 3 - 1e-6) {
+				while (end - start >= 1000 - 1e-6 && range(start, start + 200)?.grade < 3 - 1e-6) start += step;
+				while (end - start >= 1000 - 1e-6 && range(end - 200, end)?.grade < 3 - 1e-6) end -= step;
+				stats = range(start, end);
+			}
+			if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade >= 3 - 1e-6 && climbSample(end).elevation - climbSample(start).elevation >= 15 - 1e-6) climbs.push({ ...stats, gainM: stats.netM });
 		};
 		for (let distance = step; distance < total + step; distance += step) {
 			const sample = climbSample(Math.min(total, distance));
