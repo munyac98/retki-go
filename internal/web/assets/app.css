@@ -903,3 +903,10 @@ h1 { font-weight: 550; }
 .route-library-pagination [aria-disabled="true"] { opacity: .45; cursor: default; }
 @media(max-width:1000px) { .route-library-tools { grid-template-columns: 1fr 1fr; } .route-library-actions { grid-column: 1/-1; } }
 @media(max-width:440px) { .route-library-tools { grid-template-columns: 1fr; } }
+
+.ride-ticket__toggle { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .85rem var(--panel-inset); list-style: none; cursor: pointer; font-size: var(--text-md); font-weight: 500; }
+.ride-ticket__toggle::-webkit-details-marker { display: none; }
+.ride-ticket__toggle svg { margin-left: auto; flex: none; transition: transform 150ms; }
+.ride-ticket--collapsible[open] > .ride-ticket__toggle { border-bottom: 1px solid var(--border); }
+.ride-ticket--collapsible[open] > .ride-ticket__toggle svg { transform: rotate(90deg); }
+.ride-ticket__toggle:focus-visible { outline: 2px solid var(--route); outline-offset: -3px; }
