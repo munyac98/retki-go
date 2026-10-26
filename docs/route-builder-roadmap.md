@@ -25,7 +25,7 @@ This cleanup does not mark the unfinished product features below complete.
 
 These are the intended homes: **route identity/save** always available; **elevation** owns sections, grade, climbs and range inspection; **variants** owns alternatives; **stops** owns markers and itinerary; **appearance** owns visual settings. Do not duplicate controls across these homes.
 
-## 2. Make stops and route review useful
+## 2. Make stops and route comparison useful
 
 - Add an ordered, named itinerary with search, reorder, insert, replace, remove and focus-on-map actions. Distinguish a destination where the rider stops from a shaping point that only steers the route. Changing a destination changes the route; adding an annotation marker must not silently reroute it.
 - Support the existing stop categories: regroup, cafe, water, food, viewpoint, photo, repair, first aid, toilets, hazard, parking and lodging. Show meaningful details in the public preview as well as the editor; retain custom labels, notes, category fields and explicit variant membership through save/reopen/export where supported.

@@ -57,6 +57,9 @@ templ consoleShell(view ConsoleView) {
 			<meta name="robots" content="noindex"/>
 			<title>{ tabTitle(view.Tab) } · { view.Ride.Name } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
+			if view.Tab == "routes" {
+				<link rel="stylesheet" href={ asset("/assets/route-library.css") }/>
+			}
 			<script src={ asset("/assets/console.js") } defer></script>
 			<script src={ asset("/assets/meetup.js") } defer></script>
 			<script src={ asset("/assets/route-options.js") } defer></script>

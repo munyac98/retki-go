@@ -3,7 +3,7 @@
 See the [phased route-builder roadmap](route-builder-roadmap.md) for the delivery sequence, guided planning concept and remaining UX work.
 
 Open the ride's **Routes** tab to draw a route or edit an existing drawn route. The route name is editable at the top of the drawer in both Build and Customize. Enter or leaving the field commits an undoable rename; Save persists it along with the route. Escape discards an uncommitted name edit. Variant names remain separate, explicitly labeled names for the group options.
-Save route stays in a persistent drawer footer in Build and Customize; settings, route review and routing preferences scroll above it. Save progress and errors remain visible there, and the action is disabled while saving or when the route is empty.
+Save route stays in a persistent drawer footer in Build and Customize; settings and routing preferences scroll above it. Save progress and errors remain visible there, and the action is disabled while saving or when the route is empty.
 Saving also displays a prominent notification over the map. Success changes the button to **✓ Saved** and leaves a green confirmation in the footer; the notification dismisses after eight seconds. A new edit clears the saved confirmation. Errors remain in the notification until dismissed or retried, with a persistent footer indicator. Changes made while a save is pending receive an explicit reminder to save again.
 
 **Draw a route** always opens an empty map. If this device has an unfinished new route for that ride, choose **Restore draft** or **Start fresh** before editing. Opening the empty editor does not overwrite that draft. Clearing an unsaved route removes its local draft, and saving it clears the new-route draft slot. Drafts for an existing saved route remain scoped to that route and can recover automatically when its saved baseline still matches. Local recovery is not server-side version history.
@@ -137,17 +137,7 @@ geometry. Cancel or Escape removes the preview. Switching variants or changing
 the path clears the selection so it cannot be applied to a different route.
 Ranges must span at least 1 metre and stay inside the active path. Distance fields trim unnecessary zeros (`0`, `5`, `0.425`) while retaining metre precision. Without heights, the profile area still offers Add section, Manage sections and distance entry, with elevation metrics marked unavailable. If heights arrive during entry, the form is preserved for the same route geometry.
 
-**Route review** has one button in the map toolbar, available from Build and Customize. It opens a separate panel like Sections, showing the active route’s current checks. Review, Sections and Climbs share one inspector slot, so panels never stack. Close it with the close button or Escape; keyboard focus returns to its toolbar button. The panel fits narrow screens and checks the active route for leg gaps,
-sparse geometry, possible retracing and steep uphill windows (at least 150 m,
-12% grade or higher, using available elevation samples). Click a warning to
-inspect its map location. These are review prompts, not proof that a road is
-safe, accessible, or correctly classified. At most 12 warnings are shown.
-Surface coverage shows classified versus unknown distance and the report's
-check time when a valid saved report exists; no report is shown as unchecked.
-The group plan checks starts/finishes against A within 25 m and lists explicitly
-shared regroup markers at matching locations. It does not predict arrival times
-or infer arbitrary split/rejoin roads. Existing variant metrics and branch
-editing provide the distance/climbing comparisons and actual alternate paths.
+Climbs, descents and surfaces have dedicated controls. There is no generic route-review score or safety verdict. Routing failures are shown beside the editing controls with retry actions.
 
 GPX import preserves imported geometry in a locked state until explicitly
 unlocked. Export uses the current variant. Files larger than 5 MiB are rejected
@@ -338,3 +328,20 @@ the summary uses plain labels without route-colour dots or provider/date copy.
 Optional **Slope** colouring adds matching area shading and a thicker line for
 Downhill, Gentle, Uphill, and Steep bands. Hovered samples spell out uphill or
 downhill rather than requiring riders to interpret a signed percentage.
+
+
+## Maintenance cleanup (October 2026)
+
+Removed the generic Route review inspector, the Strava segment-URL attachment form,
+and provider suggestion rankings that the configured single-route adapter did not support.
+This does not remove saved variants or the planned Strava route importer. Existing external
+references remain in saved documents; the removed form no longer edits them.
+
+GPX tools and surface-request lifecycle now live outside the main builder component.
+Route-library styles load only on its console page. Surface cancellation, delayed background
+checks and explicit retries remain in place; no extra service or dependency was added.
+
+A later storage cleanup should consolidate the legacy geometry and full mapper-document
+representations with explicit compatibility checks. This pass deliberately leaves saved
+route schemas unchanged. The map renderer and builder remain substantial modules;
+this cleanup does not make them fully decomposed.

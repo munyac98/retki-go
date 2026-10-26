@@ -1,7 +1,6 @@
 import type { RouteDocument, RouteEditor, RouteSection } from '@the-mapper/engine';
 import { ColorPicker } from './ColorPicker';
 import { DeleteButton } from './DeleteButton';
-import { StravaSegmentLinkEditor } from './StravaSegmentLinkEditor';
 export function SectionSettings({ editor, route, section, scope, onScopeChange, onClose }: Readonly<{
     editor: RouteEditor;
     route: RouteDocument;
@@ -69,12 +68,6 @@ export function SectionSettings({ editor, route, section, scope, onScopeChange, 
                     </option>))}
                 </select>
               </label>
-              <StravaSegmentLinkEditor references={section.externalReferences ?? []} onChange={(externalReferences) => editor.execute({
-            type: "section.update",
-            sectionId: section.id,
-            applyTo: scope,
-            externalReferences,
-        })}/>
               <label>
                 Section color
                 <ColorPicker aria-label="Section color" value={section.style?.color ?? sectionType?.color ?? route.style.color ?? "#2563eb"} onChange={(color, historyGroup) => editor.execute({

@@ -11,7 +11,6 @@ import {geometryKey} from './surfaces';
 import {recoverElevation} from './terrain-elevation';
 import {bindProfileHover} from './profile-hover';
 import {bindMapSlopes} from './map-slopes';
-import {RouteReview} from './RouteReview';
 import {SectionManager} from './SectionManager';
 import {DraftRecoveryPrompt} from './DraftRecoveryPrompt';
 import {ProfileSectionEditor,profileDistance} from './ProfileSectionEditor';
@@ -103,8 +102,8 @@ function App(){
  const [rangePurpose,setRangePurpose]=useState<'section'|'circuit'>('section');
  const [selectedCircuitId,setSelectedCircuitId]=useState<string>();
  const [selecting,setSelecting]=useState(false);
- const [openPanel,setOpenPanel]=useState<'climbs'|'descents'|'sections'|'review'|null>(null);
- const climbsOpen=openPanel==='climbs',descentsOpen=openPanel==='descents',sectionsOpen=openPanel==='sections',reviewOpen=openPanel==='review';
+ const [openPanel,setOpenPanel]=useState<'climbs'|'descents'|'sections'|null>(null);
+ const climbsOpen=openPanel==='climbs',descentsOpen=openPanel==='descents',sectionsOpen=openPanel==='sections';
  const [showClimbs,setShowClimbs]=useState(false);
  const [showDescents,setShowDescents]=useState(false);
  const [selectedSectionId,setSelectedSectionId]=useState<string>();
@@ -118,7 +117,7 @@ function App(){
  const profileControls=useRef<any>(null);
  useEffect(()=>editor.subscribe(()=>setDocument(editor.document)),[]);
  useEffect(()=>changeType(currentRideType(document)),[document.activeVariantId,document.extensions]);
- useEffect(()=>{setRange(null);setSelecting(false);setOpenPanel(current=>current==='review'?current:null);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
+ useEffect(()=>{setRange(null);setSelecting(false);setOpenPanel(null);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
  useEffect(()=>{if(!profile.current)return;profileControls.current=(window as any).RetkiRouteVisuals.renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),(p:any)=>{
   if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
@@ -187,7 +186,7 @@ function App(){
  const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{initial?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
  const routingPreferences=<div className="routing-preferences"><label>Routing preference<select aria-label="Routing preference" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Prefer paved roads</option><option value="gravel">Mixed roads and trails</option><option value="mountain_bike">Mountain bike trails</option></select></label><p className="control-hint">Chooses roads for new or recalculated legs. Actual surfaces are detected from map data; missing tags stay unknown.</p></div>;
  const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}</>;
- const mapTools=<><label>Map<span className="map-theme-select"><select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button><button type="button" aria-controls="route-review-panel" aria-expanded={reviewOpen} disabled={!document.segments.length} onClick={()=>openInspector(reviewOpen?null:'review')}>Route review</button></>;
+ const mapTools=<><label>Map<span className="map-theme-select"><select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
   {saveFeedback&&saveNoticeOpen&&<div className={`retki-save-notice retki-save-result--${saveFeedback.kind}`} role={saveFeedback.kind==='error'?'alert':'status'} aria-atomic="true">
    {saveIcon}<div><strong>{saveFeedback.title}</strong><p>{saveFeedback.detail}</p></div>
@@ -199,7 +198,6 @@ function App(){
   }}/>}
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
   <RouteBuilder onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} panelActions={panelActions} mapTools={mapTools}/>
-  {reviewOpen&&<RouteReview document={document} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)}/>}
   {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
   {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);

@@ -10,12 +10,12 @@ The immediate priority is reliable route editing. Retki already has a substantia
 
 Competitor findings come from the official documentation linked below, not paid-account hands-on testing. Desktop planning is the main comparison; mobile navigation, subscriptions and regional coverage are called out separately. A missing mention in a help page does **not** establish that a competitor lacks a feature. Subscription packaging can change; no price or quota comparison is asserted here.
 
-Retki findings come from the actual editor/engine, host adapters, Go routing providers, review component, public preview and import/export code. “Available” means implemented, not that every interaction has received a fresh usability assessment. The browser checks for this change focus on route loading, drafts, elevation, themes and camera stability. Dedicated touch and device-export validation remain open.
+Retki findings come from the actual editor/engine, host adapters, Go routing providers, public preview and import/export code. “Available” means implemented, not that every interaction has received a fresh usability assessment. The browser checks for this change focus on route loading, drafts, elevation, themes and camera stability. Dedicated touch and device-export validation remain open.
 
 Implementation evidence:
 
 - [Editor integration](../web/mapper/main.tsx), [persistence/provider adapters](../web/mapper/host.ts), [editor controls](../web/mapper/upstream/editor/RouteBuilder.tsx), [profile-side section management](../web/mapper/SectionManager.tsx).
-- [Renderer lifecycle](../web/mapper/upstream/packages/map-gl/src/map-gl-renderer.ts), [profile and terrain sampler](../internal/web/assets/route-visuals.js), [route review](../web/mapper/RouteReview.tsx).
+- [Renderer lifecycle](../web/mapper/upstream/packages/map-gl/src/map-gl-renderer.ts), [profile and terrain sampler](../internal/web/assets/route-visuals.js).
 - [Mapbox adapter](../internal/routes/mapbox.go), [BRouter adapter](../internal/routes/brouter.go), [GPX package](../web/mapper/upstream/packages/gpx/src), [operating limits](route-builder.md).
 
 ## Which products to learn from

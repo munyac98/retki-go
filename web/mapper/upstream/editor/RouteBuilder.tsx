@@ -1,6 +1,6 @@
 import {variantName} from "../../variant-name";
 import {CircuitLaps} from '../../CircuitLaps';
-import {circuitTotals,circuitRepeatOptions,circuitIssue} from '../../circuit';
+import {circuitTotals} from '../../circuit';
 import {useRouteBranch, VARIANT_COLORS} from "./useRouteBranch";
 import { DeleteButton } from "./DeleteButton";
 import {
@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -23,10 +22,8 @@ import {
   routeVariantGeometries,
   RoutePlanner,
   type Coordinate,
-  type RouteAlternativeSummary,
   type RouteDocument,
   type RouteEnrichmentProvider,
-  type RouteSpanFact,
   type RoutingProvider,
 } from "@the-mapper/engine";
 
@@ -38,7 +35,7 @@ import {
   type RouteRenderer,
   type RouteRendererTarget,
 } from "@the-mapper/renderer";
-import { exportGpxRoute, importGpxRoute } from "@the-mapper/gpx";
+import {GpxTools} from "./GpxTools";
 
 
 import {
@@ -60,7 +57,7 @@ import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
 import { SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { errorMessage } from "../error-message";
-import {geometryKey,savedSurfaceFacts,routedSurfaceFacts,routedSurfaceReport} from "../../surfaces";
+import { useRouteSurfaces } from "./useRouteSurfaces";
 import {surfaceOverlays, surfaceLegendEntries, surfaceStatusText} from "../../surface-overlays";
 import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
@@ -98,7 +95,7 @@ export function RouteBuilder({
     retkiEnricher()
   ));
   const planner = useMemo(() => { const planner = new RoutePlanner(editor, routingProvider, {
-    alternatives: 2,
+    alternatives: 1,
     debounceMs: 100,
   }); if (editor.document.segments.length) planner.acceptCurrentGeometry(); return planner; }, [routingProvider]);
   useEditorHistoryShortcuts(editor);
@@ -109,7 +106,6 @@ export function RouteBuilder({
     requestAnimationFrame(() => document.getElementById("route-appearance")?.scrollIntoView({block: "start"}));
   };
   const [confirmingClear, setConfirmingClear] = useState(false);
-  const [importError, setImportError] = useState<string>();
   const routeMap = useRef<RouteMapHandle>(null);
   const mapShell = useRef<HTMLDivElement>(null);
   const [renderer] = useState<RouteRenderer>(() => (
@@ -119,18 +115,6 @@ export function RouteBuilder({
   const [waypointsVisible, setWaypointsVisible] = useState(true);
   const [drawingMode, setDrawingMode] = useState<"manual" | "routed">("routed");
   const [compareVariants, setCompareVariants] = useState(false);
-  const [checkedSurface, setCheckedSurface] = useState<{shape:string;variant:string;facts:readonly RouteSpanFact[]}>();
-  const surfaceShape = geometryKey(route);
-  const surfaceVariant = route.activeVariantId || 'primary';
-  const surfaceFacts = useMemo(() => savedSurfaceFacts(route) ?? routedSurfaceFacts(route)
-    ?? (checkedSurface?.shape===surfaceShape && checkedSurface.variant===surfaceVariant ? checkedSurface.facts : undefined),
-    [route.segments,route.extensions,route.activeVariantId,checkedSurface]);
-  const [surfaceVisible, setSurfaceVisible] = useState(true);
-  const [surfaceStatus, setSurfaceStatus] = useState<"idle" | "running">("idle");
-  const [surfaceError, setSurfaceError] = useState<string>();
-  const surfaceRequest = useRef<AbortController | undefined>(undefined);
-  const automaticSurfaceAttempt = useRef<string>();
-  const lastAutomaticSurfaceStart = useRef(0);
   const pendingWaypointAddition = useRef<Readonly<{
     waypointId: string;
     coordinate: Coordinate;
@@ -152,13 +136,19 @@ export function RouteBuilder({
   const circuit = circuitTotals(route);
   const distanceKilometers = circuit.distance / 1_000;
   const elevation = routeElevationMetrics(route);
-  const hasManualGeometry = route.segments.some(({ source }) => source?.providerId === "manual");
   const connectedWaypointIds = new Set(route.segments.flatMap(({ startWaypointId, endWaypointId }) => (
     [startWaypointId, endWaypointId]
   )));
   const unroutedWaypoints = route.waypoints.filter((waypoint, index) => (
     index > 0 && !connectedWaypointIds.has(waypoint.id)
   ));
+  const {
+    facts: surfaceFacts, visible: surfaceVisible, setVisible: setSurfaceVisible,
+    status: surfaceStatus, error: surfaceError, analyze: analyzeSurfaces, hasManualGeometry,
+  } = useRouteSurfaces({
+    route, enrichmentProvider, surfaceAnalysisAvailable,
+    plannerStatus: plannerState.status, hasUnroutedWaypoints: unroutedWaypoints.length > 0,
+  });
   const routeActionTarget = routeAction?.target;
   const stage = branchDraft
     ? {
@@ -169,7 +159,7 @@ export function RouteBuilder({
       }
     : routeStage(route, plannerState.status, drawingMode);
   const routeAlternatives = useMemo(() => {
-    const variants = compareVariants ? (route.variants ?? []).flatMap((variant, rank) => (
+    const variants = compareVariants ? (route.variants ?? []).flatMap((variant) => (
       variant.id === route.activeVariantId
         ? []
         : routeVariantGeometries(variant, route.variantNetwork).map((geometry, geometryIndex) => ({
@@ -177,7 +167,7 @@ export function RouteBuilder({
             geometry,
             style: variant.style ?? { color: variant.color },
             label: geometryIndex === 0
-              ? `${String.fromCharCode(65 + rank)} · ${variant.name.replace(/^[A-Z]\s*·\s*/, "")}`
+              ? variantName(variant.name)
               : "",
           }))
     )) : [];
@@ -193,7 +183,7 @@ export function RouteBuilder({
             id: `branch:${branch.id}:${geometryIndex}`,
             geometry,
             style: owner?.style ?? { color: owner?.color ?? "#f59e0b" },
-            label: geometryIndex === 0 ? `Use ${branch.name.replace(/^[A-Z]\s*·\s*/, "")}` : "",
+            label: geometryIndex === 0 ? `Use ${variantName(branch.name)}` : "",
           }));
         })
       : [];
@@ -209,21 +199,10 @@ export function RouteBuilder({
         }]
       : [];
     const surfaces = surfaceVisible ? surfaceOverlays(route, surfaceFacts ?? []) : [];
-    if (plannerState.status !== "success") return [...variants, ...branches, ...draft, ...surfaces];
-    const suggestions = rankAlternatives(plannerState.alternatives).flatMap((alternative, rank) => (
-      alternative.index === plannerState.selectedIndex ? [] : [{
-        id: `provider:${alternative.index}`,
-        geometry: alternative.geometry,
-        label: `Suggestion ${rank + 1}${alternative.distanceMeters === undefined
-          ? ""
-          : ` · ${(alternative.distanceMeters / 1_000).toFixed(1)} km`}`,
-      }]
-    ));
-    return [...variants, ...branches, ...draft, ...suggestions, ...surfaces];
+    return [...variants, ...branches, ...draft, ...surfaces];
   }, [
     branchDraft,
     compareVariants,
-    plannerState,
     route.activeVariantId,
     route.variantNetwork,
     route.variants,
@@ -234,24 +213,6 @@ export function RouteBuilder({
 
   useEffect(() => setName(route.name), [route.name]);
   useEffect(() => () => planner.destroy(), [planner]);
-  useEffect(() => {
-    surfaceRequest.current?.abort();
-    const saved = savedSurfaceFacts(route);
-    setSurfaceError(undefined);
-    setSurfaceStatus("idle");
-    const key = `${route.activeVariantId || 'primary'}:${geometryKey(route)}`;
-    if (!surfaceAnalysisAvailable || hasManualGeometry || !route.segments.length || saved
-      || plannerState.status === "routing" || plannerState.status === "error"
-      || unroutedWaypoints.length || automaticSurfaceAttempt.current === key) return;
-    // One background attempt after editing settles. Failures wait for an explicit
-    // retry or a new shape; edits/unmount cancel both the timer and stale request.
-    const nativeComplete = routedSurfaceReport(route)?.complete;
-    const timer = setTimeout(() => {
-      if (!nativeComplete) lastAutomaticSurfaceStart.current = Date.now();
-      void analyzeSurfaces().then(completed => { if (completed) automaticSurfaceAttempt.current = key; });
-    }, nativeComplete ? 0 : Math.max(2000, 15000 - (Date.now() - lastAutomaticSurfaceStart.current)));
-    return () => { clearTimeout(timer); surfaceRequest.current?.abort(); };
-  }, [enrichmentProvider, hasManualGeometry, plannerState.status, surfaceShape, surfaceVariant]);
   useEffect(() => {
     if (plannerState.status === "success") {
       pendingWaypointAddition.current = undefined;
@@ -275,30 +236,6 @@ export function RouteBuilder({
   function renameRoute(event: FormEvent) {
     event.preventDefault();
     commitRouteName();
-  }
-
-  async function analyzeSurfaces() {
-    if (!surfaceAnalysisAvailable) return false;
-    surfaceRequest.current?.abort();
-    const request = new AbortController();
-    surfaceRequest.current = request;
-    setSurfaceStatus("running");
-    setSurfaceError(undefined);
-    try {
-      const result = await enrichmentProvider.enrich(route, { signal: request.signal });
-      if (request.signal.aborted) return false;
-      setCheckedSurface({shape:geometryKey(route),variant:route.activeVariantId || 'primary',facts:result.facts.filter((fact): fact is RouteSpanFact => (
-        fact.kind === "span" && fact.category === "surface"
-      ))});
-    } catch (cause) {
-      if (!request.signal.aborted) setSurfaceError(errorMessage(cause));
-    } finally {
-      if (surfaceRequest.current === request) {
-        surfaceRequest.current = undefined;
-        setSurfaceStatus("idle");
-      }
-    }
-    return !request.signal.aborted;
   }
 
   function addWaypointAt(coordinate: Coordinate) {
@@ -394,31 +331,6 @@ export function RouteBuilder({
 
   function removeWaypoint(waypointId: string) {
     editor.execute({ type: "waypoint.remove", waypointId });
-  }
-
-  async function importGpx(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    try {
-      if (file.size > 5 * 1024 * 1024) throw new Error("Choose a GPX file smaller than 5 MiB.");
-      editor.replaceDocument(importGpxRoute(await file.text(), { id: route.id }));
-      setImportError(undefined);
-    } catch (error) {
-      setImportError(errorMessage(error, "GPX import failed."));
-    } finally {
-      event.target.value = "";
-    }
-  }
-
-  function exportGpx() {
-    const url = URL.createObjectURL(new Blob([exportGpxRoute(route, circuitRepeatOptions(route))], {
-      type: "application/gpx+xml",
-    }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${fileName(route.name)}.gpx`;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
   function defaultContextMenuActions(): readonly RouteContextAction[] {
@@ -725,9 +637,6 @@ export function RouteBuilder({
                     variantId: route.activeVariantId,
                     branchId: id,
                   });
-                } else if (kind === "provider") {
-                  const index = Number(id);
-                  if (Number.isInteger(index)) planner.selectAlternative(index);
                 } else if (kind === "draft") {
                   return;
                 }
@@ -938,35 +847,6 @@ export function RouteBuilder({
           )}
 
           {plannerState.status === "routing" && <p className="notice" role="status">Calculating route…</p>}
-          {plannerState.status === "success" && (
-            <>
-              <p className="notice is-success" role="status">
-                Route ready
-                {plannerState.routeCount > 1 ? ` (${plannerState.routeCount} alternatives)` : ""}.
-              </p>
-              {plannerState.alternatives.length > 1 && (
-                <fieldset className="route-alternatives">
-                  <legend>Routing suggestions</legend>
-                  {rankAlternatives(plannerState.alternatives).map((alternative, rank) => (
-                    <button
-                      key={alternative.index}
-                      type="button"
-                      aria-pressed={alternative.index === plannerState.selectedIndex}
-                      onClick={() => planner.selectAlternative(alternative.index)}
-                    >
-                      {String.fromCharCode(65 + rank)} · {difficultyLabel(rank, plannerState.alternatives.length)}
-                      {alternative.distanceMeters === undefined
-                        ? ""
-                        : ` · ${(alternative.distanceMeters / 1_000).toFixed(1)} km`}
-                      {alternative.climbingMeters === undefined
-                        ? ""
-                        : ` · ${Math.round(alternative.climbingMeters)} m climb`}
-                    </button>
-                  ))}
-                </fieldset>
-              )}
-            </>
-          )}
           {plannerState.status === "error" && !failedConnection && (
             <div className="notice is-error" role="alert">
               <p>Routing failed: {plannerState.error.message}</p>
@@ -1017,30 +897,7 @@ export function RouteBuilder({
                 status={surfaceStatus}
                 visible={surfaceVisible}
               />
-              <details className="control-group">
-                <summary>GPX import &amp; export</summary>
-                <div className="control-body">
-                  <label>
-                    Import GPX
-                    <input type="file" accept=".gpx,application/gpx+xml" onChange={(event) => void importGpx(event)} />
-                  </label>
-                  <button type="button" disabled={route.segments.length === 0||!!circuitIssue(route)} onClick={exportGpx}>
-                    Export GPX
-                  </button>
-                  {importError && <p role="alert">{importError}</p>}
-                  {route.geometryLocked && (
-                    <p>
-                      Imported geometry is locked.{" "}
-                      <button
-                        type="button"
-                        onClick={() => editor.execute({ type: "route.geometryLock", locked: false })}
-                      >
-                        Unlock
-                      </button>
-                    </p>
-                  )}
-                </div>
-              </details>
+              <GpxTools editor={editor} route={route}/>
             </>
           )}
 
@@ -1050,26 +907,6 @@ export function RouteBuilder({
       </div>
     </section>
   );
-}
-
-function fileName(name: string) {
-  return name.trim().toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || "route";
-}
-
-function rankAlternatives(alternatives: readonly RouteAlternativeSummary[]) {
-  return [...alternatives].sort((left, right) => difficultyScore(right) - difficultyScore(left));
-}
-
-function difficultyScore(alternative: RouteAlternativeSummary) {
-  return (alternative.distanceMeters ?? 0) + (alternative.climbingMeters ?? 0) * 10;
-}
-
-function difficultyLabel(rank: number, count: number) {
-  if (rank === 0) return "Harder";
-  if (rank === count - 1) return "Easier";
-  return "Moderate";
 }
 
 function hasRouteContent(route: RouteDocument) {
