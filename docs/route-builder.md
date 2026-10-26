@@ -308,12 +308,14 @@ editing its stops. Animation remains one setting across all variants.
 
 ### Route browsing and place search
 
-The route library has map thumbnails, name search, activity/distance filters,
+The route library has route-shape previews with elevation when available, name search, activity/distance filters,
 and name/distance/climbing sorting. Search, filters, and sorting run on the server across the whole library, with
 12 routes per page and Previous/Next links that retain the filters. Geometry is
 not loaded for these metadata queries. Successful
 builder saves invalidate restored library pages, including returning with Back.
-There is one GPX upload disclosure in the library; importing into an open builder
+The **Import GPX** menu keeps upload fields out of the card grid. Cards show named
+routes, activity and variant badges, distance, climbing, and scheduling usage.
+Download and archive icons have accessible names. Importing into an open builder
 is a separate action that replaces that document's geometry.
 
 Builder place suggestions appear after 300 ms without typing, starting at three

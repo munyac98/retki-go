@@ -35,3 +35,11 @@
  window.addEventListener('pageshow', event => { if (event.persisted || stamp() !== loaded) location.reload(); });
  window.addEventListener('storage', event => { if (event.key === 'retki:route-library-updated') location.reload(); });
 })();
+
+// The GPX import stays compact until requested; native details retains keyboard access.
+(() => {
+ const upload=document.getElementById('upload-gpx');
+ if(!upload)return;
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&upload.open){upload.open=false;upload.querySelector('summary').focus();}});
+ document.addEventListener('click',event=>{if(upload.open&&!upload.contains(event.target))upload.open=false;});
+})();
