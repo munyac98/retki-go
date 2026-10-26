@@ -332,4 +332,7 @@ climb or descent opens the same inspector with distance, rise/drop, average grad
 and estimated steepest 100 m grade. Selecting another updates the highlight and
 frames it clear of the inspector. Closing or pressing Escape returns to the full
 route. Detection thresholds are documented here rather than shown in the inspector. Surface estimates follow the elevation profile;
-provider and checked-date details are available under **About this estimate**.
+the summary uses plain labels without route-colour dots or provider/date copy.
+Optional **Slope** colouring adds matching area shading and a thicker line for
+Downhill, Gentle, Uphill, and Steep bands. Hovered samples spell out uphill or
+downhill rather than requiring riders to interpret a signed percentage.

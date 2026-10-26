@@ -267,8 +267,9 @@ if (container && payload) {
                 list.append(entry);
             }
             const close=document.createElement('button'); close.type='button'; close.className='public-route-details__close';
-            close.textContent='Close';close.setAttribute('aria-label','Close route details'); close.addEventListener('click',()=>showDetails(null));
-            panel.replaceChildren(close,heading, ...(note.textContent ? [note] : []), ...(items.length ? [list] : []));
+            close.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';close.setAttribute('aria-label','Close route details'); close.addEventListener('click',()=>showDetails(null));
+            const header=document.createElement('div');header.className='public-route-details__header';header.append(heading,close);
+            panel.replaceChildren(header, ...(note.textContent ? [note] : []), ...(items.length ? [list] : []));
         };
         const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-public-variant]')];
         const update = (id: string) => {

@@ -98,7 +98,6 @@ templ PublicRidePage(view PublicRideView) {
 				if date := view.SelectedDate; date != nil {
 					<section id="ride-route" class="management-panel ride-route" aria-label="Route">
 						if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
-							<p class="public-variant-help">Route options</p>
 							<nav class="public-route-options" aria-label="Route variants">
 								for index, variant := range view.Route.VariantOptions() {
 									<a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID, view.SelectedDate.ID) + "&variant=" + variant.ID + "#ride-route") } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ publicVariantName(variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>

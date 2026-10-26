@@ -223,13 +223,13 @@
         }
 		const legend = document.createElement('div'); legend.className = 'elevation-profile__grade-legend';
 		const bands = [
-			{ color:'#477aa8', label:'↓ <−3%', detail:'Downhill: below −3%' },
-			{ color:'#347b65', label:'−3–3%', detail:'Gentle: −3% to below 3%' },
-			{ color:'#a97521', label:'3–6%', detail:'Uphill: 3% to below 6%' },
-			{ color:'#b64f48', label:'↑ ≥6%', detail:'Steep uphill: 6% or more' },
+			{ color:'#2563eb', label:'Downhill', detail:'Downhill: steeper than 3% downward' },
+			{ color:'#64748b', label:'Gentle', detail:'Gentle: less than 3% uphill or downhill' },
+			{ color:'#c27803', label:'Uphill 3–6%', detail:'Uphill: 3% to below 6%' },
+			{ color:'#be185d', label:'Steep 6%+', detail:'Steep uphill: 6% or more' },
 		];
 		for(const band of bands){const item=document.createElement('span'),chip=document.createElement('i');chip.style.backgroundColor=band.color;chip.setAttribute('aria-hidden','true');item.title=band.detail;item.setAttribute('aria-label',band.detail);item.append(chip,document.createTextNode(band.label));legend.append(item);}
-		const gradeButton = button('Color elevation by grade', 'Grade', '<path d="M3 20h18M5 16h4v4M10 11h4v9M15 5h4v15"/>',()=>{
+		const gradeButton = button('Color elevation by slope', 'Slope', '<path d="M3 20h18M5 16h4v4M10 11h4v9M15 5h4v15"/>',()=>{
 			grades=!grades;profileViews.set(container,{points:rawPoints,view,grades});draw();
 		});
 		gradeButton.setAttribute('aria-pressed',String(grades));
@@ -246,7 +246,7 @@
 			const sample = analysis.at(selectedDistance), point = plot(sample), grade = analysis.gradeAt(selectedDistance);
 			cursor.setAttribute('x1', point.x); cursor.setAttribute('x2', point.x); cursorPoint.setAttribute('cx', point.x); cursorPoint.setAttribute('cy', point.y);
 			cursor.setAttribute('visibility', 'visible'); cursorPoint.setAttribute('visibility', 'visible');
-			const gradeText = grade === null ? '' : ` · ~${grade >= 0 ? '+' : ''}${grade.toFixed(1)}% grade`;
+			const gradeText = grade === null ? '' : Math.abs(grade) < .05 ? ' · Level' : ` · ~${Number(Math.abs(grade).toFixed(1))}% ${grade < 0 ? 'downhill' : 'uphill'}`;
 			detail.textContent = `${Number((sample.distance / 1000).toFixed(2))} km · ${Math.round(sample.elevation)} m${gradeText}`; detail.hidden = false;
 			const half = detail.offsetWidth / 2 + 8;
 			detail.style.left = `${plotOffset + Math.max(half, Math.min(width - half, point.x))}px`;
@@ -295,15 +295,17 @@
 				visible = [...new Set([0, ...[...buckets.values()].flat(), visibleSamples.length - 1])].sort((a, b) => a - b).map(index => visibleSamples[index]);
 			}
 			const line = visible.map((sample, index) => { const p = plot(sample); return `${index ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(' ');
-			stroke.style.display=grades?'none':'';gradeLines.replaceChildren();
+			stroke.style.display=grades?'none':'';fill.style.display=grades?'none':'';gradeLines.replaceChildren();
 			if(grades){
-				const paths=bands.map(()=>[]);
+				const paths=bands.map(()=>[]),areas=bands.map(()=>[]);
 				for(let i=1;i<visible.length;i++){
 					const a=visible[i-1],b=visible[i],grade=Math.round((analysis.gradeAt((a.distance+b.distance)/2)??0)*10)/10;
 					const band=grade < -3 ? 0 : grade < 3 ? 1 : grade < 6 ? 2 : 3;
 					const start=plot(a),end=plot(b);paths[band].push(`M${start.x.toFixed(1)},${start.y.toFixed(1)} L${end.x.toFixed(1)},${end.y.toFixed(1)}`);
+                    areas[band].push(`M${start.x.toFixed(1)},${bottom} L${start.x.toFixed(1)},${start.y.toFixed(1)} L${end.x.toFixed(1)},${end.y.toFixed(1)} L${end.x.toFixed(1)},${bottom} Z`);
 				}
-				paths.forEach((parts,index)=>{if(parts.length)gradeLines.append(svgElement('path',{d:parts.join(' '),fill:'none',stroke:bands[index].color,'stroke-width':2,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));});
+				areas.forEach((parts,index)=>{if(parts.length)gradeLines.append(svgElement('path',{d:parts.join(' '),fill:bands[index].color,'fill-opacity':.14}));});
+                paths.forEach((parts,index)=>{if(parts.length)gradeLines.append(svgElement('path',{d:parts.join(' '),fill:'none',stroke:bands[index].color,'stroke-width':3,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));});
 			}
 			stroke.setAttribute('d', line); fill.setAttribute('d', `${line} L${right},${bottom} L${left},${bottom} Z`);
 			cursor.setAttribute('y1', top); cursor.setAttribute('y2', bottom);
@@ -477,7 +479,7 @@
 		container.replaceChildren();
 		if (!report) { container.textContent = "Not checked yet."; return; }
 		container.hidden = false;
-		const title = document.createElement("strong"); title.textContent = "Surfaces"; container.append(title);
+		const title = document.createElement("strong"); title.textContent = "Surface estimate"; container.append(title);
 		const totals = { paved: 0, unpaved: 0, unknown: 0 };
 		for (const [kind, meters] of Object.entries(report.totals || {})) {
 			if (Number.isFinite(meters) && meters > 0) totals[surfaceCategory(kind).key] += meters;
@@ -485,19 +487,13 @@
 		for (const [kind, definition] of Object.entries(surfaceDefinitions)) {
 			const meters = totals[kind]; if (meters <= 0) continue;
 			const row = document.createElement("div"); row.className = "route-surface-row";
-			const label = document.createElement("span"); label.textContent = definition.label; label.style.setProperty("--surface-color", definition.color);
-			const value = document.createElement("span"); value.textContent = `${(meters / 1000).toFixed(1)} km · ${Math.round(meters / report.totalMeters * 100)}%`;
+			const label = document.createElement("span"); label.textContent = kind === "unknown" ? "Not mapped" : definition.label;
+			const value = document.createElement("span"); value.textContent = `${Number((meters / 1000).toFixed(1))} km · ${Math.round(meters / report.totalMeters * 100)}%`;
 			row.append(label, value); container.append(row);
 		}
-		const note = document.createElement("small");
-		const checked = new Date(report.checkedAt);
-		note.textContent = `${report.provider === "brouter-osm" ? "BRouter" : "Valhalla"} / OpenStreetMap estimate${Number.isNaN(checked.getTime()) ? "" : ` · Checked ${checked.toLocaleDateString()}`}`;
-		const source = document.createElement("details");
-        const summary = document.createElement("summary"); summary.textContent = "About this estimate";
-        source.append(summary, note); container.append(source);
         if (totals.unknown > 0 || options.repeats) {
           const help = document.createElement("small");
-          help.textContent = [totals.unknown > 0 ? "Unknown sections have no confirmed surface data." : "", options.repeats ? "Each circuit shown once." : ""].filter(Boolean).join(" ");
+          help.textContent = [totals.unknown > 0 ? "Some surfaces haven’t been mapped." : "", options.repeats ? "Each circuit shown once." : ""].filter(Boolean).join(" ");
           container.append(help);
         }
 	}

@@ -526,23 +526,23 @@ function w(e) {
 		ue.className = "elevation-profile__grade-legend";
 		let de = [
 			{
-				color: "#477aa8",
-				label: "↓ <−3%",
-				detail: "Downhill: below −3%"
+				color: "#2563eb",
+				label: "Downhill",
+				detail: "Downhill: steeper than 3% downward"
 			},
 			{
-				color: "#347b65",
-				label: "−3–3%",
-				detail: "Gentle: −3% to below 3%"
+				color: "#64748b",
+				label: "Gentle",
+				detail: "Gentle: less than 3% uphill or downhill"
 			},
 			{
-				color: "#a97521",
-				label: "3–6%",
+				color: "#c27803",
+				label: "Uphill 3–6%",
 				detail: "Uphill: 3% to below 6%"
 			},
 			{
-				color: "#b64f48",
-				label: "↑ ≥6%",
+				color: "#be185d",
+				label: "Steep 6%+",
 				detail: "Steep uphill: 6% or more"
 			}
 		];
@@ -550,7 +550,7 @@ function w(e) {
 			let t = document.createElement("span"), n = document.createElement("i");
 			n.style.backgroundColor = e.color, n.setAttribute("aria-hidden", "true"), t.title = e.detail, t.setAttribute("aria-label", e.detail), t.append(n, document.createTextNode(e.label)), ue.append(t);
 		}
-		let fe = P("Color elevation by grade", "Grade", "<path d=\"M3 20h18M5 16h4v4M10 11h4v9M15 5h4v15\"/>", () => {
+		let fe = P("Color elevation by slope", "Slope", "<path d=\"M3 20h18M5 16h4v4M10 11h4v9M15 5h4v15\"/>", () => {
 			y = !y, s.set(e, {
 				points: t,
 				view: p,
@@ -571,7 +571,7 @@ function w(e) {
 			m = Math.max(p[0], Math.min(p[1], e)), h = !0;
 			let n = l.at(m), i = R(n), a = l.gradeAt(m);
 			O.setAttribute("x1", i.x), O.setAttribute("x2", i.x), le.setAttribute("cx", i.x), le.setAttribute("cy", i.y), O.setAttribute("visibility", "visible"), le.setAttribute("visibility", "visible");
-			let o = a === null ? "" : ` · ~${a >= 0 ? "+" : ""}${a.toFixed(1)}% grade`;
+			let o = a === null ? "" : Math.abs(a) < .05 ? " · Level" : ` · ~${Number(Math.abs(a).toFixed(1))}% ${a < 0 ? "downhill" : "uphill"}`;
 			L.textContent = `${Number((n.distance / 1e3).toFixed(2))} km · ${Math.round(n.elevation)} m${o}`, L.hidden = !1;
 			let s = L.offsetWidth / 2 + 8;
 			L.style.left = `${ee + Math.max(s, Math.min(b - s, i.x))}px`;
@@ -650,18 +650,24 @@ function w(e) {
 				let n = R(e);
 				return `${t ? "L" : "M"}${n.x.toFixed(1)},${n.y.toFixed(1)}`;
 			}).join(" ");
-			if (ce.style.display = y ? "none" : "", D.replaceChildren(), y) {
-				let e = de.map(() => []);
-				for (let t = 1; t < f.length; t++) {
-					let n = f[t - 1], r = f[t], i = Math.round((l.gradeAt((n.distance + r.distance) / 2) ?? 0) * 10) / 10, a = i < -3 ? 0 : i < 3 ? 1 : i < 6 ? 2 : 3, o = R(n), s = R(r);
-					e[a].push(`M${o.x.toFixed(1)},${o.y.toFixed(1)} L${s.x.toFixed(1)},${s.y.toFixed(1)}`);
+			if (ce.style.display = y ? "none" : "", se.style.display = y ? "none" : "", D.replaceChildren(), y) {
+				let e = de.map(() => []), t = de.map(() => []);
+				for (let n = 1; n < f.length; n++) {
+					let r = f[n - 1], i = f[n], a = Math.round((l.gradeAt((r.distance + i.distance) / 2) ?? 0) * 10) / 10, o = a < -3 ? 0 : a < 3 ? 1 : a < 6 ? 2 : 3, s = R(r), c = R(i);
+					e[o].push(`M${s.x.toFixed(1)},${s.y.toFixed(1)} L${c.x.toFixed(1)},${c.y.toFixed(1)}`), t[o].push(`M${s.x.toFixed(1)},${C} L${s.x.toFixed(1)},${s.y.toFixed(1)} L${c.x.toFixed(1)},${c.y.toFixed(1)} L${c.x.toFixed(1)},${C} Z`);
 				}
-				e.forEach((e, t) => {
+				t.forEach((e, t) => {
+					e.length && D.append(w("path", {
+						d: e.join(" "),
+						fill: de[t].color,
+						"fill-opacity": .14
+					}));
+				}), e.forEach((e, t) => {
 					e.length && D.append(w("path", {
 						d: e.join(" "),
 						fill: "none",
 						stroke: de[t].color,
-						"stroke-width": 2,
+						"stroke-width": 3,
 						"stroke-linecap": "round",
 						"vector-effect": "non-scaling-stroke"
 					}));
@@ -859,7 +865,7 @@ function w(e) {
 		}
 		t.hidden = !1;
 		let r = document.createElement("strong");
-		r.textContent = "Surfaces", t.append(r);
+		r.textContent = "Surface estimate", t.append(r);
 		let i = {
 			paved: 0,
 			unpaved: 0,
@@ -872,16 +878,13 @@ function w(e) {
 			let o = document.createElement("div");
 			o.className = "route-surface-row";
 			let s = document.createElement("span");
-			s.textContent = r.label, s.style.setProperty("--surface-color", r.color);
+			s.textContent = n === "unknown" ? "Not mapped" : r.label;
 			let c = document.createElement("span");
-			c.textContent = `${(a / 1e3).toFixed(1)} km · ${Math.round(a / e.totalMeters * 100)}%`, o.append(s, c), t.append(o);
+			c.textContent = `${Number((a / 1e3).toFixed(1))} km · ${Math.round(a / e.totalMeters * 100)}%`, o.append(s, c), t.append(o);
 		}
-		let a = document.createElement("small"), o = new Date(e.checkedAt);
-		a.textContent = `${e.provider === "brouter-osm" ? "BRouter" : "Valhalla"} / OpenStreetMap estimate${Number.isNaN(o.getTime()) ? "" : ` · Checked ${o.toLocaleDateString()}`}`;
-		let s = document.createElement("details"), c = document.createElement("summary");
-		if (c.textContent = "About this estimate", s.append(c, a), t.append(s), i.unknown > 0 || n.repeats) {
+		if (i.unknown > 0 || n.repeats) {
 			let e = document.createElement("small");
-			e.textContent = [i.unknown > 0 ? "Unknown sections have no confirmed surface data." : "", n.repeats ? "Each circuit shown once." : ""].filter(Boolean).join(" "), t.append(e);
+			e.textContent = [i.unknown > 0 ? "Some surfaces haven’t been mapped." : "", n.repeats ? "Each circuit shown once." : ""].filter(Boolean).join(" "), t.append(e);
 		}
 	}
 	window.RetkiRouteVisuals = {

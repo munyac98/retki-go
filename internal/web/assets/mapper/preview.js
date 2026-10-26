@@ -1,4 +1,4 @@
-import { A as e, C as t, N as n, O as r, R as i, W as a, a as o, c as s, d as c, f as l, g as u, h as d, j as f, m as p, o as ee, p as te, r as ne, s as m, t as h, u as g } from "./route-renderer-CTZuwRGu.js";
+import { A as e, C as t, N as n, O as r, R as i, W as a, a as o, c as s, d as c, f as l, g as u, h as d, j as ee, m as f, o as te, p as ne, r as p, s as m, t as h, u as g } from "./route-renderer-BzStS-dT.js";
 import { c as _, t as v } from "./src-DXkpWk1i.js";
 //#region web/mapper/preview.ts
 var y = document.getElementById("public-route-map"), b = document.getElementById("public-route");
@@ -21,7 +21,7 @@ if (y && b) {
 		}, T = new e(), E = null, D = null, O = null, k = null, A = null, j = null, M = !1, N = !1, P = window.RetkiRouteVisuals, F, I, L = w.segments, R = () => {
 			if (L === w.segments && I || (I?.abort(), L = w.segments, !E || _(w))) return;
 			let e = w, t = new AbortController();
-			I = t, p(E, e, t.signal).then((n) => {
+			I = t, f(E, e, t.signal).then((n) => {
 				n && !t.signal.aborted && w === e && (d.execute({
 					type: "segments.replace",
 					segments: n
@@ -33,13 +33,13 @@ if (y && b) {
 		}, z = () => {
 			if (!E) return;
 			let e = b.find((e) => e.id === w.activeVariantId), a = r(w) || e?.path?.annotations?.surface, o = document.getElementById("public-route-surface-summary");
-			B.setRouteAlternatives?.(ne(w, t(w, a) || [])), P.renderSurfaceSummary(a, o, { repeats: n(w) > 1 || i(w).length > 0 }), o && (o.hidden = !a);
+			B.setRouteAlternatives?.(p(w, t(w, a) || [])), P.renderSurfaceSummary(a, o, { repeats: n(w) > 1 || i(w).length > 0 }), o && (o.hidden = !a);
 		};
 		T.register({
 			id: "retki-public",
 			mount(e) {
 				E = e.map;
-				let t = f(E);
+				let t = ee(E);
 				t.update(w);
 				let n = (e) => (t, n) => {
 					Y(e), J(`${e}:${n}`, t.startM, t.endM);
@@ -47,7 +47,7 @@ if (y && b) {
 				A = c(E, "climbs", n("climbs")), j = c(E, "descents", n("descents")), y.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-r-YaVzk9.js").then(({ mountRouteFlyover: e }) => {
 					E && (F = e(E, () => u(w)));
 				}), A.update(U, M), j.update(U, N), E.scrollZoom.disable(), z(), R();
-				let r = te(E, () => w, () => k);
+				let r = ne(E, () => w, () => k);
 				return {
 					setDocument() {
 						t.update(w), z(), R();
@@ -82,7 +82,7 @@ if (y && b) {
 		let V = () => {
 			let e = document.getElementById("public-route-legend");
 			if (!e) return;
-			let t = ee(w);
+			let t = te(w);
 			e.hidden = t.length === 0;
 			let n = document.createElement("ul"), r = document.createElement("li");
 			r.className = "public-route-legend__route";
@@ -235,7 +235,9 @@ if (y && b) {
 				o.textContent = e.detail, n.append(r, a, o), n.addEventListener("click", () => G === e.key ? (q(), E?.stop(), B.fitToRoute(), Z()) : J(e.key, e.startM, e.endM)), t.append(n), i.append(t);
 			}
 			let o = document.createElement("button");
-			o.type = "button", o.className = "public-route-details__close", o.textContent = "Close", o.setAttribute("aria-label", "Close route details"), o.addEventListener("click", () => Y(null)), e.replaceChildren(o, t, ...r.textContent ? [r] : [], ...n.length ? [i] : []);
+			o.type = "button", o.className = "public-route-details__close", o.innerHTML = "<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg>", o.setAttribute("aria-label", "Close route details"), o.addEventListener("click", () => Y(null));
+			let s = document.createElement("div");
+			s.className = "public-route-details__header", s.append(t, o), e.replaceChildren(s, ...r.textContent ? [r] : [], ...n.length ? [i] : []);
 		}, Q = [...document.querySelectorAll("[data-public-variant]")], $ = (e) => {
 			let t = b.find((t) => t.id === e);
 			if (!t || !S.variants?.some((t) => t.id === e)) return !1;
