@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -20,8 +21,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool}
 }
 
-func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID string, platformAdmin bool) ([]SavedRoute, error) {
-	rows, err := store.pool.Query(ctx, `
+const routeLibrarySelect = `
 		SELECT routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		       routes.source_type, routes.distance_m, routes.elevation_gain_m,
 		       COALESCE(routes.original_filename, ''),
@@ -32,10 +32,40 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 		JOIN rides ON rides.id = routes.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
-		ORDER BY routes.created_at DESC, routes.id DESC
-		LIMIT 100
-	`, userID, rideID, platformAdmin)
+		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)`
+
+func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID string, admin bool) ([]SavedRoute, error) {
+	return store.listRouteMetadata(ctx, userID, rideID, admin, LibraryQuery{}.Normalize(), 100, 0)
+}
+
+func (store *PostgresStore) ListLibrary(ctx context.Context, userID, rideID string, admin bool, q LibraryQuery) (LibraryPage, error) {
+	q = q.Normalize()
+	result, err := store.listRouteMetadata(ctx, userID, rideID, admin, q, LibraryPageSize+1, (q.Page-1)*LibraryPageSize)
+	page := LibraryPage{Routes: result, Query: q, HasNext: len(result) > LibraryPageSize}
+	if page.HasNext {
+		page.Routes = page.Routes[:LibraryPageSize]
+	}
+	return page, err
+}
+
+func (store *PostgresStore) listRouteMetadata(ctx context.Context, userID, rideID string, admin bool, q LibraryQuery, limit, offset int) ([]SavedRoute, error) {
+	// ORDER BY is selected from fixed SQL, never interpolated from user input.
+	order := "routes.created_at DESC, routes.id DESC"
+	switch q.Sort {
+	case "name":
+		order = "lower(routes.name), routes.id"
+	case "distance":
+		order = "routes.distance_m, routes.id"
+	case "climbing":
+		order = "routes.elevation_gain_m, routes.id"
+	}
+	rows, err := store.pool.Query(ctx, routeLibrarySelect+`
+ AND ($4='' OR strpos(lower(routes.name),lower($4))>0)
+ AND ($5='' OR routes.ride_type=$5)
+ AND ($6='' OR ($6='short' AND routes.distance_m<30000)
+ OR ($6='medium' AND routes.distance_m>=30000 AND routes.distance_m<75000)
+ OR ($6='long' AND routes.distance_m>=75000))
+ ORDER BY `+order+` LIMIT $7 OFFSET $8`, userID, rideID, admin, q.Search, q.Activity, q.Distance, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -43,13 +73,46 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 	result := make([]SavedRoute, 0)
 	for rows.Next() {
 		var route SavedRoute
-		if err := rows.Scan(&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,
-			&route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount, &route.OptionCount); err != nil {
+		if err := rows.Scan(&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount, &route.OptionCount); err != nil {
 			return nil, err
 		}
 		result = append(result, route)
 	}
 	return result, rows.Err()
+}
+
+// Slug lookup must also work for routes beyond the first library page.
+func (store *PostgresStore) ResolveReference(ctx context.Context, userID, rideID, reference string, admin bool) (SavedRoute, error) {
+	suffix := ""
+	if index := strings.LastIndex(reference, "-"); index >= 0 && len(reference)-index-1 == 8 {
+		suffix = reference[index+1:]
+	}
+	rows, err := store.pool.Query(ctx, `SELECT routes.id::text FROM saved_routes routes
+ JOIN rides ON rides.id=routes.ride_id
+ WHERE routes.ride_id=$2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+ AND ($4 OR rides.owner_id=$1 OR EXISTS(SELECT 1 FROM ride_managers WHERE ride_id=rides.id AND user_id=$1))
+ AND (routes.id::text=$3 OR ($5<>'' AND right(replace(routes.id::text,'-',''),8)=$5)) LIMIT 2`, userID, rideID, reference, admin, suffix)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return SavedRoute{}, err
+		}
+		ids = append(ids, id)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	if len(ids) != 1 {
+		return SavedRoute{}, ErrForbidden
+	}
+	return store.GetForRide(ctx, userID, rideID, ids[0], admin)
 }
 
 func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) (SavedRoute, error) {

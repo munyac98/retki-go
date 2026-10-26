@@ -19,6 +19,12 @@ type routeStoreStub struct {
 	updatedType   string
 }
 
+func (*routeStoreStub) ListLibrary(context.Context, string, string, bool, LibraryQuery) (LibraryPage, error) {
+	return LibraryPage{}, nil
+}
+func (store *routeStoreStub) ResolveReference(context.Context, string, string, string, bool) (SavedRoute, error) {
+	return store.managedRoute, nil
+}
 func (*routeStoreStub) ListForRide(context.Context, string, string, bool) ([]SavedRoute, error) {
 	return nil, nil
 }

@@ -562,28 +562,7 @@ func drawnRoutePoints(request *http.Request) ([]routelib.Point, []routelib.Point
 }
 
 func (handlers authHandlers) routeForReference(ctx context.Context, user *auth.User, rideID, routeRef string) (routelib.SavedRoute, error) {
-	routes, err := handlers.routeService.ListForRide(ctx, user.ID, rideID, user.IsPlatformAdmin())
-	if err != nil {
-		return routelib.SavedRoute{}, err
-	}
-	match := ""
-	matches := 0
-	for _, route := range routes {
-		if route.ID == routeRef || route.URLSlug() == routeRef {
-			return handlers.routeService.GetForRide(ctx, user.ID, rideID, route.ID, user.IsPlatformAdmin())
-		}
-		// The name can change, but the UUID suffix is stable. Keep old bookmarks
-		// usable and let the page redirect to the current canonical name.
-		id := strings.ReplaceAll(route.ID, "-", "")
-		if len(id) >= 8 && strings.HasSuffix(routeRef, "-"+id[len(id)-8:]) {
-			matches++
-			match = route.ID
-		}
-	}
-	if matches == 1 {
-		return handlers.routeService.GetForRide(ctx, user.ID, rideID, match, user.IsPlatformAdmin())
-	}
-	return routelib.SavedRoute{}, routelib.ErrForbidden
+	return handlers.routeService.ResolveReference(ctx, user.ID, rideID, routeRef, user.IsPlatformAdmin())
 }
 
 func (handlers authHandlers) editDrawnRoutePage(response http.ResponseWriter, request *http.Request) {

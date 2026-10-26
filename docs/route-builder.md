@@ -309,8 +309,9 @@ editing its stops. Animation remains one setting across all variants.
 ### Route browsing and place search
 
 The route library has map thumbnails, name search, activity/distance filters,
-and name/distance/climbing sorting. It initially shows the 100 newest routes;
-filters apply to that displayed set. The limit is shown when reached. Successful
+and name/distance/climbing sorting. Search, filters, and sorting run on the server across the whole library, with
+12 routes per page and Previous/Next links that retain the filters. Geometry is
+not loaded for these metadata queries. Successful
 builder saves invalidate restored library pages, including returning with Back.
 There is one GPX upload disclosure in the library; importing into an open builder
 is a separate action that replaces that document's geometry.
@@ -327,6 +328,8 @@ are hidden for presentation without changing saved IDs. **Style variant** opens
 the active variant's canonical appearance controls directly. Public route pages
 put the map before meetup details, omit shaping points, and retain start/finish
 and route annotations. Climb/descent lists open over the map; selecting a visible
-climb or descent on the map opens its distance, rise/drop, average grade, and
-estimated steepest 100 m grade. Surface estimates follow the elevation profile;
+climb or descent opens the same inspector with distance, rise/drop, average grade,
+and estimated steepest 100 m grade. Selecting another updates the highlight and
+frames it clear of the inspector. Closing or pressing Escape returns to the full
+route. Detection thresholds are documented here rather than shown in the inspector. Surface estimates follow the elevation profile;
 provider and checked-date details are available under **About this estimate**.

@@ -122,6 +122,8 @@ func (route SavedRoute) URLSlug() string {
 }
 
 type Store interface {
+	ListLibrary(context.Context, string, string, bool, LibraryQuery) (LibraryPage, error)
+	ResolveReference(context.Context, string, string, string, bool) (SavedRoute, error)
 	ListForRide(context.Context, string, string, bool) ([]SavedRoute, error)
 	GetForRide(context.Context, string, string, string, bool) (SavedRoute, error)
 	Create(context.Context, string, string, SavedRoute, bool) (SavedRoute, error)

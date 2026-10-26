@@ -11,6 +11,7 @@ import (
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/rides"
+	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
@@ -70,35 +71,46 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		handlers.unavailable(response, request, "Your rides could not be loaded.")
 		return pages.ConsoleView{}, false
 	}
-	if view.Dates, err = handlers.rideService.ListDates(ctx, user.ID, ride.ID, admin); err != nil {
-		handlers.logError(request, "load ride dates", err)
-		handlers.unavailable(response, request, "Ride dates could not be loaded.")
-		return pages.ConsoleView{}, false
-	}
-	if view.Schedules, err = handlers.rideService.ListSchedules(ctx, user.ID, ride.ID, admin); err != nil {
-		handlers.logError(request, "load ride schedules", err)
-		handlers.unavailable(response, request, "The schedule could not be loaded.")
-		return pages.ConsoleView{}, false
-	}
-	if id := request.URL.Query().Get("edit_repeat"); id != "" {
-		for i := range view.Schedules {
-			if view.Schedules[i].ID == id {
-				view.EditingSchedule = &view.Schedules[i]
-				break
-			}
-		}
-		if view.EditingSchedule == nil {
-			handlers.notFound(response, request)
+	if tab != "routes" {
+		if view.Dates, err = handlers.rideService.ListDates(ctx, user.ID, ride.ID, admin); err != nil {
+			handlers.logError(request, "load ride dates", err)
+			handlers.unavailable(response, request, "Ride dates could not be loaded.")
 			return pages.ConsoleView{}, false
 		}
+		if view.Schedules, err = handlers.rideService.ListSchedules(ctx, user.ID, ride.ID, admin); err != nil {
+			handlers.logError(request, "load ride schedules", err)
+			handlers.unavailable(response, request, "The schedule could not be loaded.")
+			return pages.ConsoleView{}, false
+		}
+		if id := request.URL.Query().Get("edit_repeat"); id != "" {
+			for i := range view.Schedules {
+				if view.Schedules[i].ID == id {
+					view.EditingSchedule = &view.Schedules[i]
+					break
+				}
+			}
+			if view.EditingSchedule == nil {
+				handlers.notFound(response, request)
+				return pages.ConsoleView{}, false
+			}
+		}
 	}
-	if view.Routes, err = handlers.routeService.ListForRide(ctx, user.ID, ride.ID, admin); err != nil {
+	if tab == "routes" {
+		page, _ := strconv.Atoi(request.URL.Query().Get("page"))
+		q := routelib.LibraryQuery{Search: request.URL.Query().Get("q"), Activity: request.URL.Query().Get("activity"), Distance: request.URL.Query().Get("distance"), Sort: request.URL.Query().Get("sort"), Page: page}
+		view.RouteLibrary, err = handlers.routeService.ListLibrary(ctx, user.ID, ride.ID, admin, q)
+		view.Routes = view.RouteLibrary.Routes
+	} else {
+		view.Routes, err = handlers.routeService.ListForRide(ctx, user.ID, ride.ID, admin)
+	}
+	if err != nil {
 		handlers.logError(request, "load route library", err)
 		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return pages.ConsoleView{}, false
 	}
+
 	// Only owners and administrators may see who has access; managers get a read-only note instead.
-	if view.CanManageAccess {
+	if view.CanManageAccess && tab != "routes" {
 		access, accessErr := handlers.rideService.AccessForUser(ctx, user.ID, ride.ID, admin)
 		if accessErr != nil {
 			handlers.logError(request, "load ride access", accessErr)

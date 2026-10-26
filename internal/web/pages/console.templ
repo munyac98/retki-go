@@ -22,6 +22,7 @@ type ConsoleView struct {
 	Dates               []rides.RideDate
 	Schedules           []rides.Schedule
 	Routes              []routelib.SavedRoute
+	RouteLibrary        routelib.LibraryPage
 	Access              *rides.Access
 	Error               string
 	MapboxToken         string
@@ -331,7 +332,7 @@ templ consoleRoutes(view ConsoleView) {
 		}
 	</div>
 	<section class="management-panel">
-		<details id="upload-gpx" class="console-disclosure console-disclosure--flush" open?={ len(view.Routes) == 0 }>
+		<details id="upload-gpx" class="console-disclosure console-disclosure--flush" open?={ len(view.Routes) == 0 && view.RouteLibrary.Query.Search == "" && view.RouteLibrary.Query.Activity == "" && view.RouteLibrary.Query.Distance == "" && view.RouteLibrary.Query.Page <= 1 }>
 			<summary>Upload a GPX route</summary>
 			<form class="console-form" method="post" enctype="multipart/form-data" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes") }>
 				<div class="console-form__grid">
@@ -346,47 +347,56 @@ templ consoleRoutes(view ConsoleView) {
 			</form>
 		</details>
 	</section>
-	if len(view.Routes) == 0 {
-		<section class="management-panel"><p class="console-empty">No routes yet. Draw one on the map or upload a GPX file.</p></section>
-	} else {
-		<section class="route-library" aria-label="Route library">
-			<div class="route-library-tools">
-				<label>Search routes<input type="search" data-route-search placeholder="Search by name"/></label>
-				<label>Activity<select data-route-activity><option value="">All activities</option><option value="road">Road</option><option value="gravel">Gravel</option><option value="mountain_bike">Mountain bike</option></select></label>
-				<label>Distance<select data-route-distance><option value="">Any distance</option><option value="short">Under 30 km</option><option value="medium">30–75 km</option><option value="long">75 km and over</option></select></label>
-				<label>Sort<select data-route-sort><option value="original">Recently added</option><option value="name">Name</option><option value="distance">Shortest first</option><option value="climbing">Least climbing</option></select></label>
-			</div>
-			<p data-route-count role="status">{ fmt.Sprintf("%d routes", len(view.Routes)) }</p>
-			if len(view.Routes) == 100 {
-				<p class="muted">Showing the 100 most recently added routes.</p>
+	<section class="route-library" aria-label="Route library">
+		<form class="route-library-tools" method="get" role="search" aria-label="Find routes">
+			<label>Search routes<input type="search" name="q" value={ view.RouteLibrary.Query.Search } maxlength="100" data-route-search placeholder="Search by name"/></label>
+			<label>Activity<select name="activity" data-route-activity><option value="" selected?={ view.RouteLibrary.Query.Activity == "" }>All activities</option><option value="road" selected?={ view.RouteLibrary.Query.Activity == "road" }>Road</option><option value="gravel" selected?={ view.RouteLibrary.Query.Activity == "gravel" }>Gravel</option><option value="mountain_bike" selected?={ view.RouteLibrary.Query.Activity == "mountain_bike" }>Mountain bike</option></select></label>
+			<label>Distance<select name="distance" data-route-distance><option value="" selected?={ view.RouteLibrary.Query.Distance == "" }>Any distance</option><option value="short" selected?={ view.RouteLibrary.Query.Distance == "short" }>Under 30 km</option><option value="medium" selected?={ view.RouteLibrary.Query.Distance == "medium" }>30–75 km</option><option value="long" selected?={ view.RouteLibrary.Query.Distance == "long" }>75 km and over</option></select></label>
+			<label>Sort<select name="sort" data-route-sort><option value="recent" selected?={ view.RouteLibrary.Query.Sort == "recent" }>Recently added</option><option value="name" selected?={ view.RouteLibrary.Query.Sort == "name" }>Name</option><option value="distance" selected?={ view.RouteLibrary.Query.Sort == "distance" }>Shortest first</option><option value="climbing" selected?={ view.RouteLibrary.Query.Sort == "climbing" }>Least climbing</option></select></label>
+			<div class="route-library-actions"><button type="submit">Find routes</button><a class="button button--ghost" href={ templ.SafeURL("/manage/rides/" + view.Ride.Slug + "/routes") }>Clear</a></div>
+		</form>
+		<p data-route-count role="status">{ fmt.Sprintf("%d routes on this page", len(view.Routes)) }</p>
+		if len(view.Routes) == 0 {
+			<p class="console-empty">No routes found. Try a different search or clear the filters.</p>
+		}
+		<div class="console-routes">
+			for _, route := range view.Routes {
+				<article class="management-panel console-route" data-route-card data-name={ route.Name } data-activity={ string(route.RideType) } data-distance={ fmt.Sprint(route.DistanceM) } data-climbing={ fmt.Sprint(route.ElevationGainM) }>
+					<a class="console-route-preview" href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) } tabindex="-1" aria-hidden="true"><img src={ "/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/preview.svg" } alt="" loading="lazy" decoding="async" width="320" height="160"/></a>
+					<div class="console-route__title">
+						<h3><a href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) }>{ route.Name }</a></h3>
+						<span class="tag">{ rideTypeLabel(route.RideType) }</span>
+						if route.OptionCount > 1 {
+							<span class="tag">{ fmt.Sprintf("%d options", route.OptionCount) }</span>
+						}
+					</div>
+					<dl class="console-route__stats">
+						<div><dt>Distance</dt><dd>{ fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000) }</dd></div>
+						<div><dt>Climbing</dt><dd>{ routeClimbing(route) }</dd></div>
+						<div><dt>Scheduled</dt><dd class={ templ.KV("is-unused", route.UsageCount == 0) }>{ routeUsage(route) }</dd></div>
+					</dl>
+					<div class="console-row-actions">
+						<a class="button button--secondary" href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) }>Edit route</a>
+						<a class="button button--ghost" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + route.ID + ".gpx") }>GPX</a>
+						<a class="button button--ghost danger-link" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a>
+					</div>
+				</article>
 			}
-			<p data-route-no-results hidden>No routes match these filters. <button type="button" class="button--text" data-route-reset>Clear filters</button></p>
-			<div class="console-routes">
-				for _, route := range view.Routes {
-					<article class="management-panel console-route" data-route-card data-name={ route.Name } data-activity={ string(route.RideType) } data-distance={ fmt.Sprint(route.DistanceM) } data-climbing={ fmt.Sprint(route.ElevationGainM) }>
-						<a class="console-route-preview" href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) } tabindex="-1" aria-hidden="true"><img src={ "/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/preview.svg" } alt="" loading="lazy" decoding="async" width="320" height="160"/></a>
-						<div class="console-route__title">
-							<h3><a href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) }>{ route.Name }</a></h3>
-							<span class="tag">{ rideTypeLabel(route.RideType) }</span>
-							if route.OptionCount > 1 {
-								<span class="tag">{ fmt.Sprintf("%d options", route.OptionCount) }</span>
-							}
-						</div>
-						<dl class="console-route__stats">
-							<div><dt>Distance</dt><dd>{ fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000) }</dd></div>
-							<div><dt>Climbing</dt><dd>{ routeClimbing(route) }</dd></div>
-							<div><dt>Scheduled</dt><dd class={ templ.KV("is-unused", route.UsageCount == 0) }>{ routeUsage(route) }</dd></div>
-						</dl>
-						<div class="console-row-actions">
-							<a class="button button--secondary" href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) }>Edit route</a>
-							<a class="button button--ghost" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + route.ID + ".gpx") }>GPX</a>
-							<a class="button button--ghost danger-link" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/archive") }>Archive</a>
-						</div>
-					</article>
-				}
-			</div>
-		</section>
-	}
+		</div>
+		<nav class="route-library-pagination" aria-label="Route pages">
+			if view.RouteLibrary.Query.Page > 1 {
+				<a class="button button--secondary" rel="prev" href={ templ.SafeURL(view.RouteLibrary.Query.URL("/manage/rides/"+view.Ride.Slug+"/routes", view.RouteLibrary.Query.Page-1)) }>Previous</a>
+			} else {
+				<span class="button button--secondary" aria-disabled="true">Previous</span>
+			}
+			<span aria-current="page">{ fmt.Sprintf("Page %d",view.RouteLibrary.Query.Page) }</span>
+			if view.RouteLibrary.HasNext {
+				<a class="button button--secondary" rel="next" href={ templ.SafeURL(view.RouteLibrary.Query.URL("/manage/rides/"+view.Ride.Slug+"/routes", view.RouteLibrary.Query.Page+1)) }>Next</a>
+			} else {
+				<span class="button button--secondary" aria-disabled="true">Next</span>
+			}
+		</nav>
+	</section>
 }
 
 func routeEditURL(rideSlug string, route routelib.SavedRoute) string {

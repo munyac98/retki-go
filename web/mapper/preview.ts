@@ -13,7 +13,7 @@ import { bindMapSlopes } from './map-slopes';
 import { documentFromSavedRoute, flattened } from './route-document';
 import { recoverElevation } from './terrain-elevation';
 import { legendEntries, legendTitle, routeBackground } from './route-legend';
-import { elevationRangeCoordinates, type ElevationAnalysis } from './elevation-range';
+import { elevationRangeCoordinates, type ElevationAnalysis, type ElevationSlope } from './elevation-range';
 import { routeAnchorOffset } from '@the-mapper/engine';
 const container = document.getElementById('public-route-map');
 const payload = document.getElementById('public-route');
@@ -68,13 +68,9 @@ if (container && payload) {
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
                 const circuits=bindMapCircuits(map);circuits.update(doc);
-                const inspectSlope=(kind:'climbs'|'descents')=>(slope:any,index:number,coordinate:[number,number])=>{
-                  const body=document.createElement('div');body.className='route-slope-popup';
-                  const title=document.createElement('strong');title.textContent=`${kind==='climbs'?'Climb':'Descent'} ${index+1}`;
-                  const distance=document.createElement('p');distance.textContent=`${Number((slope.distanceM/1000).toFixed(1))} km · ${Math.round(kind==='climbs'?slope.gainM:slope.lossM)} m ${kind==='climbs'?'rise':'drop'}`;
-                  const grade=document.createElement('p');grade.textContent=`${Number(slope.grade.toFixed(1))}% average · ~${Number(slope.maxGrade.toFixed(1))}% steepest (100 m)`;
-                  body.append(title,distance,grade);popup?.remove();
-                  popup=new (window as any).mapboxgl.Popup().setLngLat(coordinate).setDOMContent(body).addTo(map);
+                const inspectSlope=(kind:'climbs'|'descents')=>(slope:ElevationSlope,index:number)=>{
+                  showDetails(kind);
+                  highlight(`${kind}:${index}`,slope.startM,slope.endM);
                 };
                 mapClimbs=bindMapSlopes(map,'climbs',inspectSlope('climbs'));mapDescents=bindMapSlopes(map,'descents',inspectSlope('descents'));
                 if(container.getAttribute('data-preview-3d-enabled')==='true')void import('./route-flyover').then(({mountRouteFlyover})=>{if(map)flyover=mountRouteFlyover(map,()=>flattened(doc));});
@@ -190,6 +186,8 @@ if (container && payload) {
         };
         const highlight = (key: string, startM: number, endM: number) => {
             if (!analysis || !map || endM <= startM) return;
+            map.stop();
+            popup?.remove();
             selectedRange = key;
             const highlightColor=key.startsWith('descents:')?'#2563eb':key.startsWith('climbs:')?'#ea580c':'#0f766e';
             profileControls?.setSelection(startM / analysis.total, endM / analysis.total);
@@ -203,12 +201,18 @@ if (container && payload) {
             map.setPaintProperty(highlightId,'line-color',highlightColor);
             const bounds = new (window as any).mapboxgl.LngLatBounds();
             for (const coordinate of coordinates) bounds.extend(coordinate);
-            map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 400 });
+            const panel = document.getElementById('public-route-details');
+            const panelWidth = panel && !panel.hidden ? panel.getBoundingClientRect().width : 0;
+            const right = Math.min(panelWidth + 80, map.getContainer().clientWidth * .48);
+            map.fitBounds(bounds, { padding: {top:48,bottom:48,left:40,right:Math.max(48,right)}, maxZoom: 15, duration: 400, retainPadding:false });
             renderDetails();
         };
         const showDetails = (next: typeof details) => {
+            const wasInspecting = !!selectedRange;
             details = next;
             clearHighlight();
+            popup?.remove();
+            if (wasInspecting && map) { map.stop(); session.fitToRoute(); }
             renderProfile();
         };
         document.addEventListener('keydown', event => {
@@ -246,7 +250,7 @@ if (container && payload) {
             const note = document.createElement('p');
             note.className = 'public-route-details__note';
             note.textContent = details === 'climbs' || details === 'descents'
-                ? (items.length ? 'At least 1 km long and 3% average grade. Maximum/steepest grade is estimated over 100 m. Select one to inspect it.' : `No ${details} meet these minimums.`)
+                ? (items.length ? '' : `No sustained ${details} detected.`)
                 : 'Sections are marked by the organizer.';
             const list = document.createElement('ol');
             for (const item of items) {
@@ -258,13 +262,13 @@ if (container && payload) {
                 const where = document.createElement('span'); where.textContent = item.meta;
                 const what = document.createElement('small'); what.textContent = item.detail;
                 choose.append(name, where, what);
-                choose.addEventListener('click', () => selectedRange === item.key ? (clearHighlight(), session.fitToRoute(), renderDetails()) : highlight(item.key, item.startM, item.endM));
+                choose.addEventListener('click', () => selectedRange === item.key ? (clearHighlight(), map?.stop(), session.fitToRoute(), renderDetails()) : highlight(item.key, item.startM, item.endM));
                 entry.append(choose);
                 list.append(entry);
             }
             const close=document.createElement('button'); close.type='button'; close.className='public-route-details__close';
             close.textContent='Close';close.setAttribute('aria-label','Close route details'); close.addEventListener('click',()=>showDetails(null));
-            panel.replaceChildren(close,heading, note, ...(items.length ? [list] : []));
+            panel.replaceChildren(close,heading, ...(note.textContent ? [note] : []), ...(items.length ? [list] : []));
         };
         const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-public-variant]')];
         const update = (id: string) => {
