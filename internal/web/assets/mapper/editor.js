@@ -15430,22 +15430,38 @@ function fo() {
 		role: "status",
 		children: u
 	})] }), ze = /* @__PURE__ */ (0, F.jsxs)(F.Fragment, { children: [
-		/* @__PURE__ */ (0, F.jsxs)("label", { children: ["Map", /* @__PURE__ */ (0, F.jsx)("select", {
-			"aria-label": "Map theme",
-			value: S,
-			onChange: (e) => {
-				ne(e.target.value), to?.setStyle(se[e.target.value]);
-			},
-			children: [
-				"outdoors",
-				"streets",
-				"satelliteStreets",
-				"light",
-				"dark"
-			].map((e) => /* @__PURE__ */ (0, F.jsx)("option", {
-				value: e,
-				children: e === "satelliteStreets" ? "Satellite" : e[0].toUpperCase() + e.slice(1)
-			}, e))
+		/* @__PURE__ */ (0, F.jsxs)("label", { children: ["Map", /* @__PURE__ */ (0, F.jsxs)("span", {
+			className: "map-theme-select",
+			children: [/* @__PURE__ */ (0, F.jsx)("select", {
+				"aria-label": "Map theme",
+				value: S,
+				onChange: (e) => {
+					ne(e.target.value), to?.setStyle(se[e.target.value]);
+				},
+				children: [
+					"outdoors",
+					"streets",
+					"satelliteStreets",
+					"light",
+					"dark"
+				].map((e) => /* @__PURE__ */ (0, F.jsx)("option", {
+					value: e,
+					children: e === "satelliteStreets" ? "Satellite" : e[0].toUpperCase() + e.slice(1)
+				}, e))
+			}), /* @__PURE__ */ (0, F.jsx)("svg", {
+				viewBox: "0 0 20 20",
+				width: "14",
+				height: "14",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.6",
+				"aria-hidden": "true",
+				children: /* @__PURE__ */ (0, F.jsx)("path", {
+					d: "m5 7.5 5 5 5-5",
+					strokeLinecap: "round",
+					strokeLinejoin: "round"
+				})
+			})]
 		})] }),
 		/* @__PURE__ */ (0, F.jsx)("button", {
 			type: "button",

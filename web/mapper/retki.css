@@ -79,8 +79,11 @@ body { overflow: hidden; }
 @media(max-width:760px) { .retki-save-notice { top: 112px; left: 12px; right: 12px; transform: none; width: auto; max-width: none; } }
 .retki-map-tools { position: absolute; z-index: 3; max-width: calc(100vw - 540px); flex-wrap: wrap; top: 20px; right: 88px; display: flex; align-items: center; gap: 6px; padding: 6px; border: 1px solid #dddcd5; border-radius: 9px; background: white; box-shadow: 0 4px 16px #0001; }
 .retki-map-tools label { display: flex; align-items: center; gap: 8px; padding-left: 5px; font-size: 12px; font-weight: 400; color: #5d6058; }
-.retki-map-tools select { width: auto; }
-.retki-map-tools :is(button,select) { font-size: 12px; font-weight: 400; }
+/* Native selection/keyboard behavior; explicit caret insets across browsers. */
+.retki-map-tools .map-theme-select { position: relative; display: inline-flex; flex: none; }
+.retki-map-tools .map-theme-select select { appearance: none; -webkit-appearance: none; width: 116px; min-width: 116px; padding: 8px 34px 8px 12px; }
+.retki-map-tools .map-theme-select svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.retki-map-tools :is(button,select) { min-height: 36px; font-size: 12px; font-weight: 400; line-height: 1.25; }
 .retki-map-tools button[aria-pressed="true"] { border-color: #285b4d; background: #285b4d; }
 .retki-editor-close { position: fixed; z-index: 5; top: 20px; right: 20px; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #dddcd5; border-radius: 50%; background: white; color: #16181a; font-size: 28px; font-weight: 400; text-decoration: none; box-shadow: 0 5px 18px #0002; }
 .variant-map-tabs { top: 82px; left: calc(50% + 190px); }
@@ -244,10 +247,12 @@ body { overflow: hidden; }
 .variant-map-tabs button span { flex: 0 0 7px; }
 .variant-list > button { grid-template-columns: 9px minmax(0, 1fr); }
 .variant-list > button small { grid-column: 2; }
-.retki-map-tools select { padding: 8px 30px 8px 10px; min-width: 100px; }
 .workspace-mode { position: sticky; top: -20px; z-index: 2; background: #fff; padding-top: 8px; }
 .location-search [role="listbox"] { display: grid; gap: 4px; list-style: none; padding: 0; margin: 8px 0; }
 .location-search [role="option"] { width: 100%; text-align: left; white-space: normal; padding: 10px; line-height: 1.4; }
 .location-search [role="option"][aria-selected="true"] { background: #edf5f1; border-color: #285b4d; }
-@media(max-width:760px) { .variant-map-tabs { max-width: calc(100vw - 32px); } .retki-map-tools select { padding-right: 26px; } }
+@media(max-width:760px) { .variant-map-tabs { max-width: calc(100vw - 32px); } }
 .variant-map-tabs .variant-tab-name { width: auto; height: auto; border-radius: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+@media(max-width:760px) { .retki-map-tools .map-theme-select select { width: 108px; min-width: 108px; padding: 6px 32px 6px 10px; } }
+@media(forced-colors:active) { .retki-map-tools .map-theme-select select { appearance: auto; -webkit-appearance: auto; } .retki-map-tools .map-theme-select svg { display: none; } }
