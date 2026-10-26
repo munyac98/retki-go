@@ -1,3 +1,4 @@
+import {variantName} from "../../variant-name";
 import {CircuitLaps} from '../../CircuitLaps';
 import {circuitTotals,circuitRepeatOptions,circuitIssue} from '../../circuit';
 import {useRouteBranch, VARIANT_COLORS} from "./useRouteBranch";
@@ -103,6 +104,10 @@ export function RouteBuilder({
   useEditorHistoryShortcuts(editor);
   const [name, setName] = useState(route.name);
   const [workspaceMode, setWorkspaceMode] = useState<"build" | "customize">("build");
+  const customizeVariant = () => {
+    setWorkspaceMode("customize");
+    requestAnimationFrame(() => document.getElementById("route-appearance")?.scrollIntoView({block: "start"}));
+  };
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [importError, setImportError] = useState<string>();
   const routeMap = useRef<RouteMapHandle>(null);
@@ -658,9 +663,10 @@ export function RouteBuilder({
                   onClick={() => editor.execute({ type: "variant.select", variantId: variant.id })}
                 >
                   <span style={{ background: variant.color ?? VARIANT_COLORS[index % VARIANT_COLORS.length] }} />
-                  {String.fromCharCode(65 + index)}
+                  <span className="variant-tab-name">{variantName(variant.name)}</span>
                 </button>
               ))}
+              <button type="button" className="variant-style-action" onClick={customizeVariant}>Style variant</button>
             </div>
           )}
           <div className="map-guidance" role="status">
@@ -880,7 +886,7 @@ export function RouteBuilder({
             <button
               type="button"
               aria-pressed={workspaceMode === "customize"}
-              onClick={() => setWorkspaceMode("customize")}
+              onClick={customizeVariant}
             >
               Customize
             </button>
@@ -919,7 +925,7 @@ export function RouteBuilder({
                 route={route}
                 compare={compareVariants}
                 onCompareChange={setCompareVariants}
-                onCustomize={() => setWorkspaceMode("customize")}
+                onCustomize={customizeVariant}
                 assets={markerAssets}
               />
 
@@ -927,7 +933,7 @@ export function RouteBuilder({
           )}
           {workspaceMode === "customize" && (
             <>
-              <RouteStyleEditor editor={editor} route={route} assets={markerAssets} />
+              <div id="route-appearance"><RouteStyleEditor editor={editor} route={route} assets={markerAssets} /></div>
 
             </>
           )}

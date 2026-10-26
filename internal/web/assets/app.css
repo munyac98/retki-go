@@ -879,3 +879,22 @@ h1 { font-weight: 550; }
 	.console-table tbody td:last-child { grid-column: 2; grid-row: 1 / span 2; }
 	.console-table .console-row-actions { flex-direction: row; align-items: center; }
 }
+
+/* Public route browsing keeps the map first and metadata secondary. */
+.public-variant-help { margin: 0; padding: 1rem 1rem 0; color: var(--muted); font-size: var(--text-sm); }
+.public-route-options { padding: .65rem 1rem 1rem; gap: .5rem; }
+.public-route-options a { padding: .65rem .85rem; min-width: 10rem; max-width: 22rem; white-space: normal; }
+.ride-route > .route-surface-summary { margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 1rem; gap: .55rem; }
+.route-surface-summary details { color: var(--muted); font-size: var(--text-xs); }
+.route-surface-summary details summary { cursor: pointer; }
+.route-surface-summary details small { display: block; margin-top: .4rem; }
+.public-route-stage .public-route-details { position: absolute; z-index: 3; top: .75rem; right: 3.5rem; width: min(340px, calc(100% - 5rem)); max-height: calc(100% - 1.5rem); overflow-y: auto; background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-overlay); padding: 1rem; }
+.public-route-details .public-route-details__close { display: block; width: auto; margin: 0 0 .6rem auto; padding: .25rem .5rem; }
+.route-slope-popup { padding: .4rem; color: var(--ink); font-size: var(--text-sm); line-height: 1.5; }
+.route-slope-popup p { margin: .35rem 0 0; }
+.route-library-tools { display: grid; grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(8rem, 1fr)); gap: 1rem; }
+.route-library-tools label { display: grid; gap: .4rem; font-size: var(--text-sm); color: var(--muted); }
+.route-library [data-route-count] { color: var(--muted); font-size: var(--text-sm); }
+.console-route[hidden], [data-route-no-results][hidden] { display: none; }
+@media(max-width:760px) { .route-library-tools { grid-template-columns: 1fr 1fr; } .public-route-options a { min-width: 9rem; } }
+@media(max-width:440px) { .route-library-tools { grid-template-columns: 1fr; } }

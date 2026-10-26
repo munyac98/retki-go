@@ -107,7 +107,7 @@ function restoreDraft(){const draft=readDraft();return draft ? restoreSavedEleva
 window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
 export const geocoder: GeocodingProvider = { id:'mapbox',async search(request,context){
  const params=new URLSearchParams({q:request.query,limit:String(Math.min(request.limit || 5,5)),access_token:root.dataset.mapboxToken!});
- const response=await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`,{signal:context?.signal});
+ const response=await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`,{signal:context?.signal,cache:'no-store'});
  if(!response.ok) throw new Error('Place search is unavailable. Try again.');
  const data=await response.json();return (data.features || []).map((f:any)=>({id:f.id,label:f.properties.full_address || f.properties.name,coordinate:coordinate(f.geometry.coordinates[0],f.geometry.coordinates[1])}));
 } };
@@ -174,6 +174,7 @@ async function saveCurrentDocument(asCopy:boolean){
  }
  try{clearOwnedDraft(documentAtSave);}catch{}routeID=result.route.ID;revision=result.route.Revision;creationKey=crypto.randomUUID();baseline=JSON.stringify(result.route);
  savedDocument=JSON.stringify(documentAtSave);
+ try { localStorage.setItem('retki:route-library-updated', String(Date.now())); } catch {}
  window.history.replaceState(null,'',result.editURL);await draftStore.save(editor.document).catch(()=>{});
  return {...result,changedDuringSave:editor.document!==documentAtSave};
 }

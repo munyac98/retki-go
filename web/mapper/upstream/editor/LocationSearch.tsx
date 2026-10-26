@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { errorMessage } from "../error-message";
 import type {
   Coordinate,
@@ -22,18 +22,54 @@ export function LocationSearch({
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string>();
 
-  async function search(event: FormEvent) {
-    event.preventDefault();
-    if (!query.trim() || searching) return;
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const request = useRef<AbortController>();
+  const sequence = useRef(0);
+  const [composing, setComposing] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [dismissed, setDismissed] = useState(false);
+
+  async function runSearch() {
+    clearTimeout(timer.current);
+    request.current?.abort();
+    const id = ++sequence.current;
+    const controller = new AbortController();
+    request.current = controller;
+    if (query.trim().length < 3) { setSearching(false); return; }
     setSearching(true);
     setError(undefined);
     try {
-      setResults(await provider.search({ query, limit: 5 }));
+      // Temporary Mapbox results are displayed only; do not cache them.
+      const found = await provider.search({ query: query.trim(), limit: 5 }, { signal: controller.signal });
+      if (id === sequence.current && !controller.signal.aborted) {
+        setResults(found); setActive(-1);
+      }
     } catch (cause) {
-      setError(errorMessage(cause, "Location search failed."));
+      if (id === sequence.current && !controller.signal.aborted)
+        setError(errorMessage(cause, "Location search failed."));
     } finally {
-      setSearching(false);
+      if (id === sequence.current) setSearching(false);
     }
+  }
+
+  useEffect(() => {
+    request.current?.abort();
+    ++sequence.current;
+    setResults([]); setActive(-1); setSearching(false); setError(undefined);
+    if (!composing && !dismissed && query.trim().length >= 3)
+      timer.current = setTimeout(() => void runSearch(), 300);
+    return () => { clearTimeout(timer.current); request.current?.abort(); ++sequence.current; };
+  }, [query, provider, composing, dismissed]);
+
+  function choose(result: GeocodingResult) {
+    clearTimeout(timer.current); request.current?.abort(); ++sequence.current;
+    setDismissed(true); setResults([]); setSearching(false); onResult(result);
+  }
+
+  function search(event: FormEvent) {
+    event.preventDefault();
+    if (active >= 0 && results[active]) choose(results[active]);
+    else if (!composing) void runSearch();
   }
 
   function locate() {
@@ -59,19 +95,33 @@ export function LocationSearch({
           aria-label="Address or place"
           placeholder="Address or place"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="place-results"
+          aria-expanded={results.length > 0}
+          aria-activedescendant={active >= 0 ? `place-result-${active}` : undefined}
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={() => setComposing(false)}
+          onChange={(event) => { setDismissed(false); setQuery(event.target.value); }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") { setDismissed(true); setResults([]); }
+            if ((event.key === "ArrowDown" || event.key === "ArrowUp") && results.length) {
+              event.preventDefault();
+              setActive(index => index < 0 ? (event.key === "ArrowDown" ? 0 : results.length - 1) : (index + (event.key === "ArrowDown" ? 1 : results.length - 1)) % results.length);
+            }
+          }}
         />
-        <button type="submit" disabled={searching || !query.trim()}>
+        <button type="submit" disabled={searching || query.trim().length < 3}>
           {searching ? "Searching…" : "Search"}
         </button>
       </form>
       <button type="button" onClick={locate}>Use current location</button>
       {error && <p role="alert">{error}</p>}
       {results.length > 0 && (
-        <ol>
+        <ol id="place-results" role="listbox" aria-label="Places" aria-busy={searching}>
           {results.map((result, index) => (
-            <li key={`${result.id}:${result.coordinate.longitude}:${result.coordinate.latitude}:${index}`}>
-              <button type="button" onClick={() => onResult(result)}>{result.label}</button>
+            <li role="presentation" key={`${result.id}:${result.coordinate.longitude}:${result.coordinate.latitude}:${index}`}>
+              <button type="button" role="option" id={`place-result-${index}`} aria-selected={active === index} onClick={() => choose(result)}>{result.label}</button>
             </li>
           ))}
         </ol>

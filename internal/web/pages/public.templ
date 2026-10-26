@@ -96,6 +96,30 @@ templ PublicRidePage(view PublicRideView) {
 		<div class="ride-grid">
 			<div class="ride-main">
 				if date := view.SelectedDate; date != nil {
+					<section id="ride-route" class="management-panel ride-route" aria-label="Route">
+						if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
+							<p class="public-variant-help">Route options</p>
+							<nav class="public-route-options" aria-label="Route variants">
+								for index, variant := range view.Route.VariantOptions() {
+									<a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID, view.SelectedDate.ID) + "&variant=" + variant.ID + "#ride-route") } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ publicVariantName(variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
+								}
+							</nav>
+						}
+						if view.Route != nil && view.MapboxToken != "" {
+							<div class="public-route-stage">
+								<div id="public-route-map" data-preview-3d-enabled={ fmt.Sprint(view.Preview3D) } data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+								<aside id="public-route-legend" class="public-route-legend" aria-label="Route legend" hidden></aside>
+								<section id="public-route-details" class="public-route-details" aria-label="Route climbs and sections" hidden></section>
+							</div>
+							<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
+							<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
+							@templ.JSONScript("public-route", view.Route)
+							<script type="module" src={ asset("/assets/mapper/preview.js") }></script>
+							<p class="ride-route__foot"><strong data-public-route-name>{ view.Route.Name }</strong> <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
+						} else {
+							<p class="ride-route__empty">A route map has not been published for this ride.</p>
+						}
+					</section>
 					<article id="ride-details" class="management-panel ride-ticket">
 						<header class="ride-ticket__head">
 							<div class="ride-ticket__date" aria-hidden="true"><span>{ date.Date.Format("Mon") }</span><strong>{ date.Date.Format("2") }</strong><span>{ date.Date.Format("Jan") }</span></div>
@@ -145,30 +169,6 @@ templ PublicRidePage(view PublicRideView) {
 							<blockquote class="ride-ticket__notes"><span>From the organizer</span><p>{ date.Notes }</p></blockquote>
 						}
 					</article>
-					<section id="ride-route" class="management-panel ride-route" aria-label="Route">
-						if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
-							<p class="public-variant-help">Choose your group’s route</p>
-							<nav class="public-route-options" aria-label="Route variants">
-								for index, variant := range view.Route.VariantOptions() {
-									<a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID, view.SelectedDate.ID) + "&variant=" + variant.ID + "#ride-route") } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ fmt.Sprintf("%c · %s", 'A'+index, variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
-								}
-							</nav>
-						}
-						if view.Route != nil && view.MapboxToken != "" {
-							<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
-							<div class="public-route-stage">
-								<div id="public-route-map" data-preview-3d-enabled={ fmt.Sprint(view.Preview3D) } data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
-								<aside id="public-route-legend" class="public-route-legend" aria-label="Route legend" hidden></aside>
-							</div>
-							<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
-							<section id="public-route-details" class="public-route-details" aria-label="Route climbs and sections" hidden></section>
-							@templ.JSONScript("public-route", view.Route)
-							<script type="module" src={ asset("/assets/mapper/preview.js") }></script>
-							<p class="ride-route__foot"><strong data-public-route-name>{ view.Route.Name }</strong> <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
-						} else {
-							<p class="ride-route__empty">A route map has not been published for this ride.</p>
-						}
-					</section>
 				} else {
 					<div class="management-panel ride-route"><p class="ride-route__empty">No upcoming rides are listed.</p></div>
 				}
@@ -519,4 +519,16 @@ templ PublicRideDates(view PublicRideView) {
 		</nav>
 		<p class="public-dates-status" role="status"></p>
 	</aside>
+}
+
+// Remove legacy generated labels without changing stored variant names or IDs.
+func publicVariantName(name string) string {
+ name = strings.TrimSpace(name)
+ for len(name) >= 2 && name[0] >= 'A' && name[0] <= 'Z' {
+  rest := strings.TrimSpace(name[1:])
+  if !strings.HasPrefix(rest, "·") { break }
+  name = strings.TrimSpace(strings.TrimPrefix(rest, "·"))
+ }
+ if name == "" { return "Route option" }
+ return name
 }

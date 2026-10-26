@@ -477,7 +477,7 @@
 		container.replaceChildren();
 		if (!report) { container.textContent = "Not checked yet."; return; }
 		container.hidden = false;
-		const title = document.createElement("strong"); title.textContent = "Mapped surface estimate"; container.append(title);
+		const title = document.createElement("strong"); title.textContent = "Surfaces"; container.append(title);
 		const totals = { paved: 0, unpaved: 0, unknown: 0 };
 		for (const [kind, meters] of Object.entries(report.totals || {})) {
 			if (Number.isFinite(meters) && meters > 0) totals[surfaceCategory(kind).key] += meters;
@@ -492,8 +492,14 @@
 		const note = document.createElement("small");
 		const checked = new Date(report.checkedAt);
 		note.textContent = `${report.provider === "brouter-osm" ? "BRouter" : "Valhalla"} / OpenStreetMap estimate${Number.isNaN(checked.getTime()) ? "" : ` · Checked ${checked.toLocaleDateString()}`}`;
-		if (options.repeats) note.textContent += ' · Each circuit shown once';
-		container.append(note);
+		const source = document.createElement("details");
+        const summary = document.createElement("summary"); summary.textContent = "About this estimate";
+        source.append(summary, note); container.append(source);
+        if (totals.unknown > 0 || options.repeats) {
+          const help = document.createElement("small");
+          help.textContent = [totals.unknown > 0 ? "Unknown sections have no confirmed surface data." : "", options.repeats ? "Each circuit shown once." : ""].filter(Boolean).join(" ");
+          container.append(help);
+        }
 	}
 	window.RetkiRouteVisuals = { analyzeElevation, enrichElevationFromTerrain, nearestRouteDistance, renderElevationProfile, renderSurfaceSummary, surfaceCategory };
 })();

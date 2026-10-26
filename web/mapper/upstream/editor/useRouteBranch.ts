@@ -1,3 +1,4 @@
+import {copiedVariantName} from "../../variant-name";
 import {useEffect, useRef, useState} from 'react';
 import type {Coordinate, RouteDocument, RouteEditor, RoutingProvider} from '@the-mapper/engine';
 import {errorMessage} from '../error-message';
@@ -29,7 +30,7 @@ export function useRouteBranch({editor, route, routingProvider, onStart, onMenuC
     if (!document.activeVariantId) {
       document = editor.execute({
         type: "variant.add",
-        name: "A · Base route",
+        name: editor.document.name,
         color: VARIANT_COLORS[0],
       });
     }
@@ -109,11 +110,10 @@ export function useRouteBranch({editor, route, routingProvider, onStart, onMenuC
       const candidate = result.routes[0];
       if (!candidate) throw new Error(`${routingProvider.id} returned no branch route.`);
       const variants = document.variants ?? [];
-      const label = String.fromCharCode(65 + variants.length);
       editor.execute({
         type: "variant.branch.add",
         sourceVariantId: draft.sourceVariantId,
-        name: `${label} · Alternate path`,
+        name: copiedVariantName("Alternate path", variants),
         color: VARIANT_COLORS[variants.length % VARIANT_COLORS.length],
         startWaypointId: draft.startWaypointId,
         endWaypointId,

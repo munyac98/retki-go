@@ -237,3 +237,18 @@ body { overflow: hidden; }
 .circuit-laps label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .circuit-laps input { width: 82px; }
 .circuit-laps p { margin: 0; }
+
+/* Named variants remain reachable without returning to the scrolled control panel. */
+.variant-map-tabs { max-width: calc(100vw - 520px); overflow-x: auto; border-radius: 12px; }
+.variant-map-tabs button { flex: 0 0 auto; max-width: 190px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.variant-map-tabs button span { flex: 0 0 7px; }
+.variant-map-tabs .variant-style-action { border-left: 1px solid #dddcd5; border-radius: 8px; color: #285b4d; }
+.variant-list > button { grid-template-columns: 9px minmax(0, 1fr); }
+.variant-list > button small { grid-column: 2; }
+.retki-map-tools select { padding: 8px 30px 8px 10px; min-width: 100px; }
+.workspace-mode { position: sticky; top: -20px; z-index: 2; background: #fff; padding-top: 8px; }
+.location-search [role="listbox"] { display: grid; gap: 4px; list-style: none; padding: 0; margin: 8px 0; }
+.location-search [role="option"] { width: 100%; text-align: left; white-space: normal; padding: 10px; line-height: 1.4; }
+.location-search [role="option"][aria-selected="true"] { background: #edf5f1; border-color: #285b4d; }
+@media(max-width:760px) { .variant-map-tabs { max-width: calc(100vw - 32px); } .retki-map-tools select { padding-right: 26px; } }
+.variant-map-tabs .variant-tab-name { width: auto; height: auto; border-radius: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

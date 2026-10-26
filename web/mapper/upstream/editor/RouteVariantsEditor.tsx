@@ -1,3 +1,4 @@
+import {variantName, copiedVariantName} from "../../variant-name";
 import {circuitTotals} from '../../circuit';
 import { DeleteButton } from "./DeleteButton";
 import type { RendererImageRegistry } from "@the-mapper/renderer";
@@ -28,10 +29,10 @@ export function RouteVariantsEditor({
   const active = variants.find(({ id }) => id === route.activeVariantId);
   const activeMetrics = active ? variantMetrics(active, route) : undefined;
   function addVariant() {
-    const label = String.fromCharCode(65 + variants.length);
+
     editor.execute({
       type: "variant.add",
-      name: variants.length === 0 ? `${label} · Full route` : `${label} · Route option`,
+      name: variants.length === 0 ? route.name : copiedVariantName(active?.name || route.name, variants),
       color: variants.length === 0 ? route.style.color : VARIANT_COLORS[variants.length % VARIANT_COLORS.length],
     });
   }
@@ -76,11 +77,11 @@ export function RouteVariantsEditor({
                   className="variant-swatch"
                   style={{ background: variant.color ?? VARIANT_COLORS[index % VARIANT_COLORS.length] }}
                 />
-                <strong>{String.fromCharCode(65 + index)}</strong>
-                <span className="variant-name">{variant.name.replace(/^[A-Z]\s*·\s*/, "")}</span>
+
+                <span className="variant-name">{variantName(variant.name)}</span>
                 <small>
                   {(metrics.distanceMeters / 1_000).toFixed(1)} km
-                  {sourceIndex === -1 ? "" : ` · based on ${String.fromCharCode(65 + sourceIndex)}`}
+                  {sourceIndex === -1 ? "" : ` · based on ${variantName(variants[sourceIndex].name)}`}
                   {variant.id === route.activeVariantId ? "" : formatDelta(distanceDelta / 1_000, " km")}
                   {climbingDelta === undefined ? "" : formatDelta(climbingDelta, " m")}
                 </small>
@@ -100,13 +101,13 @@ export function RouteVariantsEditor({
               disabled={route.geometryLocked || route.segments.length === 0}
               onClick={addVariant}
             >
-              Duplicate as route {String.fromCharCode(65 + variants.length)}
+              Duplicate variant
             </button>
             <label>
               Variant name
               <input
                 key={`${active.id}:${active.name}`}
-                defaultValue={active.name}
+                defaultValue={variantName(active.name)}
                 onBlur={(event) => {
                   const name = event.target.value.trim();
                   if (name && name !== active.name) {
@@ -123,7 +124,7 @@ export function RouteVariantsEditor({
         )}
         {variants.length === 0 && (
           <button type="button" disabled={route.waypoints.length === 0} onClick={addVariant}>
-            Create base variant A
+            Create route variant
           </button>
         )}
       </div>

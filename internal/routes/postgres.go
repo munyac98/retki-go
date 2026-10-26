@@ -33,7 +33,7 @@ func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID stri
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
-		ORDER BY lower(routes.name), routes.id
+		ORDER BY routes.created_at DESC, routes.id DESC
 		LIMIT 100
 	`, userID, rideID, platformAdmin)
 	if err != nil {

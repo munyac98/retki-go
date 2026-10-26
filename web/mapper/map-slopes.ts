@@ -1,9 +1,9 @@
-import {elevationRangeCoordinates, type ElevationAnalysis, type SlopeKind} from './elevation-range';
+import {elevationRangeCoordinates, type ElevationAnalysis, type ElevationSlope, type SlopeKind} from './elevation-range';
 
 
 // One view-only overlay for the builder and public map. It never changes route
 // geometry, annotations, the camera, or the user's saved appearance.
-export function bindMapSlopes(map:any,kind:SlopeKind){
+export function bindMapSlopes(map:any,kind:SlopeKind,onSelect?:(slope:ElevationSlope,index:number,coordinate:[number,number])=>void){
  const sourceID=`retki-map-${kind}`;
  const layers=[`${sourceID}-halo`,`${sourceID}-line`,`${sourceID}-ends`,`${sourceID}-labels`];
  const color=kind==='climbs'?'#ea580c':'#2563eb',labelColor=kind==='climbs'?'#9a3412':'#1e40af';
@@ -39,6 +39,15 @@ export function bindMapSlopes(map:any,kind:SlopeKind){
   }
   apply();
  };
+ const select=(event:any)=>{
+  if(!onSelect || !visible || !analysis || !event.lngLat)return;
+  const feature=map.queryRenderedFeatures(event.point,{layers:layers.filter(layer=>map.getLayer(layer))})[0];
+  const index=Number(feature?.properties?.climb)-1;
+  const slope=analysis[kind][index];
+  if(slope && Number.isFinite(event.lngLat.lng) && Number.isFinite(event.lngLat.lat))
+    onSelect(slope,index,[event.lngLat.lng,event.lngLat.lat]);
+ };
+ if(onSelect)map.on('click',select);
  map.on('style.load',apply);
- return {update,destroy(){map.off('style.load',apply);for(const layer of [...layers].reverse())if(map.getLayer(layer))map.removeLayer(layer);if(map.getSource(sourceID))map.removeSource(sourceID);}};
+ return {update,destroy(){if(onSelect)map.off('click',select);map.off('style.load',apply);for(const layer of [...layers].reverse())if(map.getLayer(layer))map.removeLayer(layer);if(map.getSource(sourceID))map.removeSource(sourceID);}};
 }

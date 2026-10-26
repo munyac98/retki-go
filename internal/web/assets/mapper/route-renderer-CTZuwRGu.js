@@ -859,7 +859,7 @@ function w(e) {
 		}
 		t.hidden = !1;
 		let r = document.createElement("strong");
-		r.textContent = "Mapped surface estimate", t.append(r);
+		r.textContent = "Surfaces", t.append(r);
 		let i = {
 			paved: 0,
 			unpaved: 0,
@@ -877,7 +877,12 @@ function w(e) {
 			c.textContent = `${(a / 1e3).toFixed(1)} km · ${Math.round(a / e.totalMeters * 100)}%`, o.append(s, c), t.append(o);
 		}
 		let a = document.createElement("small"), o = new Date(e.checkedAt);
-		a.textContent = `${e.provider === "brouter-osm" ? "BRouter" : "Valhalla"} / OpenStreetMap estimate${Number.isNaN(o.getTime()) ? "" : ` · Checked ${o.toLocaleDateString()}`}`, n.repeats && (a.textContent += " · Each circuit shown once"), t.append(a);
+		a.textContent = `${e.provider === "brouter-osm" ? "BRouter" : "Valhalla"} / OpenStreetMap estimate${Number.isNaN(o.getTime()) ? "" : ` · Checked ${o.toLocaleDateString()}`}`;
+		let s = document.createElement("details"), c = document.createElement("summary");
+		if (c.textContent = "About this estimate", s.append(c, a), t.append(s), i.unknown > 0 || n.repeats) {
+			let e = document.createElement("small");
+			e.textContent = [i.unknown > 0 ? "Unknown sections have no confirmed surface data." : "", n.repeats ? "Each circuit shown once." : ""].filter(Boolean).join(" "), t.append(e);
+		}
 	}
 	window.RetkiRouteVisuals = {
 		analyzeElevation: i,
@@ -2609,7 +2614,7 @@ function nt(e, t, n, r = {}, i = /* @__PURE__ */ new WeakMap()) {
 					coordinates: i.id === t && n ? n : X(a.get(i.id) ?? i.coordinate)
 				}
 			};
-		})
+		}).filter((e) => !r.hideViaPoints || e.properties.kind !== "via")
 	};
 }
 function rt(e, t, n) {
@@ -3145,24 +3150,24 @@ function zt(e, t, n) {
 }
 //#endregion
 //#region web/mapper/map-slopes.ts
-function Bt(e, t) {
-	let n = `retki-map-${t}`, r = [
-		`${n}-halo`,
-		`${n}-line`,
-		`${n}-ends`,
-		`${n}-labels`
-	], i = t === "climbs" ? "#ea580c" : "#2563eb", a = t === "climbs" ? "#9a3412" : "#1e40af", o = t === "climbs" ? "Climb" : "Descent", s = null, c = !1, l = null, u = {
+function Bt(e, t, n) {
+	let r = `retki-map-${t}`, i = [
+		`${r}-halo`,
+		`${r}-line`,
+		`${r}-ends`,
+		`${r}-labels`
+	], a = t === "climbs" ? "#ea580c" : "#2563eb", o = t === "climbs" ? "#9a3412" : "#1e40af", s = t === "climbs" ? "Climb" : "Descent", c = null, l = !1, u = null, d = {
 		type: "FeatureCollection",
 		features: []
-	}, d = () => {
+	}, f = () => {
 		if (e.getLayer("the-mapper-route")) {
-			e.getSource(n) || (e.addSource(n, {
+			e.getSource(r) || (e.addSource(r, {
 				type: "geojson",
-				data: u
+				data: d
 			}), e.addLayer({
-				id: r[0],
+				id: i[0],
 				type: "line",
-				source: n,
+				source: r,
 				filter: [
 					"==",
 					["geometry-type"],
@@ -3178,9 +3183,9 @@ function Bt(e, t) {
 					"line-opacity": .95
 				}
 			}), e.addLayer({
-				id: r[1],
+				id: i[1],
 				type: "line",
-				source: n,
+				source: r,
 				filter: [
 					"==",
 					["geometry-type"],
@@ -3191,14 +3196,14 @@ function Bt(e, t) {
 					"line-join": "round"
 				},
 				paint: {
-					"line-color": i,
+					"line-color": a,
 					"line-width": 7,
 					"line-opacity": .95
 				}
 			}), e.addLayer({
-				id: r[2],
+				id: i[2],
 				type: "circle",
-				source: n,
+				source: r,
 				filter: [
 					"==",
 					["get", "role"],
@@ -3206,14 +3211,14 @@ function Bt(e, t) {
 				],
 				paint: {
 					"circle-radius": 4,
-					"circle-color": i,
+					"circle-color": a,
 					"circle-stroke-color": "#fff",
 					"circle-stroke-width": 2
 				}
 			}), e.addLayer({
-				id: r[3],
+				id: i[3],
 				type: "symbol",
-				source: n,
+				source: r,
 				filter: [
 					"==",
 					["get", "role"],
@@ -3228,73 +3233,87 @@ function Bt(e, t) {
 					"text-padding": 8
 				},
 				paint: {
-					"text-color": a,
+					"text-color": o,
 					"text-halo-color": "#fff",
 					"text-halo-width": 2
 				}
-			})), e.getSource(n).setData(u);
-			for (let n of r) e.setLayoutProperty(n, "visibility", c && s?.[t].length ? "visible" : "none");
+			})), e.getSource(r).setData(d);
+			for (let n of i) e.setLayoutProperty(n, "visibility", l && c?.[t].length ? "visible" : "none");
 		}
+	}, p = (e, n) => {
+		c = e, l = n, e !== u && (u = e, d = {
+			type: "FeatureCollection",
+			features: e?.[t].flatMap((n, r) => {
+				let i = zt(e, n.startM, n.endM), a = e.at((n.startM + n.endM) / 2).point, o = {
+					climb: r + 1,
+					grade: n.grade,
+					distanceMeters: n.distanceM,
+					gainMeters: n.gainM,
+					lossMeters: n.lossM,
+					kind: t,
+					label: `${s} ${r + 1} · ${Number(n.grade.toFixed(1))}%`
+				};
+				return [
+					{
+						type: "Feature",
+						properties: o,
+						geometry: {
+							type: "LineString",
+							coordinates: i
+						}
+					},
+					{
+						type: "Feature",
+						properties: {
+							...o,
+							role: "label"
+						},
+						geometry: {
+							type: "Point",
+							coordinates: [a.lng, a.lat]
+						}
+					},
+					...[i[0], i.at(-1)].map((e) => ({
+						type: "Feature",
+						properties: {
+							...o,
+							role: "end"
+						},
+						geometry: {
+							type: "Point",
+							coordinates: e
+						}
+					}))
+				];
+			}) || []
+		}), f();
+	}, m = (r) => {
+		if (!n || !l || !c || !r.lngLat) return;
+		let a = e.queryRenderedFeatures(r.point, { layers: i.filter((t) => e.getLayer(t)) })[0], o = Number(a?.properties?.climb) - 1, s = c[t][o];
+		s && Number.isFinite(r.lngLat.lng) && Number.isFinite(r.lngLat.lat) && n(s, o, [r.lngLat.lng, r.lngLat.lat]);
 	};
-	return e.on("style.load", d), {
-		update: (e, n) => {
-			s = e, c = n, e !== l && (l = e, u = {
-				type: "FeatureCollection",
-				features: e?.[t].flatMap((n, r) => {
-					let i = zt(e, n.startM, n.endM), a = e.at((n.startM + n.endM) / 2).point, s = {
-						climb: r + 1,
-						grade: n.grade,
-						distanceMeters: n.distanceM,
-						gainMeters: n.gainM,
-						lossMeters: n.lossM,
-						kind: t,
-						label: `${o} ${r + 1} · ${Number(n.grade.toFixed(1))}%`
-					};
-					return [
-						{
-							type: "Feature",
-							properties: s,
-							geometry: {
-								type: "LineString",
-								coordinates: i
-							}
-						},
-						{
-							type: "Feature",
-							properties: {
-								...s,
-								role: "label"
-							},
-							geometry: {
-								type: "Point",
-								coordinates: [a.lng, a.lat]
-							}
-						},
-						...[i[0], i.at(-1)].map((e) => ({
-							type: "Feature",
-							properties: {
-								...s,
-								role: "end"
-							},
-							geometry: {
-								type: "Point",
-								coordinates: e
-							}
-						}))
-					];
-				}) || []
-			}), d();
-		},
+	return n && e.on("click", m), e.on("style.load", f), {
+		update: p,
 		destroy() {
-			e.off("style.load", d);
-			for (let t of [...r].reverse()) e.getLayer(t) && e.removeLayer(t);
-			e.getSource(n) && e.removeSource(n);
+			n && e.off("click", m), e.off("style.load", f);
+			for (let t of [...i].reverse()) e.getLayer(t) && e.removeLayer(t);
+			e.getSource(r) && e.removeSource(r);
 		}
 	};
 }
 //#endregion
+//#region web/mapper/variant-name.ts
+function Vt(e) {
+	return e.replace(/^(?:[A-Z]\s*·\s*)+/, "").trim() || "Route option";
+}
+function Ht(e, t) {
+	let n = Vt(e).slice(0, 85), r = `${n} copy`, i = 2;
+	for (; t.some((e) => Vt(e.name) === r);) r = `${n} copy ${i++}`;
+	return r;
+}
+//#endregion
 //#region web/mapper/upstream/packages/renderer/src/marker-kinds.ts
-var Vt = class {
+var Ut = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
 	constructor(e = []) {
@@ -3322,7 +3341,7 @@ var Vt = class {
 };
 //#endregion
 //#region web/mapper/route-legend.ts
-function Ht(e) {
+function Wt(e) {
 	let t = /* @__PURE__ */ new Set([...e.sections.map(({ annotationTypeId: e }) => e), ...e.markers.map(({ annotationTypeId: e }) => e)]), n = e.annotationTypes.filter(({ id: e }) => t.has(e)).map(({ id: e, label: t, color: n, icon: r }) => ({
 		id: `type:${e}`,
 		label: t,
@@ -3337,15 +3356,15 @@ function Ht(e) {
 	});
 	return n;
 }
-function Ut(e) {
+function Gt(e) {
 	let t = e.variants ?? [], n = t.findIndex(({ id: t }) => t === e.activeVariantId);
-	return n > 0 && t[n].name || e.name;
+	return n >= 0 ? Vt(t[n].name || e.name) : e.name;
 }
-function Wt(e) {
+function Kt(e) {
 	let t = e.style.gradient;
 	return !t || t.length < 2 ? e.style.color ?? "#2563eb" : `linear-gradient(90deg, ${t.map(({ offset: e, color: t }) => `${t} ${Math.round(e * 100)}%`).join(", ")})`;
 }
-var Gt = new Vt([
+var qt = new Ut([
 	$("regroup", "Regroup", "Ride", "R", "#0f766e", "Wait here so the group can come back together.", [{
 		key: "waitMinutes",
 		label: "Maximum wait (minutes)",
@@ -3416,9 +3435,9 @@ function $(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region web/mapper/surface-overlays.ts
-function Kt(e, t) {
+function Jt(e, t) {
 	return t.filter(Dt).flatMap((t) => {
-		let n = qt(e, t), r = Xt(String(t.value));
+		let n = Yt(e, t), r = Qt(String(t.value));
 		return n ? [{
 			id: `surface:${t.id}`,
 			geometry: n,
@@ -3432,7 +3451,7 @@ function Kt(e, t) {
 		}] : [];
 	});
 }
-function qt(e, t) {
+function Yt(e, t) {
 	let r = e.segments.findIndex(({ id: e }) => e === t.start.segmentId), i = e.segments.findIndex(({ id: e }) => e === t.end.segmentId);
 	if (r === -1 || i < r) return;
 	let a = [];
@@ -3450,9 +3469,9 @@ function qt(e, t) {
 		coordinates: a
 	};
 }
-function Jt(e) {
+function Xt(e) {
 	return [...new Set(e.filter(Dt).map(({ value: e }) => kt(String(e)).key))].map((e) => {
-		let t = Xt(e);
+		let t = Qt(e);
 		return {
 			id: `surface:${e}`,
 			label: kt(e).label,
@@ -3461,11 +3480,11 @@ function Jt(e) {
 		};
 	});
 }
-function Yt(e) {
+function Zt(e) {
 	let t = e.filter(Dt).length;
 	return t === 0 ? e.some((e) => e.value === "unknown") ? "Surfaces checked · some coverage unknown" : "Surfaces checked · no mapped unpaved spans" : `Surfaces checked · ${t} unpaved ${t === 1 ? "span" : "spans"}`;
 }
-function Xt(e) {
+function Qt(e) {
 	return {
 		color: kt(e).color,
 		decorationColor: "#451a03",
@@ -3474,19 +3493,20 @@ function Xt(e) {
 }
 //#endregion
 //#region web/mapper/route-renderer.ts
-function Zt(e) {
+function $t(e) {
 	return new ut({
 		decorativePatterns: !1,
 		style: lt.outdoors,
+		...e,
 		waypointStyle: {
 			endpointRadius: 8,
 			viaRadius: 2.5,
 			startColor: "#285b4d",
 			finishColor: "#285b4d",
-			loopColor: "#285b4d"
-		},
-		...e
+			loopColor: "#285b4d",
+			...e.waypointStyle
+		}
 	});
 }
 //#endregion
-export { g as A, m as B, wt as C, lt as D, pt as E, C as F, s as G, u as H, x as I, re as L, ne as M, v as N, T as O, S as P, ee as R, Tt as S, Ot as T, d as U, l as V, c as W, ft as _, Gt as a, St as b, Wt as c, Rt as d, Lt as f, Mt as g, Pt as h, Yt as i, y as j, w as k, Bt as l, It as m, Jt as n, Ht as o, Ft as p, Kt as r, Ut as s, Zt as t, zt as u, Et as v, ht as w, mt as x, Dt as y, h as z };
+export { T as A, ee as B, mt as C, Ot as D, ht as E, v as F, d as G, m as H, S as I, c as K, C as L, g as M, y as N, pt as O, ne as P, x as R, St as S, wt as T, l as U, h as V, u as W, Pt as _, qt as a, Et as b, Kt as c, Bt as d, zt as f, It as g, Ft as h, Zt as i, w as j, lt as k, Ht as l, Lt as m, Xt as n, Wt as o, Rt as p, s as q, Jt as r, Gt as s, $t as t, Vt as u, Mt as v, Tt as w, Dt as x, ft as y, re as z };

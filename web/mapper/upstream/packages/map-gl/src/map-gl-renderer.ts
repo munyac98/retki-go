@@ -114,6 +114,7 @@ export type MapGlWaypointStyle = Readonly<{
   strokeColor?: string;
   endpointRadius?: number;
   viaRadius?: number;
+  hideViaPoints?: boolean;
 }>;
 
 export type MapGlDirectionIcon = Readonly<{
@@ -1830,7 +1831,7 @@ function waypointGeoJson(
             : toLngLat(positions.get(waypoint.id) ?? waypoint.coordinate),
         },
       };
-    }),
+    }).filter(feature => !style.hideViaPoints || feature.properties.kind !== "via"),
   };
 }
 

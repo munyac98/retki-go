@@ -1,3 +1,4 @@
+import {variantName} from "./variant-name";
 import type { RouteDocument } from '@the-mapper/engine';
 
 // Legend data shared by the builder's legend and the public route preview.
@@ -36,12 +37,11 @@ export function legendEntries(route: RouteDocument): LegendEntry[] {
   return entries;
 }
 
-// legendTitle names the selected variant. The first variant is the route itself and shows the route name,
-// matching the variant tabs on the public page.
+// Keep legends consistent with the named variant tabs.
 export function legendTitle(route: RouteDocument): string {
   const variants = route.variants ?? [];
   const index = variants.findIndex(({ id }) => id === route.activeVariantId);
-  return index > 0 ? variants[index].name || route.name : route.name;
+  return index >= 0 ? variantName(variants[index].name || route.name) : route.name;
 }
 
 export function routeBackground(route: RouteDocument): string {

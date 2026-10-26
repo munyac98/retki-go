@@ -1,3 +1,4 @@
+import {variantName} from "./variant-name";
 import {activeCircuitLaps,circuitSections} from './circuit';
 import {bindMapCircuits} from './map-circuits';
 import '../../internal/web/assets/route-visuals.js';
@@ -67,7 +68,15 @@ if (container && payload) {
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
                 const circuits=bindMapCircuits(map);circuits.update(doc);
-                mapClimbs=bindMapSlopes(map,'climbs');mapDescents=bindMapSlopes(map,'descents');
+                const inspectSlope=(kind:'climbs'|'descents')=>(slope:any,index:number,coordinate:[number,number])=>{
+                  const body=document.createElement('div');body.className='route-slope-popup';
+                  const title=document.createElement('strong');title.textContent=`${kind==='climbs'?'Climb':'Descent'} ${index+1}`;
+                  const distance=document.createElement('p');distance.textContent=`${Number((slope.distanceM/1000).toFixed(1))} km · ${Math.round(kind==='climbs'?slope.gainM:slope.lossM)} m ${kind==='climbs'?'rise':'drop'}`;
+                  const grade=document.createElement('p');grade.textContent=`${Number(slope.grade.toFixed(1))}% average · ~${Number(slope.maxGrade.toFixed(1))}% steepest (100 m)`;
+                  body.append(title,distance,grade);popup?.remove();
+                  popup=new (window as any).mapboxgl.Popup().setLngLat(coordinate).setDOMContent(body).addTo(map);
+                };
+                mapClimbs=bindMapSlopes(map,'climbs',inspectSlope('climbs'));mapDescents=bindMapSlopes(map,'descents',inspectSlope('descents'));
                 if(container.getAttribute('data-preview-3d-enabled')==='true')void import('./route-flyover').then(({mountRouteFlyover})=>{if(map)flyover=mountRouteFlyover(map,()=>flattened(doc));});
                 mapClimbs.update(analysis,showMapClimbs);mapDescents.update(analysis,showMapDescents);
                 map.scrollZoom.disable();
@@ -76,7 +85,7 @@ if (container && payload) {
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls);
                 return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
-        const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions });
+        const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
         session.setWaypointVisibility?.(true);
         session.fitToRoute();
@@ -202,6 +211,9 @@ if (container && payload) {
             clearHighlight();
             renderProfile();
         };
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') { if(details) showDetails(null); popup?.remove(); }
+        });
         const km = (meters: number) => `${Number((meters / 1000).toFixed(1))} km`;
         const renderDetails = () => {
             const panel = document.getElementById('public-route-details');
@@ -250,7 +262,9 @@ if (container && payload) {
                 entry.append(choose);
                 list.append(entry);
             }
-            panel.replaceChildren(heading, note, ...(items.length ? [list] : []));
+            const close=document.createElement('button'); close.type='button'; close.className='public-route-details__close';
+            close.textContent='Close';close.setAttribute('aria-label','Close route details'); close.addEventListener('click',()=>showDetails(null));
+            panel.replaceChildren(close,heading, note, ...(items.length ? [list] : []));
         };
         const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-public-variant]')];
         const update = (id: string) => {
@@ -266,7 +280,7 @@ if (container && payload) {
             renderProfile();
             renderLegend();
             const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km${activeCircuitLaps(doc)>1?` · ${activeCircuitLaps(doc)} laps`:""}${circuitSections(doc).length?` · ${circuitSections(doc).map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`:''}`, climbing = `${meta.elevationGainMeters} m`;
-            for (const [selector, text] of [['[data-public-route-name]', meta.name], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`], ['[data-public-distance]', distance], ['[data-public-climbing]', climbing]]) {
+            for (const [selector, text] of [['[data-public-route-name]', variantName(meta.name)], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`], ['[data-public-distance]', distance], ['[data-public-climbing]', climbing]]) {
                 const el = document.querySelector(selector);
                 if (el)
                     el.textContent = text;

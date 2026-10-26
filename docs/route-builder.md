@@ -59,7 +59,7 @@ Open **3D preview**, then Play. Pause, Restart and the progress slider control t
 
 ## Variants and alternate branches
 
-Create base variant A, then **Duplicate as route B** to make an editable option.
+Use **Create route variant**, then **Duplicate variant** to make an editable option.
 Each variant can share roads, diverge, or finish elsewhere. The map tabs switch
 the active variant. Enable comparison to see other options, their colors,
 distance/climbing differences and copy lineage. The variant panel supports names,
@@ -304,3 +304,29 @@ default: choose a color style, edit its solid color or gradient colors, adjust t
 gradient pattern, then shared animation and map labels. The solid-color picker is
 shown only for solid lines, so it cannot accidentally replace a gradient while
 editing its stops. Animation remains one setting across all variants.
+
+
+### Route browsing and place search
+
+The route library has map thumbnails, name search, activity/distance filters,
+and name/distance/climbing sorting. It initially shows the 100 newest routes;
+filters apply to that displayed set. The limit is shown when reached. Successful
+builder saves invalidate restored library pages, including returning with Back.
+There is one GPX upload disclosure in the library; importing into an open builder
+is a separate action that replaces that document's geometry.
+
+Builder place suggestions appear after 300 ms without typing, starting at three
+characters. Five suggestions are shown; new input cancels stale requests. Arrow
+keys and Enter select a suggestion; Escape dismisses them. No response cache is
+used: Mapbox temporary geocoding forbids caching. Permanent storage requires
+`permanent=true` and an eligible Mapbox account; do not enable it without checking
+account costs and storage rights. See [Mapbox's storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
+
+Variant tabs use names rather than generated letters. Existing letter prefixes
+are hidden for presentation without changing saved IDs. **Style variant** opens
+the active variant's canonical appearance controls directly. Public route pages
+put the map before meetup details, omit shaping points, and retain start/finish
+and route annotations. Climb/descent lists open over the map; selecting a visible
+climb or descent on the map opens its distance, rise/drop, average grade, and
+estimated steepest 100 m grade. Surface estimates follow the elevation profile;
+provider and checked-date details are available under **About this estimate**.

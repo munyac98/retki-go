@@ -4,7 +4,7 @@ export function createRouteRenderer(options: MapboxRendererOptions) {
     return new MapboxRenderer({
         decorativePatterns: false,
         style: MAPBOX_STYLES.outdoors,
-        waypointStyle: { endpointRadius: 8, viaRadius: 2.5, startColor: '#285b4d', finishColor: '#285b4d', loopColor: '#285b4d' },
         ...options,
+        waypointStyle: { endpointRadius: 8, viaRadius: 2.5, startColor: '#285b4d', finishColor: '#285b4d', loopColor: '#285b4d', ...options.waypointStyle },
     });
 }
