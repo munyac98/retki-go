@@ -242,7 +242,6 @@ body { overflow: hidden; }
 .variant-map-tabs { max-width: calc(100vw - 520px); overflow-x: auto; border-radius: 12px; }
 .variant-map-tabs button { flex: 0 0 auto; max-width: 190px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .variant-map-tabs button span { flex: 0 0 7px; }
-.variant-map-tabs .variant-style-action { border-left: 1px solid #dddcd5; border-radius: 8px; color: #285b4d; }
 .variant-list > button { grid-template-columns: 9px minmax(0, 1fr); }
 .variant-list > button small { grid-column: 2; }
 .retki-map-tools select { padding: 8px 30px 8px 10px; min-width: 100px; }

@@ -14660,10 +14660,10 @@ function Ja({ contextActions: e = qa, createRenderer: t, panelHeader: n, routing
 								children: "Fit route"
 							})]
 						}),
-						(l.variants?.length ?? 0) > 0 && /* @__PURE__ */ (0, F.jsxs)("div", {
+						(l.variants?.length ?? 0) > 0 && /* @__PURE__ */ (0, F.jsx)("div", {
 							className: "variant-map-tabs",
 							"aria-label": "Active route variant",
-							children: [l.variants?.map((e, t) => /* @__PURE__ */ (0, F.jsxs)("button", {
+							children: l.variants?.map((e, t) => /* @__PURE__ */ (0, F.jsxs)("button", {
 								type: "button",
 								"aria-label": `Edit ${e.name}`,
 								title: e.name,
@@ -14676,12 +14676,7 @@ function Ja({ contextActions: e = qa, createRenderer: t, panelHeader: n, routing
 									className: "variant-tab-name",
 									children: fe(e.name)
 								})]
-							}, e.id)), /* @__PURE__ */ (0, F.jsx)("button", {
-								type: "button",
-								className: "variant-style-action",
-								onClick: x,
-								children: "Style variant"
-							})]
+							}, e.id))
 						}),
 						/* @__PURE__ */ (0, F.jsxs)("div", {
 							className: "map-guidance",

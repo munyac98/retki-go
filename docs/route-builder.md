@@ -324,8 +324,8 @@ used: Mapbox temporary geocoding forbids caching. Permanent storage requires
 account costs and storage rights. See [Mapbox's storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
 
 Variant tabs use names rather than generated letters. Existing letter prefixes
-are hidden for presentation without changing saved IDs. **Style variant** opens
-the active variant's canonical appearance controls directly. Public route pages
+are hidden for presentation without changing saved IDs. **Customize** opens
+the active variant's appearance controls. Public route pages
 put the map before meetup details, omit shaping points, and retain start/finish
 and route annotations. Climb/descent lists open over the map; selecting a visible
 climb or descent opens the same inspector with distance, rise/drop, average grade,

@@ -666,7 +666,6 @@ export function RouteBuilder({
                   <span className="variant-tab-name">{variantName(variant.name)}</span>
                 </button>
               ))}
-              <button type="button" className="variant-style-action" onClick={customizeVariant}>Style variant</button>
             </div>
           )}
           <div className="map-guidance" role="status">
