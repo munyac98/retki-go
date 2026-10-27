@@ -1,9 +1,12 @@
+import {surfaceCategory} from './visuals/surface-summary';
+export {surfaceCategory} from './visuals/surface-summary';
+import type {SurfaceReport,StoredSurfaceReport,SurfaceSegment} from './surface-types';
 import {coordinateDistanceMeters,routeDistanceMeters,routeOffsetAnchor,type RouteDocument,type RouteSpanFact} from '@the-mapper/engine';
 const geometryKeys=new WeakMap<object,string>();
 export function geometryKey(doc:RouteDocument){const cached=geometryKeys.get(doc.segments);if(cached)return cached;let a=2166136261,b=5381,n=0;for(const [i,s]of doc.segments.entries())for(const c of s.geometry.coordinates.slice(i?1:0)){const text=`${c.longitude.toFixed(6)},${c.latitude.toFixed(6)};`;for(const char of text){a=Math.imul(a^char.charCodeAt(0),16777619);b=Math.imul(b,33)^char.charCodeAt(0);}n++;}const key=`${a>>>0}-${b>>>0}-${n}`;geometryKeys.set(doc.segments,key);return key;}
 
-export function surfaceReport(doc:RouteDocument):any {const reports=doc.extensions?.['retki.surfaces'] as any;const entry=reports?.[doc.activeVariantId || 'primary'] || reports?.primary;return entry?.geometry===geometryKey(doc)?entry.report:undefined;}
-export function reportFacts(doc:RouteDocument,report:any){
+export function surfaceReport(doc:RouteDocument):SurfaceReport|undefined {const reports=doc.extensions?.['retki.surfaces'] as unknown as Record<string,StoredSurfaceReport>|undefined;const entry=reports?.[doc.activeVariantId || 'primary'] || reports?.primary;return entry?.geometry===geometryKey(doc)?entry.report:undefined;}
+export function reportFacts(doc:RouteDocument,report:SurfaceReport|undefined){
  if(!Array.isArray(report?.segments) || !report.segments.length || !Number.isFinite(report.totalMeters) || !(report.totalMeters>0) || !(routeDistanceMeters(doc)>0))return undefined;
  const spans:{kind:string;lengthMeters:number}[]=[];
  for(const segment of report.segments){
@@ -30,8 +33,8 @@ const routedReports=new WeakMap<object,{revision:number;value:ReturnType<typeof 
 let evidenceRevision=0;
 const surfaceKinds=new Set(['paved','rough','gravel','compacted','dirt','unpaved','unknown']);
 function coordinateKey(c:{longitude:number;latitude:number}){return `${c.longitude.toFixed(6)},${c.latitude.toFixed(6)}`;}
-function surfaceCoordinate(value:any):value is [number,number]{return Array.isArray(value)&&value.length===2&&Number.isFinite(value[0])&&Number.isFinite(value[1])&&Math.abs(value[0])<=180&&Math.abs(value[1])<=90;}
-export function rememberSurfaceReport(report:any){
+function surfaceCoordinate(value:unknown):value is [number,number]{return Array.isArray(value)&&value.length===2&&Number.isFinite(value[0])&&Number.isFinite(value[1])&&Math.abs(value[0])<=180&&Math.abs(value[1])<=90;}
+export function rememberSurfaceReport(report:SurfaceReport|undefined){
  if(report?.provider!=='brouter-osm'||!Array.isArray(report.segments)||report.segments.length>1000||!Number.isFinite(Date.parse(report.checkedAt)))return;
  let count=0;
  for(const segment of report.segments){
@@ -56,7 +59,7 @@ export function rememberSurfaceReport(report:any){
 function buildRoutedSurfaceReport(doc:RouteDocument){
  const coordinates=doc.segments.flatMap((segment,i)=>segment.geometry.coordinates.slice(i?1:0));
  if(coordinates.length<2||!routedEdges.size)return undefined;
- const segments:any[]=[],totals:Record<string,number>={};let totalMeters=0,matched=0,complete=true,checkedAt=new Date().toISOString();
+ const segments:SurfaceSegment[]=[],totals:Record<string,number>={};let totalMeters=0,matched=0,complete=true,checkedAt=new Date().toISOString();
  for(let i=1;i<coordinates.length;i++){
   const a=coordinates[i-1],b=coordinates[i],length=coordinateDistanceMeters(a,b);if(length<=0)continue;
   const evidence=routedEdges.get(`${coordinateKey(a)}:${coordinateKey(b)}`);
@@ -64,7 +67,7 @@ function buildRoutedSurfaceReport(doc:RouteDocument){
   const kind=fresh?evidence.kind:'unknown';
   if(fresh){matched++;if(evidence.checkedAt<checkedAt)checkedAt=evidence.checkedAt;}else complete=false;
   totalMeters+=length;totals[kind]=(totals[kind]||0)+length;
-  const last=segments.at(-1),end=[b.longitude,b.latitude];
+  const last=segments.at(-1),end:[number,number]=[b.longitude,b.latitude];
   if(last?.kind===kind){last.lengthMeters+=length;last.geometry.push(end);}
   else segments.push({kind,lengthMeters:length,geometry:[[a.longitude,a.latitude],end]});
  }
@@ -77,7 +80,7 @@ export function routedSurfaceReport(doc:RouteDocument){
  const value=buildRoutedSurfaceReport(doc);routedReports.set(doc.segments,{revision:evidenceRevision,value});return value;
 }
 export function routedSurfaceFacts(doc:RouteDocument){const result=routedSurfaceReport(doc);return result&&reportFacts(doc,result.report);}
-export async function hashedSurfaceReport(doc:RouteDocument,report:any){
+export async function hashedSurfaceReport(doc:RouteDocument,report:SurfaceReport){
  const text=doc.segments.flatMap((segment,i)=>segment.geometry.coordinates.slice(i?1:0)).map(c=>`${coordinateKey(c)};`).join('');
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
  return {...report,geometryHash:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')};
@@ -91,4 +94,3 @@ export function isUnpavedSurfaceFact(fact: RouteSpanFact) {
 export function surfaceLabel(value: string) {
   return surfaceCategory(value).label;
 }
-export function surfaceCategory(value:string):{key:'paved'|'unpaved'|'unknown';label:string;color:string}{return (window as any).RetkiRouteVisuals.surfaceCategory(value);}

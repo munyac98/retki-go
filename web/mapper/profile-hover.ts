@@ -1,6 +1,8 @@
+import {nearestRouteDistance} from './visuals/geometry';
+import type {ProfileControls as SharedProfileControls} from './visuals/types';
 import {lineDistanceMeters,type RouteDocument} from '@the-mapper/engine';
 
-type ProfileControls={focusDistance(distance:number):boolean;clearHover():void};
+type ProfileControls=Pick<SharedProfileControls,'focusDistance'|'clearHover'>;
 // Resolve only the hit-tested active leg, at most once per animation frame.
 // This avoids scanning the entire route on every raw mouse event.
 export function bindProfileHover(map:any,getDocument:()=>RouteDocument,getControls:()=>ProfileControls|null){
@@ -29,8 +31,7 @@ export function bindProfileHover(map:any,getDocument:()=>RouteDocument,getContro
     }
     const leg=legs.get(String(feature.properties?.segmentId));
     if(!leg){clear();return;}
-    const visuals=(window as any).RetkiRouteVisuals;
-    const distance=leg.offset+visuals.nearestRouteDistance(leg.points,{lng:event.lngLat.lng,lat:event.lngLat.lat});
+    const distance=leg.offset+nearestRouteDistance(leg.points,{lng:event.lngLat.lng,lat:event.lngLat.lat});
     ownsCursor=controls.focusDistance(distance);
   };
   const move=(event:any)=>{pending=event;if(!frame)frame=requestAnimationFrame(inspect);};

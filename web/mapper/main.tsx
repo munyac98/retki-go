@@ -1,7 +1,9 @@
 import '../../internal/web/assets/route-flyover.css';
 import {activeCircuitLaps,circuitSections} from './circuit';
 import {bindMapCircuits} from './map-circuits';
-import '../../internal/web/assets/route-visuals.js';
+import {analyzeElevation} from './visuals/elevation-analysis';
+import {renderElevationProfile} from './visuals/elevation-profile';
+import type {ProfileControls} from './visuals/types';
 import {createRoot} from 'react-dom/client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {MAPBOX_STYLES} from '@the-mapper/mapbox';
@@ -22,7 +24,7 @@ import {editor,root,session,flattened,saveDocument,setRideType,currentRideType,r
 import './upstream/styles.css';
 import './retki.css';
 
-let activeMap:any=null, hoverMarker:any=null, activeProfileControls:any=null;
+let activeMap:any=null, hoverMarker:any=null, activeProfileControls:ProfileControls|null=null;
 let mapClimbs:ReturnType<typeof bindMapSlopes>|null=null,mapDescents:ReturnType<typeof bindMapSlopes>|null=null;
 type ElevationState = 'idle' | 'loading' | 'unavailable';
 let elevationState:ElevationState='loading';
@@ -110,15 +112,15 @@ function App(){
  const laps=activeCircuitLaps(document);
  const repeats=circuitSections(document);
  const points=useMemo(()=>flattened(document),[document.segments,document.activeVariantId]);
- const analysis=useMemo(()=>(window as any).RetkiRouteVisuals.analyzeElevation(points) as ElevationAnalysis|null,[points]);
+ const analysis=useMemo(()=>analyzeElevation(points),[points]);
  useEffect(()=>{mapClimbs?.update(analysis,showClimbs);mapDescents?.update(analysis,showDescents);},[analysis,showClimbs,showDescents]);
  const shape=geometryKey(document);
  const profile=useRef<HTMLDivElement>(null);
- const profileControls=useRef<any>(null);
+ const profileControls=useRef<ProfileControls|null>(null);
  useEffect(()=>editor.subscribe(()=>setDocument(editor.document)),[]);
  useEffect(()=>changeType(currentRideType(document)),[document.activeVariantId,document.extensions]);
  useEffect(()=>{setRange(null);setSelecting(false);setOpenPanel(null);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
- useEffect(()=>{if(!profile.current)return;profileControls.current=(window as any).RetkiRouteVisuals.renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),(p:any)=>{
+ useEffect(()=>{if(!profile.current)return;const controls=renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),p=>{
   if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new(window as any).mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  },{
@@ -131,12 +133,14 @@ function App(){
   onToggleDescents:()=>openInspector(descentsOpen?null:'descents'),descentsOpen,
   onToggleMapDescents:()=>setShowDescents(!showDescents),mapDescentsVisible:showDescents,
   onManageSections:toggleSections,sectionsOpen,
- });activeProfileControls=profileControls.current;},[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps,repeats]);
+ });profileControls.current=controls??null;activeProfileControls=profileControls.current;
+  return()=>{controls?.destroy();if(activeProfileControls===controls)activeProfileControls=null;if(profileControls.current===controls)profileControls.current=null;};
+ },[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps,repeats]);
  useEffect(()=>{
   const selected=document.sections.find(section=>section.id===selectedSectionId);
   const start=selected&&routeAnchorOffset(document,selected.start),end=selected&&routeAnchorOffset(document,selected.end);
   if(sectionsOpen && start!==undefined && end!==undefined)profileControls.current?.setSelection(start,end);
-  else if(!selecting)profileControls.current?.setSelection(null);
+  else if(!selecting)profileControls.current?.clearSelection();
  },[sectionsOpen,selectedSectionId,document.sections,points]);
  useEffect(()=>{
   const m=activeMap;if(!m)return;

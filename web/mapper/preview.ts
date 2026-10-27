@@ -1,7 +1,10 @@
 import {variantName} from "./variant-name";
 import {activeCircuitLaps,circuitSections} from './circuit';
 import {bindMapCircuits} from './map-circuits';
-import '../../internal/web/assets/route-visuals.js';
+import {analyzeElevation} from './visuals/elevation-analysis';
+import {renderElevationProfile} from './visuals/elevation-profile';
+import {renderSurfaceSummary} from './visuals/surface-summary';
+import type {ProfileControls} from './visuals/types';
 import { RouteEditor, routeElevationMetrics } from '@the-mapper/engine';
 import { createRouteRenderer } from './route-renderer';
 import { MapGlContributionRegistry } from '@the-mapper/map-gl';
@@ -28,10 +31,11 @@ if (container && payload) {
             editor.execute({ type: 'variant.select', variantId: selected }, { history: 'ignore' });
         let doc = { ...editor.document, geometryLocked: true };
         const contributions = new MapGlContributionRegistry();
-        let map: any = null, hover: any = null, popup: any = null, profileControls: any = null;
+        let map: any = null, hover: any = null, popup: any = null;
+        let profileControls:ProfileControls|undefined;
         let mapClimbs:ReturnType<typeof bindMapSlopes>|null=null,mapDescents:ReturnType<typeof bindMapSlopes>|null=null;
         let showMapClimbs=false,showMapDescents=false;
-        const visuals = (window as any).RetkiRouteVisuals;
+
         let flyover:{update():void;destroy():void}|undefined;
         let elevationRequest: AbortController | undefined;
         let elevationSegments = doc.segments;
@@ -61,7 +65,7 @@ if (container && payload) {
             const report = surfaceReport(doc) || meta?.path?.annotations?.surface;
             const summary = document.getElementById('public-route-surface-summary');
             session.setRouteAlternatives?.(surfaceOverlays(doc, reportFacts(doc, report) || []));
-            visuals.renderSurfaceSummary(report, summary,{repeats:activeCircuitLaps(doc)>1||circuitSections(doc).length>0});
+            renderSurfaceSummary(report, summary,{repeats:activeCircuitLaps(doc)>1||circuitSections(doc).length>0});
             if (summary)
                 summary.hidden = !report;
         };
@@ -79,7 +83,7 @@ if (container && payload) {
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls);
-                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { profileControls?.destroy();circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -143,11 +147,11 @@ if (container && payload) {
             const repeats=circuitSections(doc),meta=variants.find((v:any)=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
             if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;
-            analysis = routeElevationMetrics(doc) ? visuals.analyzeElevation(points) : null;
+            analysis = routeElevationMetrics(doc) ? analyzeElevation(points) : null;
             mapClimbs?.update(analysis,showMapClimbs);mapDescents?.update(analysis,showMapDescents);
             const profile = document.getElementById('public-route-elevation-profile');
             if (profile)
-                profileControls = visuals.renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
+                profileControls = renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
                     if (!p) {
                         hover?.remove();
                         hover = null;
@@ -180,7 +184,7 @@ if (container && payload) {
         const highlightId = 'retki-public-range';
         const clearHighlight = () => {
             selectedRange = '';
-            profileControls?.setSelection(NaN, NaN);
+            profileControls?.clearSelection();
             if (map?.getLayer(highlightId)) map.removeLayer(highlightId);
             if (map?.getSource(highlightId)) map.removeSource(highlightId);
         };

@@ -20,7 +20,7 @@ modules have explicit responsibilities:
 - `preview.ts`: read-only public-page host, stop details, profile and in-place variant navigation.
 
 The unused standalone builder/public renderer, integration-lab mode and provider/
-sprite demo controls have been removed. `route-visuals.js` retains elevation,
+sprite demo controls have been removed. `visuals/` contains shared, typed elevation,
 nearest-distance inspection and surface-summary helpers; route drawing belongs to
 the mapper. Reusable control styles live in `upstream/styles.css`; `retki.css`
 contains the app layout and Retki-specific tools. Neither needs a sibling checkout.

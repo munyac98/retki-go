@@ -1,17 +1,6 @@
-// Elevation analysis shapes produced by route-visuals.js, shared by the builder and the public preview.
-export type ElevationRange = {startM:number; endM:number; distanceM:number; ascentM:number; descentM:number; netM:number; grade:number};
-export type SlopeKind = 'climbs' | 'descents';
-export type ElevationSlope = ElevationRange & {gainM:number;lossM:number;maxGrade:number;maxGradeWindowM:number};
-export type ElevationAnalysis = {
-  total:number;
-  points: {lng:number; lat:number; elevation:number}[];
-  samples: {distance:number; elevation:number}[];
-  climbs: ElevationSlope[];
-  descents: ElevationSlope[];
-  sampleStepM:number;
-  range(start:number,end:number):ElevationRange|null;
-  at(distance:number):{point:{lng:number;lat:number};elevation:number};
-};
+import type {ElevationAnalysis} from './visuals/types';
+export type {ElevationRange,SlopeKind,ElevationSlope,ElevationAnalysis} from './visuals/types';
+
 // elevationRangeCoordinates returns the route coordinates between two distances, for highlighting on the map.
 export function elevationRangeCoordinates(analysis:ElevationAnalysis,start:number,end:number):[number,number][]{
   const first=analysis.at(start).point,last=analysis.at(end).point;

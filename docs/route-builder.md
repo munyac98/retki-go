@@ -401,3 +401,14 @@ document and projections together. Editing an uploaded GPX adopts the builder fo
 The projection boundary preserves variants, reverse traversal, marker data, external
 references, surface reports, circuit sections and supplied zero elevations. Stored
 graph validation, revision checks, authorization and create idempotency still apply.
+
+
+### Shared map visual modules
+
+Editor and public preview import elevation analysis, profile controls, terrain sampling
+and surface summaries directly from `web/mapper/visuals/`. The old global
+`window.RetkiRouteVisuals` and standalone asset were removed. Shared interfaces describe
+analysis samples, profile controls, terrain access and surface reports. Profiles expose
+explicit destruction and selection clearing, with observer/listener cleanup on replacement.
+The extracted modules retain bounded sampling, geometry-keyed analysis caching and
+cancellation behavior; this change does not add provider requests.
