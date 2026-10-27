@@ -59,6 +59,7 @@ templ consoleShell(view ConsoleView) {
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 			if view.Tab == "routes" {
 				<link rel="stylesheet" href={ asset("/assets/route-library.css") }/>
+				<script src={ asset("/assets/route-library.js") } defer></script>
 			}
 			<script src={ asset("/assets/console.js") } defer></script>
 			<script src={ asset("/assets/meetup.js") } defer></script>
@@ -354,20 +355,35 @@ templ consoleRoutes(view ConsoleView) {
 		</div>
 	</header>
 	<section class="route-library" aria-label="Route library">
-		<form class="route-library-tools" method="get" role="search" aria-label="Find routes">
-			<label>Search routes<input type="search" name="q" value={ view.RouteLibrary.Query.Search } maxlength="100" data-route-search placeholder="Search by name"/></label>
-			<label>Activity<select name="activity" data-route-activity><option value="" selected?={ view.RouteLibrary.Query.Activity == "" }>All activities</option><option value="road" selected?={ view.RouteLibrary.Query.Activity == "road" }>Road</option><option value="gravel" selected?={ view.RouteLibrary.Query.Activity == "gravel" }>Gravel</option><option value="mountain_bike" selected?={ view.RouteLibrary.Query.Activity == "mountain_bike" }>Mountain bike</option></select></label>
-			<label>Distance<select name="distance" data-route-distance><option value="" selected?={ view.RouteLibrary.Query.Distance == "" }>Any distance</option><option value="short" selected?={ view.RouteLibrary.Query.Distance == "short" }>Under 30 km</option><option value="medium" selected?={ view.RouteLibrary.Query.Distance == "medium" }>30–75 km</option><option value="long" selected?={ view.RouteLibrary.Query.Distance == "long" }>75 km and over</option></select></label>
-			<label>Sort<select name="sort" data-route-sort><option value="recent" selected?={ view.RouteLibrary.Query.Sort == "recent" }>Recently added</option><option value="name" selected?={ view.RouteLibrary.Query.Sort == "name" }>Name</option><option value="distance" selected?={ view.RouteLibrary.Query.Sort == "distance" }>Shortest first</option><option value="climbing" selected?={ view.RouteLibrary.Query.Sort == "climbing" }>Least climbing</option></select></label>
-			<div class="route-library-actions"><button type="submit" aria-label="Find routes"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5" stroke-linecap="round"></path></svg><span>Find routes</span></button><a class="button button--ghost" href={ templ.SafeURL("/manage/rides/" + view.Ride.Slug + "/routes") }>Clear</a></div>
+		<form id="route-library-search" class="route-library-tools" method="get" role="search" aria-label="Find routes">
+			<label class="route-library-search"><span class="visually-hidden">Search routes</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5" stroke-linecap="round"></path></svg><input type="search" name="q" value={ view.RouteLibrary.Query.Search } maxlength="100" data-route-search placeholder="Search your routes…" autocomplete="off" aria-controls="route-library-results"/></label>
+			<details class="route-library-filters">
+				<summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" stroke-linecap="round"></path></svg>Filters <span data-route-filter-count hidden?={ routeLibraryFilterCount(view.RouteLibrary.Query)==0 }>{ fmt.Sprint(routeLibraryFilterCount(view.RouteLibrary.Query)) }</span></summary>
+				<div class="route-library-filters__panel">
+					<label>Ride type<select name="activity" data-route-activity><option value="" selected?={ view.RouteLibrary.Query.Activity == "" }>Any ride type</option><option value="road" selected?={ view.RouteLibrary.Query.Activity == "road" }>Road</option><option value="gravel" selected?={ view.RouteLibrary.Query.Activity == "gravel" }>Gravel</option><option value="mountain_bike" selected?={ view.RouteLibrary.Query.Activity == "mountain_bike" }>Mountain bike</option></select></label>
+					<label>Distance<select name="distance" data-route-distance><option value="" selected?={ view.RouteLibrary.Query.Distance == "" }>Any distance</option><option value="short" selected?={ view.RouteLibrary.Query.Distance == "short" }>Under 30 km</option><option value="medium" selected?={ view.RouteLibrary.Query.Distance == "medium" }>30–75 km</option><option value="long" selected?={ view.RouteLibrary.Query.Distance == "long" }>75 km and over</option></select></label>
+				</div>
+			</details>
+			<label class="route-library-sort"><span class="visually-hidden">Sort routes</span><select name="sort" data-route-sort><option value="recent" selected?={ view.RouteLibrary.Query.Sort == "recent" }>Newest first</option><option value="name" selected?={ view.RouteLibrary.Query.Sort == "name" }>Name A–Z</option><option value="distance" selected?={ view.RouteLibrary.Query.Sort == "distance" }>Shortest first</option><option value="climbing" selected?={ view.RouteLibrary.Query.Sort == "climbing" }>Least climbing</option></select></label>
+			<button class="route-library-submit" type="submit">Find routes</button>
 		</form>
-		<p data-route-count role="status">{ fmt.Sprintf("%d routes on this page", len(view.Routes)) }</p>
-		if len(view.Routes) == 0 {
-			<p class="console-empty">No routes found. Try a different search or clear the filters.</p>
-		}
+		<p class="route-library-error" role="alert" hidden>Couldn’t update routes. Previous results are still shown. <button type="button" class="button--ghost">Try again</button></p>
+		<p class="route-library-feedback" data-route-loading role="status" hidden>Updating routes…</p>
+		<div id="route-library-results" data-route-results>
+			<div class="route-library-result-heading">
+				<p data-route-count role="status">{ routeLibraryResultLabel(view.RouteLibrary) }</p>
+				<a class="route-library-reset" data-route-reset href={ templ.SafeURL("/manage/rides/" + view.Ride.Slug + "/routes") } hidden?={ view.RouteLibrary.Query.Search=="" && routeLibraryFilterCount(view.RouteLibrary.Query)==0 && view.RouteLibrary.Query.Sort=="recent" }>Reset</a>
+			</div>
+			if len(view.Routes) == 0 {
+				if view.RouteLibrary.Query.Search!="" || routeLibraryFilterCount(view.RouteLibrary.Query)>0 {
+					<div class="console-empty"><h3>No matching routes</h3><p>Try another name or loosen the filters.</p><a data-route-reset href={ templ.SafeURL("/manage/rides/" + view.Ride.Slug + "/routes") }>Show all routes</a></div>
+				} else {
+					<div class="console-empty"><h3>Your routes start here</h3><p>Draw a route or import a GPX file to add it to this ride.</p></div>
+				}
+			}
 		<div class="console-routes">
 			for _, route := range view.Routes {
-				<article class="management-panel console-route" data-route-card data-name={ route.Name } data-activity={ route.RideType } data-distance={ fmt.Sprint(route.DistanceM) } data-climbing={ fmt.Sprint(route.ElevationGainM) }>
+				<article class="management-panel console-route" data-route-card>
 					<div class="console-route__visual">
 						<a class="console-route-preview" href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) } tabindex="-1" aria-hidden="true"><img src={ "/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/preview.svg" } alt="" loading="lazy" decoding="async" width="320" height="160"/></a>
 						<div class="console-route__badges">
@@ -393,6 +409,7 @@ templ consoleRoutes(view ConsoleView) {
 				</article>
 			}
 		</div>
+		if view.RouteLibrary.HasNext || view.RouteLibrary.Query.Page>1 {
 		<nav class="route-library-pagination" aria-label="Route pages">
 			if view.RouteLibrary.Query.Page > 1 {
 				<a class="button button--secondary" rel="prev" href={ templ.SafeURL(view.RouteLibrary.Query.URL("/manage/rides/"+view.Ride.Slug+"/routes", view.RouteLibrary.Query.Page-1)) }>Previous</a>
@@ -406,6 +423,8 @@ templ consoleRoutes(view ConsoleView) {
 				<span class="button button--secondary" aria-disabled="true">Next</span>
 			}
 		</nav>
+		}
+		</div>
 	</section>
 }
 
@@ -706,4 +725,20 @@ func repeatFormAction(view ConsoleView) string {
 		path += "/" + view.EditingSchedule.ID + "?edit_repeat=" + view.EditingSchedule.ID
 	}
 	return path
+}
+
+func routeLibraryFilterCount(q routelib.LibraryQuery) int {
+	count := 0
+	if q.Activity != "" { count++ }
+	if q.Distance != "" { count++ }
+	return count
+}
+
+func routeLibraryResultLabel(page routelib.LibraryPage) string {
+	count := len(page.Routes)
+	if count==0 { return "No routes" }
+	first := (page.Query.Page-1)*routelib.LibraryPageSize+1
+	if page.Query.Page>1 || page.HasNext { return fmt.Sprintf("Routes %d–%d", first, first+count-1) }
+	if count==1 { return "1 route" }
+	return fmt.Sprintf("%d routes",count)
 }

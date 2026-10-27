@@ -285,7 +285,7 @@ if (container && payload) {
             renderProfile();
             renderLegend();
             const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km${activeCircuitLaps(doc)>1?` · ${activeCircuitLaps(doc)} laps`:""}${circuitSections(doc).length?` · ${circuitSections(doc).map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`:''}`, climbing = `${meta.elevationGainMeters} m`;
-            for (const [selector, text] of [['[data-public-route-name]', variantName(meta.name)], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`], ['[data-public-distance]', distance], ['[data-public-climbing]', climbing]]) {
+            for (const [selector, text] of [['[data-public-route-name]', variantName(meta.name)], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`]]) {
                 const el = document.querySelector(selector);
                 if (el)
                     el.textContent = text;

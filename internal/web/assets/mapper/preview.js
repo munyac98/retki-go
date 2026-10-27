@@ -249,12 +249,7 @@ if (y && b) {
 				geometryLocked: !0
 			}, O?.remove(), q(), B.setDocument(w), B.fitToRoute(), H(), V();
 			let r = `${(t.distanceMeters / 1e3).toFixed(1)} km${n(w) > 1 ? ` · ${n(w)} laps` : ""}${i(w).length ? ` · ${i(w).map((e) => `${e.name || "Circuit"} ×${e.laps}`).join(" · ")}` : ""}`, a = `${t.elevationGainMeters} m`;
-			for (let [e, n] of [
-				["[data-public-route-name]", g(t.name)],
-				["[data-public-route-summary]", `${r} · ${a} climbing`],
-				["[data-public-distance]", r],
-				["[data-public-climbing]", a]
-			]) {
+			for (let [e, n] of [["[data-public-route-name]", g(t.name)], ["[data-public-route-summary]", `${r} · ${a} climbing`]]) {
 				let t = document.querySelector(e);
 				t && (t.textContent = n);
 			}

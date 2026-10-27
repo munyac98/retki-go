@@ -96,6 +96,8 @@ templ PublicRidePage(view PublicRideView) {
 		<div class="ride-grid">
 			<div class="ride-main">
 				if date := view.SelectedDate; date != nil {
+					{{ showDistance := (view.Route==nil || view.MapboxToken=="") && rideDistance(*date,view.Route)!="—" }}
+					{{ showClimbing := (view.Route==nil || view.MapboxToken=="") && rideClimbing(*date,view.Route)!="—" }}
 					<section id="ride-route" class="management-panel ride-route" aria-label="Route">
 						if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
 							<nav class="public-route-options" aria-label="Route variants">
@@ -142,11 +144,6 @@ templ PublicRidePage(view PublicRideView) {
 							</header>
 							if date.MeetupName != "" || date.MeetupAddress != "" {
 								<div class="ride-ticket__where">
-									if date.MeetupLatitude != nil && date.MeetupLongitude != nil && view.MapboxToken != "" {
-										<a class="ride-ticket__map" href={ templ.SafeURL(directionsURL(*date)) } target="_blank" rel="noopener">
-											<img src={ staticMapURL(*date, view.MapboxToken) } alt="Map of the meeting point" width="240" height="140" loading="lazy"/>
-										</a>
-									}
 									<div class="ride-ticket__place">
 										<h3>Meeting point</h3>
 										<strong>{ firstNonEmpty(date.MeetupName, date.MeetupAddress) }</strong>
@@ -165,13 +162,25 @@ templ PublicRidePage(view PublicRideView) {
 								}
 								<button class="button button--secondary" type="button" data-share>Share</button>
 							</div>
+							if showDistance || showClimbing || date.PaceKMH!=nil || len(date.RideTypes)>0 || date.DropPolicy!="" {
 							<ul class="ride-stats">
-								<li><span>Distance</span><strong data-public-distance>{ rideDistance(*date, view.Route) }</strong></li>
-								<li><span>Climbing</span><strong data-public-climbing>{ rideClimbing(*date, view.Route) }</strong></li>
-								<li><span>Pace</span><strong>{ ridePace(*date) }</strong></li>
-								<li><span>Terrain</span><strong>{ rideSurface(*date) }</strong></li>
-								<li><span>Group style</span><strong class={ "tag", dropTagClass(date.DropPolicy) }>{ dropLabel(date.DropPolicy) }</strong></li>
+								if showDistance {
+									<li><span>Distance</span><strong>{ rideDistance(*date, view.Route) }</strong></li>
+								}
+								if showClimbing {
+									<li><span>Climbing</span><strong>{ rideClimbing(*date, view.Route) }</strong></li>
+								}
+								if date.PaceKMH!=nil {
+									<li><span>Pace</span><strong>{ ridePace(*date) }</strong></li>
+								}
+								if len(date.RideTypes)>0 {
+									<li><span>Ride type</span><strong>{ rideTypesLabel(*date) }</strong></li>
+								}
+								if date.DropPolicy!="" {
+									<li><span>Group style</span><strong class={ "tag", dropTagClass(date.DropPolicy) }>{ dropLabel(date.DropPolicy) }</strong></li>
+								}
 							</ul>
+							}
 							if date.Notes != "" {
 								<blockquote class="ride-ticket__notes"><span>From the organizer</span><p>{ date.Notes }</p></blockquote>
 							}
@@ -266,11 +275,6 @@ func capitalize(value string) string {
 	return strings.ToUpper(value[:1]) + value[1:]
 }
 
-func staticMapURL(date rides.RideDate, token string) string {
-	return fmt.Sprintf("https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/pin-l+16181a(%[1]f,%[2]f)/%[1]f,%[2]f,14.5,0/480x280@2x?access_token=%[3]s",
-		*date.MeetupLongitude, *date.MeetupLatitude, url.QueryEscape(token))
-}
-
 func firstNonEmpty(values ...string) string {
 	for _, value := range values {
 		if value != "" {
@@ -314,7 +318,7 @@ func ridePace(date rides.RideDate) string {
 	return "—"
 }
 
-func rideSurface(date rides.RideDate) string {
+func rideTypesLabel(date rides.RideDate) string {
 	labels := make([]string, 0, len(date.RideTypes))
 	for _, rideType := range date.RideTypes {
 		labels = append(labels, rideTypeLabel(rideType))

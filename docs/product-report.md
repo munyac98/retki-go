@@ -27,6 +27,8 @@ A departure has one assigned saved route. That route can contain several variant
 
 People can browse public rides and cycling places without an account. Discovery includes map and calendar views, text search, and location-based filtering. Ride search covers the name, city and description; place search covers the name, city and address. Nearby searches use coordinates and a chosen radius rather than matching city names alone.
 
+Public ride details omit unfilled statistics and repeat route metrics only when no mapped route is assigned. Meeting-point directions remain available without an extra static-map request.
+
 The public ride page brings together the selected departure's time, meeting point, planned terrain, group style, notes and assigned route. Group styles distinguish no-drop, regroup and drop rides. Expected terrain can include several choices—road, gravel and mountain-bike trails—because a ride can be mixed. These are organizer descriptions, separate from measured surface analysis.
 
 The departure picker shows six dates at a time, grouped by month and year, with earlier/later paging. Paging preserves the displayed route and page position. Links identify a particular departure, including when there are multiple starts on the same day. Calendar subscription feeds are also available.

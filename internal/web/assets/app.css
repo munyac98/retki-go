@@ -445,8 +445,6 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .ride-ticket__heading h2 { margin: 0; font-size: 1.375rem; }
 .ride-ticket__time { margin: 0; color: var(--muted); font-size: var(--text-md); }
 .ride-ticket__where { display: flex; align-items: center; gap: 1rem; margin: 1.25rem var(--panel-inset) 0; }
-.ride-ticket__map { flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
-.ride-ticket__map img { display: block; width: 12rem; height: 7rem; object-fit: cover; }
 .ride-ticket__place { display: grid; gap: 0.1rem; min-width: 0; }
 .ride-ticket__place h3 { margin: 0 0 0.15rem; color: var(--muted); font-size: var(--text-xs); font-weight: 500; }
 .ride-ticket__place strong { font-size: 1rem; }
@@ -478,7 +476,6 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .ride-date.is-cancelled .ride-date__body strong { color: var(--muted); text-decoration: line-through; }
 @media (max-width: 899px) {
 	.ride-ticket__where { flex-direction: column; align-items: stretch; }
-	.ride-ticket__map img { width: 100%; height: 9rem; }
 	.ride-grid { grid-template-columns: minmax(0, 1fr); }
 	.ride-dates { position: static; }
 }

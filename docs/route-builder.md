@@ -300,7 +300,12 @@ editing its stops. Animation remains one setting across all variants.
 
 The route library has route-shape previews with elevation when available, name search, activity/distance filters,
 and name/distance/climbing sorting. Search, filters, and sorting run on the server across the whole library, with
-12 routes per page and Previous/Next links that retain the filters. Geometry is
+12 routes per page and Previous/Next links that retain the filters. Search updates after
+300 ms without typing; ride-type/distance filters and sorting apply immediately. Stale
+requests are cancelled. Inputs keep focus, the page stays in place and Back/Forward
+restores the search. Failed requests retain previous results and offer a retry. Native
+GET submission still works without JavaScript. Single-page libraries hide pagination;
+empty libraries and searches with no matches have separate messages. Geometry is
 not loaded for these metadata queries. Successful
 builder saves invalidate restored library pages, including returning with Back.
 The **Import GPX** menu keeps upload fields out of the card grid. Cards show named
@@ -345,3 +350,9 @@ A later storage cleanup should consolidate the legacy geometry and full mapper-d
 representations with explicit compatibility checks. This pass deliberately leaves saved
 route schemas unchanged. The map renderer and builder remain substantial modules;
 this cleanup does not make them fully decomposed.
+
+Public ride details omit empty statistics and duplicate distance/climbing when those
+are already shown with the mapped route. Manual metrics remain available for dates
+without a route. Ride type describes the organizer's intended activity, separate from
+surface detection. Meeting information and directions remain; the redundant paid
+static meeting-point thumbnail was removed.
