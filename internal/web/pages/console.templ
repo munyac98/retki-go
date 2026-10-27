@@ -361,7 +361,18 @@ templ consoleRoutes(view ConsoleView) {
 				<summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" stroke-linecap="round"></path></svg>Filters <span data-route-filter-count hidden?={ routeLibraryFilterCount(view.RouteLibrary.Query)==0 }>{ fmt.Sprint(routeLibraryFilterCount(view.RouteLibrary.Query)) }</span></summary>
 				<div class="route-library-filters__panel">
 					<label>Ride type<select name="activity" data-route-activity><option value="" selected?={ view.RouteLibrary.Query.Activity == "" }>Any ride type</option><option value="road" selected?={ view.RouteLibrary.Query.Activity == "road" }>Road</option><option value="gravel" selected?={ view.RouteLibrary.Query.Activity == "gravel" }>Gravel</option><option value="mountain_bike" selected?={ view.RouteLibrary.Query.Activity == "mountain_bike" }>Mountain bike</option></select></label>
-					<label>Distance<select name="distance" data-route-distance><option value="" selected?={ view.RouteLibrary.Query.Distance == "" }>Any distance</option><option value="short" selected?={ view.RouteLibrary.Query.Distance == "short" }>Under 30 km</option><option value="medium" selected?={ view.RouteLibrary.Query.Distance == "medium" }>30–75 km</option><option value="long" selected?={ view.RouteLibrary.Query.Distance == "long" }>75 km and over</option></select></label>
+					<fieldset class="route-distance" data-distance-range>
+						<legend>Distance</legend>
+						<div class="route-distance__bound">
+							<label for="route-min-km">At least</label><span><input id="route-min-km" name="min_km" type="number" min="0" max="10000" step="1" value={ fmt.Sprint(view.RouteLibrary.Query.MinKM) } aria-label="Minimum distance in kilometres"/> km</span>
+							<input class="route-distance__slider" type="range" min="0" max="500" step="1" value={ fmt.Sprint(min(500,view.RouteLibrary.Query.MinKM)) } aria-label="Minimum distance slider" data-distance-min hidden/>
+						</div>
+						<div class="route-distance__bound">
+							<label for="route-max-km">Up to</label><span><input id="route-max-km" name="max_km" type="number" min="0" max="10000" step="1" value={ optionalDistanceKM(view.RouteLibrary.Query.MaxKM) } placeholder="Any" aria-label="Maximum distance in kilometres"/> km</span>
+							<input class="route-distance__slider" type="range" min="0" max="500" step="1" value="500" aria-label="Maximum distance slider" data-distance-max hidden/>
+						</div>
+						<button type="button" class="route-distance__clear" data-distance-clear hidden>Any distance</button>
+					</fieldset>
 				</div>
 			</details>
 			<label class="route-library-sort"><span class="visually-hidden">Sort routes</span><select name="sort" data-route-sort><option value="recent" selected?={ view.RouteLibrary.Query.Sort == "recent" }>Newest first</option><option value="name" selected?={ view.RouteLibrary.Query.Sort == "name" }>Name A–Z</option><option value="distance" selected?={ view.RouteLibrary.Query.Sort == "distance" }>Shortest first</option><option value="climbing" selected?={ view.RouteLibrary.Query.Sort == "climbing" }>Least climbing</option></select></label>
@@ -730,7 +741,7 @@ func repeatFormAction(view ConsoleView) string {
 func routeLibraryFilterCount(q routelib.LibraryQuery) int {
 	count := 0
 	if q.Activity != "" { count++ }
-	if q.Distance != "" { count++ }
+	if q.MinKM>0 || q.MaxKM>0 { count++ }
 	return count
 }
 
@@ -741,4 +752,9 @@ func routeLibraryResultLabel(page routelib.LibraryPage) string {
 	if page.Query.Page>1 || page.HasNext { return fmt.Sprintf("Routes %d–%d", first, first+count-1) }
 	if count==1 { return "1 route" }
 	return fmt.Sprintf("%d routes",count)
+}
+
+func optionalDistanceKM(value int) string {
+	if value==0 { return "" }
+	return fmt.Sprint(value)
 }

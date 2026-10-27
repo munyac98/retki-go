@@ -301,7 +301,10 @@ editing its stops. Animation remains one setting across all variants.
 The route library has route-shape previews with elevation when available, name search, activity/distance filters,
 and name/distance/climbing sorting. Search, filters, and sorting run on the server across the whole library, with
 12 routes per page and Previous/Next links that retain the filters. Search updates after
-300 ms without typing; ride-type/distance filters and sorting apply immediately. Stale
+300 ms without typing; ride-type filters and sorting apply immediately. Distance uses minimum/maximum kilometre
+sliders with exact numeric inputs; a blank maximum means no upper limit. Slider movement
+is debounced, and releasing a handle applies the range. Distance bounds are inclusive
+and remain in pagination links and browser history. Stale
 requests are cancelled. Inputs keep focus, the page stays in place and Back/Forward
 restores the search. Failed requests retain previous results and offer a retry. Native
 GET submission still works without JavaScript. Single-page libraries hide pagination;

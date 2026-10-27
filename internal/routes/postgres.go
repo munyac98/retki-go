@@ -62,10 +62,9 @@ func (store *PostgresStore) listRouteMetadata(ctx context.Context, userID, rideI
 	rows, err := store.pool.Query(ctx, routeLibrarySelect+`
  AND ($4='' OR strpos(lower(routes.name),lower($4))>0)
  AND ($5='' OR routes.ride_type=$5)
- AND ($6='' OR ($6='short' AND routes.distance_m<30000)
- OR ($6='medium' AND routes.distance_m>=30000 AND routes.distance_m<75000)
- OR ($6='long' AND routes.distance_m>=75000))
- ORDER BY `+order+` LIMIT $7 OFFSET $8`, userID, rideID, admin, q.Search, q.Activity, q.Distance, limit, offset)
+ AND ($6=0 OR routes.distance_m >= $6::bigint*1000)
+ AND ($7=0 OR routes.distance_m <= $7::bigint*1000)
+ ORDER BY `+order+` LIMIT $8 OFFSET $9`, userID, rideID, admin, q.Search, q.Activity, q.MinKM, q.MaxKM, limit, offset)
 	if err != nil {
 		return nil, err
 	}

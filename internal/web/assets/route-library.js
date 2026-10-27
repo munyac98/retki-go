@@ -7,13 +7,34 @@
  const loading = document.querySelector('[data-route-loading]');
  const filters = form.querySelector('.route-library-filters');
  const upload = document.getElementById('upload-gpx');
+ const minimum = form.elements.min_km;
+ const maximum = form.elements.max_km;
+ const minimumSlider = form.querySelector('[data-distance-min]');
+ const maximumSlider = form.querySelector('[data-distance-max]');
+ const clearDistance = form.querySelector('[data-distance-clear]');
+ const distanceValue = input => Math.max(0, Math.min(10000, Number(input.value) || 0));
+ function syncDistance(changed, preserveScale = false) {
+  let low = distanceValue(minimum), high = distanceValue(maximum);
+  if (high && low > high) { if (changed === maximum) low = high; else high = low; }
+  minimum.value = String(low);
+  maximum.value = high ? String(high) : '';
+  const ceiling = preserveScale ? Number(maximumSlider.max) : Math.min(10000, Math.max(500, Math.ceil((Math.max(low, high) + 1) / 100) * 100));
+  minimumSlider.max = maximumSlider.max = String(ceiling);
+  minimumSlider.value = String(low);
+  maximumSlider.value = String(high || ceiling);
+  minimumSlider.setAttribute('aria-valuetext', `${low} kilometres`);
+  maximumSlider.setAttribute('aria-valuetext', high ? `${high} kilometres` : 'No maximum');
+  clearDistance.hidden = !low && !high;
+ }
+ syncDistance();
+ minimumSlider.hidden = maximumSlider.hidden = false;
  let results = document.querySelector('[data-route-results]');
  let request, timer, composing = false;
  let renderedURL = location.href;
  form.dataset.enhanced = 'true';
 
  function updateFilterCount() {
-  const count = ['activity', 'distance'].filter(name => form.elements[name].value).length;
+  const count = Number(Boolean(form.elements.activity.value)) + Number(distanceValue(minimum) > 0 || distanceValue(maximum) > 0);
   const badge = form.querySelector('[data-route-filter-count]');
   badge.textContent = String(count);
   badge.hidden = !count;
@@ -22,7 +43,7 @@
   const url = new URL(location.pathname, location.origin);
   for (const [name, value] of new FormData(form)) {
    const text = String(value).trim();
-   if (text && !(name === 'sort' && text === 'recent')) url.searchParams.set(name, text);
+   if (text && !(name === 'sort' && text === 'recent') && !(['min_km', 'max_km'].includes(name) && Number(text) === 0)) url.searchParams.set(name, text);
   }
   return url;
  }
@@ -30,6 +51,7 @@
   clearTimeout(timer);
   request?.abort();
   request = undefined;
+  busy(false);
  }
  function busy(value) {
   results.setAttribute('aria-busy', String(value));
@@ -86,15 +108,27 @@
  });
  search.addEventListener('compositionstart', () => { composing = true; cancel(); });
  search.addEventListener('compositionend', () => { composing = false; schedule(300); });
+ for (const [slider, field] of [[minimumSlider, minimum], [maximumSlider, maximum]]) {
+  slider.addEventListener('input', () => {
+   field.value = slider === maximumSlider && slider.value === slider.max ? '' : slider.value;
+   syncDistance(field, true);
+   schedule(300);
+  });
+  slider.addEventListener('change', () => schedule());
+  field.addEventListener('input', cancel);
+  field.addEventListener('change', () => { if (field.validity.valid) { syncDistance(field); schedule(); } });
+ }
+ clearDistance.addEventListener('click', () => { minimum.value = '0'; maximum.value = ''; syncDistance(); schedule(); });
  form.addEventListener('change', event => { if (event.target instanceof HTMLSelectElement) schedule(); });
- form.addEventListener('submit', event => { event.preventDefault(); if (!composing) void load(formURL()); });
+ form.addEventListener('submit', event => { event.preventDefault(); if (!composing) { syncDistance(window.document.activeElement); void load(formURL()); } });
  error.querySelector('button').addEventListener('click', () => void load(formURL()));
  document.querySelector('.route-library').addEventListener('click', event => {
   const link = event.target.closest('[data-route-reset], .route-library-pagination a');
   if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (link.hasAttribute('data-route-reset')) {
-   for (const name of ['q', 'activity', 'distance', 'sort']) form.elements[name].value = name === 'sort' ? 'recent' : '';
+   for (const name of ['q', 'activity', 'min_km', 'max_km', 'sort']) form.elements[name].value = name === 'sort' ? 'recent' : '';
+   syncDistance();
    updateFilterCount();
    filters.open = false;
   }
@@ -102,7 +136,8 @@
  });
  window.addEventListener('popstate', () => {
   const url = new URL(location.href);
-  for (const name of ['q', 'activity', 'distance', 'sort']) form.elements[name].value = url.searchParams.get(name) || (name === 'sort' ? 'recent' : '');
+  for (const name of ['q', 'activity', 'min_km', 'max_km', 'sort']) form.elements[name].value = url.searchParams.get(name) || (name === 'sort' ? 'recent' : '');
+  syncDistance();
   updateFilterCount();
   void load(url, false);
  });

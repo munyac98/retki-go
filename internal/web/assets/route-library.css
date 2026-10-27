@@ -65,3 +65,13 @@
  .route-library-filters__panel { right: auto; left: 0; max-width: calc(100vw - 3rem); }
 }
 @media(forced-colors:active) { .route-library-tools select { appearance: auto; background-image: none; } }
+
+.route-distance { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: .9rem 0 0; border: 0; border-top: 1px solid var(--border); }
+.route-distance legend { padding: 0 .4rem 0 0; font-size: var(--text-xs); color: var(--muted); }
+.route-distance__bound { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .2rem .75rem; }
+.route-distance__bound > label { font-size: var(--text-md); color: var(--ink); }
+.route-distance__bound > span { display: flex; align-items: center; gap: .4rem; font-size: var(--text-xs); color: var(--muted); }
+.route-library-tools .route-distance input[type="number"] { width: 5rem; min-width: 0; height: 36px; padding: .4rem .5rem; text-align: right; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.route-library-tools .route-distance__slider { grid-column: 1 / -1; width: 100%; min-width: 0; height: 32px; margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; accent-color: var(--route); cursor: pointer; }
+.route-distance__clear { justify-self: start; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--route); font-size: var(--text-xs); text-decoration: underline; text-underline-offset: 3px; }
+.route-library [hidden] { display: none !important; }

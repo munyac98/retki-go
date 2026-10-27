@@ -10,8 +10,8 @@ import (
 const LibraryPageSize = 12
 
 type LibraryQuery struct {
-	Search, Activity, Distance, Sort string
-	Page                             int
+	Search, Activity, Sort string
+	MinKM, MaxKM, Page     int
 }
 
 func (q LibraryQuery) Normalize() LibraryQuery {
@@ -24,10 +24,10 @@ func (q LibraryQuery) Normalize() LibraryQuery {
 	default:
 		q.Activity = ""
 	}
-	switch q.Distance {
-	case "short", "medium", "long":
-	default:
-		q.Distance = ""
+	q.MinKM = max(0, min(10000, q.MinKM))
+	q.MaxKM = max(0, min(10000, q.MaxKM))
+	if q.MaxKM > 0 && q.MinKM > q.MaxKM {
+		q.MinKM, q.MaxKM = q.MaxKM, q.MinKM
 	}
 	switch q.Sort {
 	case "name", "distance", "climbing":
@@ -51,8 +51,11 @@ func (q LibraryQuery) URL(path string, page int) string {
 	if q.Activity != "" {
 		values.Set("activity", q.Activity)
 	}
-	if q.Distance != "" {
-		values.Set("distance", q.Distance)
+	if q.MinKM > 0 {
+		values.Set("min_km", strconv.Itoa(q.MinKM))
+	}
+	if q.MaxKM > 0 {
+		values.Set("max_km", strconv.Itoa(q.MaxKM))
 	}
 	if q.Sort != "recent" && q.Sort != "" {
 		values.Set("sort", q.Sort)

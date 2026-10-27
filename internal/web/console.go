@@ -97,7 +97,9 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 	}
 	if tab == "routes" {
 		page, _ := strconv.Atoi(request.URL.Query().Get("page"))
-		q := routelib.LibraryQuery{Search: request.URL.Query().Get("q"), Activity: request.URL.Query().Get("activity"), Distance: request.URL.Query().Get("distance"), Sort: request.URL.Query().Get("sort"), Page: page}
+		minimum, _ := strconv.Atoi(request.URL.Query().Get("min_km"))
+		maximum, _ := strconv.Atoi(request.URL.Query().Get("max_km"))
+		q := routelib.LibraryQuery{Search: request.URL.Query().Get("q"), Activity: request.URL.Query().Get("activity"), MinKM: minimum, MaxKM: maximum, Sort: request.URL.Query().Get("sort"), Page: page}
 		view.RouteLibrary, err = handlers.routeService.ListLibrary(ctx, user.ID, ride.ID, admin, q)
 		view.Routes = view.RouteLibrary.Routes
 	} else {
