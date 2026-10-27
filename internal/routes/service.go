@@ -199,6 +199,18 @@ func (service *Service) Update(ctx context.Context, userID, rideID, routeID, nam
 	if err != nil {
 		return SavedRoute{}, err
 	}
+	existing, err := service.store.GetForRide(ctx, userID, rideID, routeID, platformAdmin)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	var envelope RouteVariants
+	if json.Unmarshal(existing.Variants, &envelope) == nil && envelope.Version == 2 {
+		projection, err := updateMapperMetadata(envelope.MapperDocument, name, rideType)
+		if err != nil {
+			return SavedRoute{}, err
+		}
+		return service.UpdateDrawn(ctx, userID, rideID, routeID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, existing.Revision, platformAdmin, projection.Variants)
+	}
 	return service.store.Update(ctx, userID, rideID, routeID, name, rideType, platformAdmin)
 }
 

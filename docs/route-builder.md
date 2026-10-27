@@ -349,9 +349,8 @@ GPX tools and surface-request lifecycle now live outside the main builder compon
 Route-library styles load only on its console page. Surface cancellation, delayed background
 checks and explicit retries remain in place; no extra service or dependency was added.
 
-A later storage cleanup should consolidate the legacy geometry and full mapper-document
-representations with explicit compatibility checks. This pass deliberately leaves saved
-route schemas unchanged. The map renderer and builder remain substantial modules;
+The later canonical-document cleanup below replaces duplicate modern write
+representations while retaining legacy reads and derived geometry caches. The map renderer and builder remain substantial modules;
 this cleanup does not make them fully decomposed.
 
 Public ride details omit empty statistics and duplicate distance/climbing when those
@@ -386,3 +385,19 @@ refreshing the page. Baselines store only ID/revision; older full-route baseline
 remain readable. Edits made during a save remain dirty and are persisted under the
 saved identity. Save success tracks the document actually sent, rather than later
 edits. Local storage failure does not undo a successful server save.
+
+
+### Canonical saved documents
+
+New builder saves send one mapper document. The server validates its graph and
+projects primary metadata, export geometry, circuit totals, annotations and variant
+summaries. Version-2 envelopes store the shared graph without duplicate active-path
+geometry or per-variant path snapshots. The frontend storage adapter reconstructs
+the active editing view. Primary geometry columns remain derived read caches for
+thumbnails and exports. Version-1/geometry-only records remain readable and migrate
+when saved; there is no bulk rewrite. Metadata-only edits also update the canonical
+document and projections together. Editing an uploaded GPX adopts the builder format.
+
+The projection boundary preserves variants, reverse traversal, marker data, external
+references, surface reports, circuit sections and supplied zero elevations. Stored
+graph validation, revision checks, authorization and create idempotency still apply.

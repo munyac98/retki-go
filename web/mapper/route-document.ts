@@ -1,5 +1,5 @@
 import { geometryKey } from "./surfaces";
-import { createRouteDocument, coordinate, coordinateDistanceMeters, lineDistanceMeters, routeDistanceMeters, routeOffsetAnchor, type RouteDocument } from '@the-mapper/engine';
+import { createRouteDocument, coordinate, coordinateDistanceMeters, lineDistanceMeters, routeDistanceMeters, routeOffsetAnchor, routeVariantSegments, type RouteDocument } from '@the-mapper/engine';
 // One storage boundary for editor and public preview. Geometry-only uploads and
 // stored variant paths become the same graph; rendering never has a fallback engine.
 const id = () => crypto.randomUUID();
@@ -65,7 +65,7 @@ export function fromLegacy(source: any, documentID: string): RouteDocument {
 }
 export function documentFromSavedRoute(initial: any, documentID = initial?.ID || "new"): RouteDocument {
     if (initial?.Variants?.mapperDocument)
-        return initial.Variants.mapperDocument;
+        return initial.Variants.version===2 ? hydrateRouteDocument(initial.Variants.mapperDocument) : {...initial.Variants.mapperDocument,name:initial.Name||initial.Variants.mapperDocument.name};
     const key = documentID;
     let doc: any = fromLegacy(initial || {}, key);
     if (initial?.Variants?.version === 1 && initial.Variants.variants?.length) {
@@ -81,4 +81,21 @@ export function documentFromSavedRoute(initial: any, documentID = initial?.ID ||
 }
 export function flattened(doc: RouteDocument) {
     return doc.segments.flatMap((s, i) => s.geometry.coordinates.slice(i ? 1 : 0).map((c, j) => point(c, s.elevations?.[j + (i ? 1 : 0)])));
+}
+
+/** Stored graph documents omit the duplicate active editing snapshot. */
+export function compactRouteDocument(document:RouteDocument):RouteDocument {
+ if(!document.variants?.length||!document.variantNetwork)return document;
+ return {...document,waypoints:[],segments:[],sections:[],markers:[]};
+}
+
+export function hydrateRouteDocument(document:RouteDocument):RouteDocument {
+ const active=document.variants?.find(variant=>variant.id===document.activeVariantId);
+ if(!active||!document.variantNetwork)return document;
+ const waypoints=new Map(document.variantNetwork.waypoints.map(waypoint=>[waypoint.id,waypoint]));
+ return {...document,closed:active.closed??false,geometryLocked:active.geometryLocked??false,
+  waypoints:(active.waypointIds||[]).flatMap(id=>{const waypoint=waypoints.get(id);return waypoint?[waypoint]:[];}),
+  segments:routeVariantSegments(active,document.variantNetwork),sections:active.sections||[],markers:active.markers||[],
+  style:{...active.style,gradientAnimation:document.style.gradientAnimation},
+ };
 }

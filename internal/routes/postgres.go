@@ -177,11 +177,11 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, r
 func (store *PostgresStore) UpdateDrawn(ctx context.Context, userID, rideID, routeID string, route SavedRoute, platformAdmin bool) (SavedRoute, error) {
 	err := store.pool.QueryRow(ctx, `
 		UPDATE saved_routes routes
-		SET name = $5, ride_type = $6, geometry = $7, waypoints = $8, annotations = $9,
+		SET name = $5, ride_type = $6, source_type = 'drawn', geometry = $7, waypoints = $8, annotations = $9,
 		    distance_m = $10, elevation_gain_m = $11, alternatives = COALESCE($12::jsonb, routes.alternatives), updated_at = now()
 		FROM rides
 		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
-		  AND routes.revision = $13 AND routes.source_type = 'drawn' AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
+		  AND routes.revision = $13 AND routes.source_type IN ('drawn','gpx') AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
 		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
 		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
 		  ))

@@ -60,6 +60,7 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 		return
 	}
 	input, err := decodeJSONBody[struct {
+		Document    json.RawMessage  `json:"document"`
 		CreationKey string           `json:"creationKey"`
 		Revision    int64            `json:"revision"`
 		Name        string           `json:"name"`
@@ -72,6 +73,16 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 	if err != nil {
 		writeJSONError(response, http.StatusBadRequest, "Check the route and try again.")
 		return
+	}
+	if len(input.Document) > 0 && string(input.Document) != "null" {
+		projection, err := routelib.ProjectMapperDocument(input.Document, input.RideType)
+		if err != nil {
+			writeJSONError(response, http.StatusUnprocessableEntity, "Complete each route variant and repair any circuit ranges before saving.")
+			return
+		}
+		input.Name, input.RideType = projection.Name, projection.RideType
+		input.Points, input.Waypoints = projection.Points, projection.Waypoints
+		input.Annotations, input.Variants = projection.Annotations, projection.Variants
 	}
 	var route routelib.SavedRoute
 	status := http.StatusCreated

@@ -13,7 +13,8 @@ type RouteVariant struct {
 	ID              string      `json:"id"`
 	Name            string      `json:"name"`
 	SourceVariantID string      `json:"sourceVariantId,omitempty"`
-	Path            VariantPath `json:"path"`
+	Path            VariantPath `json:"path,omitzero"`
+	RideType        string      `json:"rideType,omitempty"`
 	DistanceM       int         `json:"distanceMeters"`
 	ElevationGainM  int         `json:"elevationGainMeters"`
 }
@@ -24,6 +25,7 @@ type VariantPath struct {
 	Annotations json.RawMessage `json:"annotations"`
 }
 type RouteVariants struct {
+	RideType        string          `json:"rideType,omitempty"`
 	MapperDocument  json.RawMessage `json:"mapperDocument,omitempty"`
 	Version         int             `json:"version"`
 	ActiveVariantID string          `json:"activeVariantId"`
@@ -35,8 +37,21 @@ func normalizeVariants(inputs []json.RawMessage, name, rideType string, points, 
 		return nil, nil
 	}
 	var doc RouteVariants
-	if json.Unmarshal(inputs[0], &doc) != nil || doc.Version != 1 || len(doc.Variants) < 1 || len(doc.Variants) > 12 {
+	if json.Unmarshal(inputs[0], &doc) != nil || (doc.Version != 1 && doc.Version != 2) || len(doc.Variants) < 1 || len(doc.Variants) > 12 {
 		return nil, ErrInvalidInput
+	}
+	if doc.Version == 2 {
+		projection, err := ProjectMapperDocument(doc.MapperDocument, doc.RideType)
+		if err != nil {
+			return nil, err
+		}
+		// Cached primary data must be a projection of this very document.
+		left, _ := json.Marshal(VariantPath{Points: points, Waypoints: waypoints, RideType: rideType, Annotations: annotations})
+		right, _ := json.Marshal(VariantPath{Points: projection.Points, Waypoints: projection.Waypoints, RideType: projection.RideType, Annotations: projection.Annotations})
+		if name != projection.Name || string(left) != string(right) {
+			return nil, ErrInvalidInput
+		}
+		return projection.Variants, nil
 	}
 	// Keep A consistent with the primary public route, regardless of the open variant.
 	doc.Variants[0].Name = name
@@ -76,7 +91,7 @@ func normalizeVariants(inputs []json.RawMessage, name, rideType string, points, 
 // VariantOptions ignores legacy alternatives, whose imported shape is different.
 func (route SavedRoute) VariantOptions() []RouteVariant {
 	var doc RouteVariants
-	if json.Unmarshal(route.Variants, &doc) != nil || doc.Version != 1 || len(doc.Variants) > 12 {
+	if json.Unmarshal(route.Variants, &doc) != nil || (doc.Version != 1 && doc.Version != 2) || len(doc.Variants) > 12 {
 		return nil
 	}
 	if len(doc.Variants) > 0 && (route.VariantID == "" || route.VariantID == doc.Variants[0].ID) {
@@ -94,6 +109,17 @@ func (route SavedRoute) WithVariant(id string) (SavedRoute, error) {
 		if index == 0 && route.VariantID == "" {
 			route.VariantID = id
 			return route, nil
+		}
+		var envelope RouteVariants
+		if json.Unmarshal(route.Variants, &envelope) == nil && envelope.Version == 2 {
+			document, err := decodeMapper(envelope.MapperDocument)
+			if err != nil {
+				return SavedRoute{}, err
+			}
+			variant.Path, err = document.projectPath(variant.ID, envelope.RideType)
+			if err != nil {
+				return SavedRoute{}, err
+			}
 		}
 		geometry, err := encodeGeometry(variant.Path.Points)
 		if err != nil {
