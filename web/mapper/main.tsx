@@ -18,7 +18,7 @@ import {ElevationInspector} from './ElevationInspector';
 import {elevationRangeCoordinates,type ElevationAnalysis} from './elevation-range';
 import {RouteBuilder} from './upstream/editor/RouteBuilder';
 import {createRouteRenderer} from './route-renderer';
-import {editor,root,initial,flattened,saveDocument,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
+import {editor,root,session,flattened,saveDocument,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
 import './upstream/styles.css';
 import './retki.css';
 
@@ -173,7 +173,7 @@ function App(){
   setSaving(true);setMessage('');setSaveNoticeOpen(true);
   setSaveFeedback({kind:'saving',title:'Saving route…',detail:'Saving your route and all variants.'});
   try{
-   const result=await saveDocument(saveConflict);setSaveConflict(false);savedSnapshot.current=editor.document;
+   const result=await saveDocument(saveConflict);setSaveConflict(false);savedSnapshot.current=result.savedDocument;
    setSaveFeedback(result.changedDuringSave
     ?{kind:'warning',title:'Saved — newer edits need saving',detail:'Your earlier changes were saved. Save again to keep the edits made while saving.'}
     :{kind:'success',title:'Route saved',detail:'All variants and changes have been saved.'});
@@ -183,7 +183,7 @@ function App(){
   }finally{setSaving(false);}
  }
  const saveIcon=saveFeedback&&<span className={`retki-save-icon retki-save-icon--${saveFeedback.kind}`} aria-hidden="true">{saveFeedback.kind==='saving'?<span className="retki-save-spinner"/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{saveFeedback.kind==='success'?<path d="m5 12 4 4L19 6"/>:<><path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></>}</svg>}</span>;
- const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{initial?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
+ const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{session.routeID?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
  const routingPreferences=<div className="routing-preferences"><label>Routing preference<select aria-label="Routing preference" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Prefer paved roads</option><option value="gravel">Mixed roads and trails</option><option value="mountain_bike">Mountain bike trails</option></select></label><p className="control-hint">Chooses roads for new or recalculated legs. Actual surfaces are detected from map data; missing tags stay unknown.</p></div>;
  const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}</>;
  const mapTools=<><label>Map<span className="map-theme-select"><select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;

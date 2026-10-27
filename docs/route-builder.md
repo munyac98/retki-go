@@ -374,3 +374,15 @@ layer. Split routes share one GeoJSON source and use a filtered gradient layer p
 piece, because [Mapbox line gradients](https://docs.mapbox.com/style-spec/reference/layers/#line-gradient)
 measure progress per feature and do not support data-driven gradient expressions.
 Static gradients use the same continuous ranges. No routing or surface request is added.
+
+
+### Save and draft ownership
+
+The host bootstraps one `RouteSession`; it owns the saved route ID/revision,
+creation idempotency key, in-flight save and local draft lifecycle. Encoding and
+provider adapters are separate modules. New-route drafts require an explicit
+restore choice. Drafts based on older revisions require a copy, including after
+refreshing the page. Baselines store only ID/revision; older full-route baselines
+remain readable. Edits made during a save remain dirty and are persisted under the
+saved identity. Save success tracks the document actually sent, rather than later
+edits. Local storage failure does not undo a successful server save.

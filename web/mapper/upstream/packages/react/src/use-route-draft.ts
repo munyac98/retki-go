@@ -28,7 +28,9 @@ export function useRouteDraft(
       unsubscribe = editor.subscribe((document) => {
         if (saveTimer) clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
-          void store.save(document).catch(() => {
+          void store.save(document).then(() => {
+            if (!disposed) setStatus(previous => previous === "error" ? "ready" : previous);
+          }).catch(() => {
             if (!disposed) setStatus("error");
           });
         }, debounceMs);
