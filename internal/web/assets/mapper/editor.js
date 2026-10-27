@@ -1,4 +1,4 @@
-import { A as e, B as t, C as n, D as r, E as i, F as a, G as o, H as s, I as c, K as l, L as u, M as d, N as f, O as p, P as m, R as h, S as g, T as _, U as v, V as y, W as b, _ as x, a as S, b as ee, c as C, d as te, f as ne, g as re, h as w, i as ie, j as ae, k as oe, l as T, m as E, n as D, o as se, p as ce, q as O, r as le, s as k, t as A, u as j, v as ue, w as de, x as fe, y as pe, z as me } from "./route-renderer-BzStS-dT.js";
+import { A as e, B as t, C as n, D as r, E as i, F as a, G as o, H as s, I as c, K as l, L as u, M as d, N as f, O as p, P as m, R as h, S as g, T as _, U as v, V as y, W as b, _ as x, a as S, b as ee, c as C, d as te, f as ne, g as re, h as w, i as ie, j as ae, k as oe, l as T, m as E, n as D, o as se, p as ce, q as O, r as le, s as k, t as A, u as j, v as ue, w as de, x as fe, y as pe, z as me } from "./route-renderer-y-R1xTql.js";
 import { a as he, c as ge, i as _e, l as ve, n as ye, o as be, r as xe, s as M, t as Se, u as Ce } from "./src-DXkpWk1i.js";
 //#region \0rolldown/runtime.js
 var we = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports);
@@ -14073,6 +14073,7 @@ function Ua({ contextActions: e = Ha, createRenderer: t, panelHeader: n, routing
 	} : Ga(c, M.status, w), Le = (0, P.useMemo)(() => {
 		let e = oe ? (c.variants ?? []).flatMap((e) => e.id === c.activeVariantId ? [] : ve(e, c.variantNetwork).map((t, n) => ({
 			id: `variant:${e.id}:${n}`,
+			gradientGroup: `variant:${e.id}`,
 			geometry: t,
 			style: e.style ?? { color: e.color },
 			label: n === 0 ? j(e.name) : ""
@@ -14082,6 +14083,7 @@ function Ua({ contextActions: e = Ha, createRenderer: t, panelHeader: n, routing
 			let a = c.variants?.find(({ id: t }) => t === e.id);
 			return ve(e, c.variantNetwork).map((t, n) => ({
 				id: `branch:${e.id}:${n}`,
+				gradientGroup: `branch:${e.id}`,
 				geometry: t,
 				style: a?.style ?? { color: a?.color ?? "#f59e0b" },
 				label: n === 0 ? `Use ${j(e.name)}` : ""

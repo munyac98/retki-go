@@ -20,7 +20,7 @@ import {
   type StyleSpecification,
   type SymbolLayerSpecification,
 } from "maplibre-gl";
-import { toMapGlLineGradient } from "./route-line-style.js";
+import { lineProgressRanges, toMapGlLineGradient, type LineProgressRange } from "./route-line-style.js";
 import {
   markerGeoJson,
   sectionBoundaryGeoJson,
@@ -187,7 +187,11 @@ class MapGlRendererSession implements RouteRendererSession {
   private readonly waypointRequests: WaypointRequests = new WeakMap();
   private waypointDragMoved = false;
   private gradientAnimationFrame: number | undefined;
-  private gradientAnimationStartedAt = 0;
+  private routeData: ReturnType<typeof routeGeoJson> | undefined;
+  private gradientPartsSegments: RouteDocument["segments"] | undefined;
+  private gradientPartsEnabled = false;
+  private gradientParts: Array<{ id: string; range: LineProgressRange }> = [];
+  private alternativeGradientRanges: LineProgressRange[] = [];
   private alternativeAnimationFrame: number | undefined;
   private alternativeAnimationStartedAt = 0;
   private readonly animationEpoch = performance.now();
@@ -272,6 +276,8 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.on("style.load", () => {
       this.ready = true;
       this.renderedDocument = undefined;
+      this.gradientParts = [];
+      this.gradientPartsSegments = undefined;
       for (const asset of this.imageRegistry()?.values() ?? []) this.setRendererImage(asset);
       this.addRouteLayers();
       this.setWaypointVisibility(this.waypointsVisible);
@@ -448,7 +454,7 @@ class MapGlRendererSession implements RouteRendererSession {
 
     this.map.addSource(ROUTE_SOURCE_ID, {
       type: "geojson",
-      data: routeGeoJson(this.document),
+      data: this.routeData = routeGeoJson(this.document),
       lineMetrics: true,
     });
     this.map.addLayer({
@@ -1198,6 +1204,18 @@ class MapGlRendererSession implements RouteRendererSession {
       if (this.map.getSource(id)) this.map.removeSource(id);
     }
     const resources: string[] = [];
+    const groups = new globalThis.Map<string, number[]>();
+    this.alternatives.forEach((alternative, index) => {
+      const key = alternative.gradientGroup ?? alternative.id;
+      const indices = groups.get(key) ?? [];
+      indices.push(index);
+      groups.set(key, indices);
+    });
+    this.alternativeGradientRanges = [];
+    for (const indices of groups.values()) {
+      const ranges = lineProgressRanges(indices.map(index => this.alternatives[index]!.geometry.coordinates));
+      indices.forEach((index, part) => { this.alternativeGradientRanges[index] = ranges[part]!; });
+    }
     this.alternatives.forEach((alternative, index) => {
       const style = alternative.style;
       if (!style || (!style.pattern?.id && !style.dash && (style.gradient?.length ?? 0) < 2)) return;
@@ -1244,7 +1262,7 @@ class MapGlRendererSession implements RouteRendererSession {
           source: sourceId,
           layout: { "line-cap": "round", "line-join": "round" },
           paint: {
-            "line-gradient": toMapGlLineGradient(style),
+            "line-gradient": toMapGlLineGradient(style, 0, this.alternativeGradientRanges[index]),
             "line-opacity": style.opacity ?? alternative.opacity ?? 0.72,
             "line-width": width,
             ...(style.dash ? { "line-dasharray": [...style.dash] } : {}),
@@ -1290,7 +1308,7 @@ class MapGlRendererSession implements RouteRendererSession {
           style.gradientAnimation.durationMs ?? 3_000,
         ));
         const phase = 1 - (now - this.alternativeAnimationStartedAt) / duration % 1;
-        this.map.setPaintProperty(layerId, "line-gradient", toMapGlLineGradient(style, phase));
+        this.map.setPaintProperty(layerId, "line-gradient", toMapGlLineGradient(style, phase, this.alternativeGradientRanges[index]));
       });
       this.alternativeAnimationFrame = requestAnimationFrame(animate);
     };
@@ -1304,7 +1322,7 @@ class MapGlRendererSession implements RouteRendererSession {
     const geometryChanged = !previous || previous.segments !== this.document.segments;
     if (geometryChanged || previous?.labels?.routeName !== this.document.labels?.routeName
       || activeRouteName(previous!) !== activeRouteName(this.document)) {
-      source(this.map, ROUTE_SOURCE_ID).setData(routeGeoJson(this.document));
+      source(this.map, ROUTE_SOURCE_ID).setData(this.routeData = routeGeoJson(this.document));
     }
     if (geometryChanged) source(this.map, ROUTE_HIT_SOURCE_ID).setData(segmentGeoJson(this.document));
     source(this.map, SECTION_SOURCE_ID).setData(sectionGeoJson(this.document));
@@ -1385,7 +1403,47 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "symbol-spacing", direction?.spacing ?? 160);
   }
 
+  private syncGradientParts(): void {
+    const enabled = (this.document.style.gradient?.length ?? 0) >= 2;
+    if (this.gradientPartsSegments === this.document.segments && this.gradientPartsEnabled === enabled) return;
+    for (const { id } of this.gradientParts) if (this.map.getLayer(id)) this.map.removeLayer(id);
+    this.gradientParts = [];
+    this.gradientPartsSegments = this.document.segments;
+    this.gradientPartsEnabled = enabled;
+    const features = this.routeData?.features ?? [];
+    if (enabled && features.length > 1) {
+      features.forEach((feature, index) => {
+        const id = `${ROUTE_LAYER_ID}-gradient-part-${index}`;
+        const range = { start: feature.properties.progressStart, end: feature.properties.progressEnd };
+        this.map.addLayer({
+          id, type: "line", source: ROUTE_SOURCE_ID,
+          filter: ["==", ["id"], feature.id],
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-gradient": toMapGlLineGradient(this.document.style, 0, range) },
+        }, ROUTE_PATTERN_LAYER_ID);
+        this.gradientParts.push({ id, range });
+      });
+    }
+    this.map.setLayoutProperty(ROUTE_LAYER_ID, "visibility", this.gradientParts.length ? "none" : "visible");
+  }
+
+  private paintGradient(phase = 0): void {
+    if (this.gradientParts.length) {
+      for (const { id, range } of this.gradientParts) {
+        this.map.setPaintProperty(id, "line-gradient", toMapGlLineGradient(this.document.style, phase, range));
+      }
+    } else {
+      this.map.setPaintProperty(ROUTE_LAYER_ID, "line-gradient", toMapGlLineGradient(this.document.style, phase));
+    }
+  }
+
   private renderGradient(): void {
+    this.syncGradientParts();
+    for (const { id } of this.gradientParts) {
+      this.map.setPaintProperty(id, "line-width", this.document.style.width ?? 5);
+      this.map.setPaintProperty(id, "line-opacity", this.document.style.opacity ?? 1);
+      this.map.setPaintProperty(id, "line-dasharray", this.document.style.dash ? [...this.document.style.dash] : [1, 0]);
+    }
     const animation = this.document.style.gradientAnimation;
     const animated = animation?.enabled === true && (this.document.style.gradient?.length ?? 0) >= 2;
     if (!animated) {
@@ -1393,34 +1451,25 @@ class MapGlRendererSession implements RouteRendererSession {
         cancelAnimationFrame(this.gradientAnimationFrame);
         this.gradientAnimationFrame = undefined;
       }
-      this.map.setPaintProperty(
-        ROUTE_LAYER_ID,
-        "line-gradient",
-        toMapGlLineGradient(this.document.style),
-      );
+      this.paintGradient();
       return;
     }
+    this.paintGradient(this.routeGradientPhase(performance.now()));
     if (this.gradientAnimationFrame !== undefined) return;
-
-    this.gradientAnimationStartedAt = this.animationEpoch;
     const animate = (now: number) => {
       if (!this.ready || !this.map.getLayer(ROUTE_LAYER_ID)) {
         this.gradientAnimationFrame = requestAnimationFrame(animate);
         return;
       }
-      const duration = Math.max(250, Math.min(
-        60_000,
-        this.document.style.gradientAnimation?.durationMs ?? 3_000,
-      ));
-      const phase = 1 - (now - this.gradientAnimationStartedAt) / duration % 1;
-      this.map.setPaintProperty(
-        ROUTE_LAYER_ID,
-        "line-gradient",
-        toMapGlLineGradient(this.document.style, phase),
-      );
+      this.paintGradient(this.routeGradientPhase(now));
       this.gradientAnimationFrame = requestAnimationFrame(animate);
     };
     this.gradientAnimationFrame = requestAnimationFrame(animate);
+  }
+
+  private routeGradientPhase(now: number): number {
+    const duration = Math.max(250, Math.min(60_000, this.document.style.gradientAnimation?.durationMs ?? 3_000));
+    return 1 - (now - this.animationEpoch) / duration % 1;
   }
 
   private renderSectionAnimation(): void {
@@ -1675,6 +1724,7 @@ function routeGeoJson(document: RouteDocument) {
     }
   }
 
+  const ranges = lineProgressRanges(connectedLines.map(line => line.coordinates));
   return {
     type: "FeatureCollection" as const,
     features: connectedLines.map(({ id, coordinates }, index) => ({
@@ -1682,6 +1732,8 @@ function routeGeoJson(document: RouteDocument) {
       id,
       properties: {
         segmentId: id,
+        progressStart: ranges[index]!.start,
+        progressEnd: ranges[index]!.end,
         label: document.labels?.routeName === true && index === 0
           ? activeRouteName(document)
           : "",

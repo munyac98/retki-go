@@ -164,6 +164,7 @@ export function RouteBuilder({
         ? []
         : routeVariantGeometries(variant, route.variantNetwork).map((geometry, geometryIndex) => ({
             id: `variant:${variant.id}:${geometryIndex}`,
+            gradientGroup: `variant:${variant.id}`,
             geometry,
             style: variant.style ?? { color: variant.color },
             label: geometryIndex === 0
@@ -181,6 +182,7 @@ export function RouteBuilder({
           const owner = route.variants?.find(({ id }) => id === branch.id);
           return routeVariantGeometries(branch, route.variantNetwork).map((geometry, geometryIndex) => ({
             id: `branch:${branch.id}:${geometryIndex}`,
+            gradientGroup: `branch:${branch.id}`,
             geometry,
             style: owner?.style ?? { color: owner?.color ?? "#f59e0b" },
             label: geometryIndex === 0 ? `Use ${variantName(branch.name)}` : "",

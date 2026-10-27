@@ -18,6 +18,8 @@ export type RouteRendererTarget =
 export type RouteAlternativeOverlay = Readonly<{
   id: string;
   geometry: LineStringGeometry;
+  /** Pieces of one route share gradient progress rather than restarting it. */
+  gradientGroup?: string;
   interactive?: boolean;
   placement?: "below-route" | "above-route";
   label?: string;

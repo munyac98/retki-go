@@ -359,3 +359,18 @@ are already shown with the mapped route. Manual metrics remain available for dat
 without a route. Ride type describes the organizer's intended activity, separate from
 surface detection. Meeting information and directions remain; the redundant paid
 static meeting-point thumbnail was removed.
+
+
+### Continuous route animation
+
+Gradient progress follows the full route, including shapes stored as disconnected
+pieces. Comparison variants and branches also share progress across their own pieces.
+Each route uses the existing shared animation clock and global duration setting;
+segments do not restart the gradient. Gaps remain gaps in the map and saved geometry.
+
+The renderer measures piece lengths while preparing geometry, outside animation
+frames, and maps local progress into the route-wide range. Ordinary connected routes retain one gradient
+layer. Split routes share one GeoJSON source and use a filtered gradient layer per
+piece, because [Mapbox line gradients](https://docs.mapbox.com/style-spec/reference/layers/#line-gradient)
+measure progress per feature and do not support data-driven gradient expressions.
+Static gradients use the same continuous ranges. No routing or surface request is added.
