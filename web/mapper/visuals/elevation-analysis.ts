@@ -93,21 +93,38 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 				}
 			}
 		}
+		// Use the actual valley when a flat bottom straddles the candidate's
+		// sampled start. A short look-behind keeps shared hills' boundaries stable.
+		if (stats) {
+			let base = climbSample(stats.startM);
+			for (let index = indexAt(Math.max(0, stats.startM - 100)); index < samples.length && samples[index].distance <= stats.endM - 1000; index++) {
+				const sample = climbSample(samples[index].distance);
+				if (sample.elevation < base.elevation - .1 || (Math.abs(sample.elevation - base.elevation) <= .1 && sample.distance < base.distance)) base = sample;
+			}
+			const anchored = range(base.distance, stats.endM);
+			if (anchored && anchored.grade * direction >= 3 - 1e-6) stats = anchored;
+		}
 		if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade * direction >= 3 - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) ranges.push({ ...stats, ...steepestGrade(stats, direction), gainM: Math.max(0, stats.netM), lossM: Math.max(0, -stats.netM) });
 	};
-	for (let distance = step; distance < total + step; distance += step) {
-		const sample = climbSample(Math.min(total, distance));
-		const rise = sample.elevation - valley.elevation, run = sample.distance - valley.distance;
-		if (!rising && rise >= 3 && rise / run >= .01) rising = true;
-		// Don't dilute a climb's average grade with a long flat approach.
-		if (sample.elevation < valley.elevation - .1 || (!rising && (rise <= .5 || (run >= 100 && rise / run < .01)))) {
+	// Anchor samples to individual geometry edges, not distance from the route
+	// start. A different approach to the same hill must not change its detection.
+	for (let index = 1; index < samples.length; index++) {
+	 const previous = samples[index - 1].distance, span = samples[index].distance - previous;
+	 const divisions = Math.max(1, Math.ceil(span / step));
+	 for (let part = 1; part <= divisions; part++) {
+		const sample = climbSample(previous + span * part / divisions);
+		const rise = sample.elevation - valley.elevation;
+		if (!rising && rise >= 3) rising = true;
+		// Retain the local valley through a gentle lead-in. The qualifying-core
+		// search removes long flat approaches without moving the base uphill.
+		if (sample.elevation < valley.elevation - .1) {
 			finishClimb(); valley = sample; peak = sample; rising = false;
 		} else if (sample.elevation > peak.elevation + .1) peak = sample;
 		// Keep short rests and minor dips within one climb, but separate real descents.
 		else if (peak.elevation - sample.elevation >= Math.max(8, Math.min(15, (peak.elevation - valley.elevation) * .15)) || sample.distance - peak.distance >= 500) {
 			finishClimb(); valley = sample; peak = sample; rising = false;
 		}
-		if (distance >= total) break;
+	 }
 	}
 	finishClimb();
 	return ranges;
