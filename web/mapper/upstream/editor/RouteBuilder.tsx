@@ -94,25 +94,33 @@ export function RouteBuilder({
   useEditorHistoryShortcuts(editor);
   const [name, setName] = useState(route.name);
   const [drawerCollapsed,setDrawerCollapsed]=useState(true);
-  const [mapOptionsOpen,setMapOptionsOpen]=useState(false);
-  useEffect(()=>{
-    if(!mapOptionsOpen)return;
-    const dismiss=(event:MouseEvent)=>{
-      const target=event.target as Element;
-      if(target.closest('.retki-map-tools'))return;
-      setMapOptionsOpen(false);
-      if(target.closest('.route-map')){event.preventDefault();event.stopPropagation();}
+  const [openTools, setOpenTools] = useState<"route" | "map" | null>(null);
+  useEffect(() => {
+    if (!openTools) return;
+    const dismiss = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (target.closest('.retki-map-tools')) return;
+      setOpenTools(null);
+      // Closing a tool panel over the canvas must not add a waypoint.
+      if (target.closest('.route-map')) { event.preventDefault(); event.stopPropagation(); }
     };
-    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setMapOptionsOpen(false);document.querySelector<HTMLButtonElement>('.retki-map-options-toggle')?.focus();}};
-    document.addEventListener('click',dismiss,true);document.addEventListener('keydown',escape);
-    return()=>{document.removeEventListener('click',dismiss,true);document.removeEventListener('keydown',escape);};
-  },[mapOptionsOpen]);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setOpenTools(null);
+      document.querySelector<HTMLButtonElement>(`[data-tool-trigger="${openTools}"]`)?.focus({preventScroll: true});
+    };
+    document.addEventListener('click', dismiss, true);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('click', dismiss, true); document.removeEventListener('keydown', escape); };
+  }, [openTools]);
   const [workspaceMode, setWorkspaceMode] = useState<"build" | "customize">("build");
   const customizeVariant = () => {
     setWorkspaceMode("customize");
     requestAnimationFrame(() => document.getElementById("route-appearance")?.scrollIntoView({block: "start"}));
   };
   const [confirmingClear, setConfirmingClear] = useState(false);
+  useEffect(() => { if (openTools !== "route") setConfirmingClear(false); }, [openTools]);
   const routeMap = useRef<RouteMapHandle>(null);
   const mapShell = useRef<HTMLDivElement>(null);
   const [renderer] = useState<RouteRenderer>(() => (
@@ -309,18 +317,77 @@ export function RouteBuilder({
       )}
 
       <div className="editor-layout">
-        <div ref={mapShell} className="route-map-shell">
-          <div className="retki-map-tools" aria-label="Map presentation" data-expanded={mapOptionsOpen}>
-            <button type="button" className="retki-map-options-toggle" aria-expanded={mapOptionsOpen} onClick={()=>setMapOptionsOpen(!mapOptionsOpen)}>Map options</button>
-            <div className="retki-map-tools__body">{mapTools}</div>
-            <button
-              type="button"
-              disabled={route.waypoints.length === 0}
-              onClick={() => routeMap.current?.fitToRoute()}
-            >
-              Fit route
-            </button>
+          <div className="retki-map-tools" aria-label="Map tools" data-expanded={openTools !== null}>
+            <button type="button" className="retki-tool-toggle" data-tool-trigger="route"
+              aria-expanded={openTools === "route"} aria-controls="route-tools-panel"
+              onClick={() => setOpenTools(openTools === "route" ? null : "route")}>Route tools</button>
+            <button type="button" className="retki-tool-toggle" data-tool-trigger="map"
+              aria-expanded={openTools === "map"} aria-controls="map-settings-panel"
+              onClick={() => setOpenTools(openTools === "map" ? null : "map")}>Map settings</button>
+            <section id="route-tools-panel" className="retki-map-tools__body" aria-label="Route tools" hidden={openTools !== "route"}>
+              <section className="control-card route-summary" aria-label="Route summary">
+                <dl className="route-stats">
+                  <div><dt>Distance</dt><dd>{distanceKilometers.toFixed(1)} km</dd></div>
+                  <div><dt>Climbing</dt><dd>{elevation ? `${Math.round(circuit.gain ?? elevation.gainMeters)} m` : "—"}</dd></div>
+                  <div><dt>Waypoints</dt><dd>{route.waypoints.length}</dd></div>
+                </dl>
+              </section>
+
+              <div className="editor-toolbar">
+                <div className="toolbar-group route-commands" aria-label="Route commands">
+                  <button
+                    type="button"
+                    disabled={route.geometryLocked || route.waypoints.length < 2}
+                    onClick={() => editor.execute({ type: "route.reverse" })}
+                  >
+                    Reverse
+                  </button>
+                  <button
+                    type="button"
+                    disabled={route.geometryLocked || (!route.closed && route.waypoints.length < 2)}
+                    onClick={toggleLoop}
+                  >
+                    {route.closed ? "Open loop" : "Close loop"}
+                  </button>
+                  <button type="button" disabled={!editor.canUndo} onClick={() => editor.undo()}>Undo</button>
+                  <button type="button" disabled={!editor.canRedo} onClick={() => editor.redo()}>Redo</button>
+                  <button
+                    type="button"
+                    aria-pressed={!waypointsVisible}
+                    onClick={() => setWaypointsVisible((visible) => !visible)}
+                  >
+                    {waypointsVisible ? "Hide points" : "Show points"}
+                  </button>
+                  <button
+                    className={confirmingClear ? "danger-button" : undefined}
+                    type="button"
+                    disabled={!hasRouteContent(route)}
+                    onClick={() => {
+                      if (!confirmingClear) {
+                        setConfirmingClear(true);
+                        return;
+                      }
+                      const cleared = editor.execute({ type: "route.clear" });
+                      void draftStore.save(cleared).catch(() => undefined);
+                      cancelBranch();
+                      setConfirmingClear(false);
+                    }}
+                  >
+                    {confirmingClear ? "Confirm clear" : "Clear"}
+                  </button>
+                  {confirmingClear && (
+                    <button type="button" onClick={() => setConfirmingClear(false)}>Cancel</button>
+                  )}
+                </div>
+              </div>
+            </section>
+            <section id="map-settings-panel" className="retki-map-tools__body" aria-label="Map settings" hidden={openTools !== "map"}>
+              {mapTools}
+              <button type="button" disabled={route.waypoints.length === 0}
+                onClick={() => routeMap.current?.fitToRoute()}>Fit route</button>
+            </section>
           </div>
+        <div ref={mapShell} className="route-map-shell">
           <div className="map-guidance" role="status">
             <strong>{stage.title}</strong>
             <span>{stage.instruction}</span>
@@ -476,61 +543,6 @@ export function RouteBuilder({
             }}
             onCurrentLocation={(coordinate) => routeMap.current?.focus(coordinate)}
           />}
-          <section className="control-card route-summary" aria-label="Route summary">
-            <dl className="route-stats">
-              <div><dt>Distance</dt><dd>{distanceKilometers.toFixed(1)} km</dd></div>
-              <div><dt>Climbing</dt><dd>{elevation ? `${Math.round(circuit.gain ?? elevation.gainMeters)} m` : "—"}</dd></div>
-              <div><dt>Waypoints</dt><dd>{route.waypoints.length}</dd></div>
-            </dl>
-          </section>
-
-          <div className="editor-toolbar">
-            <div className="toolbar-group route-commands" aria-label="Route commands">
-              <button
-                type="button"
-                disabled={route.geometryLocked || route.waypoints.length < 2}
-                onClick={() => editor.execute({ type: "route.reverse" })}
-              >
-                Reverse
-              </button>
-              <button
-                type="button"
-                disabled={route.geometryLocked || (!route.closed && route.waypoints.length < 2)}
-                onClick={toggleLoop}
-              >
-                {route.closed ? "Open loop" : "Close loop"}
-              </button>
-              <button type="button" disabled={!editor.canUndo} onClick={() => editor.undo()}>Undo</button>
-              <button type="button" disabled={!editor.canRedo} onClick={() => editor.redo()}>Redo</button>
-              <button
-                type="button"
-                aria-pressed={!waypointsVisible}
-                onClick={() => setWaypointsVisible((visible) => !visible)}
-              >
-                {waypointsVisible ? "Hide points" : "Show points"}
-              </button>
-              <button
-                className={confirmingClear ? "danger-button" : undefined}
-                type="button"
-                disabled={!hasRouteContent(route)}
-                onClick={() => {
-                  if (!confirmingClear) {
-                    setConfirmingClear(true);
-                    return;
-                  }
-                  const cleared = editor.execute({ type: "route.clear" });
-                  void draftStore.save(cleared).catch(() => undefined);
-                              cancelBranch();
-                  setConfirmingClear(false);
-                }}
-              >
-                {confirmingClear ? "Confirm clear" : "Clear"}
-              </button>
-              {confirmingClear && (
-                <button type="button" onClick={() => setConfirmingClear(false)}>Cancel</button>
-              )}
-            </div>
-          </div>
           {<nav className="workspace-mode" aria-label="Workspace view">
             <button
               type="button"

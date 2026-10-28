@@ -30,7 +30,7 @@ the next leg explicitly. Existing saved geometry opens without rerouting.
 **Routing preference**, under Drawing mode in Build, applies to the active variant. It chooses preferred roads, rather than labeling the route’s actual terrain. New and explicitly recalculated legs
 use that routing preference; existing geometry stays intact. Other variants keep
 their preferences. Reverse, open/close loop, point visibility, undo/redo and
-confirmed clearing are in the toolbar. Cmd/Ctrl-Z and Cmd/Ctrl-Shift-Z use the
+confirmed clearing are in **Route tools** at the top right. Cmd/Ctrl-Z and Cmd/Ctrl-Shift-Z use the
 mapper's command history, including variant and annotation edits. Undoing a
 waypoint change restores its matching calculated geometry immediately; redo
 restores the same segment IDs and shape without another provider request when
@@ -340,8 +340,7 @@ downhill rather than requiring riders to interpret a signed percentage.
 ## Phone layouts
 
 On phones, **Edit route** opens the controls drawer and **Hide route controls**
-tucks it away; Save and the variant dropdown remain available. Variant options near the route name contain rename, duplicate, remove and compare controls, available in both Build and Customize. Map appearance controls sit under **Map
-options**. Opening a climb/descent inspector replaces the drawer with a compact
+tucks it away; Save and the variant dropdown remain available. Variant options near the route name contain rename, duplicate, remove and compare controls, available in both Build and Customize. Top-right **Route tools** contains distance, climbing, waypoint count, reverse/loop, undo/redo, point visibility and clear. **Map settings** contains the map theme, terrain and Fit route. Both menus start closed on desktop and mobile; opening one closes the other. Escape or clicking outside dismisses them, and dismissing over the map does not add a waypoint. Opening a climb/descent inspector replaces the drawer with a compact
 sheet instead of stacking both over the map. Drag its header to move it, or use
 its minimize/expand and close controls. A focused header also moves with arrow
 keys; Home resets its position. Public climb/descent details support the same

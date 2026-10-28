@@ -13833,14 +13833,14 @@ function ba({ contextActions: e = ya, createRenderer: t, panelHeader: r, routing
 		return B.document.segments.length && e.acceptCurrentGeometry(), e;
 	}, [u]);
 	zi(B);
-	let [p, m] = (0, N.useState)(l.name), [h, g] = (0, N.useState)(!0), [_, v] = (0, N.useState)(!1);
+	let [p, m] = (0, N.useState)(l.name), [h, g] = (0, N.useState)(!0), [_, v] = (0, N.useState)(null);
 	(0, N.useEffect)(() => {
 		if (!_) return;
 		let e = (e) => {
 			let t = e.target;
-			t.closest(".retki-map-tools") || (v(!1), t.closest(".route-map") && (e.preventDefault(), e.stopPropagation()));
+			t.closest(".retki-map-tools") || (v(null), t.closest(".route-map") && (e.preventDefault(), e.stopPropagation()));
 		}, t = (e) => {
-			e.key === "Escape" && (e.preventDefault(), v(!1), document.querySelector(".retki-map-options-toggle")?.focus());
+			e.key !== "Escape" || e.defaultPrevented || (e.preventDefault(), v(null), document.querySelector(`[data-tool-trigger="${_}"]`)?.focus({ preventScroll: !0 }));
 		};
 		return document.addEventListener("click", e, !0), document.addEventListener("keydown", t), () => {
 			document.removeEventListener("click", e, !0), document.removeEventListener("keydown", t);
@@ -13848,7 +13848,11 @@ function ba({ contextActions: e = ya, createRenderer: t, panelHeader: r, routing
 	}, [_]);
 	let [y, b] = (0, N.useState)("build"), ee = () => {
 		b("customize"), requestAnimationFrame(() => document.getElementById("route-appearance")?.scrollIntoView({ block: "start" }));
-	}, [S, C] = (0, N.useState)(!1), w = (0, N.useRef)(null), te = (0, N.useRef)(null), [ne] = (0, N.useState)(() => t({
+	}, [S, C] = (0, N.useState)(!1);
+	(0, N.useEffect)(() => {
+		_ !== "route" && C(!1);
+	}, [_]);
+	let w = (0, N.useRef)(null), te = (0, N.useRef)(null), [ne] = (0, N.useState)(() => t({
 		assets: va,
 		markerKinds: ce
 	})), [T, re] = (0, N.useState)(), [ie, E] = (0, N.useState)(!0), [ae, D] = (0, N.useState)("routed"), [O, se] = (0, N.useState)(!1), k = (0, N.useRef)(void 0), [A, ue] = (0, N.useState)(), [de, fe] = (0, N.useState)(), pe = _t({
@@ -14021,217 +14025,36 @@ function ba({ contextActions: e = ya, createRenderer: t, panelHeader: r, routing
 			}),
 			/* @__PURE__ */ (0, P.jsxs)("div", {
 				className: "editor-layout",
-				children: [/* @__PURE__ */ (0, P.jsxs)("div", {
-					ref: te,
-					className: "route-map-shell",
-					children: [
-						/* @__PURE__ */ (0, P.jsxs)("div", {
-							className: "retki-map-tools",
-							"aria-label": "Map presentation",
-							"data-expanded": _,
-							children: [
-								/* @__PURE__ */ (0, P.jsx)("button", {
-									type: "button",
-									className: "retki-map-options-toggle",
-									"aria-expanded": _,
-									onClick: () => v(!_),
-									children: "Map options"
-								}),
-								/* @__PURE__ */ (0, P.jsx)("div", {
-									className: "retki-map-tools__body",
-									children: o
-								}),
-								/* @__PURE__ */ (0, P.jsx)("button", {
-									type: "button",
-									disabled: l.waypoints.length === 0,
-									onClick: () => w.current?.fitToRoute(),
-									children: "Fit route"
-								})
-							]
-						}),
-						/* @__PURE__ */ (0, P.jsxs)("div", {
-							className: "map-guidance",
-							role: "status",
-							children: [/* @__PURE__ */ (0, P.jsx)("strong", { children: Me.title }), /* @__PURE__ */ (0, P.jsx)("span", { children: Me.instruction })]
-						}),
-						/* @__PURE__ */ (0, P.jsx)(Ri, {
-							ref: w,
-							className: "route-map",
-							document: l,
-							renderer: ne,
-							routeAlternatives: Ne,
-							waypointsVisible: ie,
-							onMapClick: (e) => {
-								fe(void 0), j?.status === "drawing" ? me({
-									...j,
-									via: [...j.via, e],
-									error: void 0
-								}) : j?.status !== "routing" && (l.geometryLocked || (ae === "manual" ? Le(e) : Ie(e)));
-							},
-							onRendererError: (e) => re(e.message),
-							onTargetActivate: (e, t, n, r) => {
-								if (j?.status === "drawing" && r === "primary") {
-									if (e.kind === "waypoint") {
-										he(e.waypointId);
-										return;
-									}
-									if (e.kind === "segment") {
-										ge(e.segmentId, t);
-										return;
-									}
-									me({
-										...j,
-										via: [...j.via, t],
-										error: void 0
-									}), fe(void 0);
-								} else if (e.kind === "alternative") {
-									let [t, n] = e.alternativeId.split(":", 2);
-									if (t === "variant" && n) B.execute({
-										type: "variant.select",
-										variantId: n
-									});
-									else if (t === "branch" && n && l.activeVariantId) B.execute({
-										type: "variant.branch.assign",
-										variantId: l.activeVariantId,
-										branchId: n
-									});
-									else if (t === "draft") return;
-									fe(void 0);
-								} else fe({
-									target: e,
-									coordinate: t,
-									screenPoint: n
-								});
-							},
-							onSegmentMove: (e, t) => {
-								j || Be(e, t);
-							},
-							onWaypointMove: (e, t) => {
-								!j && !l.geometryLocked && M(e, t);
-							},
-							onMarkerMove: (e, t) => {
-								let n = x(l, t);
-								n && B.execute({
-									type: "marker.update",
-									markerId: e,
-									anchor: n
-								});
-							},
-							onSectionBoundaryMove: (e, t, n) => {
-								let r = x(l, n);
-								r && B.execute({
-									type: "section.update",
-									sectionId: e,
-									[t]: r
-								});
-							}
-						}),
-						de && /* @__PURE__ */ (0, P.jsx)(Li, {
-							registry: e,
-							context: {
-								document: l,
-								target: de.target,
-								coordinate: de.coordinate
-							},
-							defaultActions: ut({
-								route: l,
-								routeAction: de,
-								editor: B,
-								planner: f,
-								branch: pe,
-								onEditSection: s,
-								setRouteAction: fe,
-								extendRouteAt: ze,
-								addWaypointAt: Ie,
-								applyRouteAction: Be,
-								removeWaypoint: Ve
+				children: [
+					/* @__PURE__ */ (0, P.jsxs)("div", {
+						className: "retki-map-tools",
+						"aria-label": "Map tools",
+						"data-expanded": _ !== null,
+						children: [
+							/* @__PURE__ */ (0, P.jsx)("button", {
+								type: "button",
+								className: "retki-tool-toggle",
+								"data-tool-trigger": "route",
+								"aria-expanded": _ === "route",
+								"aria-controls": "route-tools-panel",
+								onClick: () => v(_ === "route" ? null : "route"),
+								children: "Route tools"
 							}),
-							title: dt(l, de),
-							renderIcon: (e) => /* @__PURE__ */ (0, P.jsx)(Yi, { name: e }),
-							className: "route-action-popup",
-							onClose: () => fe(void 0),
-							anchorPoint: de.screenPoint,
-							boundary: te.current,
-							children: Ae?.kind === "marker" && /* @__PURE__ */ (0, P.jsx)(P.Fragment, { children: /* @__PURE__ */ (0, P.jsx)(Zi, {
-								editor: B,
-								route: l,
-								markerId: Ae.markerId,
-								kinds: ce
-							}) })
-						}),
-						/* @__PURE__ */ (0, P.jsx)(qi, {
-							route: l,
-							additionalEntries: le(ke ?? [])
-						})
-					]
-				}), /* @__PURE__ */ (0, P.jsxs)("aside", {
-					className: "editor-panel",
-					"aria-label": "Route controls",
-					"data-collapsed": h,
-					children: [
-						/* @__PURE__ */ (0, P.jsxs)("button", {
-							type: "button",
-							className: "retki-mobile-drawer-toggle",
-							"aria-expanded": !h,
-							onClick: () => g(!h),
-							children: [h ? "Edit route" : "Hide route controls", /* @__PURE__ */ (0, P.jsx)("span", {
-								"aria-hidden": "true",
-								children: h ? "＋" : "−"
-							})]
-						}),
-						(l.variants?.length ?? 0) > 1 && /* @__PURE__ */ (0, P.jsxs)("label", {
-							className: "route-variant-picker",
-							children: [/* @__PURE__ */ (0, P.jsx)("span", { children: "Editing variant" }), /* @__PURE__ */ (0, P.jsx)("select", {
-								"aria-label": "Active route variant",
-								value: l.activeVariantId,
-								onChange: (e) => B.execute({
-									type: "variant.select",
-									variantId: e.target.value
-								}),
-								children: l.variants?.map((e) => /* @__PURE__ */ (0, P.jsx)("option", {
-									value: e.id,
-									children: oe(e.name)
-								}, e.id))
-							})]
-						}),
-						/* @__PURE__ */ (0, P.jsxs)("div", {
-							className: "editor-panel__scroll",
-							children: [
-								xe === "recovered" && /* @__PURE__ */ (0, P.jsx)("p", {
-									className: "draft-recovery-notice",
-									role: "status",
-									children: "Recovered your local draft. Save to keep these changes."
-								}),
-								r,
-								/* @__PURE__ */ (0, P.jsx)("form", {
-									className: "route-identity",
-									"aria-label": "Route name",
-									onSubmit: Fe,
-									children: /* @__PURE__ */ (0, P.jsxs)("label", { children: ["Route name", /* @__PURE__ */ (0, P.jsx)("input", {
-										value: p,
-										maxLength: 100,
-										required: !0,
-										onChange: (e) => m(e.target.value),
-										onBlur: Pe,
-										onKeyDown: (e) => {
-											e.key === "Escape" && (e.preventDefault(), m(l.name));
-										}
-									})] })
-								}),
-								/* @__PURE__ */ (0, P.jsx)(Ji, {
-									editor: B,
-									route: l,
-									compare: O,
-									onCompareChange: se
-								}),
-								/* @__PURE__ */ (0, P.jsx)(Ki, {
-									provider: ma,
-									onResult: (e) => {
-										w.current?.focus(e.coordinate), l.waypoints.length === 0 && Ie(e.coordinate);
-									},
-									onCurrentLocation: (e) => w.current?.focus(e)
-								}),
-								/* @__PURE__ */ (0, P.jsx)("section", {
+							/* @__PURE__ */ (0, P.jsx)("button", {
+								type: "button",
+								className: "retki-tool-toggle",
+								"data-tool-trigger": "map",
+								"aria-expanded": _ === "map",
+								"aria-controls": "map-settings-panel",
+								onClick: () => v(_ === "map" ? null : "map"),
+								children: "Map settings"
+							}),
+							/* @__PURE__ */ (0, P.jsxs)("section", {
+								id: "route-tools-panel",
+								className: "retki-map-tools__body",
+								"aria-label": "Route tools",
+								hidden: _ !== "route",
+								children: [/* @__PURE__ */ (0, P.jsx)("section", {
 									className: "control-card route-summary",
 									"aria-label": "Route summary",
 									children: /* @__PURE__ */ (0, P.jsxs)("dl", {
@@ -14242,8 +14065,7 @@ function ba({ contextActions: e = ya, createRenderer: t, panelHeader: r, routing
 											/* @__PURE__ */ (0, P.jsxs)("div", { children: [/* @__PURE__ */ (0, P.jsx)("dt", { children: "Waypoints" }), /* @__PURE__ */ (0, P.jsx)("dd", { children: l.waypoints.length })] })
 										]
 									})
-								}),
-								/* @__PURE__ */ (0, P.jsx)("div", {
+								}), /* @__PURE__ */ (0, P.jsx)("div", {
 									className: "editor-toolbar",
 									children: /* @__PURE__ */ (0, P.jsxs)("div", {
 										className: "toolbar-group route-commands",
@@ -14300,129 +14122,332 @@ function ba({ contextActions: e = ya, createRenderer: t, panelHeader: r, routing
 											})
 										]
 									})
+								})]
+							}),
+							/* @__PURE__ */ (0, P.jsxs)("section", {
+								id: "map-settings-panel",
+								className: "retki-map-tools__body",
+								"aria-label": "Map settings",
+								hidden: _ !== "map",
+								children: [o, /* @__PURE__ */ (0, P.jsx)("button", {
+									type: "button",
+									disabled: l.waypoints.length === 0,
+									onClick: () => w.current?.fitToRoute(),
+									children: "Fit route"
+								})]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, P.jsxs)("div", {
+						ref: te,
+						className: "route-map-shell",
+						children: [
+							/* @__PURE__ */ (0, P.jsxs)("div", {
+								className: "map-guidance",
+								role: "status",
+								children: [/* @__PURE__ */ (0, P.jsx)("strong", { children: Me.title }), /* @__PURE__ */ (0, P.jsx)("span", { children: Me.instruction })]
+							}),
+							/* @__PURE__ */ (0, P.jsx)(Ri, {
+								ref: w,
+								className: "route-map",
+								document: l,
+								renderer: ne,
+								routeAlternatives: Ne,
+								waypointsVisible: ie,
+								onMapClick: (e) => {
+									fe(void 0), j?.status === "drawing" ? me({
+										...j,
+										via: [...j.via, e],
+										error: void 0
+									}) : j?.status !== "routing" && (l.geometryLocked || (ae === "manual" ? Le(e) : Ie(e)));
+								},
+								onRendererError: (e) => re(e.message),
+								onTargetActivate: (e, t, n, r) => {
+									if (j?.status === "drawing" && r === "primary") {
+										if (e.kind === "waypoint") {
+											he(e.waypointId);
+											return;
+										}
+										if (e.kind === "segment") {
+											ge(e.segmentId, t);
+											return;
+										}
+										me({
+											...j,
+											via: [...j.via, t],
+											error: void 0
+										}), fe(void 0);
+									} else if (e.kind === "alternative") {
+										let [t, n] = e.alternativeId.split(":", 2);
+										if (t === "variant" && n) B.execute({
+											type: "variant.select",
+											variantId: n
+										});
+										else if (t === "branch" && n && l.activeVariantId) B.execute({
+											type: "variant.branch.assign",
+											variantId: l.activeVariantId,
+											branchId: n
+										});
+										else if (t === "draft") return;
+										fe(void 0);
+									} else fe({
+										target: e,
+										coordinate: t,
+										screenPoint: n
+									});
+								},
+								onSegmentMove: (e, t) => {
+									j || Be(e, t);
+								},
+								onWaypointMove: (e, t) => {
+									!j && !l.geometryLocked && M(e, t);
+								},
+								onMarkerMove: (e, t) => {
+									let n = x(l, t);
+									n && B.execute({
+										type: "marker.update",
+										markerId: e,
+										anchor: n
+									});
+								},
+								onSectionBoundaryMove: (e, t, n) => {
+									let r = x(l, n);
+									r && B.execute({
+										type: "section.update",
+										sectionId: e,
+										[t]: r
+									});
+								}
+							}),
+							de && /* @__PURE__ */ (0, P.jsx)(Li, {
+								registry: e,
+								context: {
+									document: l,
+									target: de.target,
+									coordinate: de.coordinate
+								},
+								defaultActions: ut({
+									route: l,
+									routeAction: de,
+									editor: B,
+									planner: f,
+									branch: pe,
+									onEditSection: s,
+									setRouteAction: fe,
+									extendRouteAt: ze,
+									addWaypointAt: Ie,
+									applyRouteAction: Be,
+									removeWaypoint: Ve
 								}),
-								/* @__PURE__ */ (0, P.jsxs)("nav", {
-									className: "workspace-mode",
-									"aria-label": "Workspace view",
-									children: [/* @__PURE__ */ (0, P.jsx)("button", {
-										type: "button",
-										"aria-pressed": y === "build",
-										onClick: () => b("build"),
-										children: "Build"
-									}), /* @__PURE__ */ (0, P.jsx)("button", {
-										type: "button",
-										"aria-pressed": y === "customize",
-										onClick: ee,
-										children: "Customize"
-									})]
-								}),
-								T && /* @__PURE__ */ (0, P.jsxs)("p", {
-									className: "notice is-error",
-									role: "alert",
-									children: ["Map rendering failed: ", T]
-								}),
-								y === "build" && /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [
-									/* @__PURE__ */ (0, P.jsxs)("fieldset", {
-										className: "route-drawing-mode",
-										children: [
-											/* @__PURE__ */ (0, P.jsx)("legend", { children: "Drawing mode" }),
-											/* @__PURE__ */ (0, P.jsx)("button", {
-												type: "button",
-												"aria-pressed": ae === "routed",
-												onClick: () => D("routed"),
-												children: "Follow cycling paths"
-											}),
-											/* @__PURE__ */ (0, P.jsx)("button", {
-												type: "button",
-												"aria-pressed": ae === "manual",
-												onClick: () => D("manual"),
-												children: "Draw straight lines"
-											}),
-											/* @__PURE__ */ (0, P.jsx)("small", { children: ae === "manual" ? "Use short clicks to trace a legal trail missing from routing data." : "New points follow roads and trails allowed by the routing provider." })
-										]
+								title: dt(l, de),
+								renderIcon: (e) => /* @__PURE__ */ (0, P.jsx)(Yi, { name: e }),
+								className: "route-action-popup",
+								onClose: () => fe(void 0),
+								anchorPoint: de.screenPoint,
+								boundary: te.current,
+								children: Ae?.kind === "marker" && /* @__PURE__ */ (0, P.jsx)(P.Fragment, { children: /* @__PURE__ */ (0, P.jsx)(Zi, {
+									editor: B,
+									route: l,
+									markerId: Ae.markerId,
+									kinds: ce
+								}) })
+							}),
+							/* @__PURE__ */ (0, P.jsx)(qi, {
+								route: l,
+								additionalEntries: le(ke ?? [])
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, P.jsxs)("aside", {
+						className: "editor-panel",
+						"aria-label": "Route controls",
+						"data-collapsed": h,
+						children: [
+							/* @__PURE__ */ (0, P.jsxs)("button", {
+								type: "button",
+								className: "retki-mobile-drawer-toggle",
+								"aria-expanded": !h,
+								onClick: () => g(!h),
+								children: [h ? "Edit route" : "Hide route controls", /* @__PURE__ */ (0, P.jsx)("span", {
+									"aria-hidden": "true",
+									children: h ? "＋" : "−"
+								})]
+							}),
+							(l.variants?.length ?? 0) > 1 && /* @__PURE__ */ (0, P.jsxs)("label", {
+								className: "route-variant-picker",
+								children: [/* @__PURE__ */ (0, P.jsx)("span", { children: "Editing variant" }), /* @__PURE__ */ (0, P.jsx)("select", {
+									"aria-label": "Active route variant",
+									value: l.activeVariantId,
+									onChange: (e) => B.execute({
+										type: "variant.select",
+										variantId: e.target.value
 									}),
-									i,
-									/* @__PURE__ */ (0, P.jsx)(pt, {
+									children: l.variants?.map((e) => /* @__PURE__ */ (0, P.jsx)("option", {
+										value: e.id,
+										children: oe(e.name)
+									}, e.id))
+								})]
+							}),
+							/* @__PURE__ */ (0, P.jsxs)("div", {
+								className: "editor-panel__scroll",
+								children: [
+									xe === "recovered" && /* @__PURE__ */ (0, P.jsx)("p", {
+										className: "draft-recovery-notice",
+										role: "status",
+										children: "Recovered your local draft. Save to keep these changes."
+									}),
+									r,
+									/* @__PURE__ */ (0, P.jsx)("form", {
+										className: "route-identity",
+										"aria-label": "Route name",
+										onSubmit: Fe,
+										children: /* @__PURE__ */ (0, P.jsxs)("label", { children: ["Route name", /* @__PURE__ */ (0, P.jsx)("input", {
+											value: p,
+											maxLength: 100,
+											required: !0,
+											onChange: (e) => m(e.target.value),
+											onBlur: Pe,
+											onKeyDown: (e) => {
+												e.key === "Escape" && (e.preventDefault(), m(l.name));
+											}
+										})] })
+									}),
+									/* @__PURE__ */ (0, P.jsx)(Ji, {
+										editor: B,
 										route: l,
-										editor: B,
-										onSelect: c
-									})
-								] }),
-								y === "customize" && /* @__PURE__ */ (0, P.jsx)(P.Fragment, { children: /* @__PURE__ */ (0, P.jsx)("div", {
-									id: "route-appearance",
-									children: /* @__PURE__ */ (0, P.jsx)(Wi, {
-										editor: B,
-										route: l
-									})
-								}) }),
-								be.status === "routing" && /* @__PURE__ */ (0, P.jsx)("p", {
-									className: "notice",
-									role: "status",
-									children: "Calculating route…"
-								}),
-								be.status === "error" && !A && /* @__PURE__ */ (0, P.jsxs)("div", {
-									className: "notice is-error",
-									role: "alert",
-									children: [/* @__PURE__ */ (0, P.jsxs)("p", { children: ["Routing failed: ", be.error.message] }), /* @__PURE__ */ (0, P.jsxs)("div", {
-										className: "notice-actions",
+										compare: O,
+										onCompareChange: se
+									}),
+									/* @__PURE__ */ (0, P.jsx)(Ki, {
+										provider: ma,
+										onResult: (e) => {
+											w.current?.focus(e.coordinate), l.waypoints.length === 0 && Ie(e.coordinate);
+										},
+										onCurrentLocation: (e) => w.current?.focus(e)
+									}),
+									/* @__PURE__ */ (0, P.jsxs)("nav", {
+										className: "workspace-mode",
+										"aria-label": "Workspace view",
 										children: [/* @__PURE__ */ (0, P.jsx)("button", {
 											type: "button",
-											onClick: () => f.recalculate(),
-											children: "Try again"
-										}), Oe.length > 0 && /* @__PURE__ */ (0, P.jsxs)("button", {
+											"aria-pressed": y === "build",
+											onClick: () => b("build"),
+											children: "Build"
+										}), /* @__PURE__ */ (0, P.jsx)("button", {
 											type: "button",
-											onClick: () => B.executeAll(Oe.map(({ id: e }) => ({
-												type: "waypoint.remove",
-												waypointId: e
-											}))),
-											children: [
-												"Remove ",
-												Oe.length,
-												" unrouted ",
-												Oe.length === 1 ? "point" : "points"
-											]
+											"aria-pressed": y === "customize",
+											onClick: ee,
+											children: "Customize"
 										})]
-									})]
-								}),
-								A && /* @__PURE__ */ (0, P.jsxs)("div", {
-									className: "notice is-error",
-									role: "alert",
-									children: [
-										/* @__PURE__ */ (0, P.jsx)("p", { children: "The last point was removed because it could not be connected." }),
-										/* @__PURE__ */ (0, P.jsx)("small", { children: A.message }),
-										/* @__PURE__ */ (0, P.jsxs)("div", {
+									}),
+									T && /* @__PURE__ */ (0, P.jsxs)("p", {
+										className: "notice is-error",
+										role: "alert",
+										children: ["Map rendering failed: ", T]
+									}),
+									y === "build" && /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [
+										/* @__PURE__ */ (0, P.jsxs)("fieldset", {
+											className: "route-drawing-mode",
+											children: [
+												/* @__PURE__ */ (0, P.jsx)("legend", { children: "Drawing mode" }),
+												/* @__PURE__ */ (0, P.jsx)("button", {
+													type: "button",
+													"aria-pressed": ae === "routed",
+													onClick: () => D("routed"),
+													children: "Follow cycling paths"
+												}),
+												/* @__PURE__ */ (0, P.jsx)("button", {
+													type: "button",
+													"aria-pressed": ae === "manual",
+													onClick: () => D("manual"),
+													children: "Draw straight lines"
+												}),
+												/* @__PURE__ */ (0, P.jsx)("small", { children: ae === "manual" ? "Use short clicks to trace a legal trail missing from routing data." : "New points follow roads and trails allowed by the routing provider." })
+											]
+										}),
+										i,
+										/* @__PURE__ */ (0, P.jsx)(pt, {
+											route: l,
+											editor: B,
+											onSelect: c
+										})
+									] }),
+									y === "customize" && /* @__PURE__ */ (0, P.jsx)(P.Fragment, { children: /* @__PURE__ */ (0, P.jsx)("div", {
+										id: "route-appearance",
+										children: /* @__PURE__ */ (0, P.jsx)(Wi, {
+											editor: B,
+											route: l
+										})
+									}) }),
+									be.status === "routing" && /* @__PURE__ */ (0, P.jsx)("p", {
+										className: "notice",
+										role: "status",
+										children: "Calculating route…"
+									}),
+									be.status === "error" && !A && /* @__PURE__ */ (0, P.jsxs)("div", {
+										className: "notice is-error",
+										role: "alert",
+										children: [/* @__PURE__ */ (0, P.jsxs)("p", { children: ["Routing failed: ", be.error.message] }), /* @__PURE__ */ (0, P.jsxs)("div", {
 											className: "notice-actions",
 											children: [/* @__PURE__ */ (0, P.jsx)("button", {
 												type: "button",
-												onClick: () => Ie(A.coordinate),
-												children: "Try routing again"
-											}), /* @__PURE__ */ (0, P.jsx)("button", {
+												onClick: () => f.recalculate(),
+												children: "Try again"
+											}), Oe.length > 0 && /* @__PURE__ */ (0, P.jsxs)("button", {
 												type: "button",
-												onClick: () => {
-													D("manual"), Le(A.coordinate);
-												},
-												children: "Connect manually"
+												onClick: () => B.executeAll(Oe.map(({ id: e }) => ({
+													type: "waypoint.remove",
+													waypointId: e
+												}))),
+												children: [
+													"Remove ",
+													Oe.length,
+													" unrouted ",
+													Oe.length === 1 ? "point" : "points"
+												]
 											})]
-										})
-									]
-								}),
-								y === "customize" && /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [/* @__PURE__ */ (0, P.jsx)(Gi, {
-									editor: B,
-									route: l,
-									kinds: ce
-								}), /* @__PURE__ */ (0, P.jsx)(Ii, {
-									editor: B,
-									route: l
-								})] })
-							]
-						}),
-						a && /* @__PURE__ */ (0, P.jsx)("footer", {
-							className: "editor-panel__actions",
-							"aria-label": "Save route",
-							children: a
-						})
-					]
-				})]
+										})]
+									}),
+									A && /* @__PURE__ */ (0, P.jsxs)("div", {
+										className: "notice is-error",
+										role: "alert",
+										children: [
+											/* @__PURE__ */ (0, P.jsx)("p", { children: "The last point was removed because it could not be connected." }),
+											/* @__PURE__ */ (0, P.jsx)("small", { children: A.message }),
+											/* @__PURE__ */ (0, P.jsxs)("div", {
+												className: "notice-actions",
+												children: [/* @__PURE__ */ (0, P.jsx)("button", {
+													type: "button",
+													onClick: () => Ie(A.coordinate),
+													children: "Try routing again"
+												}), /* @__PURE__ */ (0, P.jsx)("button", {
+													type: "button",
+													onClick: () => {
+														D("manual"), Le(A.coordinate);
+													},
+													children: "Connect manually"
+												})]
+											})
+										]
+									}),
+									y === "customize" && /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [/* @__PURE__ */ (0, P.jsx)(Gi, {
+										editor: B,
+										route: l,
+										kinds: ce
+									}), /* @__PURE__ */ (0, P.jsx)(Ii, {
+										editor: B,
+										route: l
+									})] })
+								]
+							}),
+							a && /* @__PURE__ */ (0, P.jsx)("footer", {
+								className: "editor-panel__actions",
+								"aria-label": "Save route",
+								children: a
+							})
+						]
+					})
+				]
 			})
 		]
 	});
