@@ -23,6 +23,7 @@ type ConsoleView struct {
 	Schedules           []rides.Schedule
 	Routes              []routelib.SavedRoute
 	RouteLibrary        routelib.LibraryPage
+	RouteCount          int
 	Access              *rides.Access
 	Error               string
 	MapboxToken         string
@@ -170,7 +171,7 @@ templ consoleOverview(view ConsoleView) {
 		<dl class="console-stats">
 			<div><dt>Next 4 weeks</dt><dd>{ plural(countWithin(upcoming, 28, "scheduled"), "ride", "rides") }</dd></div>
 			<div><dt>Cancelled</dt><dd>{ fmt.Sprint(countWithin(upcoming, 28, "cancelled")) }</dd></div>
-			<div><dt>Routes</dt><dd>{ fmt.Sprint(len(view.Routes)) }</dd></div>
+			<div><dt>Routes</dt><dd>{ fmt.Sprint(view.RouteCount) }</dd></div>
 			<div><dt>Repeats</dt><dd>{ fmt.Sprint(len(view.Schedules)) }</dd></div>
 		</dl>
 	</section>

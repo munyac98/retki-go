@@ -367,13 +367,12 @@ func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, requ
 		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
-	alternateRouteIDs, err := handlers.routeService.DateOptionIDs(request.Context(), user.ID, rideID, date.ID, user.IsPlatformAdmin())
+	routes, err = handlers.routeService.IncludeReferenced(request.Context(), user.ID, rideID, routes, []string{date.RouteID}, user.IsPlatformAdmin())
 	if err != nil {
-		handlers.logError(request, "load alternate routes for ride date", err)
-		handlers.unavailable(response, request, "Route options could not be loaded.")
+		handlers.unavailable(response, request, "The assigned route could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.meetupSearchToken(), ""))
+	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, handlers.meetupSearchToken(), ""))
 }
 
 func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *http.Request) {
@@ -969,9 +968,9 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 		handlers.unavailable(response, request, "Routes could not be loaded.")
 		return
 	}
-	alternateRouteIDs, optionErr := handlers.routeService.DateOptionIDs(request.Context(), user.ID, rideID, dateID, user.IsPlatformAdmin())
-	if optionErr != nil {
-		handlers.unavailable(response, request, "Route options could not be loaded.")
+	routes, routeErr = handlers.routeService.IncludeReferenced(request.Context(), user.ID, rideID, routes, []string{date.RouteID}, user.IsPlatformAdmin())
+	if routeErr != nil {
+		handlers.unavailable(response, request, "The assigned route could not be loaded.")
 		return
 	}
 	// Validation should leave the organizer's edits in place, including fields inside disclosures.
@@ -986,7 +985,7 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 		date.RideTypes, date.DropPolicy = input.RideTypes, input.DropPolicy
 		date.PaceKMH, date.DistanceKM, date.ElevationM = input.PaceKMH, input.DistanceKM, input.ElevationM
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.meetupSearchToken(), message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, handlers.meetupSearchToken(), message))
 }
 
 func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, request *http.Request) {

@@ -231,6 +231,14 @@ route's edit page. Map guidance and SDK controls do not place routing points.
 
 ## Assign a route and plan dates
 
+Route pickers search the whole authorized library after 300 ms without typing,
+with 12 metadata results per page and **Show more routes**. Results include a route
+outline, distance and climbing. Stale requests are cancelled; failures retain the
+selection and offer retry. Enter in search does not submit the surrounding form.
+Assigned routes remain selected even when older than the initial fallback list.
+Without JavaScript, the native select includes recent routes and its assigned route.
+
+
 In **Schedule**, repeats and individual dates accept several **Expected terrain**
 choices. Road, gravel and MTB trails describe the planned ride, not a measured
 surface report or a routing profile. Editing a date preserves every selected type.

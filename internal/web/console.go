@@ -111,6 +111,30 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		return pages.ConsoleView{}, false
 	}
 
+	if tab != "routes" {
+		ids := make([]string, 0, len(view.Dates)+len(view.Schedules))
+		for _, date := range view.Dates {
+			ids = append(ids, date.RouteID)
+		}
+		for _, schedule := range view.Schedules {
+			ids = append(ids, schedule.RouteID)
+		}
+		view.Routes, err = handlers.routeService.IncludeReferenced(ctx, user.ID, ride.ID, view.Routes, ids, admin)
+		if err != nil {
+			handlers.logError(request, "load assigned route names", err)
+			handlers.unavailable(response, request, "Assigned routes could not be loaded.")
+			return pages.ConsoleView{}, false
+		}
+	}
+
+	if tab == "overview" {
+		view.RouteCount, err = handlers.routeService.CountForRide(ctx, user.ID, ride.ID, admin)
+		if err != nil {
+			handlers.unavailable(response, request, "The route count could not be loaded.")
+			return pages.ConsoleView{}, false
+		}
+	}
+
 	// Only owners and administrators may see who has access; managers get a read-only note instead.
 	if view.CanManageAccess && tab != "routes" {
 		access, accessErr := handlers.rideService.AccessForUser(ctx, user.ID, ride.ID, admin)

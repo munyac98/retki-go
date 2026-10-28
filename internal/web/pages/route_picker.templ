@@ -40,7 +40,7 @@ func terrainSelected(selected []string, value string) bool {
 }
 
 templ routePicker(id, rideID, selected string, routes []routelib.SavedRoute, required bool) {
-	<div class="form-row route-picker" data-route-picker>
+	<div class="form-row route-picker" data-route-picker data-ride-id={ rideID } data-options-url={ "/api/manage/rides/" + rideID + "/route-options" }>
 		<label for={ id }>Route</label>
 		<select id={ id } name="route_id" required?={ required }>
 			<option value="">No route yet</option>

@@ -30,6 +30,9 @@ Updated 2026-10-27. No remote push is authorized before gravel detection works.
 - Route-library pagination/search was checked against 105 temporary routes. A
   generated count avoids JSON-graph reads for listing badges. Missing elevations
   no longer fabricate climbing totals or repeated-circuit ascent.
+- Route assignment searches the full library in small metadata pages; older
+  selections remain intact and overview counts are not capped. Unauthorized
+  picker access and late responses were checked with temporary fixtures.
 - Existing database permission checks pass against the isolated test database.
 - A private local backup restored successfully into a disposable database, which
   was then removed. Recovery tooling refuses the live application database.

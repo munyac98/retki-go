@@ -1140,7 +1140,7 @@ func routeBuilderType(route *routelib.SavedRoute) string {
 	return "road"
 }
 
-func RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, alternateRouteIDs []string, mapboxToken string, errorMessage string) templ.Component {
+func RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, mapboxToken string, errorMessage string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

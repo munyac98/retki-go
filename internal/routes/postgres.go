@@ -27,12 +27,20 @@ const routeLibrarySelect = `
 		       COALESCE(routes.original_filename, ''),
 		       COALESCE(routes.external_url, ''),
 		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL),
-		       routes.variant_count
+		       routes.variant_count` + routeLibraryFrom
+
+const routeLibraryFrom = `
 		FROM saved_routes routes
 		JOIN rides ON rides.id = routes.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)`
+
+func (store *PostgresStore) CountForRide(ctx context.Context, userID, rideID string, admin bool) (int, error) {
+	var count int
+	err := store.pool.QueryRow(ctx, `SELECT count(*)`+routeLibraryFrom, userID, rideID, admin).Scan(&count)
+	return count, err
+}
 
 func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID string, admin bool) ([]SavedRoute, error) {
 	return store.listRouteMetadata(ctx, userID, rideID, admin, LibraryQuery{}.Normalize(), 100, 0)
@@ -69,6 +77,10 @@ func (store *PostgresStore) listRouteMetadata(ctx context.Context, userID, rideI
 		return nil, err
 	}
 	defer rows.Close()
+	return scanRouteMetadata(rows)
+}
+
+func scanRouteMetadata(rows pgx.Rows) ([]SavedRoute, error) {
 	result := make([]SavedRoute, 0)
 	for rows.Next() {
 		var route SavedRoute
@@ -78,6 +90,21 @@ func (store *PostgresStore) listRouteMetadata(ctx context.Context, userID, rideI
 		result = append(result, route)
 	}
 	return result, rows.Err()
+}
+
+func (store *PostgresStore) ListMetadataByID(ctx context.Context, userID, rideID string, ids []string, admin bool) ([]SavedRoute, error) {
+	if len(ids) == 0 {
+		return []SavedRoute{}, nil
+	}
+	if len(ids) > 1000 {
+		return nil, ErrInvalidInput
+	}
+	rows, err := store.pool.Query(ctx, routeLibrarySelect+` AND routes.id=ANY($4::uuid[]) ORDER BY lower(routes.name),routes.id LIMIT 1000`, userID, rideID, admin, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanRouteMetadata(rows)
 }
 
 // Slug lookup must also work for routes beyond the first library page.

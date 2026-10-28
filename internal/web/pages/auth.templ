@@ -250,7 +250,7 @@ func routeBuilderType(route *routelib.SavedRoute) string {
 	return "road"
 }
 
-templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, alternateRouteIDs []string, mapboxToken string, errorMessage string) {
+templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, mapboxToken string, errorMessage string) {
 	@managementPage("Edit " + date.Name) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + date.RideID) }>← Back to { rideName }</a>
 		<header class="management-heading"><div><p class="eyebrow">Ride date</p><h1>{ date.Date.Format("Monday, January 2") }</h1><p>Changes here apply only to this date.</p></div></header>

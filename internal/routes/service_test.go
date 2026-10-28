@@ -19,6 +19,14 @@ type routeStoreStub struct {
 	updatedType   string
 }
 
+func (*routeStoreStub) CountForRide(context.Context, string, string, bool) (int, error) {
+	return 0, nil
+}
+
+func (*routeStoreStub) ListMetadataByID(context.Context, string, string, []string, bool) ([]SavedRoute, error) {
+	return nil, nil
+}
+
 func (*routeStoreStub) ListLibrary(context.Context, string, string, bool, LibraryQuery) (LibraryPage, error) {
 	return LibraryPage{}, nil
 }

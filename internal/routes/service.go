@@ -122,6 +122,8 @@ func (route SavedRoute) URLSlug() string {
 }
 
 type Store interface {
+	CountForRide(context.Context, string, string, bool) (int, error)
+	ListMetadataByID(context.Context, string, string, []string, bool) ([]SavedRoute, error)
 	ListLibrary(context.Context, string, string, bool, LibraryQuery) (LibraryPage, error)
 	ResolveReference(context.Context, string, string, string, bool) (SavedRoute, error)
 	ListForRide(context.Context, string, string, bool) ([]SavedRoute, error)
@@ -171,6 +173,10 @@ type Service struct {
 
 func NewService(store Store, engine Engine) *Service {
 	return &Service{store: store, engine: engine}
+}
+
+func (service *Service) CountForRide(ctx context.Context, userID, rideID string, platformAdmin bool) (int, error) {
+	return service.store.CountForRide(ctx, userID, rideID, platformAdmin)
 }
 
 func (service *Service) ListForRide(ctx context.Context, userID, rideID string, platformAdmin bool) ([]SavedRoute, error) {
