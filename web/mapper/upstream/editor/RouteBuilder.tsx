@@ -1,10 +1,9 @@
-import {bindVariantTabs} from "../../variant-tabs";
 import {variantName} from "../../variant-name";
 import {routeContextActions,routeContextTitle,type RouteAction} from './route-context-actions';
 import {buildRouteOverlays} from "./route-overlays";
 import {CircuitLaps} from '../../CircuitLaps';
 import {circuitTotals} from '../../circuit';
-import {useRouteBranch, VARIANT_COLORS} from "./useRouteBranch";
+import {useRouteBranch} from "./useRouteBranch";
 import {
   useEffect,
   useMemo,
@@ -95,8 +94,6 @@ export function RouteBuilder({
   useEditorHistoryShortcuts(editor);
   const [name, setName] = useState(route.name);
   const [drawerCollapsed,setDrawerCollapsed]=useState(true);
-  const variantTabs = useRef<HTMLDivElement>(null);
-  useEffect(() => bindVariantTabs(variantTabs.current), [route.variants?.length]);
   const [mapOptionsOpen,setMapOptionsOpen]=useState(false);
   useEffect(()=>{
     if(!mapOptionsOpen)return;
@@ -324,23 +321,6 @@ export function RouteBuilder({
               Fit route
             </button>
           </div>
-          {(route.variants?.length ?? 0) > 0 && (
-            <div ref={variantTabs} className="variant-map-tabs" aria-label="Active route variant">
-              {route.variants?.map((variant, index) => (
-                <button
-                  key={variant.id}
-                  type="button"
-                  aria-label={`Edit ${variant.name}`}
-                  title={variant.name}
-                  aria-pressed={variant.id === route.activeVariantId}
-                  onClick={() => editor.execute({ type: "variant.select", variantId: variant.id })}
-                >
-                  <span style={{ background: variant.color ?? VARIANT_COLORS[index % VARIANT_COLORS.length] }} />
-                  <span className="variant-tab-name">{variantName(variant.name)}</span>
-                </button>
-              ))}
-            </div>
-          )}
           <div className="map-guidance" role="status">
             <strong>{stage.title}</strong>
             <span>{stage.instruction}</span>
@@ -462,6 +442,13 @@ export function RouteBuilder({
 
         <aside className="editor-panel" aria-label="Route controls" data-collapsed={drawerCollapsed}>
           <button type="button" className="retki-mobile-drawer-toggle" aria-expanded={!drawerCollapsed} onClick={()=>setDrawerCollapsed(!drawerCollapsed)}>{drawerCollapsed?"Edit route":"Hide route controls"}<span aria-hidden="true">{drawerCollapsed?"＋":"−"}</span></button>
+          {(route.variants?.length ?? 0) > 1 && <label className="route-variant-picker">
+            <span>Editing variant</span>
+            <select aria-label="Active route variant" value={route.activeVariantId}
+              onChange={event => editor.execute({ type: "variant.select", variantId: event.target.value })}>
+              {route.variants?.map(variant => <option key={variant.id} value={variant.id}>{variantName(variant.name)}</option>)}
+            </select>
+          </label>}
           <div className="editor-panel__scroll">
           {draftStatus === "recovered" && <p className="draft-recovery-notice" role="status">Recovered your local draft. Save to keep these changes.</p>}
           {panelHeader}
@@ -475,6 +462,12 @@ export function RouteBuilder({
               />
             </label>
           </form>
+          <RouteVariantsEditor
+            editor={editor}
+            route={route}
+            compare={compareVariants}
+            onCompareChange={setCompareVariants}
+          />
           {<LocationSearch
             provider={geocoder}
             onResult={(result) => {
@@ -583,14 +576,7 @@ export function RouteBuilder({
               </fieldset>
               {routingPreferences}
               <CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/>
-              <RouteVariantsEditor
-                editor={editor}
-                route={route}
-                compare={compareVariants}
-                onCompareChange={setCompareVariants}
-                onCustomize={customizeVariant}
-                assets={markerAssets}
-              />
+
 
             </>
           )}

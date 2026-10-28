@@ -60,10 +60,9 @@ Open **3D preview**, then Play. Pause, Restart and the progress slider control t
 ## Variants and alternate branches
 
 Use **Create route variant**, then **Duplicate variant** to make an editable option.
-Each variant can share roads, diverge, or finish elsewhere. The map tabs switch
-the active variant. Enable comparison to see other options, their colors,
-distance/climbing differences and copy lineage. The variant panel supports names,
-comparison styles and removal.
+Each variant can share roads, diverge, or finish elsewhere. The controls-panel dropdown switches
+the active variant. Enable comparison to see other options and their colors.
+Variant options supports renaming, duplication and removal.
 
 For a shorter diversion, click a waypoint or route line and choose **Draw alternate
 from here**. Click shaping points on open map space, then a later waypoint or
@@ -324,7 +323,7 @@ Escape dismisses them. Saved-result search is disabled by default: Mapbox requir
 points. Confirm pricing before enabling `MAPBOX_GEOCODING_PERMANENT=true`.
 Manual placement and address entry remain available. See [Mapbox storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
 
-Variant tabs use names rather than generated letters. Existing letter prefixes
+The builder uses a named variant dropdown in its controls panel; public pages use named tabs above the map. Existing letter prefixes
 are hidden for presentation without changing saved IDs. **Customize** opens
 the active variant's appearance controls. Public route pages
 put the map before meetup details, omit shaping points, and retain start/finish
@@ -341,7 +340,7 @@ downhill rather than requiring riders to interpret a signed percentage.
 ## Phone layouts
 
 On phones, **Edit route** opens the controls drawer and **Hide route controls**
-tucks it away; Save remains available. Map appearance controls sit under **Map
+tucks it away; Save and the variant dropdown remain available. Variant options near the route name contain rename, duplicate, remove and compare controls, available in both Build and Customize. Map appearance controls sit under **Map
 options**. Opening a climb/descent inspector replaces the drawer with a compact
 sheet instead of stacking both over the map. Drag its header to move it, or use
 its minimize/expand and close controls. A focused header also moves with arrow

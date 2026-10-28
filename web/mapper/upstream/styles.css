@@ -109,34 +109,6 @@ main {
 }
 
 .route-map-shell { position: sticky; top: 12px; min-width: 0; }
-.variant-map-tabs {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  z-index: 3;
-  display: flex;
-  gap: 3px;
-  padding: 4px;
-  transform: translateX(-50%);
-  border: 1px solid rgb(255 255 255 / 65%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 88%);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 16%);
-  backdrop-filter: blur(12px);
-}
-.variant-map-tabs button {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 34px;
-  min-height: 28px;
-  padding: 3px 9px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-}
-.variant-map-tabs button[aria-pressed="true"] { color: #fff; background: #0f172a; }
-.variant-map-tabs span { width: 7px; height: 7px; border-radius: 50%; }
 .map-guidance {
   position: absolute;
   top: 12px;
@@ -272,24 +244,9 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
   background: #f8fafc;
 }
 .section-route-scope input { margin: 0; }
-.variant-list { display: grid; gap: 6px; }
-.variant-list > button {
-  display: grid;
-  grid-template-columns: 9px 20px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  text-align: left;
-}
 .variant-swatch { width: 9px; height: 9px; border-radius: 50%; }
 .variant-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.variant-list small { color: #64748b; font-size: 10px; white-space: nowrap; }
 .compare-toggle { padding: 8px 10px; border-radius: 8px; background: #f8fafc; }
-.variant-list > button[aria-pressed="true"] {
-  border-color: #2563eb;
-  color: #1d4ed8;
-  background: #eff6ff;
-}
 
 .notice {
   margin: 0;

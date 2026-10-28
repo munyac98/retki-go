@@ -3265,43 +3265,20 @@ function dn(e, t, n) {
 	};
 }
 //#endregion
-//#region web/mapper/variant-tabs.ts
-function fn(e) {
-	if (!e) return () => {};
-	let t = 0, n = () => {
-		cancelAnimationFrame(t), t = requestAnimationFrame(() => {
-			let t = e.querySelector("[aria-current=\"true\"], [aria-pressed=\"true\"]");
-			if (!t) return;
-			let n = e.getBoundingClientRect(), r = t.getBoundingClientRect();
-			r.left < n.left + 6 ? e.scrollLeft += r.left - n.left - 6 : r.right > n.right - 6 && (e.scrollLeft += r.right - n.right + 6);
-		});
-	}, r = new ResizeObserver(n);
-	r.observe(e);
-	let i = new MutationObserver(n);
-	return i.observe(e, {
-		subtree: !0,
-		childList: !0,
-		attributes: !0,
-		attributeFilter: ["aria-current", "aria-pressed"]
-	}), n(), () => {
-		cancelAnimationFrame(t), r.disconnect(), i.disconnect();
-	};
-}
-//#endregion
 //#region web/mapper/variant-name.ts
-function pn(e) {
+function fn(e) {
 	return e.replace(/^(?:[A-Z]\s*·\s*)+/, "").trim() || "Route option";
 }
-function mn(e, t) {
-	let n = pn(e).slice(0, 85), r = `${n} copy`, i = 2;
-	for (; t.some((e) => pn(e.name) === r);) r = `${n} copy ${i++}`;
+function pn(e, t) {
+	let n = fn(e).slice(0, 85), r = `${n} copy`, i = 2;
+	for (; t.some((e) => fn(e.name) === r);) r = `${n} copy ${i++}`;
 	return r;
 }
 //#endregion
 //#region web/mapper/surface-overlays.ts
-function hn(e, t) {
+function mn(e, t) {
 	return t.filter(Yt).flatMap((t) => {
-		let n = gn(e, t), r = vn(String(t.value));
+		let n = hn(e, t), r = _n(String(t.value));
 		return n ? [{
 			id: `surface:${t.id}`,
 			geometry: n,
@@ -3315,7 +3292,7 @@ function hn(e, t) {
 		}] : [];
 	});
 }
-function gn(e, t) {
+function hn(e, t) {
 	let r = e.segments.findIndex(({ id: e }) => e === t.start.segmentId), i = e.segments.findIndex(({ id: e }) => e === t.end.segmentId);
 	if (r === -1 || i < r) return;
 	let a = [];
@@ -3333,9 +3310,9 @@ function gn(e, t) {
 		coordinates: a
 	};
 }
-function _n(e) {
+function gn(e) {
 	return [...new Set(e.filter(Yt).map(({ value: e }) => jt(String(e)).key))].map((e) => {
-		let t = vn(e);
+		let t = _n(e);
 		return {
 			id: `surface:${e}`,
 			label: jt(e).label,
@@ -3344,7 +3321,7 @@ function _n(e) {
 		};
 	});
 }
-function vn(e) {
+function _n(e) {
 	return {
 		color: jt(e).color,
 		decorationColor: "#451a03",
@@ -3353,7 +3330,7 @@ function vn(e) {
 }
 //#endregion
 //#region web/mapper/upstream/packages/renderer/src/marker-kinds.ts
-var yn = class {
+var vn = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
 	constructor(e = []) {
@@ -3381,7 +3358,7 @@ var yn = class {
 };
 //#endregion
 //#region web/mapper/route-legend.ts
-function bn(e) {
+function yn(e) {
 	let t = /* @__PURE__ */ new Set([...e.sections.map(({ annotationTypeId: e }) => e), ...e.markers.map(({ annotationTypeId: e }) => e)]), n = e.annotationTypes.filter(({ id: e }) => t.has(e)).map(({ id: e, label: t, color: n, icon: r }) => ({
 		id: `type:${e}`,
 		label: t,
@@ -3395,14 +3372,14 @@ function bn(e) {
 	});
 	return n;
 }
-function xn(e) {
+function bn(e) {
 	let t = e.variants ?? [], n = t.findIndex(({ id: t }) => t === e.activeVariantId);
-	return n >= 0 ? pn(t[n].name || e.name) : e.name;
+	return n >= 0 ? fn(t[n].name || e.name) : e.name;
 }
-function Sn(e) {
+function xn(e) {
 	return e.style.color ?? "#285b4d";
 }
-var Cn = new yn([
+var Sn = new vn([
 	$("regroup", "Regroup", "Ride", "R", "#0f766e", "Wait here so the group can come back together.", [{
 		key: "waitMinutes",
 		label: "Maximum wait (minutes)",
@@ -3473,7 +3450,7 @@ function $(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region web/mapper/route-renderer.ts
-function wn(e) {
+function Cn(e) {
 	return new kt({
 		decorativePatterns: !1,
 		style: Ot.outdoors,
@@ -3489,4 +3466,4 @@ function wn(e) {
 	});
 }
 //#endregion
-export { l as $, L as A, T as B, It as C, Ft as D, Lt as E, w as F, ee as G, ie as H, k as I, g as J, _ as K, C as L, P as M, oe as N, Mt as O, S as P, f as Q, D as R, Wt as S, Kt as T, x as U, ae as V, te as W, m as X, h as Y, d as Z, an as _, Sn as a, Pt as b, mn as c, dn as d, c as et, un as f, rn as g, on as h, xn as i, pe as j, Ot as k, pn as l, cn as m, Cn as n, _n as o, ln as p, v as q, bn as r, hn as s, wn as t, fn as u, nn as v, qt as w, Jt as x, en as y, O as z };
+export { c as $, pe as A, ae as B, qt as C, Mt as D, Ft as E, k as F, _ as G, x as H, C as I, h as J, v as K, D as L, oe as M, S as N, Ot as O, w as P, l as Q, O as R, It as S, Lt as T, te as U, ie as V, ee as W, d as X, m as Y, f as Z, nn as _, xn as a, Jt as b, pn as c, un as d, ln as f, an as g, rn as h, bn as i, P as j, L as k, fn as l, on as m, Sn as n, gn as o, cn as p, g as q, yn as r, mn as s, Cn as t, dn as u, en as v, Kt as w, Wt as x, Pt as y, T as z };

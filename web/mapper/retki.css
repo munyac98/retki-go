@@ -84,7 +84,6 @@ body { overflow: hidden; }
 .retki-map-tools :is(button,select) { min-height: 36px; font-size: 12px; font-weight: 400; line-height: 1.25; }
 .retki-map-tools button[aria-pressed="true"] { border-color: #285b4d; background: #285b4d; }
 .retki-editor-close { position: fixed; z-index: 5; top: 20px; right: 20px; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #dddcd5; border-radius: 50%; background: white; color: #16181a; font-size: 28px; font-weight: 400; text-decoration: none; box-shadow: 0 5px 18px #0002; }
-.variant-map-tabs { top: 82px; left: calc(50% + 190px); }
 .map-guidance { pointer-events: auto; top: auto; bottom: 20px; left: 424px; max-width: 320px; background: rgb(255 255 255 / 94%); border: 1px solid #dddcd5; color: #16181a; box-shadow: 0 4px 16px #0001; }
 .map-guidance > strong { font-weight: 500; }
 .map-guidance > span { color: #5d6058; }
@@ -201,17 +200,10 @@ body { overflow: hidden; }
 .circuit-laps input { width: 82px; }
 .circuit-laps p { margin: 0; }
 
-/* Named variants remain reachable without returning to the scrolled control panel. */
-.variant-map-tabs { max-width: calc(100vw - 520px); overflow-x: auto; border-radius: 12px; }
-.variant-map-tabs button { flex: 0 0 auto; max-width: 190px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.variant-map-tabs button span { flex: 0 0 7px; }
-.variant-list > button { grid-template-columns: 9px minmax(0, 1fr); }
-.variant-list > button small { grid-column: 2; }
 .workspace-mode { position: sticky; top: -20px; z-index: 2; background: #fff; padding-top: 8px; }
 .location-search [role="listbox"] { display: grid; gap: 4px; list-style: none; padding: 0; margin: 8px 0; }
 .location-search [role="option"] { width: 100%; text-align: left; white-space: normal; padding: 10px; line-height: 1.4; }
 .location-search [role="option"][aria-selected="true"] { background: #edf5f1; border-color: #285b4d; }
-.variant-map-tabs .variant-tab-name { width: auto; height: auto; border-radius: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media(forced-colors:active) { .retki-map-tools .map-theme-select select { appearance: auto; -webkit-appearance: auto; } .retki-map-tools .map-theme-select svg { display: none; } }
 
 /* Compact inspection sheets leave the map available; their headers move the panel. */
@@ -280,8 +272,6 @@ body { overflow: hidden; }
  .retki-map-tools label { width: 100%; justify-content: space-between; padding: 0; font-size: 13px; }
  .retki-map-tools .map-theme-select select { width: 164px; }
  .retki-editor-close { width: 44px; height: 44px; top: calc(8px + env(safe-area-inset-top, 0px)); }
- .variant-map-tabs { top: calc(88px + env(safe-area-inset-top, 0px)); left: calc(50% + var(--retki-landscape-inset) / 2); max-width: calc(100vw - var(--retki-landscape-inset) - 72px); }
- .variant-map-tabs button { min-height: 44px; padding: 8px 12px; max-width: min(180px, 55vw); font-size: 13px; }
  .route-map :is(.mapboxgl-ctrl-bottom-left,.mapboxgl-ctrl-bottom-right) { top: calc(56px + env(safe-area-inset-top, 0px)); height: 24px; }
  .route-map .mapboxgl-ctrl-bottom-left { left: calc(var(--retki-landscape-inset) + 8px); }
  .route-map .mapboxgl-ctrl-bottom-right { left: calc(var(--retki-landscape-inset) + 96px); }
@@ -297,10 +287,20 @@ body { overflow: hidden; }
  .editor-panel { width: var(--retki-side-width); right: auto; }
  .editor-panel[data-collapsed="false"] { top: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: auto; max-height: none; border-radius: 12px; }
  .retki-elevation, .retki-elevation-message { left: var(--retki-landscape-inset); }
- .variant-map-tabs { top: 60px; }
  .route-map :is(.mapboxgl-ctrl-bottom-left,.mapboxgl-ctrl-bottom-right) { top: auto; bottom: 8px; left: auto; }
  .route-map .mapboxgl-ctrl-bottom-left { right: 84px; }
  .route-map .mapboxgl-ctrl-bottom-right { right: 52px; }
  .retki-climb-inspector { top: 8px; bottom: auto; width: min(300px, 44vw); max-height: calc(100dvh - var(--retki-profile-height) - 16px); }
- body:has(.retki-climb-inspector) .variant-map-tabs { display: none; }
+}
+
+/* Variant selection belongs to the controls, not the route canvas. */
+.route-variant-picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; flex: none; margin: 0; padding: 10px 16px; border-bottom: 1px solid #dddcd5; background: #fff; }
+.route-variant-picker > span { color: #5d6058; font-size: 12px; }
+.route-variant-picker select { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; background: #fff; }
+@media (max-width:760px), (max-height:500px) and (pointer:coarse) {
+ .route-variant-picker { padding: 4px 12px; }
+ .editor-panel[data-collapsed="true"] { max-height: none; }
+ .editor-panel[data-collapsed="true"]:has(.route-variant-picker) .route-variant-picker { grid-column: 1 / -1; grid-row: 1; }
+ .editor-panel[data-collapsed="true"]:has(.route-variant-picker) .retki-mobile-drawer-toggle { grid-column: 1; grid-row: 2; }
+ .editor-panel[data-collapsed="true"]:has(.route-variant-picker) .editor-panel__actions { grid-column: 2; grid-row: 2; }
 }
