@@ -201,3 +201,9 @@ counts use a separate count, so the picker cap cannot under-report the library.
 Date editing no longer queries unused legacy alternate-route IDs. A 105-route
 browser fixture checked older selections, pagination, explicit saving, retry,
 late-response isolation, native fallback and private access boundaries.
+
+A final real-SDK check used 10,000 synthetic points under 4× Chromium CPU
+throttling. Four solid-color edits reached the next render in 11–18 ms with zero
+route/hit-source updates. Continuous split gradients, comparison progress, style
+reload and geometry restoration also passed. This is local interaction evidence,
+not a hosted capacity or real-phone guarantee.

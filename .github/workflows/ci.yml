@@ -81,6 +81,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm audit --omit=dev --audit-level=high
+      - run: npm run check:mapper
       - run: npm run build:mapper
       - name: Check embedded mapper assets are current
         run: |

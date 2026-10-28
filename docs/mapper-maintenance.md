@@ -102,7 +102,8 @@ appending implementation history to the user guide.
 
 ## Focused verification
 
-Build embedded assets before the Go binary. Check save/reopen and failed saves,
+Run `npm run check:mapper` for strict TypeScript/unused-symbol checks, then build
+embedded assets before the Go binary. CI checks both typing and committed output. Check save/reopen and failed saves,
 stale drafts/conflicts, edits during saves, graph/variant/style round trips,
 manual drawing, waypoint selection/dragging, branch rejoin, undo/redo, theme
 restoration, public preview/GPX, surface invalidation and narrow screens.

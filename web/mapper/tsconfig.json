@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "baseUrl": ".",
+    "paths": {
+      "@the-mapper/engine": ["upstream/packages/engine/src/index.ts"],
+      "@the-mapper/react": ["upstream/packages/react/src/index.ts"],
+      "@the-mapper/renderer": ["upstream/packages/renderer/src/index.ts"],
+      "@the-mapper/map-gl": ["upstream/packages/map-gl/src/index.ts"],
+      "@the-mapper/mapbox": ["upstream/packages/mapbox/src/index.ts"],
+      "@the-mapper/gpx": ["upstream/packages/gpx/src/index.ts"],
+      "maplibre-gl": ["../../node_modules/mapbox-gl/dist/mapbox-gl.d.ts"]
+    }
+  },
+  "include": ["./**/*.ts", "./**/*.tsx"]
+}

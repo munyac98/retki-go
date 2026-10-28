@@ -43,7 +43,7 @@ import {
   toLngLat,
   type WaypointRequests
 } from './route-geo-json';
-import { coordinateDistanceMeters, type Coordinate, type RouteDocument } from "@the-mapper/engine";
+import { type Coordinate, type RouteDocument } from "@the-mapper/engine";
 import type {
   MarkerAssetRegistry,
   RouteMarkerKindRegistry,
@@ -428,7 +428,7 @@ class MapGlRendererSession implements RouteRendererSession {
       this.waypointDragCoordinate={longitude:position.lng,latitude:position.lat};
       source(this.map,WAYPOINT_SOURCE_ID).setData(this.waypointData(this.draggedWaypointId,[position.lng,position.lat]));
     };
-    const finish = (event:any) => {
+    const finish = () => {
       const waypointId=this.draggedWaypointId;const coordinate=this.waypointDragCoordinate;const start=this.waypointDragStart;
       if(!waypointId || !coordinate || !start)return;
       this.draggedWaypointId=undefined;this.waypointDragStart=undefined;

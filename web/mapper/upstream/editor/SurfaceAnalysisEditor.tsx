@@ -5,7 +5,6 @@ import {
   routeDistanceMeters,
   type RouteDocument,
   type RouteEditor,
-  type RouteEnrichmentProvider,
   type RouteSpanFact,
 } from "@the-mapper/engine";
 import { useEffect, useState } from "react";
@@ -18,7 +17,6 @@ export function SurfaceAnalysisEditor({
   hasManualGeometry,
   onAnalyze,
   onVisibilityChange,
-  provider,
   route,
   status,
   visible,
@@ -30,7 +28,6 @@ export function SurfaceAnalysisEditor({
   hasManualGeometry: boolean;
   onAnalyze(): void;
   onVisibilityChange(visible: boolean): void;
-  provider: RouteEnrichmentProvider;
   route: RouteDocument;
   status: "idle" | "running";
   visible: boolean;

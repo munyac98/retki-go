@@ -1,3 +1,4 @@
+import {Marker,Popup,LngLatBounds} from './mapbox-global';
 import {variantName} from "./variant-name";
 import {activeCircuitLaps,circuitSections} from './circuit';
 import {bindMapCircuits} from './map-circuits';
@@ -82,7 +83,7 @@ if (container && payload) {
                 map.scrollZoom.disable();
                 renderSurfaces();
                 enrichElevation();
-                const unbindHover = bindProfileHover(map, () => doc, () => profileControls);
+                const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
                 return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { profileControls?.destroy();circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, waypointStyle: {hideViaPoints: true} });
@@ -92,7 +93,8 @@ if (container && payload) {
         session.subscribe(event => {
             if (event.type !== 'target.activate' || event.target.kind !== 'marker' || !map)
                 return;
-            const marker = doc.markers.find(m => m.id === event.target.markerId);
+            const markerId = event.target.markerId;
+            const marker = doc.markers.find(m => m.id === markerId);
             if (!marker)
                 return;
             const el = document.createElement('div');
@@ -109,7 +111,7 @@ if (container && payload) {
                 el.append(p);
             }
             popup?.remove();
-            popup = new (window as any).mapboxgl.Popup().setLngLat([event.coordinate.longitude, event.coordinate.latitude]).setDOMContent(el).addTo(map);
+            popup = new Popup().setLngLat([event.coordinate.longitude, event.coordinate.latitude]).setDOMContent(el).addTo(map);
         });
         // The legend explains section and stop colours; a route without any shows none.
         const renderLegend = () => {
@@ -162,7 +164,7 @@ if (container && payload) {
                     if (!hover) {
                         const el = document.createElement('span');
                         el.className = 'route-profile-marker';
-                        hover = new (window as any).mapboxgl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
+                        hover = new Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
                     }
                     else
                         hover.setLngLat([p.lng, p.lat]);
@@ -203,7 +205,7 @@ if (container && payload) {
                 map.addLayer({ id: highlightId, type: 'line', source: highlightId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': highlightColor, 'line-width': 14, 'line-opacity': 0.45 } });
             }
             map.setPaintProperty(highlightId,'line-color',highlightColor);
-            const bounds = new (window as any).mapboxgl.LngLatBounds();
+            const bounds = new LngLatBounds();
             for (const coordinate of coordinates) bounds.extend(coordinate);
             const panel = document.getElementById('public-route-details');
             const panelWidth = panel && !panel.hidden ? panel.getBoundingClientRect().width : 0;

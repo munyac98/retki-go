@@ -5,6 +5,7 @@
 - Go 1.26.6 or newer
 - Docker with Compose
 - Git
+- Node 22+ (24 recommended) and npm when editing mapper source
 - A Mapbox public token only when working on maps or the route builder
 - A separate Mapbox routing token only when testing Mapbox Directions
 

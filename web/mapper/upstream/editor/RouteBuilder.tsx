@@ -4,7 +4,6 @@ import {buildRouteOverlays} from "./route-overlays";
 import {CircuitLaps} from '../../CircuitLaps';
 import {circuitTotals} from '../../circuit';
 import {useRouteBranch, VARIANT_COLORS} from "./useRouteBranch";
-import { DeleteButton } from "./DeleteButton";
 import {
   useEffect,
   useMemo,
@@ -14,12 +13,10 @@ import {
   type ReactNode,
 } from "react";
 import {
-  coordinate,
   coordinateDistanceMeters,
   lineCoordinateAt,
   nearestLineOffset,
   nearestRouteAnchor,
-  routeDistanceMeters,
   routeElevationMetrics,
   RoutePlanner,
   type Coordinate,
@@ -54,7 +51,6 @@ import { MapActionIcon } from "./MapActionIcon";
 import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
 import { SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
-import { errorMessage } from "../error-message";
 import { useRouteSurfaces } from "./useRouteSurfaces";
 import {surfaceLegendEntries, surfaceStatusText} from "../../surface-overlays";
 import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
@@ -644,7 +640,6 @@ export function RouteBuilder({
                 hasManualGeometry={hasManualGeometry}
                 onAnalyze={() => void analyzeSurfaces()}
                 onVisibilityChange={setSurfaceVisible}
-                provider={enrichmentProvider}
                 route={route}
                 status={surfaceStatus}
                 visible={surfaceVisible}

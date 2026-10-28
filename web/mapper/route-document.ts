@@ -46,7 +46,7 @@ export function fromLegacy(source: any, documentID: string): RouteDocument {
         const part = geometry.slice(previous, end + 1);
         if (part.length < 2)
             part.push(part[0] || geometry[previous]);
-        const line = { type: 'LineString', coordinates: part.map((p: any) => p.coordinate) };
+        const line = { type: 'LineString' as const, coordinates: part.map((p: any) => p.coordinate) };
         doc.segments.push({ id: id(), startWaypointId: doc.waypoints[i - 1].id, endWaypointId: doc.waypoints[i % doc.waypoints.length].id, geometry: line, distanceMeters: lineDistanceMeters(line), source: { providerId: 'saved' }, ...(part.every((p: any) => Number.isFinite(p.elevation)) ? { elevations: part.map((p: any) => p.elevation) } : {}) });
         previous = end;
     }
@@ -70,7 +70,7 @@ export function documentFromSavedRoute(initial: any, documentID = initial?.ID ||
     let doc: any = fromLegacy(initial || {}, key);
     if (initial?.Variants?.version === 1 && initial.Variants.variants?.length) {
         const entries = initial.Variants.variants;
-        doc.variants = entries.map((v: any, i: number) => {
+        doc.variants = entries.map((v: any) => {
             const d = fromLegacy({ Name: v.name, RideType: v.path.rideType, Geometry: v.path.points.map((p: any) => [p.lng, p.lat, p.elevation]), Waypoints: v.path.waypoints, Annotations: v.path.annotations }, key);
             return { id: v.id, name: v.name, sourceVariantId: v.sourceVariantId, color: d.style.color, style: d.style, path: { closed: d.closed, geometryLocked: d.geometryLocked, waypoints: d.waypoints, segments: d.segments, sections: d.sections, markers: d.markers } };
         });

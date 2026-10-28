@@ -22,8 +22,8 @@ export function LocationSearch({
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string>();
 
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  const request = useRef<AbortController>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const request = useRef<AbortController | undefined>(undefined);
   const sequence = useRef(0);
   const [composing, setComposing] = useState(false);
   const [active, setActive] = useState(-1);

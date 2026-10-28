@@ -28,7 +28,7 @@ export function useRouteSurfaces({ route, enrichmentProvider, surfaceAnalysisAva
   const [surfaceStatus, setSurfaceStatus] = useState<"idle" | "running">("idle");
   const [surfaceError, setSurfaceError] = useState<string>();
   const surfaceRequest = useRef<AbortController | undefined>(undefined);
-  const automaticSurfaceAttempt = useRef<string>();
+  const automaticSurfaceAttempt = useRef<string | undefined>(undefined);
   const lastAutomaticSurfaceStart = useRef(0);
 
   useEffect(() => {

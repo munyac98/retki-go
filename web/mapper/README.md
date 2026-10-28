@@ -38,9 +38,17 @@ Build with Node 22+ (24 recommended):
 
 ```sh
 npm ci --ignore-scripts
+npm run check:mapper
 npm run build:mapper
 make run
 ```
+
+`check:mapper` checks the entire editor, engine, shared renderer and public preview
+with strict TypeScript and unused-symbol checks. CI runs it before rebuilding.
+The Mapbox package is a development-only type dependency, pinned to the page's
+SDK version. The shared `maplibre-gl` type imports resolve to that compatible SDK
+surface in this application's tsconfig; Vite still resolves runtime `mapbox-gl`
+to the one page-loaded SDK. No second map SDK enters the browser bundle.
 
 Generated JS/CSS under `internal/web/assets/mapper` is committed and embedded in
 the Go binary, so production has no Node runtime or separate frontend service.

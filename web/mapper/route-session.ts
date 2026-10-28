@@ -29,7 +29,7 @@ export class RouteSession {
  private baseline:string;
  private savedDocument:RouteDocument;
  private savedJSON:string;
- private creationKey=crypto.randomUUID();
+ private creationKey:string=crypto.randomUUID();
  private creationConflict=false;
  private staleRestored=false;
  private pendingDraft:Draft|undefined;

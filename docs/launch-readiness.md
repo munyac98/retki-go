@@ -33,7 +33,10 @@ Updated 2026-10-27. No remote push is authorized before gravel detection works.
 - Route assignment searches the full library in small metadata pages; older
   selections remain intact and overview counts are not capped. Unauthorized
   picker access and late responses were checked with temporary fixtures.
-- Existing database permission checks pass against the isolated test database.
+- Existing database permission checks pass against the isolated test database
+  after migration 26. Go race/vet checks and the strict mapper type/unused-symbol
+  check pass; the frontend lockfile rebuilds cleanly. The runtime dependency audit
+  reports no known vulnerabilities.
 - A private local backup restored successfully into a disposable database, which
   was then removed. Recovery tooling refuses the live application database.
 - Bounded HTTP and long-route browser performance checks have recorded baselines;
