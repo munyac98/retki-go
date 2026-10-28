@@ -1,3 +1,4 @@
+import {bindPanelDrag,compactMapLayout} from './panel-drag';
 import {Marker,Popup,LngLatBounds} from './mapbox-global';
 import {variantName} from "./variant-name";
 import {activeCircuitLaps,circuitSections} from './circuit';
@@ -33,6 +34,8 @@ if (container && payload) {
         let doc = { ...editor.document, geometryLocked: true };
         const contributions = new MapGlContributionRegistry();
         let map: any = null, hover: any = null, popup: any = null;
+        const detailsPanel=document.getElementById('public-route-details');
+        const disposePanelDrag=detailsPanel?bindPanelDrag(detailsPanel,'.public-route-details__header',()=>detailsPanel.parentElement!.getBoundingClientRect()):undefined;
         let profileControls:ProfileControls|undefined;
         let mapClimbs:ReturnType<typeof bindMapSlopes>|null=null,mapDescents:ReturnType<typeof bindMapSlopes>|null=null;
         let showMapClimbs=false,showMapDescents=false;
@@ -84,7 +87,7 @@ if (container && payload) {
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { profileControls?.destroy();circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -209,8 +212,9 @@ if (container && payload) {
             for (const coordinate of coordinates) bounds.extend(coordinate);
             const panel = document.getElementById('public-route-details');
             const panelWidth = panel && !panel.hidden ? panel.getBoundingClientRect().width : 0;
-            const right = Math.min(panelWidth + 80, map.getContainer().clientWidth * .48);
-            map.fitBounds(bounds, { padding: {top:48,bottom:48,left:40,right:Math.max(48,right)}, maxZoom: 15, duration: 400, retainPadding:false });
+            const compact=compactMapLayout();
+            const right = compact?40:Math.min(panelWidth + 80, map.getContainer().clientWidth * .48);
+            map.fitBounds(bounds, { padding: {top:48,bottom:compact&&panel&&!panel.hidden?panel.getBoundingClientRect().height+16:48,left:40,right:Math.max(48,right)}, maxZoom: 15, duration: 400, retainPadding:false });
             renderDetails();
         };
         const showDetails = (next: typeof details) => {
@@ -274,8 +278,9 @@ if (container && payload) {
             }
             const close=document.createElement('button'); close.type='button'; close.className='public-route-details__close';
             close.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';close.setAttribute('aria-label','Close route details'); close.addEventListener('click',()=>showDetails(null));
-            const header=document.createElement('div');header.className='public-route-details__header';header.append(heading,close);
-            panel.replaceChildren(header, ...(note.textContent ? [note] : []), ...(items.length ? [list] : []));
+            const header=document.createElement('div');header.className='public-route-details__header';header.tabIndex=0;header.setAttribute('aria-label','Move route details with arrow keys');
+            const minimize=document.createElement('button');minimize.type='button';minimize.className='public-route-details__close';const collapsed=panel.dataset.minimized==='true';minimize.textContent=collapsed?'＋':'−';minimize.setAttribute('aria-label',collapsed?'Expand route details':'Minimize route details');minimize.setAttribute('aria-expanded',String(!collapsed));minimize.addEventListener('click',()=>{panel.dataset.minimized=String(!collapsed);renderDetails();panel.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus({preventScroll:true});});header.append(heading,minimize,close);
+            const body=document.createElement('div');body.className='public-route-details__body';body.hidden=collapsed;body.append(...(note.textContent?[note]:[]),...(items.length?[list]:[]));panel.replaceChildren(header,body);
         };
         const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-public-variant]')];
         const update = (id: string) => {

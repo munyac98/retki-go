@@ -45,6 +45,7 @@ export function routeGeoJson(document: RouteDocument) {
             id,
             properties: {
                 segmentId: id,
+                routePart: index,
                 progressStart: ranges[index]!.start,
                 progressEnd: ranges[index]!.end,
                 label: document.labels?.routeName === true && index === 0

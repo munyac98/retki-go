@@ -1,9 +1,13 @@
-import {useEffect, useState} from 'react';
+import {bindPanelDrag} from './panel-drag';
+import {useEffect, useRef, useState} from 'react';
 
 import {elevationRangeCoordinates, type ElevationAnalysis, type SlopeKind} from './elevation-range';
 
 export function ElevationInspector({analysis,kind,getMap,onInspect,onClose,showRanges,onToggleMapRanges}:{kind:SlopeKind;showRanges:boolean;onToggleMapRanges():void;analysis:ElevationAnalysis;getMap():any;onInspect(start:number,end:number):void;onClose():void}){
   const ranges=analysis[kind],title=kind==='climbs'?'Climbs':'Descents',name=kind==='climbs'?'Climb':'Descent';
+  const panel=useRef<HTMLElement>(null);
+  const [minimized,setMinimized]=useState(false);
+  useEffect(()=>{if(!panel.current)return;return bindPanelDrag(panel.current,'.retki-range-heading',()=>getMap()?.getContainer().getBoundingClientRect()??new DOMRect(0,0,innerWidth,innerHeight-120));},[]);
   const [selected,setSelected]=useState<number|null>(null);
   useEffect(()=>{document.querySelector<HTMLButtonElement>(`[aria-label="Close ${kind}"]`)?.focus();return()=>{requestAnimationFrame(()=>{if(document.activeElement===document.body)document.querySelector<HTMLButtonElement>(`[aria-label="Inspect ${kind}"]`)?.focus();});};},[kind]);
   useEffect(()=>{
@@ -23,15 +27,16 @@ export function ElevationInspector({analysis,kind,getMap,onInspect,onClose,showR
     apply();map.on('style.load',apply);
     return()=>{map.off('style.load',apply);if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id);};
   },[analysis,selected,kind]);
-  return <section className="retki-climb-inspector" aria-label={`Route ${kind}`}>
-    <div className="retki-range-heading"><span>{title} <small>{ranges.length}</small></span><button type="button" aria-label={`Close ${kind}`} onClick={onClose}>×</button></div>
+  return <section ref={panel} data-minimized={minimized} className="retki-climb-inspector" aria-label={`Route ${kind}`}>
+    <div className="retki-range-heading" tabIndex={0} aria-label={`Move ${kind} panel with arrow keys`}><span>{title} <small>{ranges.length}</small></span><button type="button" aria-label={minimized?`Expand ${kind}`:`Minimize ${kind}`} aria-expanded={!minimized} onClick={()=>setMinimized(!minimized)}>{minimized?'＋':'−'}</button><button type="button" aria-label={`Close ${kind}`} onClick={onClose}>×</button></div>
+    <div className="retki-climb-body" hidden={minimized}>
     <label className="retki-climb-toggle"><input type="checkbox" checked={showRanges} onChange={onToggleMapRanges}/>{`Show ${kind} on map`}</label>
-    <p>At least 1 km long and 3% average grade. Select one to see it on the map and elevation profile.</p>
+
     {ranges.length===0?<p>{`No ${kind} meet these minimums.`}</p>:<ol>{ranges.slice(0,20).map((slope,index)=><li key={index}><button type="button" aria-pressed={selected===index} onClick={()=>{setSelected(index);onInspect(slope.startM,slope.endM);}}>
       <span>{name} {index+1}<small>{Number((slope.startM/1000).toFixed(1))}–{Number((slope.endM/1000).toFixed(1))} km</small></span>
       <span>{Number((slope.distanceM/1000).toFixed(2))} km · {Math.round(kind==='climbs'?slope.gainM:slope.lossM)} m {kind==='climbs'?'rise':'drop'}<small>{Number(slope.grade.toFixed(1))}% average · ~{Number(slope.maxGrade.toFixed(1))}% {kind==='climbs'?'max':'steepest'}</small></span>
     </button></li>)}</ol>}
     {ranges.length>20&&<p>{`Showing the first 20 ${kind}.`}</p>}
-    <p className="retki-climb-note">{kind==='climbs'?'Maximum':'Steepest'} grade is estimated over 100 m. Elevation estimates can miss short or abrupt changes.</p>
+    </div>
   </section>;
 }

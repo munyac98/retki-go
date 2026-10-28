@@ -491,8 +491,8 @@ func publicDateChoiceURL(view PublicRideView, date rides.RideDate) string {
 }
 
 templ PublicRideDates(view PublicRideView) {
-	<aside id="ride-dates" class="management-panel ride-dates" aria-label="Ride dates" data-public-dates>
-		<h2>Ride dates</h2>
+	<details id="ride-dates" class="management-panel ride-dates" aria-label="Ride dates" data-public-dates open?={ view.DatesAfter!="" || view.DatesBefore!="" }>
+		<summary class="ride-dates__toggle">Ride dates <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></summary>
 		if view.SelectedDate!=nil {
 			<p class="public-dates-selected">Viewing { view.SelectedDate.Date.Format("Mon, Jan 2, 2006") } · { formatClock(view.SelectedDate.StartTime) }</p>
 		}
@@ -530,7 +530,7 @@ templ PublicRideDates(view PublicRideView) {
 			}
 		</nav>
 		<p class="public-dates-status" role="status"></p>
-	</aside>
+	</details>
 }
 
 // Remove legacy generated labels without changing stored variant names or IDs.

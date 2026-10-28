@@ -962,7 +962,8 @@ class MapGlRendererSession implements RouteRendererSession {
         const range = { start: feature.properties.progressStart, end: feature.properties.progressEnd };
         this.map.addLayer({
           id, type: "line", source: ROUTE_SOURCE_ID,
-          filter: ["==", ["id"], feature.id],
+          // String GeoJSON feature IDs are not preserved by every GL worker.
+          filter: ["==", ["get", "routePart"], index],
           layout: { "line-cap": "round", "line-join": "round" },
           paint: { "line-gradient": toMapGlLineGradient(this.document.style, 0, range) },
         }, ROUTE_PATTERN_LAYER_ID);

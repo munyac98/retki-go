@@ -112,3 +112,9 @@ Use synthetic geometry and stub provider responses for interaction checks.
 Actual-SDK rendering checks can use a blank basemap and block provider data/
 telemetry. Do not transmit private saved geometry for routine verification.
 A real-phone/device pass and hosted capacity/backup checks remain release gates.
+
+Gradient pieces must filter on the numeric `routePart` GeoJSON property. String
+feature IDs can be dropped by the GL worker, which previously left only the white
+casing visible. Check rendered colored pixels, not only paint expressions. Phone
+checks cover compact toolbar/drawer bounds, touch input sizing, panel drag/minimize,
+date disclosure pagination/history, saving and portrait/landscape widths.

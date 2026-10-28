@@ -94,6 +94,20 @@ export function RouteBuilder({
   }); if (editor.document.segments.length) planner.acceptCurrentGeometry(); return planner; }, [routingProvider]);
   useEditorHistoryShortcuts(editor);
   const [name, setName] = useState(route.name);
+  const [drawerCollapsed,setDrawerCollapsed]=useState(true);
+  const [mapOptionsOpen,setMapOptionsOpen]=useState(false);
+  useEffect(()=>{
+    if(!mapOptionsOpen)return;
+    const dismiss=(event:MouseEvent)=>{
+      const target=event.target as Element;
+      if(target.closest('.retki-map-tools'))return;
+      setMapOptionsOpen(false);
+      if(target.closest('.route-map')){event.preventDefault();event.stopPropagation();}
+    };
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setMapOptionsOpen(false);document.querySelector<HTMLButtonElement>('.retki-map-options-toggle')?.focus();}};
+    document.addEventListener('click',dismiss,true);document.addEventListener('keydown',escape);
+    return()=>{document.removeEventListener('click',dismiss,true);document.removeEventListener('keydown',escape);};
+  },[mapOptionsOpen]);
   const [workspaceMode, setWorkspaceMode] = useState<"build" | "customize">("build");
   const customizeVariant = () => {
     setWorkspaceMode("customize");
@@ -301,8 +315,9 @@ export function RouteBuilder({
 
       <div className="editor-layout">
         <div ref={mapShell} className="route-map-shell">
-          <div className="retki-map-tools" aria-label="Map presentation">
-            {mapTools}
+          <div className="retki-map-tools" aria-label="Map presentation" data-expanded={mapOptionsOpen}>
+            <button type="button" className="retki-map-options-toggle" aria-expanded={mapOptionsOpen} onClick={()=>setMapOptionsOpen(!mapOptionsOpen)}>Map options</button>
+            <div className="retki-map-tools__body">{mapTools}</div>
             <button
               type="button"
               disabled={route.waypoints.length === 0}
@@ -454,7 +469,8 @@ export function RouteBuilder({
           />
         </div>
 
-        <aside className="editor-panel" aria-label="Route controls">
+        <aside className="editor-panel" aria-label="Route controls" data-collapsed={drawerCollapsed}>
+          <button type="button" className="retki-mobile-drawer-toggle" aria-expanded={!drawerCollapsed} onClick={()=>setDrawerCollapsed(!drawerCollapsed)}>{drawerCollapsed?"Edit route":"Hide route controls"}<span aria-hidden="true">{drawerCollapsed?"＋":"−"}</span></button>
           <div className="editor-panel__scroll">
           {draftStatus === "recovered" && <p className="draft-recovery-notice" role="status">Recovered your local draft. Save to keep these changes.</p>}
           {panelHeader}

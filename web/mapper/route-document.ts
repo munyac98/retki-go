@@ -96,6 +96,6 @@ export function hydrateRouteDocument(document:RouteDocument):RouteDocument {
  return {...document,closed:active.closed??false,geometryLocked:active.geometryLocked??false,
   waypoints:(active.waypointIds||[]).flatMap(id=>{const waypoint=waypoints.get(id);return waypoint?[waypoint]:[];}),
   segments:routeVariantSegments(active,document.variantNetwork),sections:active.sections||[],markers:active.markers||[],
-  style:{...active.style,gradientAnimation:document.style.gradientAnimation},
+  style:{...active.style,color:active.style?.color??active.color??document.style.color??'#285b4d',gradientAnimation:document.style.gradientAnimation},
  };
 }

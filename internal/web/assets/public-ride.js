@@ -32,7 +32,7 @@
    const document=new DOMParser().parseFromString(await response.text(),'text/html');
    const next=document.querySelector('[data-public-dates]');if(!next)throw new Error('unavailable');
    if(version!==generation)return;
-   const y=scrollY;panel.replaceWith(next);currentKey=pageKey(target);
+   const y=scrollY;next.open=panel.open;panel.replaceWith(next);currentKey=pageKey(target);
    if(push){target.hash='';history.pushState(null,'',target);}
    const direction=target.searchParams.has('dates_before')?'Earlier':'Later';
    next.querySelector(`a[data-date-page]${direction==='Earlier'?'':':last-child'}`)?.focus({preventScroll:true});

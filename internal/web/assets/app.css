@@ -829,3 +829,27 @@ fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; pad
 .public-route-details__header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
 .ride-route > .route-surface-summary .route-surface-row { justify-content: start; gap: .6rem; }
 .ride-route > .route-surface-summary > small { flex-basis: 100%; }
+
+.ride-dates__toggle { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 48px; padding: .85rem var(--panel-inset); cursor: pointer; list-style: none; font-size: var(--text-md); font-weight: 500; }
+.ride-dates__toggle::-webkit-details-marker { display: none; }
+.ride-dates__toggle svg { flex: none; transition: transform .15s; }
+.ride-dates[open] > .ride-dates__toggle svg { transform: rotate(90deg); }
+.ride-dates:not([open]) > :not(summary) { display: none; }
+.public-route-stage .public-route-details { overflow: hidden; }
+.public-route-details__header { cursor: grab; touch-action: none; user-select: none; }
+.public-route-details__header h3 { flex: 1; }
+.public-route-details__body { max-height: 210px; overflow-y: auto; overscroll-behavior: contain; }
+.public-route-details__body[hidden] { display: none; }
+@media (max-width:760px), (max-height:500px) and (pointer:coarse) {
+ .public-route-stage .public-route-details { top: auto; bottom: 10px; right: 10px; width: min(320px, calc(100% - 20px)); max-height: 42%; padding: .6rem; }
+ .public-route-details__body { max-height: 100px; }
+ .public-route-details button { min-height: 40px; }
+ .public-route-details .public-route-details__close { width: 36px; min-height: 36px; }
+}
+
+.public-route-details:not([hidden]) { display: flex; flex-direction: column; }
+.public-route-details__header { flex: none; }
+.public-route-details__body { min-height: 0; flex: 1 1 auto; }
+@media (pointer:coarse) {
+ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: 16px; }
+}

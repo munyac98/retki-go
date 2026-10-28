@@ -1,3 +1,4 @@
+import {compactMapLayout} from './panel-drag';
 import {Marker,LngLatBounds} from './mapbox-global';
 import '../../internal/web/assets/route-flyover.css';
 import {activeCircuitLaps,circuitSections} from './circuit';
@@ -34,9 +35,11 @@ const elevationListeners=new Set<()=>void>();
 function setElevationState(state:ElevationState){elevationState=state;for(const listener of elevationListeners)listener();}
 function fitPadding(){
  const drawer=window.document.querySelector('.editor-panel')?.getBoundingClientRect();
- return window.innerWidth<=760
-  ? {top:90,right:35,bottom:drawer?window.innerHeight-120-drawer.top+25:280,left:35}
-  : {top:90,right:90,bottom:45,left:drawer?drawer.right+40:440};
+ if(!compactMapLayout())return {top:90,right:90,bottom:45,left:drawer?drawer.right+40:440};
+ const height=window.document.querySelector('.route-map-shell')?.getBoundingClientRect().height||window.innerHeight-120;
+ const inspector=window.document.querySelector('.retki-climb-inspector, .retki-range-editor, .retki-section-manager')?.getBoundingClientRect();
+ const occupied=drawer&&drawer.height>0?drawer.height:inspector?.height||0;
+ return {top:Math.min(148,height*.25),right:35,bottom:Math.min(occupied+24,height*.4),left:35};
 }
 const contributions=new MapGlContributionRegistry();
 contributions.register({id:'retki-map',mount({map,getDocument}){
@@ -207,7 +210,7 @@ function App(){
   {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
    if(activeMap){const bounds=new LngLatBounds();for(const coordinate of elevationRangeCoordinates(analysis,start,end))bounds.extend(coordinate);activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}
-   if(window.innerWidth<=760)setOpenPanel(null);
+
   }}/>}
   {range && <ProfileSectionEditor key={`${rangePurpose}:${selectedCircuitId||'new'}`} purpose={rangePurpose} circuitId={selectedCircuitId} analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>{if(start===null||end===null)profileControls.current?.clearSelection();else profileControls.current?.setSelection(start,end);}} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage(`${rangePurpose==='circuit'?'Circuit updated':'Section added'}. Undo is available; save when ready.`);}}/>}
   {document.segments.length>0 && !routeElevationMetrics(document) && <section className="retki-elevation-message" aria-label="Route elevation status">
