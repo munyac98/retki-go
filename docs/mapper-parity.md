@@ -21,7 +21,7 @@ organize the reused controls; the UI shell does not change the saved graph.
 | Map interactions | Several manually ported interactions | Mapper target selection, contextual actions, line/waypoint/marker/boundary dragging and visibility controls |
 | Search | First result only | Result selection and current location, adapted to Mapbox |
 | Public preview | Reduced annotation/style format | Same mapper renderer and complete saved document |
-| Surface analysis | Explicit Go check | Same authorized Go check, mapped to span facts; never automatic |
+| Surface analysis | Explicit Go check | Authorized Go analysis, geometry-bound span facts, bounded background checks for routed geometry and explicit retry; manual lines remain unknown |
 | Deployment | Embedded static assets | Embedded generated assets; no additional runtime or service |
 
 The following remain separate work, not claims of parity:
@@ -40,4 +40,4 @@ The following remain separate work, not claims of parity:
 
 Surface coverage is limited by provider map data. Surface checks now use OSM tags from the configured BRouter routing service, with optional approved Valhalla matching. Checks explicitly send route coordinates to that service; unmatched and missing coverage remain unknown.
 
-See the [competitive audit](route-builder-competitive-audit.md) for current provider limits and a detailed prioritized feature inventory.
+See the [competitive audit](route-builder-competitive-audit.md) for the dated research inventory; use the [current guide](route-builder.md) and [roadmap](route-builder-roadmap.md) for current behavior and priorities.

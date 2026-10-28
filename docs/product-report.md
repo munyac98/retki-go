@@ -45,6 +45,8 @@ Organizers can create individual departures or repeating schedules with a time, 
 
 The route picker combines searchable names with route outlines, distance and climbing. Meeting-point/address fields offer geocoding suggestions when configured; selecting a result confirms its coordinates. Manual entry remains possible. Editing an address clears its previous pin so an old location is not silently retained.
 
+Date editing keeps timezone/status and manual distance/climbing in secondary disclosures. These values remain intact when hidden. New dates inherit an existing ride timezone, with an explicit override available. Validation failures retain submitted edits.
+
 Dates can be edited, cancelled or restored individually. Updating a repeat applies changes to future dates still following that repeat while preserving past dates and individually customized departures. Removing a repeat stops generation and archives its inherited future dates; it does not sweep away separately edited or historical dates. This provides a bulk fix for a series without destroying deliberate exceptions.
 
 ## Drawing and editing a route

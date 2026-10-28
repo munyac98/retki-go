@@ -1,6 +1,6 @@
 # Launch readiness
 
-Updated 2026-10-19. No remote push is authorized before gravel detection works.
+Updated 2026-10-27. No remote push is authorized before gravel detection works.
 
 ## Locally verified
 
@@ -9,6 +9,17 @@ Updated 2026-10-19. No remote push is authorized before gravel detection works.
 - The editor retains conflicting work, recovers older local drafts explicitly,
   and offers saving a new route without overwriting the original. Navigation
   warns about unsaved edits. Renamed editor URLs retain their stable identity.
+- Save identity/drafts have one owner. Edits during a pending save remain dirty;
+  storage errors do not negate a successful server save. Browser Back shows newly
+  saved routes, and stale recovered drafts cannot overwrite a newer server revision.
+- Modern graph documents are authoritative; geometry, circuit totals and variant
+  summaries derive on the server. Round trips cover reverse traversals, variants,
+  annotations, heights including zero, circuits and editing uploaded GPX files.
+- Editor/public previews share typed profile, analysis and surface tools. Actual-SDK
+  checks cover continuous gradients across disconnected pieces, style reload,
+  geometry restoration and public climb selection/camera reset.
+- Ride forms preserve submitted edits after validation failures and retain secondary
+  fields while collapsed. New dates inherit an existing ride timezone.
 - BRouter/OSM surface detection returns gravel, compacted, dirt, paved, rough,
   unpaved and unknown. Routing responses seed the surface cache. One public trail
   fixture returned 4.18 km tagged gravel with unknown coverage kept explicit.

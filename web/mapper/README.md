@@ -9,13 +9,15 @@ This is a source snapshot, so checkout and deployment never need that sibling.
 The editor and every public route preview use the same Mapbox renderer. Shared
 modules have explicit responsibilities:
 
-- `route-document.ts`: converts stored geometry/variant paths to a mapper document and flattens a document for API/profile use. Complete saved graphs pass through intact. This is a storage boundary, not a second renderer.
+- `route-document.ts`: hydrates canonical saved graphs and legacy geometry into the editor view. It also compacts the active view before persistence; geometry helpers serve profile and export adapters.
 - `route-renderer.ts`: common rendering defaults, directions and endpoint styling.
 - `terrain-elevation.ts`: bounded, cancellable missing-height recovery used by both hosts.
 - `surface-overlays.ts` and `surfaces.ts`: common surface facts, overlays and geometry-bound report validation.
-- `host.ts`: authenticated Go endpoints, local recovery and atomic saving. Full graph data is retained alongside path snapshots required by the Go API and GPX export.
+- `host.ts`: small application bootstrap. `route-session.ts` owns save identity, revisions, idempotency and draft recovery; `route-payload.ts` encodes the canonical write; `route-providers.ts` constructs the authorized provider adapters.
+- `visuals/`: typed elevation analysis, profile rendering, terrain sampling and surface summaries shared by editor and public preview.
 - `upstream/editor/RouteBuilder.tsx`: Retki's builder shell, route interactions and command wiring. The copied editor UI is now an application fork, rather than an unchanged upstream playground.
-- `upstream/editor/useRouteBranch.ts`: branch drawing/routing/cancellation lifecycle.
+- `upstream/editor/useRouteBranch.ts`: branch drawing/routing/cancellation lifecycle. `route-context-actions.ts` owns menu policy; `route-overlays.ts` prepares comparison, draft and surface overlays.
+- `upstream/packages/map-gl/src/map-gl-renderer.ts`: map lifecycle, interactions and animation. `route-layers.ts` installs layers; `route-geo-json.ts` prepares sources; `route-images.ts` owns built-in image rasterization.
 - `SectionManager.tsx`: saved sections and type definitions beside the elevation profile. `upstream/editor/SectionSettings.tsx` supplies the single selected-section form and variant assignment.
 - `preview.ts`: read-only public-page host, stop details, profile and in-place variant navigation.
 
@@ -28,6 +30,9 @@ contains the app layout and Retki-specific tools. Neither needs a sibling checko
 Existing local routes remain editable without a database rewrite. Importing a
 stored route never calls the routing provider just to convert its representation.
 The Go service validates graph size, depth, coordinates, references and styles.
+Modern writes store the shared graph once and derive primary geometry/metadata and
+variant summaries on the server. Legacy records remain readable and migrate on save.
+See [mapper maintenance](../../docs/mapper-maintenance.md) for the storage contract.
 
 Build with Node 22+ (24 recommended):
 

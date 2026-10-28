@@ -1,21 +1,29 @@
 # Route builder roadmap
 
-Updated 2026-10-17. This is the delivery plan, not a claim that every item exists. Work through the phases in order; finish each flow before adding another control. The [competitive audit](route-builder-competitive-audit.md) remains the detailed inventory of 152 capabilities across eight planners, including small features and official sources. The [current guide](route-builder.md) documents shipped behavior; [mapper parity](mapper-parity.md) tracks upstream reuse.
+Updated 2026-10-27. This is the delivery plan, not a claim that every item exists. Work through the phases in order; finish each flow before adding another control. The [competitive audit](route-builder-competitive-audit.md) remains the detailed inventory of 152 capabilities across eight planners, including small features and official sources. The [current guide](route-builder.md) documents shipped behavior; [mapper parity](mapper-parity.md) tracks upstream reuse.
 
 ## Maintenance baseline
 
-The editor and all public route previews now share one renderer, input adapter,
-terrain recovery and surface overlays. The unused standalone builder, public
-fallback renderer and integration-lab provider/sprite controls have been removed.
-Branch lifecycle and selected-section controls are separate modules. Old builder
-styles have been removed; shared popup controls have a single style definition.
-This cleanup does not mark the unfinished product features below complete.
+The editor and public previews share one renderer, typed elevation/profile tools,
+terrain recovery and surface overlays. Saving/draft ownership, provider adapters,
+menu policy, overlay preparation and static renderer setup have explicit modules.
+Modern saves persist one authoritative graph; primary geometry and summaries are
+server-derived caches. Legacy records migrate when saved, without a bulk rewrite.
+Unused playground controls, duplicate public rendering and the generic route-review
+inspector are removed. Hidden decorative patterns do no animation work. Ride forms
+keep secondary settings in disclosures and preserve edits after validation failures.
+See [maintenance boundaries](mapper-maintenance.md) for the implementation contract.
+
+This baseline is verified locally, including real-SDK rendering and browser save/
+reopen checks. It does not complete guided planning, touch parity, device exports or
+hosted release gates. The original competitive audit is a dated research inventory;
+this roadmap and the current guide take precedence for current implementation state.
 
 ## 1. Finish the essentials and establish clear homes
 
 | Area | Current state | Next work / acceptance |
 | --- | --- | --- |
-| Route identity and saving | Name at top; persistent Save; local draft recovery | Keep save state visible at all sizes; show unsaved changes and recover safely after errors. Never discard existing geometry while loading. |
+| Route identity and saving | Persistent Save, revision conflicts, idempotent create, explicit draft recovery and edits-during-save retention verified locally | Real-device failure/recovery pass; server version history remains separate. |
 | Map interaction | Normal wheel zoom, delayed single click, waypoint menu, line dragging | Verify touch parity for waypoints, lines, markers and section boundaries; controls must never add points. Keep double-click zoom separate from placement. |
 | Marker editor | Categorized stops, custom names, typed fields and variant assignment exist; this slice improves editor icons, styling, layering and bounds | Replace remaining letter glyphs on the map with recognizable icons; provide keyboard navigation and a compact stop list. Keep popovers accessible, scrollable and above controls on small screens. |
 | Elevation and sections | Full-width profile, cursor grade, optional grade colors, zoom, climb list and profile-only section creation | Section definitions, saved-section list and settings now live in the profile-side Sections panel, with map Edit section opening that same panel. Preserve selection when heights arrive. Trim numeric zeros without losing precision. Distance-only entry must work without heights. |
@@ -40,7 +48,7 @@ Acceptance: someone unfamiliar with the builder can create a ride with a cafe st
 
 | Work | Dependency and completion bar |
 | --- | --- |
-| Gravel/off-road highlighting | Choose/configure an approved surface provider before enabling analysis. Preserve paved/gravel/compacted/dirt/unknown distinctions, source/freshness and missing coverage. Unknown is not paved. Never send private route geometry to an unapproved demo. |
+| Gravel/off-road highlighting | BRouter/OSM analysis and geometry-bound cache invalidation exist. Confirm the production provider arrangement and representative corridor coverage before launch. Preserve paved/gravel/compacted/dirt/unknown distinctions, source/freshness and missing coverage. Unknown is not paved. Never send private route geometry to an unapproved demo. |
 | Surface review | Show coverage and distance breakdown, map/profile correspondence and manual geometry caveats. Invalidate cached analysis when geometry changes. Texture belongs to detected surface, not arbitrary route decoration. |
 | Technical MTB terrain | Preserve explicit `mtb:scale` / applicable directional difficulty evidence through routing, reports and caches before adding a technical-trail indicator. BRouter supports these OSM tags, but Retki's current surface report does not preserve them. Missing difficulty is unknown; dirt, gravel, a path classification or steepness alone must not imply MTB terrain. Keep this separate from the simple Paved / Unpaved / Unknown surface display. |
 | Third-party hazard overlay (future) | Add an optional, read-only hazard layer to public rider-facing route maps. Candidate data includes closures, construction, flooding and reported road/trail hazards. Choose a provider after checking cycling relevance, regional coverage, licensing, freshness and cost. Show source and last-update time; distinguish no reports from unavailable coverage. Fetch by visible map area, cancel stale requests and cache according to provider terms. Keep secret credentials server-side and fetch area data without uploading saved route geometry. Overlay failures must leave the route usable. This is a future consideration, not a launch requirement. |

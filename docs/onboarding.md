@@ -49,6 +49,8 @@ Request a login code from the application. Development codes are written to the
 application terminal. Seeded accounts and their roles are listed in the root
 README.
 
+The [mapper maintenance guide](mapper-maintenance.md) maps frontend responsibilities, the canonical saved-document contract and focused verification.
+
 ## Daily workflow
 
 ```sh

@@ -94,7 +94,7 @@ the line back to a solid fill. Animation is a single route-wide setting under
 Route appearance: all gradient variants share its toggle, duration and phase.
 Solid variants remain solid, and changing one color does not disable animation
 on other variants. Older mixed animation settings normalize to the saved
-route-wide setting when opened.
+route-wide setting when opened. Gradient progress continues across disconnected route pieces; each comparison route uses continuous progress across its own pieces. Gaps stay disconnected.
 
 Click a color swatch to choose a preset, enter a six-digit hex value, or open
 the custom color picker. Escape dismisses the palette and returns focus to the
@@ -198,7 +198,7 @@ server-side version history.
 ## Development
 
 See [onboarding](onboarding.md) and [mapper integration](../web/mapper/README.md)
-for configuration and the deterministic frontend build. Verify waypoint selection
+for configuration and the deterministic frontend build. The [mapper maintenance guide](mapper-maintenance.md) explains persistence, module boundaries and verification. Verify waypoint selection
 versus dragging, branch creation, undo, graph/style save and reopening, theme
 restoration, public preview/GPX, surface invalidation and narrow screens. Stub
 routing responses for interaction checks to avoid external routing charges.
@@ -336,79 +336,3 @@ the summary uses plain labels without route-colour dots or provider/date copy.
 Optional **Slope** colouring adds matching area shading and a thicker line for
 Downhill, Gentle, Uphill, and Steep bands. Hovered samples spell out uphill or
 downhill rather than requiring riders to interpret a signed percentage.
-
-
-## Maintenance cleanup (October 2026)
-
-Removed the generic Route review inspector, the Strava segment-URL attachment form,
-and provider suggestion rankings that the configured single-route adapter did not support.
-This does not remove saved variants or the planned Strava route importer. Existing external
-references remain in saved documents; the removed form no longer edits them.
-
-GPX tools and surface-request lifecycle now live outside the main builder component.
-Route-library styles load only on its console page. Surface cancellation, delayed background
-checks and explicit retries remain in place; no extra service or dependency was added.
-
-The later canonical-document cleanup below replaces duplicate modern write
-representations while retaining legacy reads and derived geometry caches. The map renderer and builder remain substantial modules;
-this cleanup does not make them fully decomposed.
-
-Public ride details omit empty statistics and duplicate distance/climbing when those
-are already shown with the mapped route. Manual metrics remain available for dates
-without a route. Ride type describes the organizer's intended activity, separate from
-surface detection. Meeting information and directions remain; the redundant paid
-static meeting-point thumbnail was removed.
-
-
-### Continuous route animation
-
-Gradient progress follows the full route, including shapes stored as disconnected
-pieces. Comparison variants and branches also share progress across their own pieces.
-Each route uses the existing shared animation clock and global duration setting;
-segments do not restart the gradient. Gaps remain gaps in the map and saved geometry.
-
-The renderer measures piece lengths while preparing geometry, outside animation
-frames, and maps local progress into the route-wide range. Ordinary connected routes retain one gradient
-layer. Split routes share one GeoJSON source and use a filtered gradient layer per
-piece, because [Mapbox line gradients](https://docs.mapbox.com/style-spec/reference/layers/#line-gradient)
-measure progress per feature and do not support data-driven gradient expressions.
-Static gradients use the same continuous ranges. No routing or surface request is added.
-
-
-### Save and draft ownership
-
-The host bootstraps one `RouteSession`; it owns the saved route ID/revision,
-creation idempotency key, in-flight save and local draft lifecycle. Encoding and
-provider adapters are separate modules. New-route drafts require an explicit
-restore choice. Drafts based on older revisions require a copy, including after
-refreshing the page. Baselines store only ID/revision; older full-route baselines
-remain readable. Edits made during a save remain dirty and are persisted under the
-saved identity. Save success tracks the document actually sent, rather than later
-edits. Local storage failure does not undo a successful server save.
-
-
-### Canonical saved documents
-
-New builder saves send one mapper document. The server validates its graph and
-projects primary metadata, export geometry, circuit totals, annotations and variant
-summaries. Version-2 envelopes store the shared graph without duplicate active-path
-geometry or per-variant path snapshots. The frontend storage adapter reconstructs
-the active editing view. Primary geometry columns remain derived read caches for
-thumbnails and exports. Version-1/geometry-only records remain readable and migrate
-when saved; there is no bulk rewrite. Metadata-only edits also update the canonical
-document and projections together. Editing an uploaded GPX adopts the builder format.
-
-The projection boundary preserves variants, reverse traversal, marker data, external
-references, surface reports, circuit sections and supplied zero elevations. Stored
-graph validation, revision checks, authorization and create idempotency still apply.
-
-
-### Shared map visual modules
-
-Editor and public preview import elevation analysis, profile controls, terrain sampling
-and surface summaries directly from `web/mapper/visuals/`. The old global
-`window.RetkiRouteVisuals` and standalone asset were removed. Shared interfaces describe
-analysis samples, profile controls, terrain access and surface reports. Profiles expose
-explicit destruction and selection clearing, with observer/listener cleanup on replacement.
-The extracted modules retain bounded sampling, geometry-keyed analysis caching and
-cancellation behavior; this change does not add provider requests.
