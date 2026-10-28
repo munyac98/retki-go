@@ -7,6 +7,14 @@ import (
 	"time"
 )
 
+templ timezoneField(prefix string, value string) {
+	<div class="form-row">
+		<label for={ prefix + "-timezone" }>Timezone</label>
+		<input id={ prefix + "-timezone" } name="timezone" value={ value } maxlength="100" placeholder="e.g. America/Toronto" aria-describedby={ prefix + "-timezone-help" } required/>
+		<p id={ prefix + "-timezone-help" } class="field-help">Start times use this timezone.</p>
+	</div>
+}
+
 templ terrainFields(selected []string) {
 	<fieldset class="form-row terrain-fields">
 		<legend>Expected terrain</legend>

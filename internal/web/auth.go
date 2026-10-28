@@ -941,7 +941,11 @@ func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request
 	if err := request.ParseForm(); err != nil {
 		return rides.DateInput{}, err
 	}
-	// Every editable detail is read here; leaving one out would silently reset it on save.
+	return rideDateFormValues(request), nil
+}
+
+// Every editable detail is read here; leaving one out would silently reset it on save.
+func rideDateFormValues(request *http.Request) rides.DateInput {
 	return rides.DateInput{
 		Date: request.FormValue("date"), Name: request.FormValue("name"), StartTime: request.FormValue("start_time"),
 		Timezone: request.FormValue("timezone"), Status: request.FormValue("status"), MeetupName: request.FormValue("meetup_name"),
@@ -949,7 +953,7 @@ func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request
 		MeetupLatitude: formFloat(request, "meetup_latitude"), MeetupLongitude: formFloat(request, "meetup_longitude"),
 		RideTypes: request.Form["ride_types"], DropPolicy: request.FormValue("drop_policy"),
 		PaceKMH: formFloat(request, "pace_kmh"), DistanceKM: formFloat(request, "distance_km"), ElevationM: formInt(request, "elevation_m"),
-	}, nil
+	}
 }
 
 func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, dateID, message string) {
@@ -968,6 +972,18 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 	if optionErr != nil {
 		handlers.unavailable(response, request, "Route options could not be loaded.")
 		return
+	}
+	// Validation should leave the organizer's edits in place, including fields inside disclosures.
+	if request.PostForm != nil {
+		input := rideDateFormValues(request)
+		if parsed, err := time.Parse(time.DateOnly, input.Date); err == nil {
+			date.Date = parsed
+		}
+		date.Name, date.StartTime, date.Timezone, date.Status = input.Name, input.StartTime, input.Timezone, input.Status
+		date.MeetupName, date.MeetupAddress, date.Notes = input.MeetupName, input.MeetupAddress, input.Notes
+		date.MeetupLatitude, date.MeetupLongitude = input.MeetupLatitude, input.MeetupLongitude
+		date.RideTypes, date.DropPolicy = input.RideTypes, input.DropPolicy
+		date.PaceKMH, date.DistanceKM, date.ElevationM = input.PaceKMH, input.DistanceKM, input.ElevationM
 	}
 	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.mapboxToken, message))
 }

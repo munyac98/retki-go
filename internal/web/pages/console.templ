@@ -219,7 +219,6 @@ templ consoleSchedule(view ConsoleView) {
 		<details id="repeat-form" class="console-disclosure" open?={ len(view.Schedules)==0 || view.EditingSchedule!=nil }>
 			<summary>{ repeatFormTitle(view) }</summary>
 			<form class="console-form console-form--repeat" method="post" action={ templ.SafeURL(repeatFormAction(view)) }>
-				<input name="timezone" type="hidden" value={ repeat.Timezone }/>
 				<fieldset class="form-group">
 					<legend>When</legend>
 					<div class="form-row"><label for="repeat-name">Title</label><input id="repeat-name" name="name" value={ repeat.Name } maxlength="100" placeholder={ view.Ride.Name } required/></div>
@@ -235,6 +234,10 @@ templ consoleSchedule(view ConsoleView) {
 						<div class="form-row"><label for="repeat-time">Start time</label><input id="repeat-time" name="start_time" type="time" value={ repeat.StartTime } required/></div>
 						<div class="form-row"><label for="repeat-start">Starting</label><input id="repeat-start" name="starts_on" type="date" value={ repeat.StartsOn }/></div>
 					</div>
+					<details class="form-options form-options--inline">
+						<summary>Timezone · { repeat.Timezone }</summary>
+						<div>@timezoneField("repeat", repeat.Timezone)</div>
+					</details>
 					<div class="form-row"><label for="repeat-end">Last date (optional)</label><input id="repeat-end" name="ends_on" type="date" value={ repeat.EndsOn }/></div>
 					<p class="field-help">Without a last date, this repeats indefinitely. Dates are created up to 18 months ahead.</p>
 					if view.EditingSchedule!=nil {
@@ -278,13 +281,16 @@ templ consoleSchedule(view ConsoleView) {
 		<details class="console-disclosure">
 			<summary>Add a one-off date</summary>
 			<form class="console-form" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates") }>
-				<input name="timezone" type="hidden" value="America/Toronto"/>
 				<input name="status" type="hidden" value="scheduled"/>
 				<div class="console-form__grid">
 					<div class="form-row"><label for="date">Date</label><input id="date" name="date" type="date" required/></div>
 					<div class="form-row"><label for="date-name">Title</label><input id="date-name" name="name" maxlength="100" required/></div>
 					<div class="form-row"><label for="start-time">Start time</label><input id="start-time" name="start_time" type="time" required/></div>
 				</div>
+				<details class="form-options form-options--inline">
+					<summary>Timezone · { consoleTimezone(view) }</summary>
+					<div>@timezoneField("date", consoleTimezone(view))</div>
+				</details>
 				<button type="submit">Add date</button>
 			</form>
 		</details>
@@ -722,8 +728,19 @@ func repeatFormValue(view ConsoleView) rides.Schedule {
 	if view.EditingSchedule != nil {
 		return *view.EditingSchedule
 	}
-	return rides.Schedule{Timezone: "America/Toronto", RideTypes: []string{"road"}, DropPolicy: "regroup"}
+	return rides.Schedule{Timezone: consoleTimezone(view), RideTypes: []string{"road"}, DropPolicy: "regroup"}
 }
+// New dates and repeats inherit an existing ride timezone, while keeping an explicit override.
+func consoleTimezone(view ConsoleView) string {
+	for _, schedule := range view.Schedules {
+		if schedule.Timezone != "" { return schedule.Timezone }
+	}
+	for _, date := range view.Dates {
+		if date.Timezone != "" { return date.Timezone }
+	}
+	return "America/Toronto"
+}
+
 func repeatFormTitle(view ConsoleView) string {
 	if view.EditingSchedule != nil {
 		return "Edit repeat"

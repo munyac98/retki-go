@@ -292,6 +292,19 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .form-section + .form-section { border-top: 1px solid var(--border); }
 .form-section h2 { margin: 0 0 0.25rem; font-size: var(--heading-section); }
 .form-section h2 + p { margin: 0 0 0.5rem; color: var(--muted); font-size: var(--text-sm); }
+/* Secondary fields use one disclosure treatment across date and repeat forms. */
+.form-options { border-top: 1px solid var(--border); }
+.form-options > summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .75rem var(--panel-inset); color: var(--muted); font-size: var(--text-sm); cursor: pointer; list-style: none; }
+.form-options > summary::-webkit-details-marker { display: none; }
+.form-options > summary::before { content: ""; width: .4rem; height: .4rem; flex: none; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.form-options[open] > summary::before { transform: rotate(45deg); }
+.form-options > summary:hover { color: var(--ink); background: var(--surface-muted); }
+.form-options > summary:focus-visible { outline: 2px solid var(--route); outline-offset: -2px; }
+.form-options > div { padding: 0 var(--panel-inset) var(--panel-inset); }
+.form-options:not([open]) > :not(summary) { display: none; }
+.form-options--inline { border: 0; }
+.form-options--inline > summary { padding: .5rem 0; min-height: 2.25rem; }
+.form-options--inline > div { padding: .25rem 0 .5rem; }
 .form-actions { display: flex; align-items: center; gap: 1rem; border-top: 1px solid var(--border); padding: var(--panel-inset); }
 .form-actions a { font-size: var(--text-sm); font-weight: 500; }
 .date-editor-layout { display: grid; gap: 1.25rem; align-items: start; }
