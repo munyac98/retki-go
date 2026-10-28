@@ -1,6 +1,6 @@
 import {RouteEditor,type RouteDocument} from '@the-mapper/engine';
 import {circuitLaps,circuitSections} from './circuit';
-import {documentFromSavedRoute} from './route-document';
+import {documentFromSavedRoute,type SavedRoute} from './route-document';
 import {encodeRoutePayload} from './route-payload';
 import {createRouteProviders} from './route-providers';
 import {RouteSession} from './route-session';
@@ -8,7 +8,7 @@ export {flattened} from './route-document';
 
 export const root=document.getElementById('route-builder')!;
 export const surfaceAnalysisAvailable=root.dataset.surfaceAnalysisEnabled==='true';
-export const initial=JSON.parse(document.getElementById('route-initial')?.textContent||'null');
+export const initial:(SavedRoute & {ID:string;Revision:number})|null=JSON.parse(document.getElementById('route-initial')?.textContent||'null');
 let rideType=initial?.RideType||'road';
 export const editor=new RouteEditor(documentFromSavedRoute(initial));
 export function currentRideType(doc:RouteDocument=editor.document):string {

@@ -1,9 +1,11 @@
+import type {Map} from 'mapbox-gl';
+import {createRangeHighlight} from './range-highlight';
 import {bindPanelDrag} from './panel-drag';
 import {useEffect, useRef, useState} from 'react';
 
 import {elevationRangeCoordinates, type ElevationAnalysis, type SlopeKind} from './elevation-range';
 
-export function ElevationInspector({analysis,kind,getMap,onInspect,onClose,showRanges,onToggleMapRanges}:{kind:SlopeKind;showRanges:boolean;onToggleMapRanges():void;analysis:ElevationAnalysis;getMap():any;onInspect(start:number,end:number):void;onClose():void}){
+export function ElevationInspector({analysis,kind,getMap,onInspect,onClose,showRanges,onToggleMapRanges}:{kind:SlopeKind;showRanges:boolean;onToggleMapRanges():void;analysis:ElevationAnalysis;getMap():Map|null;onInspect(start:number,end:number):void;onClose():void}){
   const ranges=analysis[kind],title=kind==='climbs'?'Climbs':'Descents',name=kind==='climbs'?'Climb':'Descent';
   const panel=useRef<HTMLElement>(null);
   const [minimized,setMinimized]=useState(false);
@@ -17,15 +19,9 @@ export function ElevationInspector({analysis,kind,getMap,onInspect,onClose,showR
   useEffect(()=>{
     const map=getMap(),climb=selected===null?undefined:ranges[selected];
     if(!map||!climb)return;
-    const id=`retki-${kind}-selection`,coordinates=elevationRangeCoordinates(analysis,climb.startM,climb.endM);
-    const apply=()=>{
-      if(!map.getLayer('the-mapper-route'))return;
-      const data={type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates}}]};
-      if(map.getSource(id))map.getSource(id).setData(data);
-      else{map.addSource(id,{type:'geojson',data});map.addLayer({id,type:'line',source:id,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':kind==='climbs'?'#ea580c':'#2563eb','line-width':14,'line-opacity':.45}});}
-    };
-    apply();map.on('style.load',apply);
-    return()=>{map.off('style.load',apply);if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id);};
+    const highlight=createRangeHighlight(map,`retki-${kind}-selection`);
+    highlight.show(elevationRangeCoordinates(analysis,climb.startM,climb.endM),kind==='climbs'?'#ea580c':'#2563eb');
+    return()=>highlight.destroy();
   },[analysis,selected,kind]);
   return <section ref={panel} data-minimized={minimized} className="retki-climb-inspector" aria-label={`Route ${kind}`}>
     <div className="retki-range-heading" tabIndex={0} aria-label={`Move ${kind} panel with arrow keys`}><span>{title} <small>{ranges.length}</small></span><button type="button" aria-label={minimized?`Expand ${kind}`:`Minimize ${kind}`} aria-expanded={!minimized} onClick={()=>setMinimized(!minimized)}>{minimized?'＋':'−'}</button><button type="button" aria-label={`Close ${kind}`} onClick={onClose}>×</button></div>

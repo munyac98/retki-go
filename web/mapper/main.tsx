@@ -1,3 +1,4 @@
+import {fitRangeCoordinates} from './range-highlight';
 import {compactMapLayout} from './panel-drag';
 import {Marker,LngLatBounds} from './mapbox-global';
 import '../../internal/web/assets/route-flyover.css';
@@ -164,7 +165,13 @@ function App(){
   return()=>{m.off('style.load',apply);};
  },[terrain,theme]);
  const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
- function openInspector(panel:typeof openPanel){setSelecting(false);setRange(null);setOpenPanel(panel);}
+ function openInspector(panel:typeof openPanel){
+  if((climbsOpen||descentsOpen)&&panel!==openPanel){
+   profileControls.current?.zoomTo(0,1);
+   if(activeMap&&points.length>1){const bounds=new LngLatBounds();for(const p of points)bounds.extend([p.lng,p.lat]);activeMap.stop();activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0,retainPadding:false});}
+  }
+  setSelecting(false);setRange(null);setOpenPanel(panel);
+ }
  function toggleSections(){openInspector(sectionsOpen?null:'sections');}
  function editSection(id:string){setSelectedSectionId(id);openInspector('sections');}
  function toggleSectionSelection(){
@@ -211,9 +218,9 @@ function App(){
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
   <RouteBuilder onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} panelActions={panelActions} mapTools={mapTools}/>
   {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
-  {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>setOpenPanel(null)} onInspect={(start,end)=>{
+  {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
-   if(activeMap){const bounds=new LngLatBounds();for(const coordinate of elevationRangeCoordinates(analysis,start,end))bounds.extend(coordinate);activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});}
+   if(activeMap)fitRangeCoordinates(activeMap,elevationRangeCoordinates(analysis,start,end),{padding:fitPadding(),duration:0});
 
   }}/>}
   {range && <ProfileSectionEditor key={`${rangePurpose}:${selectedCircuitId||'new'}`} purpose={rangePurpose} circuitId={selectedCircuitId} analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>{if(start===null||end===null)profileControls.current?.clearSelection();else profileControls.current?.setSelection(start,end);}} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage(`${rangePurpose==='circuit'?'Circuit updated':'Section added'}. Undo is available; save when ready.`);}}/>}

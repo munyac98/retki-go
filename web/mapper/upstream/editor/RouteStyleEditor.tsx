@@ -8,7 +8,7 @@ type RouteStyleEditorProps = Readonly<{
 
 export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
   return (
-    <details className="control-group" open>
+    <details className="control-group">
       <summary>Route appearance</summary>
       <section className="control-body" aria-label="Route appearance">
         <label>

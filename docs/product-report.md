@@ -51,7 +51,7 @@ Dates can be edited, cancelled or restored individually. Updating a repeat appli
 
 ## Drawing and editing a route
 
-The builder opens from a ride's Routes tab. The route name stays near the top of the controls, and Save remains visible in the drawer footer. Build contains route shaping and variants; Customize contains appearance, markers, surfaces and GPX tools. Elevation and sections have their own workspace along the bottom.
+The builder opens from a ride's Routes tab. The route name stays near the top of the controls, and Save remains visible in the drawer footer. One controls panel keeps variants, place search and collapsible routing, appearance, circuits, markers and GPX settings together. Surface analysis runs automatically. Elevation and sections have their own workspace along the bottom.
 
 In routed mode, clicking the map adds stops connected through the configured cycling-routing service. Routing preferences influence new or explicitly recalculated legs: prefer paved roads, mixed roads/trails, or mountain-bike trails. A preference expresses what the rider wants; it does not prove what surface is actually present. Changing it does not unexpectedly reroute existing work.
 

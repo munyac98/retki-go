@@ -2,8 +2,8 @@
 
 See the [phased route-builder roadmap](route-builder-roadmap.md) for the delivery sequence, guided planning concept and remaining UX work.
 
-Open the ride's **Routes** tab to draw a route or edit an existing drawn route. The route name is editable at the top of the drawer in both Build and Customize. Enter or leaving the field commits an undoable rename; Save persists it along with the route. Escape discards an uncommitted name edit. Variant names remain separate, explicitly labeled names for the group options.
-Save route stays in a persistent drawer footer in Build and Customize; settings and routing preferences scroll above it. Save progress and errors remain visible there, and the action is disabled while saving or when the route is empty.
+Open the ride's **Routes** tab to draw a route or edit an existing drawn route. The route name is editable at the top of the drawer in the controls panel. Enter or leaving the field commits an undoable rename; Save persists it along with the route. Escape discards an uncommitted name edit. Variant names remain separate, explicitly labeled names for the group options.
+Save route stays in a persistent drawer footer in the controls panel; settings and routing preferences scroll above it. Save progress and errors remain visible there, and the action is disabled while saving or when the route is empty.
 Saving also displays a prominent notification over the map. Success changes the button to **✓ Saved** and leaves a green confirmation in the footer; the notification dismisses after eight seconds. A new edit clears the saved confirmation. Errors remain in the notification until dismissed or retried, with a persistent footer indicator. Changes made while a save is pending receive an explicit reminder to save again.
 
 **Draw a route** always opens an empty map. If this device has an unfinished new route for that ride, choose **Restore draft** or **Start fresh** before editing. Opening the empty editor does not overwrite that draft. Clearing an unsaved route removes its local draft, and saving it clears the new-route draft slot. Drafts for an existing saved route remain scoped to that route and can recover automatically when its saved baseline still matches. Local recovery is not server-side version history.
@@ -80,9 +80,9 @@ Unsaved changes recover in the same browser and route when the server document
 has not changed. Browser storage is optional and never blocks server saves.
 Save to retain variants across devices. History is local to the editing session.
 
-## Customize
+## Route settings
 
-**Customize** contains route colors, marker editing and GPX import/export.
+The controls panel contains collapsible route appearance, marker editing and GPX import/export settings. Routing settings and circuits have their own collapsible groups; no Build/Customize tab switch is needed.
 Route appearance exposes only the active variant's route and outline colors.
 Existing line width and label settings remain supported and are preserved when
 switching, saving and reopening, without controls in the builder. Gradients
@@ -290,8 +290,7 @@ generation and archives future inherited dates together. Past dates and individu
 edited dates remain; they are not silently swept into a bulk operation. Dates that
 were edited separately must be reviewed separately.
 
-**Customize** starts with route colors, followed by markers and GPX import/export. Sections and their types live beside the elevation profile. Appearance opens by
-default and contains only the route and outline colors.
+**Route appearance** contains only the route and outline colors and starts collapsed. Routing settings and circuits also start collapsed. Markers and GPX import/export follow in the same panel. Sections and their types live beside the elevation profile.
 Each variant has its own solid style; there are no gradient or animation controls.
 
 
@@ -324,8 +323,7 @@ points. Confirm pricing before enabling `MAPBOX_GEOCODING_PERMANENT=true`.
 Manual placement and address entry remain available. See [Mapbox storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
 
 The builder uses a named variant dropdown in its controls panel; public pages use named tabs above the map. Existing letter prefixes
-are hidden for presentation without changing saved IDs. **Customize** opens
-the active variant's appearance controls. Public route pages
+are hidden for presentation without changing saved IDs. **Route appearance** edits the active variant's colors. Public route pages
 put the map before meetup details, omit shaping points, and retain start/finish
 and route annotations. Climb/descent lists open over the map; selecting a visible
 climb or descent opens the same inspector with distance, rise/drop, average grade,
@@ -340,7 +338,7 @@ downhill rather than requiring riders to interpret a signed percentage.
 ## Phone layouts
 
 On phones, **Edit route** opens the controls drawer and **Hide route controls**
-tucks it away; Save and the variant dropdown remain available. Variant options near the route name contain rename, duplicate, remove and compare controls, available in both Build and Customize. Top-right **Route tools** contains distance, climbing, waypoint count, reverse/loop, undo/redo, point visibility and clear. **Map settings** contains the map theme, terrain and Fit route. Both menus start closed on desktop and mobile; opening one closes the other. Escape or clicking outside dismisses them, and dismissing over the map does not add a waypoint. Opening a climb/descent inspector replaces the drawer with a compact
+tucks it away; Save and the variant dropdown remain available. Variant options near the route name contain rename, duplicate, remove and compare controls, available in the controls panel. Top-right **Route tools** contains distance, climbing, waypoint count, reverse/loop, undo/redo, point visibility and clear. **Map settings** contains the map theme, terrain and Fit route. Both menus start closed on desktop and mobile; opening one closes the other. Escape or clicking outside dismisses them, and dismissing over the map does not add a waypoint. Opening a climb/descent inspector replaces the drawer with a compact
 sheet instead of stacking both over the map. Drag its header to move it, or use
 its minimize/expand and close controls. A focused header also moves with arrow
 keys; Home resets its position. Public climb/descent details support the same

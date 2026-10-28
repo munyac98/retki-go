@@ -64,27 +64,6 @@ main {
 }
 
 .editor-workspace { display: grid; gap: 12px; }
-.workspace-mode {
-  display: flex;
-  width: 100%;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid #d8dee8;
-  border-radius: 10px;
-  background: #e9edf2;
-}
-.workspace-mode button {
-  flex: 1;
-  min-height: 30px;
-  padding-inline: 13px;
-  border: 0;
-  background: transparent;
-}
-.workspace-mode button[aria-pressed="true"] {
-  color: #172033;
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(15 23 42 / 12%);
-}
 .editor-toolbar {
   display: flex;
   align-items: center;

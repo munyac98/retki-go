@@ -9,7 +9,8 @@ This is a source snapshot, so checkout and deployment never need that sibling.
 The editor and every public route preview use the same Mapbox renderer. Shared
 modules have explicit responsibilities:
 
-- `route-document.ts`: hydrates canonical saved graphs and legacy geometry into the editor view. It also compacts the active view before persistence; geometry helpers serve profile and export adapters.
+- `route-document.ts`: defines the saved-route JSON types and hydrates canonical saved graphs and legacy geometry into the editor view. It also compacts the active view before persistence; geometry helpers serve profile and export adapters.
+- `range-highlight.ts`: selection-layer lifecycle, style reload recovery and camera framing shared by builder/public inspection.
 - `route-renderer.ts`: common rendering defaults, directions and endpoint styling.
 - `terrain-elevation.ts`: bounded, cancellable missing-height recovery used by both hosts.
 - `surface-overlays.ts` and `surfaces.ts`: common surface facts, overlays and geometry-bound report validation.

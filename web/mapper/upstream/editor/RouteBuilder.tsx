@@ -94,11 +94,6 @@ export function RouteBuilder({
   useEditorHistoryShortcuts(editor);
   const [name, setName] = useState(route.name);
   const [drawerCollapsed,setDrawerCollapsed]=useState(true);
-  const [workspaceMode, setWorkspaceMode] = useState<"build" | "customize">("build");
-  const customizeVariant = () => {
-    setWorkspaceMode("customize");
-    requestAnimationFrame(() => document.getElementById("route-appearance")?.scrollIntoView({block: "start"}));
-  };
   const routeMap = useRef<RouteMapHandle>(null);
   const mapShell = useRef<HTMLDivElement>(null);
   const [renderer] = useState<RouteRenderer>(() => (
@@ -451,27 +446,10 @@ export function RouteBuilder({
             }}
             onCurrentLocation={(coordinate) => routeMap.current?.focus(coordinate)}
           />}
-          {<nav className="workspace-mode" aria-label="Workspace view">
-            <button
-              type="button"
-              aria-pressed={workspaceMode === "build"}
-              onClick={() => setWorkspaceMode("build")}
-            >
-              Build
-            </button>
-            <button
-              type="button"
-              aria-pressed={workspaceMode === "customize"}
-              onClick={customizeVariant}
-            >
-              Customize
-            </button>
-          </nav>}
-
-
           {rendererError && <p className="notice is-error" role="alert">Map rendering failed: {rendererError}</p>}
-          {workspaceMode === "build" && (
-            <>
+          <details className="control-group">
+            <summary>Routing settings</summary>
+            <div className="control-body">
               <fieldset className="route-drawing-mode">
                 <legend>Drawing mode</legend>
                 <button
@@ -495,17 +473,13 @@ export function RouteBuilder({
                 </small>
               </fieldset>
               {routingPreferences}
-              <CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/>
-
-
-            </>
-          )}
-          {workspaceMode === "customize" && (
-            <>
-              <div id="route-appearance"><RouteStyleEditor editor={editor} route={route} /></div>
-
-            </>
-          )}
+            </div>
+          </details>
+          <RouteStyleEditor editor={editor} route={route} />
+          {route.waypoints.length>=2&&<details className="control-group">
+            <summary>Circuits</summary>
+            <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>
+          </details>}
 
           {plannerState.status === "routing" && <p className="notice" role="status">Calculating route…</p>}
           {plannerState.status === "error" && !failedConnection && (
@@ -542,12 +516,8 @@ export function RouteBuilder({
             </div>
           )}
 
-          {workspaceMode === "customize" && (
-            <>
-              <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
-              <GpxTools editor={editor} route={route}/>
-            </>
-          )}
+          <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
+          <GpxTools editor={editor} route={route}/>
 
           </div>
           {panelActions && <footer className="editor-panel__actions" aria-label="Save route">{panelActions}</footer>}

@@ -1,6 +1,7 @@
+import {createRangeHighlight} from './range-highlight';
 import {bindVariantTabs} from "./variant-tabs";
 import {bindPanelDrag,compactMapLayout} from './panel-drag';
-import {Marker,Popup,LngLatBounds} from './mapbox-global';
+import {Marker,Popup} from './mapbox-global';
 import {variantName} from "./variant-name";
 import {activeCircuitLaps,circuitSections} from './circuit';
 import {bindMapCircuits} from './map-circuits';
@@ -16,7 +17,7 @@ import { surfaceReport, reportFacts } from './surfaces';
 import { surfaceOverlays } from './surface-overlays';
 import { bindProfileHover } from './profile-hover';
 import { bindMapSlopes } from './map-slopes';
-import { documentFromSavedRoute, flattened } from './route-document';
+import { documentFromSavedRoute, flattened, type SavedRoute, type SavedRouteVariant } from './route-document';
 import { recoverElevation } from './terrain-elevation';
 import { legendEntries, legendTitle, routeBackground } from './route-legend';
 import { elevationRangeCoordinates, type ElevationAnalysis, type ElevationSlope } from './elevation-range';
@@ -24,17 +25,18 @@ import { routeAnchorOffset } from '@the-mapper/engine';
 const container = document.getElementById('public-route-map');
 const payload = document.getElementById('public-route');
 if (container && payload) {
-    const route = JSON.parse(payload.textContent!);
+    const route:SavedRoute = JSON.parse(payload.textContent!);
     const raw = documentFromSavedRoute(route);
     {
         const editor = new RouteEditor(raw);
-        const variants = route.Variants?.variants || [{ id: 'primary', name: route.Name, distanceMeters: route.DistanceM, elevationGainMeters: route.ElevationGainM }];
+        const variants:SavedRouteVariant[] = route.Variants?.variants || [{ id: 'primary', name: route.Name||'Route', distanceMeters: route.DistanceM||0, elevationGainMeters: route.ElevationGainM||0 }];
         const selected = route.VariantID || raw.variants?.[0]?.id;
-        if (selected && raw.variants?.some((v: any) => v.id === selected))
+        if (selected && raw.variants?.some(v => v.id === selected))
             editor.execute({ type: 'variant.select', variantId: selected }, { history: 'ignore' });
         let doc = { ...editor.document, geometryLocked: true };
         const contributions = new MapGlContributionRegistry();
         let map: any = null, hover: any = null, popup: any = null;
+        let rangeHighlight:ReturnType<typeof createRangeHighlight>|undefined;
         const detailsPanel=document.getElementById('public-route-details');
         const disposePanelDrag=detailsPanel?bindPanelDrag(detailsPanel,'.public-route-details__header',()=>detailsPanel.parentElement!.getBoundingClientRect()):undefined;
         let profileControls:ProfileControls|undefined;
@@ -67,7 +69,7 @@ if (container && payload) {
         const renderSurfaces = () => {
             if (!map)
                 return;
-            const meta = variants.find((v: any) => v.id === doc.activeVariantId);
+            const meta = variants.find(v => v.id === doc.activeVariantId);
             const report = surfaceReport(doc) || meta?.path?.annotations?.surface;
             const summary = document.getElementById('public-route-surface-summary');
             session.setRouteAlternatives?.(surfaceOverlays(doc, reportFacts(doc, report) || []));
@@ -77,6 +79,7 @@ if (container && payload) {
         };
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
+                rangeHighlight=createRangeHighlight(map,'retki-public-range');
                 const circuits=bindMapCircuits(map);circuits.update(doc);
                 const inspectSlope=(kind:'climbs'|'descents')=>(slope:ElevationSlope,index:number)=>{
                   showDetails(kind);
@@ -89,7 +92,7 @@ if (container && payload) {
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();rangeHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -151,9 +154,9 @@ if (container && payload) {
             hover?.remove();
             hover = null;
             const points = flattened(doc);
-            const repeats=circuitSections(doc),meta=variants.find((v:any)=>v.id===doc.activeVariantId);
+            const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
-            if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;
+            if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM??0)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;
             analysis = routeElevationMetrics(doc) ? analyzeElevation(points) : null;
             mapClimbs?.update(analysis,showMapClimbs);mapDescents?.update(analysis,showMapDescents);
             const profile = document.getElementById('public-route-elevation-profile');
@@ -188,12 +191,10 @@ if (container && payload) {
         let analysis: ElevationAnalysis | null = null;
         let details: 'climbs' | 'descents' | 'sections' | null = null;
         let selectedRange = '';
-        const highlightId = 'retki-public-range';
         const clearHighlight = () => {
             selectedRange = '';
             profileControls?.clearSelection();
-            if (map?.getLayer(highlightId)) map.removeLayer(highlightId);
-            if (map?.getSource(highlightId)) map.removeSource(highlightId);
+            rangeHighlight?.clear();
         };
         const highlight = (key: string, startM: number, endM: number) => {
             if (!analysis || !map || endM <= startM) return;
@@ -203,21 +204,12 @@ if (container && payload) {
             const highlightColor=key.startsWith('descents:')?'#2563eb':key.startsWith('climbs:')?'#ea580c':'#0f766e';
             profileControls?.setSelection(startM / analysis.total, endM / analysis.total);
             const coordinates = elevationRangeCoordinates(analysis, startM, endM);
-            const data = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }] };
-            if (map.getSource(highlightId)) map.getSource(highlightId).setData(data);
-            else {
-                map.addSource(highlightId, { type: 'geojson', data });
-                map.addLayer({ id: highlightId, type: 'line', source: highlightId, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': highlightColor, 'line-width': 14, 'line-opacity': 0.45 } });
-            }
-            map.setPaintProperty(highlightId,'line-color',highlightColor);
-            const bounds = new LngLatBounds();
-            for (const coordinate of coordinates) bounds.extend(coordinate);
             const panel = document.getElementById('public-route-details');
             const panelWidth = panel && !panel.hidden ? panel.getBoundingClientRect().width : 0;
             const compact=compactMapLayout();
             const landscape = compact && window.innerWidth > window.innerHeight && window.innerHeight <= 500;
             const right = compact&&!landscape?40:Math.min(panelWidth + 80, map.getContainer().clientWidth * .48);
-            map.fitBounds(bounds, { padding: {top:48,bottom:compact&&!landscape&&panel&&!panel.hidden?panel.getBoundingClientRect().height+16:48,left:40,right:Math.max(48,right)}, maxZoom: 15, duration: 400, retainPadding:false });
+            rangeHighlight?.show(coordinates,highlightColor,{ padding: {top:48,bottom:compact&&!landscape&&panel&&!panel.hidden?panel.getBoundingClientRect().height+16:48,left:40,right:Math.max(48,right)}, maxZoom: 15, duration: 400, retainPadding:false });
             renderDetails();
         };
         const showDetails = (next: typeof details) => {
@@ -289,8 +281,8 @@ if (container && payload) {
         const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-public-variant]')];
         disposeVariantTabs = bindVariantTabs(links[0]?.parentElement ?? null);
         const update = (id: string) => {
-            const meta = variants.find((v: any) => v.id === id);
-            if (!meta || !raw.variants?.some((v: any) => v.id === id))
+            const meta = variants.find(v => v.id === id);
+            if (!meta || !raw.variants?.some(v => v.id === id))
                 return false;
             editor.execute({ type: 'variant.select', variantId: id }, { history: 'ignore' });
             doc = { ...editor.document, geometryLocked: true };
@@ -320,7 +312,7 @@ if (container && payload) {
             link.addEventListener('click', event => {
                 if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
                     return;
-                if (!raw.variants?.some((v: any) => v.id === link.dataset.publicVariant))
+                if (!raw.variants?.some(v => v.id === link.dataset.publicVariant))
                     return;
                 event.preventDefault();
                 const y = window.scrollY;
