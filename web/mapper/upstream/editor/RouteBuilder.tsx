@@ -1,4 +1,6 @@
 import {variantName} from "../../variant-name";
+import {routeContextActions,routeContextTitle,type RouteAction} from './route-context-actions';
+import {buildRouteOverlays} from "./route-overlays";
 import {CircuitLaps} from '../../CircuitLaps';
 import {circuitTotals} from '../../circuit';
 import {useRouteBranch, VARIANT_COLORS} from "./useRouteBranch";
@@ -19,7 +21,6 @@ import {
   nearestRouteAnchor,
   routeDistanceMeters,
   routeElevationMetrics,
-  routeVariantGeometries,
   RoutePlanner,
   type Coordinate,
   type RouteDocument,
@@ -30,10 +31,7 @@ import {
 import {
   MarkerAssetRegistry,
   RouteContextActionRegistry,
-  type RouteContextAction,
-  type RendererScreenPoint,
   type RouteRenderer,
-  type RouteRendererTarget,
 } from "@the-mapper/renderer";
 import {GpxTools} from "./GpxTools";
 
@@ -58,7 +56,7 @@ import { MarkerKindPicker } from "./MarkerKindPicker";
 import { SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { errorMessage } from "../error-message";
 import { useRouteSurfaces } from "./useRouteSurfaces";
-import {surfaceOverlays, surfaceLegendEntries, surfaceStatusText} from "../../surface-overlays";
+import {surfaceLegendEntries, surfaceStatusText} from "../../surface-overlays";
 import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
 const markerAssets = new MarkerAssetRegistry();
@@ -123,14 +121,11 @@ export function RouteBuilder({
     coordinate: Coordinate;
     message: string;
   }>>();
-  const [routeAction, setRouteAction] = useState<Readonly<{
-    target: RouteRendererTarget;
-    coordinate: Coordinate;
-    screenPoint: RendererScreenPoint;
-  }>>();
-  const {branchDraft, setBranchDraft, startBranch, startBranchFromSegment, finishBranchAtSegment, finishBranch, cancelBranch} = useRouteBranch({
+  const [routeAction,setRouteAction]=useState<RouteAction>();
+  const branch = useRouteBranch({
     editor, route, routingProvider, onStart: () => setWaypointsVisible(true), onMenuClose: () => setRouteAction(undefined),
   });
+  const {branchDraft,setBranchDraft,finishBranch,finishBranchAtSegment,cancelBranch}=branch;
   const plannerState = useRoutePlanner(planner);
   const draftStatus = useRouteDraft(editor, draftStore);
   const circuit = circuitTotals(route);
@@ -158,51 +153,7 @@ export function RouteBuilder({
           : "Click open map for shaping points, then click the route where this option rejoins.",
       }
     : routeStage(route, plannerState.status, drawingMode);
-  const routeAlternatives = useMemo(() => {
-    const variants = compareVariants ? (route.variants ?? []).flatMap((variant) => (
-      variant.id === route.activeVariantId
-        ? []
-        : routeVariantGeometries(variant, route.variantNetwork).map((geometry, geometryIndex) => ({
-            id: `variant:${variant.id}:${geometryIndex}`,
-            gradientGroup: `variant:${variant.id}`,
-            geometry,
-            style: variant.style ?? { color: variant.color },
-            label: geometryIndex === 0
-              ? variantName(variant.name)
-              : "",
-          }))
-    )) : [];
-    const activeVariant = route.variants?.find(({ id }) => id === route.activeVariantId);
-    const assignedBranchIds = new Set(activeVariant?.branchAssignments?.map(({ branchId }) => branchId));
-    const branches = compareVariants && activeVariant
-      ? (route.variantNetwork?.branches ?? []).flatMap((branch) => {
-          const startIndex = activeVariant.waypointIds?.indexOf(branch.startWaypointId) ?? -1;
-          const endIndex = activeVariant.waypointIds?.indexOf(branch.endWaypointId) ?? -1;
-          if (assignedBranchIds.has(branch.id) || startIndex === -1 || endIndex <= startIndex) return [];
-          const owner = route.variants?.find(({ id }) => id === branch.id);
-          return routeVariantGeometries(branch, route.variantNetwork).map((geometry, geometryIndex) => ({
-            id: `branch:${branch.id}:${geometryIndex}`,
-            gradientGroup: `branch:${branch.id}`,
-            geometry,
-            style: owner?.style ?? { color: owner?.color ?? "#f59e0b" },
-            label: geometryIndex === 0 ? `Use ${variantName(branch.name)}` : "",
-          }));
-        })
-      : [];
-    const start = route.waypoints.find(({ id }) => id === branchDraft?.startWaypointId)?.coordinate;
-    const draft = start && branchDraft && branchDraft.via.length > 0
-      ? [{
-          id: "draft:branch",
-          geometry: { type: "LineString" as const, coordinates: [start, ...branchDraft.via] },
-          color: "#f59e0b",
-          opacity: 0.9,
-          width: 4,
-          label: "Branch draft",
-        }]
-      : [];
-    const surfaces = surfaceVisible ? surfaceOverlays(route, surfaceFacts ?? []) : [];
-    return [...variants, ...branches, ...draft, ...surfaces];
-  }, [
+  const routeAlternatives = useMemo(() => buildRouteOverlays(route,{compareVariants,branchDraft,surfaceVisible,surfaceFacts}), [
     branchDraft,
     compareVariants,
     route.activeVariantId,
@@ -333,207 +284,6 @@ export function RouteBuilder({
 
   function removeWaypoint(waypointId: string) {
     editor.execute({ type: "waypoint.remove", waypointId });
-  }
-
-  function defaultContextMenuActions(): readonly RouteContextAction[] {
-    if (!routeAction) return [];
-    const target = routeAction.target;
-    const anchor = target.kind === "section" ? nearestRouteAnchor(route, routeAction.coordinate) : undefined;
-    const segment = route.segments.find(s => s.id === (target.kind === "segment" ? target.segmentId : anchor?.segmentId));
-    const returnCoordinate = segment
-      ? lineCoordinateAt(segment.geometry, nearestLineOffset(segment.geometry, routeAction.coordinate)) ?? routeAction.coordinate
-      : routeAction.coordinate;
-    const returnActions: RouteContextAction[] = !route.closed && route.waypoints.length > 1 ? [{
-      id: "waypoint.return", label: "Route back here", group: "route", icon: "route.return",
-      disabled: route.geometryLocked || plannerState.status === "routing",
-      run: () => extendRouteAt(returnCoordinate),
-    }] : [];
-    if (target.kind === "map") {
-      return [{
-        id: "waypoint.add",
-        label: "Add waypoint here",
-        group: "route",
-        icon: "waypoint.add",
-        disabled: route.geometryLocked,
-        run: () => addWaypointAt(routeAction.coordinate),
-      }];
-    }
-    if (target.kind === "waypoint") {
-      const index = route.waypoints.findIndex(({ id }) => id === target.waypointId);
-      const waypoint = route.waypoints[index];
-      if (branchDraft) {
-        return [{
-          id: "branch.finish",
-          label: "Rejoin alternate path here",
-          group: "alternate",
-          icon: "branch.finish",
-          disabled: branchDraft.status === "routing"
-            || plannerState.status === "routing"
-            || index <= route.waypoints.findIndex(({ id }) => id === branchDraft.startWaypointId),
-          run: () => finishBranch(target.waypointId),
-        }];
-      }
-      const actions: RouteContextAction[] = index < route.waypoints.length - 1 ? [...returnActions] : [];
-      if (!route.closed && index > 0) actions.push({
-        id: "waypoint.makeStart",
-        label: "Make route start",
-        group: "route",
-        icon: "waypoint.start",
-        disabled: route.geometryLocked,
-        run: () => { editor.execute({ type: "waypoint.reorder", waypointId: target.waypointId, toIndex: 0 }); },
-      });
-      if (!route.closed && index !== route.waypoints.length - 1) actions.push({
-        id: "waypoint.makeFinish",
-        label: "Make route finish",
-        group: "route",
-        icon: "waypoint.finish",
-        disabled: route.geometryLocked,
-        run: () => { editor.execute({ type: "waypoint.reorder", waypointId: target.waypointId, toIndex: route.waypoints.length - 1 }); },
-      });
-      if (index < route.waypoints.length - 1) actions.push({
-        id: "branch.start", label: "Draw alternate from here", group: "alternate", icon: "branch.start",
-        disabled: route.geometryLocked || plannerState.status === "routing",
-        run: () => startBranch(target.waypointId),
-      });
-      const outgoing = route.segments.find(({ startWaypointId }) => startWaypointId === target.waypointId);
-      if (outgoing) actions.push({
-        id: "segment.recalculateNext",
-        label: "Route next segment again",
-        group: "routing",
-        icon: "route.refresh",
-        disabled: plannerState.status === "routing",
-        run: () => planner.recalculateSegment(outgoing.id),
-      });
-      if (waypoint && route.segments.length > 0) {
-        const anchor = nearestRouteAnchor(route, waypoint.coordinate);
-        if (anchor) {
-          actions.push({
-            id: "marker.add",
-            label: "Add marker here",
-            group: "annotations",
-            icon: "marker.add",
-            closeOnRun: false,
-            run: () => {
-              const document = editor.execute({
-                type: "marker.add",
-                anchor,
-              });
-              const markerId = document.markers.at(-1)?.id;
-              if (markerId) {
-                setRouteAction({ ...routeAction, target: { kind: "marker", markerId } });
-              }
-            },
-          });
-        }
-      }
-      actions.push({
-        id: "waypoint.remove",
-        label: "Remove waypoint",
-        group: "danger",
-        icon: "delete",
-        tone: "danger",
-        disabled: route.geometryLocked,
-        run: () => removeWaypoint(target.waypointId),
-      });
-      return actions;
-    }
-    if (target.kind === "marker") return [{
-      id: "marker.remove",
-      label: "Remove marker",
-      group: "danger",
-      icon: "delete",
-      tone: "danger",
-      run: () => { editor.execute({ type: "marker.remove", markerId: target.markerId }); },
-    }];
-    if (target.kind === "section") return [...returnActions, {
-      id: "section.edit",
-      label: "Edit section",
-      group: "section",
-      icon: "section.edit",
-      run: () => onEditSection(target.sectionId),
-    }, {
-      id: "section.remove",
-      label: "Remove section",
-      group: "danger",
-      icon: "delete",
-      tone: "danger",
-      run: () => {
-        editor.execute({ type: "section.remove", sectionId: target.sectionId });
-      },
-    }];
-    if (target.kind !== "segment") return [];
-    if (branchDraft) {
-      return [
-        {
-          id: "branch.shape.add",
-          label: "Add shaping point here",
-          group: "alternate",
-          icon: "point.add",
-          run: () => setBranchDraft({
-            ...branchDraft,
-            via: [...branchDraft.via, routeAction.coordinate],
-            error: undefined,
-          }),
-        },
-        {
-          id: "branch.finish",
-          label: "Rejoin alternate path here",
-          group: "alternate",
-          icon: "branch.finish",
-          disabled: branchDraft.status === "routing" || plannerState.status === "routing",
-          run: () => finishBranchAtSegment(target.segmentId, routeAction.coordinate),
-        },
-      ];
-    }
-    return [
-      ...returnActions,
-      {
-        id: "branch.start", label: "Draw alternate from here", group: "alternate", icon: "branch.start",
-        disabled: route.geometryLocked || plannerState.status === "routing",
-        run: () => startBranchFromSegment(target.segmentId, routeAction.coordinate),
-      },
-      {
-        id: "marker.add",
-        label: "Add marker",
-        group: "annotations",
-        icon: "marker.add",
-        closeOnRun: false,
-        run: () => applyRouteAction(target.segmentId, routeAction.coordinate, "marker"),
-      },
-      {
-        id: "waypoint.insert",
-        label: "Insert waypoint",
-        group: "route",
-        icon: "waypoint.add",
-        disabled: route.geometryLocked,
-        run: () => applyRouteAction(target.segmentId, routeAction.coordinate, "waypoint"),
-      },
-      {
-        id: "segment.recalculate",
-        label: "Route this segment again",
-        group: "routing",
-        icon: "route.refresh",
-        disabled: plannerState.status === "routing",
-        run: () => planner.recalculateSegment(target.segmentId),
-      },
-    ];
-  }
-
-  function contextMenuTitle(): string | undefined {
-    const target = routeAction?.target;
-    if (target?.kind === "waypoint") {
-      const index = route.waypoints.findIndex(({ id }) => id === target.waypointId);
-      return index === 0
-        ? "Route start"
-        : index === route.waypoints.length - 1 ? "Route finish" : `Waypoint ${index + 1}`;
-    }
-    if (target?.kind === "marker") {
-      return route.markers.find(({ id }) => id === target.markerId)?.label ?? "Marker";
-    }
-    if (target?.kind === "section") {
-      return route.sections.find(({ id }) => id === target.sectionId)?.name ?? "Route section";
-    }
-    return undefined;
   }
 
   return (
@@ -675,8 +425,8 @@ export function RouteBuilder({
                 target: routeAction.target,
                 coordinate: routeAction.coordinate,
               }}
-              defaultActions={defaultContextMenuActions()}
-              title={contextMenuTitle()}
+              defaultActions={routeContextActions({route,routeAction,editor,planner,branch,onEditSection,setRouteAction,extendRouteAt,addWaypointAt,applyRouteAction,removeWaypoint})}
+              title={routeContextTitle(route,routeAction)}
               renderIcon={(icon) => <MapActionIcon name={icon} />}
               className="route-action-popup"
               onClose={() => setRouteAction(undefined)}
