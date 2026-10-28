@@ -159,14 +159,6 @@ export function RouteBuilder({
     plannerStatus: plannerState.status, hasUnroutedWaypoints: unroutedWaypoints.length > 0,
   });
   const routeActionTarget = routeAction?.target;
-  const stage = branchDraft
-    ? {
-        title: branchDraft.status === "routing" ? "Routing alternate path" : "Drawing alternate path",
-        instruction: branchDraft.status === "routing"
-          ? "Wait for the branch to finish before editing the route."
-          : "Click open map for shaping points, then click the route where this option rejoins.",
-      }
-    : routeStage(route, plannerState.status, drawingMode);
   const routeAlternatives = useMemo(() => buildRouteOverlays(route,{compareVariants,branchDraft,surfaceFacts}), [
     branchDraft,
     compareVariants,
@@ -388,10 +380,6 @@ export function RouteBuilder({
             </section>
           </div>
         <div ref={mapShell} className="route-map-shell">
-          <div className="map-guidance" role="status">
-            <strong>{stage.title}</strong>
-            <span>{stage.instruction}</span>
-          </div>
           <RouteMap
             ref={routeMap}
             className="route-map"
@@ -654,35 +642,4 @@ function hasRouteContent(route: RouteDocument) {
     || route.segments.length > 0
     || route.sections.length > 0
     || route.markers.length > 0;
-}
-
-function routeStage(
-  route: RouteDocument,
-  plannerStatus: "error" | "idle" | "routing" | "success",
-  drawingMode: "manual" | "routed",
-) {
-  if (plannerStatus === "routing") {
-    return { title: "Finding the best route…", instruction: "Editing is paused until routing finishes." };
-  }
-
-  if (route.geometryLocked) {
-    return { title: "Add route details", instruction: "The imported track is protected from reshaping." };
-  }
-  if (route.waypoints.length === 0) {
-    return { title: "Set your start", instruction: "Click the map or search for a place." };
-  }
-  if (route.segments.length === 0) {
-    return {
-      title: "Add a destination",
-      instruction: drawingMode === "manual"
-        ? "Click the map to draw a direct segment."
-        : "Click the map and the route will follow cycling roads.",
-    };
-  }
-  return {
-    title: drawingMode === "manual" ? "Trace the missing path" : "Shape your route",
-    instruction: drawingMode === "manual"
-      ? "Click along the trail in short steps. Switch back when routing data resumes."
-      : "Click open map to extend, drag the line to shape, or click the route for more actions.",
-  };
 }

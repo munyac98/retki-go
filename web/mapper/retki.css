@@ -84,9 +84,6 @@ body { overflow: hidden; }
 .retki-map-tools :is(button,select) { min-height: 44px; font-size: 12px; font-weight: 400; line-height: 1.25; }
 .retki-map-tools button[aria-pressed="true"] { border-color: #285b4d; background: #285b4d; }
 .retki-editor-close { position: fixed; z-index: 5; top: 20px; right: 20px; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #dddcd5; border-radius: 50%; background: white; color: #16181a; font-size: 28px; font-weight: 400; text-decoration: none; box-shadow: 0 5px 18px #0002; }
-.map-guidance { pointer-events: auto; top: auto; bottom: 20px; left: 424px; max-width: 320px; background: rgb(255 255 255 / 94%); border: 1px solid #dddcd5; color: #16181a; box-shadow: 0 4px 16px #0001; }
-.map-guidance > strong { font-weight: 500; }
-.map-guidance > span { color: #5d6058; }
 .route-map .mapboxgl-ctrl-top-right { top: 80px; right: 10px; }
 /* The editor panel and guidance own the bottom-left corner, so the Mapbox logo sits above the attribution. */
 .route-map .mapboxgl-ctrl-bottom-left { right: 8px; bottom: 24px; left: auto; }
@@ -234,8 +231,7 @@ body { overflow: hidden; }
  .retki-editor-intro { display: none; }
  .retki-map-tools label { gap: 4px; }
  .retki-editor-close { right: 10px; font-size: 24px; }
- .map-guidance { top: 110px; bottom: auto; left: 8px; max-width: calc(100vw - 70px); padding: 7px 9px; }
- .route-legend { display: none; }
+  .route-legend { display: none; }
  .editor-workspace > .notice { top: 166px; bottom: auto; left: 8px; max-width: calc(100vw - 24px); }
  .route-map .mapboxgl-ctrl-top-right { right: 0; }
  /* The bottom sheet covers the map's lower edge; logo and attribution sit between the tools and the guidance. */
@@ -246,8 +242,7 @@ body { overflow: hidden; }
  body:has(.retki-climb-inspector, .retki-range-editor, .retki-section-manager) .editor-panel { display: none; }
  .retki-climb-inspector, .retki-range-editor { top: auto; left: auto; right: 8px; width: min(344px, calc(100vw - 16px)); max-width: none; padding: 10px; }
  .retki-section-manager { max-height: 34dvh; }
- .map-guidance { display: none; }
- :root { --retki-profile-height: calc(180px + env(safe-area-inset-bottom, 0px)); --retki-landscape-inset: 0px; }
+  :root { --retki-profile-height: calc(180px + env(safe-area-inset-bottom, 0px)); --retki-landscape-inset: 0px; }
  .route-map-shell { bottom: var(--retki-profile-height); }
  .retki-elevation, .retki-elevation-message { height: var(--retki-profile-height); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
  .retki-elevation[hidden] { display: none; }

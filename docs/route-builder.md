@@ -95,7 +95,7 @@ the custom color picker. Escape dismisses the palette and returns focus to the
 swatch. Color adjustments within one palette session form one undo step. Trash
 icons remove markers, section types or variants; section types in use cannot be
 deleted.
-The recovery message sits inside the drawer; it does not cover map guidance.
+The recovery message sits inside the drawer. Passive instruction cards do not cover the map.
 
 Uploaded sprite assets need durable storage and are not exposed by this integration.
 
@@ -219,7 +219,7 @@ about 1,536 vertices. The route list remains metadata-only; each visible image
 uses one authorized geometry-only read, without loading variant documents.
 Images revalidate privately with a geometry ETag, so edits update their preview.
 Routes without geometry show a placeholder. Clicking a preview opens that
-route's edit page. Map guidance and SDK controls do not place routing points.
+route's edit page. SDK controls do not place routing points.
 
 ## Assign a route and plan dates
 
