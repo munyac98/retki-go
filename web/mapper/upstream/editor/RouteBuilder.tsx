@@ -51,9 +51,8 @@ import { RouteVariantsEditor } from "./RouteVariantsEditor";
 import { MapActionIcon } from "./MapActionIcon";
 import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
-import { SurfaceAnalysisEditor } from "./SurfaceAnalysisEditor";
 import { useRouteSurfaces } from "./useRouteSurfaces";
-import {surfaceLegendEntries, surfaceStatusText} from "../../surface-overlays";
+import {surfaceLegendEntries} from "../../surface-overlays";
 import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
 const markerAssets = new MarkerAssetRegistry();
@@ -150,10 +149,7 @@ export function RouteBuilder({
   const unroutedWaypoints = route.waypoints.filter((waypoint, index) => (
     index > 0 && !connectedWaypointIds.has(waypoint.id)
   ));
-  const {
-    facts: surfaceFacts, visible: surfaceVisible, setVisible: setSurfaceVisible,
-    status: surfaceStatus, error: surfaceError, analyze: analyzeSurfaces, hasManualGeometry,
-  } = useRouteSurfaces({
+  const surfaceFacts = useRouteSurfaces({
     route, enrichmentProvider, surfaceAnalysisAvailable,
     plannerStatus: plannerState.status, hasUnroutedWaypoints: unroutedWaypoints.length > 0,
   });
@@ -166,7 +162,7 @@ export function RouteBuilder({
           : "Click open map for shaping points, then click the route where this option rejoins.",
       }
     : routeStage(route, plannerState.status, drawingMode);
-  const routeAlternatives = useMemo(() => buildRouteOverlays(route,{compareVariants,branchDraft,surfaceVisible,surfaceFacts}), [
+  const routeAlternatives = useMemo(() => buildRouteOverlays(route,{compareVariants,branchDraft,surfaceFacts}), [
     branchDraft,
     compareVariants,
     route.activeVariantId,
@@ -174,7 +170,6 @@ export function RouteBuilder({
     route.variants,
     route.waypoints,
     surfaceFacts,
-    surfaceVisible,
   ]);
 
   useEffect(() => setName(route.name), [route.name]);
@@ -461,14 +456,7 @@ export function RouteBuilder({
           )}
           <RouteLegend
             route={route}
-            additionalEntries={surfaceVisible ? surfaceLegendEntries(surfaceFacts ?? []) : []}
-            status={surfaceStatus === "running"
-              ? "Checking road surfaces…"
-              : surfaceError
-                ? "Surface check failed"
-                : hasManualGeometry
-                  ? "Surface unknown on manual segments"
-                  : surfaceFacts ? surfaceStatusText(surfaceFacts) : undefined}
+            additionalEntries={surfaceLegendEntries(surfaceFacts ?? [])}
           />
         </div>
 
@@ -608,7 +596,7 @@ export function RouteBuilder({
           )}
           {workspaceMode === "customize" && (
             <>
-              <div id="route-appearance"><RouteStyleEditor editor={editor} route={route} assets={markerAssets} /></div>
+              <div id="route-appearance"><RouteStyleEditor editor={editor} route={route} /></div>
 
             </>
           )}
@@ -651,18 +639,6 @@ export function RouteBuilder({
           {workspaceMode === "customize" && (
             <>
               <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
-              <SurfaceAnalysisEditor
-                available={surfaceAnalysisAvailable}
-                editor={editor}
-                error={surfaceError}
-                facts={surfaceFacts}
-                hasManualGeometry={hasManualGeometry}
-                onAnalyze={() => void analyzeSurfaces()}
-                onVisibilityChange={setSurfaceVisible}
-                route={route}
-                status={surfaceStatus}
-                visible={surfaceVisible}
-              />
               <GpxTools editor={editor} route={route}/>
             </>
           )}

@@ -40,12 +40,6 @@ export function surfaceLegendEntries(facts: readonly RouteSpanFact[]) {
         };
     });
 }
-export function surfaceStatusText(facts: readonly RouteSpanFact[]) {
-    const unpaved = facts.filter(isUnpavedSurfaceFact).length;
-    return unpaved === 0
-        ? facts.some(fact=>fact.value === "unknown") ? "Surfaces checked · some coverage unknown" : "Surfaces checked · no mapped unpaved spans"
-        : `Surfaces checked · ${unpaved} unpaved ${unpaved === 1 ? "span" : "spans"}`;
-}
 function surfaceAppearance(value: string) {
     return { color: surfaceCategory(value).color, decorationColor: '#451a03', decoration: 'dotted' as const };
 }

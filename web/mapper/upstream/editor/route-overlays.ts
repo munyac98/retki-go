@@ -6,10 +6,9 @@ import type { useRouteBranch } from './useRouteBranch';
 type OverlayOptions = Readonly<{
     compareVariants: boolean;
     branchDraft: ReturnType<typeof useRouteBranch>['branchDraft'];
-    surfaceVisible: boolean;
     surfaceFacts: readonly RouteSpanFact[] | undefined;
 }>;
-export function buildRouteOverlays(route: RouteDocument, { compareVariants, branchDraft, surfaceVisible, surfaceFacts }: OverlayOptions): RouteAlternativeOverlay[] {
+export function buildRouteOverlays(route: RouteDocument, { compareVariants, branchDraft, surfaceFacts }: OverlayOptions): RouteAlternativeOverlay[] {
     const variants = compareVariants ? (route.variants ?? []).flatMap((variant) => (variant.id === route.activeVariantId
         ? []
         : routeVariantGeometries(variant, route.variantNetwork).map((geometry, geometryIndex) => ({
@@ -48,6 +47,6 @@ export function buildRouteOverlays(route: RouteDocument, { compareVariants, bran
                 label: "Branch draft",
             }]
         : [];
-    const surfaces = surfaceVisible ? surfaceOverlays(route, surfaceFacts ?? []) : [];
+    const surfaces = surfaceOverlays(route, surfaceFacts ?? []);
     return [...variants, ...branches, ...draft, ...surfaces];
 }

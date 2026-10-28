@@ -101,9 +101,9 @@ Unknown means unknown: a road class alone is not treated as proof of paving. Mis
 
 Annotation markers identify regroup points, cafés, food, water, repairs, first aid, hazards, toilets, parking, lodging, viewpoints and photo stops. They support names, notes/category-specific fields and variant assignment. A marker describes a place on the ride; adding one does not automatically reroute the course through it. Some on-map marker glyphs still need visual refinement.
 
-Route appearance has one editor for the active variant's route color, outline color, line width and labels. Color controls include presets, hex entry and a custom picker. Every route uses a solid line; gradients and route-line animation have been removed. Each variant keeps its own style. Direction symbols indicate travel direction on the map.
+Route appearance exposes only the active variant's route and outline colors. Line width and label settings remain supported in saved routes without adding controls to the builder. Color controls include presets, hex entry and a custom picker. Every route uses a solid line; gradients and route-line animation have been removed. Each variant keeps its own style. Direction symbols indicate travel direction on the map.
 
-Climbs, descents and surfaces have dedicated controls. The generic route-review panel was removed because its heuristic warnings and repeated summaries added clutter. Routing failures retain their retry actions. There is no automatic safety or road-access certification.
+Climbs and descents have dedicated controls. Surface detection runs automatically, with detected unpaved textures shown on the map; its settings and diagnostics are hidden from the builder. The generic route-review panel was removed because its heuristic warnings and repeated summaries added clutter. Routing failures retain their retry actions. There is no automatic safety or road-access certification.
 
 ## Circuit laps, imports and downloads
 

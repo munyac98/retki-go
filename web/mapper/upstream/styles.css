@@ -192,10 +192,6 @@ main {
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
-.surface-summary { display: grid; gap: 5px; margin: 0; }
-.surface-summary div { display: flex; justify-content: space-between; gap: 12px; }
-.surface-summary dt { color: #52627a; }
-.surface-summary dd { margin: 0; font-weight: 700; }
 
 .control-card, .control-group {
   margin: 0;
@@ -358,7 +354,6 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
 .route-legend-surface.is-dashed {
   background-image: repeating-linear-gradient(90deg, #422006 0 5px, transparent 5px 9px);
 }
-.route-legend-status { color: #52627a; font-size: 11px; }
 .route-legend-marker {
   display: grid;
   width: 18px;

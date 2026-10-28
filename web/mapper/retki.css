@@ -44,7 +44,6 @@ body { overflow: hidden; }
 .route-stats > div { padding: 4px 0; background: transparent; }
 .route-stats dt { font-size: 11px; font-weight: 400; text-transform: none; color: #5d6058; }
 .route-stats dd { font-size: 18px; font-weight: 500; color: #16181a; }
-.editor-panel .surface-summary dd { font-weight: 500; }
 .routing-preferences { display: grid; gap: 6px; }
 .routing-preferences label { display: grid; gap: 6px; }
 .routing-preferences select { width: 100%; }

@@ -83,10 +83,10 @@ Save to retain variants across devices. History is local to the editing session.
 
 ## Customize
 
-**Customize** contains route appearance, marker editing,
-surface checks and GPX import/export. Route appearance is the only editor for the
-active variant's route color, outline color, line width and map labels. These
-settings stay with each variant when switching, saving and reopening. Gradients
+**Customize** contains route colors, marker editing and GPX import/export.
+Route appearance exposes only the active variant's route and outline colors.
+Existing line width and label settings remain supported and are preserved when
+switching, saving and reopening, without controls in the builder. Gradients
 and route-line animation have been removed. Older saved effects render as solid
 lines, preserving each variant's route color and geometry. Texture cues remain
 reserved for detected gravel and off-road surfaces.
@@ -145,7 +145,7 @@ The map and summaries use three categories: **Paved**, **Unpaved** and **Unknown
 
 Surface tags returned with a BRouter routing leg appear immediately, without a second provider request or debounce delay. A bounded browser-local cache retains exact tagged edges on unchanged parts while editing; newly shaped edges stay unknown until evidence exists. Complete native coverage is assembled and saved as a geometry-keyed report locally. Unknown entries cannot erase explicit cached tags. Valid saved reports are reused and seed that same edge cache.
 
-When native coverage is incomplete, surface checks run automatically after editing pauses, using the authorized Go endpoint. The first remote check waits two seconds; remote background checks start at most once every 15 seconds. Local report assembly does not consume that cooldown. Changing the shape or variant cancels stale work, while routing-status or height-only updates do not clear current highlights. Failed checks wait for **Retry surface detection** or a new shape; **Refresh surfaces** reuses available native evidence or requests a remote check. Automatic report updates do not consume an undo step. Checks
+When native coverage is incomplete, surface checks run automatically after editing pauses, using the authorized Go endpoint. The first remote check waits two seconds; remote background checks start at most once every 15 seconds. Local report assembly does not consume that cooldown. Changing the shape or variant cancels stale work, while routing-status or height-only updates do not clear current highlights. Failed checks wait for a new shape rather than retrying continuously. Detection runs in the background: the builder has no surface-settings panel, refresh button, visibility toggle or diagnostic status. Detected unpaved textures remain visible automatically. Automatic report updates do not consume an undo step. Checks
 leave route geometry intact, map the result to anchored spans, and save the report
 with a geometry fingerprint. Edits invalidate stale reports. Manual segments
 remain unknown. Gravel, compacted ground, dirt/path, paved, rough pavement and
@@ -291,8 +291,8 @@ generation and archives future inherited dates together. Past dates and individu
 edited dates remain; they are not silently swept into a bulk operation. Dates that
 were edited separately must be reviewed separately.
 
-**Customize** starts with route appearance, followed by markers, surface detection and GPX import/export. Sections and their types live beside the elevation profile. Appearance opens by
-default: choose the route and outline colors, adjust line width and map labels.
+**Customize** starts with route colors, followed by markers and GPX import/export. Sections and their types live beside the elevation profile. Appearance opens by
+default and contains only the route and outline colors.
 Each variant has its own solid style; there are no gradient or animation controls.
 
 

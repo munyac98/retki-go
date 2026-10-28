@@ -3,10 +3,9 @@ import { legendEntries, legendTitle, routeBackground, type LegendEntry } from ".
 
 export type { LegendEntry };
 
-export function RouteLegend({ additionalEntries = [], route, status }: Readonly<{
+export function RouteLegend({ additionalEntries = [], route }: Readonly<{
   additionalEntries?: readonly LegendEntry[];
   route: RouteDocument;
-  status?: string;
 }>) {
   if (route.segments.length === 0) return null;
   const entries = legendEntries(route);
@@ -37,7 +36,6 @@ export function RouteLegend({ additionalEntries = [], route, status }: Readonly<
             {entry.label}
           </li>
         ))}
-        {status && <li className="route-legend-status">{status}</li>}
       </ul>
     </aside>
   );
