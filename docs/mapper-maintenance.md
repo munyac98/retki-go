@@ -48,6 +48,10 @@ surface reports, circuit anchors and supplied zero elevations.
 Graph validation does not replace authorization, revision checks or idempotency.
 A rejected projection must not partially update the existing record.
 
+Saved place-search results require permanent geocoding. Keep the explicit opt-in
+off until account eligibility and pricing are confirmed. Provider transport errors
+must not carry raw request URLs into logs or client responses.
+
 ## Save and recovery ownership
 
 `RouteSession` owns the ID/revision and creation key. It captures the document

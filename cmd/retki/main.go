@@ -162,7 +162,7 @@ func main() {
 	if geocodingToken == "" {
 		geocodingToken = cfg.MapboxRoutingToken
 	}
-	if geocodingToken != "" {
+	if cfg.MapboxGeocodingPermanent && geocodingToken != "" {
 		coordinateGeocoder = geocoding.NewMapbox(cfg.MapboxGeocodingURL, geocodingToken, &http.Client{Timeout: cfg.GeocodingTimeout})
 	}
 
@@ -185,6 +185,7 @@ func main() {
 		RateLimits:                rateLimits,
 		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,
+		GeocodingPermanent:        cfg.MapboxGeocodingPermanent,
 		Geocoder:                  coordinateGeocoder,
 		SecureCookies:             cfg.SecureCookies || cfg.Environment == "production",
 		SessionTTL:                cfg.SessionTTL,

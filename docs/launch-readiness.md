@@ -23,6 +23,10 @@ Updated 2026-10-27. No remote push is authorized before gravel detection works.
 - BRouter/OSM surface detection returns gravel, compacted, dirt, paved, rough,
   unpaved and unknown. Routing responses seed the surface cache. One public trail
   fixture returned 4.18 km tagged gravel with unknown coverage kept explicit.
+- Provider transport failures do not expose credential-bearing URLs or private
+  query coordinates. Startup rejects secret Mapbox tokens in the browser-token
+  slot. Saved-place geocoding requires explicit permanent-mode opt-in; defaults
+  do not create permanent-geocoding requests.
 - Existing database permission checks pass against the isolated test database.
 - A private local backup restored successfully into a disposable database, which
   was then removed. Recovery tooling refuses the live application database.

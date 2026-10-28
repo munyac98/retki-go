@@ -37,7 +37,7 @@ export const hasUnsavedChanges=()=>session.dirty;
 window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
 window.addEventListener('beforeunload',event=>{if(session.dirty){event.preventDefault();event.returnValue='';}});
 export const {geocoder,createRoutingProvider,createEnrichmentProvider}=createRouteProviders({
- editor,mapboxToken:root.dataset.mapboxToken||'',snapUrl:root.dataset.snapUrl!,
+ editor,mapboxToken:root.dataset.mapboxToken||'',geocodingPermanent:root.dataset.geocodingPermanent==='true',snapUrl:root.dataset.snapUrl!,
  library:`/api/manage/rides/${root.dataset.rideId}/routes`,surfaceAnalysisAvailable,currentRideType,
 });
 export function setRideType(value:string){rideType=value;const doc=editor.document;editor.execute({type:'route.extension.set',pluginId:'retki.routing',value:{...(doc.extensions?.['retki.routing']||{}),[doc.activeVariantId||'primary']:value}});}

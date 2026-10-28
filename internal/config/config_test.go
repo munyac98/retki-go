@@ -1,6 +1,7 @@
 package config
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -88,5 +89,13 @@ func TestLoadRejectsDevelopmentAuthBypassInProduction(t *testing.T) {
 
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() error = nil, want development auth bypass error")
+	}
+}
+
+func TestSecretMapboxTokenRejectedBeforeRendering(t *testing.T) {
+	t.Setenv("MAPBOX_PUBLIC_TOKEN", "sk.synthetic-secret-fixture")
+	_, err := Load()
+	if err == nil || strings.Contains(err.Error(), "synthetic-secret-fixture") {
+		t.Fatal("a secret map token must be rejected without exposing its value")
 	}
 }

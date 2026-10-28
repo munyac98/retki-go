@@ -35,22 +35,23 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
-	service         *auth.Service
-	rideService     *rides.Service
-	routeService    *routelib.Service
-	places          *places.Service
-	mapSettings     *mapsettings.Service
-	flags           *featureflags.Service
-	rateLimits      *ratelimit.Service
-	metrics         observability.Metrics
-	mapboxToken     string
-	geocoder        CoordinateGeocoder
-	surfaceAnalyzer *routelib.SurfaceAnalyzer
-	logger          *slog.Logger
-	secureCookies   bool
-	sessionTTL      time.Duration
-	trustProxy      bool
-	devAuthBypass   bool
+	service            *auth.Service
+	rideService        *rides.Service
+	routeService       *routelib.Service
+	places             *places.Service
+	mapSettings        *mapsettings.Service
+	flags              *featureflags.Service
+	rateLimits         *ratelimit.Service
+	metrics            observability.Metrics
+	mapboxToken        string
+	geocodingPermanent bool
+	geocoder           CoordinateGeocoder
+	surfaceAnalyzer    *routelib.SurfaceAnalyzer
+	logger             *slog.Logger
+	secureCookies      bool
+	sessionTTL         time.Duration
+	trustProxy         bool
+	devAuthBypass      bool
 }
 
 func (handlers authHandlers) loginPage(response http.ResponseWriter, request *http.Request) {
@@ -372,7 +373,7 @@ func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, requ
 		handlers.unavailable(response, request, "Route options could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.mapboxToken, ""))
+	handlers.render(response, request, http.StatusOK, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.meetupSearchToken(), ""))
 }
 
 func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *http.Request) {
@@ -441,7 +442,7 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes/new", http.StatusSeeOther)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), nil, ""))
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), nil, ""))
 }
 
 func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *http.Request) {
@@ -587,7 +588,7 @@ func (handlers authHandlers) editDrawnRoutePage(response http.ResponseWriter, re
 		http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes/"+route.URLSlug()+"/draw", http.StatusSeeOther)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), &route, ""))
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), &route, ""))
 }
 
 func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, request *http.Request) {
@@ -637,7 +638,7 @@ func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), &route, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), &route, message))
 }
 
 func (handlers authHandlers) featureEnabled(request *http.Request, key featureflags.Key) bool {
@@ -657,7 +658,7 @@ func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter,
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), nil, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), nil, message))
 }
 
 func writeJSONError(response http.ResponseWriter, status int, message string) {
@@ -985,7 +986,7 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 		date.RideTypes, date.DropPolicy = input.RideTypes, input.DropPolicy
 		date.PaceKMH, date.DistanceKM, date.ElevationM = input.PaceKMH, input.DistanceKM, input.ElevationM
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.mapboxToken, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, alternateRouteIDs, handlers.meetupSearchToken(), message))
 }
 
 func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, request *http.Request) {

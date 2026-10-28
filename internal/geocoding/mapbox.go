@@ -14,6 +14,7 @@ import (
 )
 
 var ErrNotFound = errors.New("address not found")
+var ErrUnavailable = errors.New("geocoding unavailable")
 
 type Coordinates struct {
 	Latitude  float64
@@ -52,21 +53,23 @@ func (geocoder *Mapbox) Lookup(ctx context.Context, address string) (Coordinates
 
 	requestURL, err := url.Parse(geocoder.endpoint)
 	if err != nil {
-		return Coordinates{}, fmt.Errorf("parse geocoding endpoint: %w", err)
+		return Coordinates{}, ErrUnavailable
 	}
 	query := requestURL.Query()
 	query.Set("q", normalizedAddress)
 	query.Set("limit", "1")
-	query.Set("types", "address,poi,place,locality,neighborhood")
+	query.Set("permanent", "true")
+	query.Set("autocomplete", "false")
+	query.Set("types", "address,place,locality,neighborhood")
 	query.Set("access_token", geocoder.token)
 	requestURL.RawQuery = query.Encode()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL.String(), nil)
 	if err != nil {
-		return Coordinates{}, fmt.Errorf("create geocoding request: %w", err)
+		return Coordinates{}, ErrUnavailable
 	}
 	response, err := geocoder.client.Do(request)
 	if err != nil {
-		return Coordinates{}, fmt.Errorf("geocode address: %w", err)
+		return Coordinates{}, ErrUnavailable
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
@@ -82,7 +85,7 @@ func (geocoder *Mapbox) Lookup(ctx context.Context, address string) (Coordinates
 	}
 	decoder := json.NewDecoder(io.LimitReader(response.Body, 1<<20))
 	if err := decoder.Decode(&payload); err != nil {
-		return Coordinates{}, fmt.Errorf("decode geocoding response: %w", err)
+		return Coordinates{}, ErrUnavailable
 	}
 	if len(payload.Features) == 0 || len(payload.Features[0].Geometry.Coordinates) < 2 {
 		return Coordinates{}, ErrNotFound

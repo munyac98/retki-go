@@ -7,7 +7,7 @@ import type {
 } from "@the-mapper/engine";
 
 type LocationSearchProps = Readonly<{
-  provider: GeocodingProvider;
+  provider?: GeocodingProvider;
   onResult(result: GeocodingResult): void;
   onCurrentLocation(coordinate: Coordinate): void;
 }>;
@@ -30,6 +30,7 @@ export function LocationSearch({
   const [dismissed, setDismissed] = useState(false);
 
   async function runSearch() {
+    if (!provider) return;
     clearTimeout(timer.current);
     request.current?.abort();
     const id = ++sequence.current;
@@ -39,7 +40,7 @@ export function LocationSearch({
     setSearching(true);
     setError(undefined);
     try {
-      // Temporary Mapbox results are displayed only; do not cache them.
+      // The host supplies a provider only when saved-result storage is configured.
       const found = await provider.search({ query: query.trim(), limit: 5 }, { signal: controller.signal });
       if (id === sequence.current && !controller.signal.aborted) {
         setResults(found); setActive(-1);
@@ -89,8 +90,8 @@ export function LocationSearch({
 
   return (
     <section className="control-card location-search" aria-labelledby="location-heading">
-      <h3 id="location-heading">Find a place</h3>
-      <form className="inline-form" onSubmit={(event) => void search(event)}>
+      <h3 id="location-heading">{provider ? "Find a place" : "Add a place"}</h3>
+      {provider && <form className="inline-form" onSubmit={(event) => void search(event)}>
         <input
           aria-label="Address or place"
           placeholder="Address or place"
@@ -114,7 +115,7 @@ export function LocationSearch({
         <button type="submit" disabled={searching || query.trim().length < 3}>
           {searching ? "Searching…" : "Search"}
         </button>
-      </form>
+      </form>}
       <button type="button" onClick={locate}>Use current location</button>
       {error && <p role="alert">{error}</p>}
       {results.length > 0 && (
@@ -126,7 +127,7 @@ export function LocationSearch({
           ))}
         </ol>
       )}
-      <small>Search © Mapbox</small>
+      {provider && <small>Search © Mapbox</small>}
     </section>
   );
 }

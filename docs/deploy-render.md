@@ -145,3 +145,12 @@ diagnosis, incident response, recovery, and scaling decisions.
 Render references: [Blueprint specification](https://render.com/docs/blueprint-spec),
 [deploy lifecycle](https://render.com/docs/deploys), and
 [free-tier limitations](https://render.com/docs/free).
+
+### Saved place search
+
+`MAPBOX_GEOCODING_PERMANENT` defaults to `false`, including in the Blueprint.
+Mapbox temporary geocoding results must not be cached/stored. Enable this setting
+only after confirming permanent-geocoding eligibility and pricing. Requests then
+use `permanent=true`; the server-only geocoding token never enters page data.
+Manual stop placement and meetup address entry work while disabled. See
+[Mapbox storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).

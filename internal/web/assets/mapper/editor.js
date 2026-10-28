@@ -13333,6 +13333,7 @@ function Ji({ editor: e, route: t, kinds: n }) {
 function Yi({ provider: e, onResult: t, onCurrentLocation: n }) {
 	let [r, i] = (0, P.useState)(""), [a, o] = (0, P.useState)([]), [s, c] = (0, P.useState)(!1), [l, u] = (0, P.useState)(), d = (0, P.useRef)(), f = (0, P.useRef)(), p = (0, P.useRef)(0), [m, h] = (0, P.useState)(!1), [g, _] = (0, P.useState)(-1), [v, y] = (0, P.useState)(!1);
 	async function b() {
+		if (!e) return;
 		clearTimeout(d.current), f.current?.abort();
 		let t = ++p.current, n = new AbortController();
 		if (f.current = n, r.trim().length < 3) c(!1);
@@ -13382,9 +13383,9 @@ function Yi({ provider: e, onResult: t, onCurrentLocation: n }) {
 		children: [
 			/* @__PURE__ */ (0, F.jsx)("h3", {
 				id: "location-heading",
-				children: "Find a place"
+				children: e ? "Find a place" : "Add a place"
 			}),
-			/* @__PURE__ */ (0, F.jsxs)("form", {
+			e && /* @__PURE__ */ (0, F.jsxs)("form", {
 				className: "inline-form",
 				onSubmit: (e) => void S(e),
 				children: [/* @__PURE__ */ (0, F.jsx)("input", {
@@ -13436,7 +13437,7 @@ function Yi({ provider: e, onResult: t, onCurrentLocation: n }) {
 					})
 				}, `${e.id}:${e.coordinate.longitude}:${e.coordinate.latitude}:${t}`))
 			}),
-			/* @__PURE__ */ (0, F.jsx)("small", { children: "Search © Mapbox" })
+			e && /* @__PURE__ */ (0, F.jsx)("small", { children: "Search © Mapbox" })
 		]
 	});
 }
@@ -13933,30 +13934,35 @@ function ca(e, t) {
 }
 //#endregion
 //#region web/mapper/route-providers.ts
-function la({ editor: e, mapboxToken: n, snapUrl: i, library: a, surfaceAnalysisAvailable: o, currentRideType: s }) {
+function la({ editor: e, mapboxToken: n, geocodingPermanent: i = !1, snapUrl: a, library: o, surfaceAnalysisAvailable: s, currentRideType: c }) {
 	return {
-		geocoder: {
+		geocoder: n && i ? {
 			id: "mapbox",
 			async search(e, t) {
 				let r = new URLSearchParams({
 					q: e.query,
 					limit: String(Math.min(e.limit || 5, 5)),
+					permanent: "true",
 					access_token: n
 				}), i = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${r}`, {
 					signal: t?.signal,
 					cache: "no-store"
 				});
 				if (!i.ok) throw Error("Place search is unavailable. Try again.");
-				return ((await i.json()).features || []).map((e) => ({
-					id: e.id,
-					label: e.properties.full_address || e.properties.name,
-					coordinate: x(e.geometry.coordinates[0], e.geometry.coordinates[1])
-				}));
+				let a = await i.json();
+				return (Array.isArray(a.features) ? a.features : []).slice(0, 5).flatMap((e) => {
+					let t = e.geometry?.coordinates, n = e.properties?.full_address || e.properties?.name;
+					return !Array.isArray(t) || !Number.isFinite(t[0]) || !Number.isFinite(t[1]) || Math.abs(t[0]) > 180 || Math.abs(t[1]) > 90 || typeof n != "string" ? [] : [{
+						id: String(e.id || n),
+						label: n,
+						coordinate: x(t[0], t[1])
+					}];
+				});
 			}
-		},
+		} : void 0,
 		createRoutingProvider: () => ({
 			get id() {
-				return `retki-${s()}`;
+				return `retki-${c()}`;
 			},
 			capabilities: {
 				maximumWaypoints: 50,
@@ -13965,29 +13971,29 @@ function la({ editor: e, mapboxToken: n, snapUrl: i, library: a, surfaceAnalysis
 			},
 			async route(e, n) {
 				if (e.waypoints.length > 50) throw Error("A route can contain up to 50 stops.");
-				let r = await fetch(i, {
+				let r = await fetch(a, {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					signal: n?.signal,
 					body: JSON.stringify({
 						points: e.waypoints.map((e) => he(e)),
-						rideType: s()
+						rideType: c()
 					})
-				}), a = await r.json();
-				if (!r.ok) throw Error(a.error || "A cycling route could not be found.");
-				t(a.surface);
-				let o = a.points.map((e) => ({
+				}), i = await r.json();
+				if (!r.ok) throw Error(i.error || "A cycling route could not be found.");
+				t(i.surface);
+				let o = i.points.map((e) => ({
 					coordinate: x(e.lng, e.lat),
 					elevation: e.elevation
-				})), c = {
+				})), s = {
 					type: "LineString",
 					coordinates: o.map((e) => e.coordinate)
 				}, l = o.every((e) => Number.isFinite(e.elevation)) ? o.map((e) => e.elevation) : void 0, u = {
-					geometry: c,
-					distanceMeters: a.distanceMeters,
+					geometry: s,
+					distanceMeters: i.distanceMeters,
 					...l ? { elevations: l } : {}
 				}, d = fe({
-					Geometry: a.points.map((e) => [
+					Geometry: i.points.map((e) => [
 						e.lng,
 						e.lat,
 						e.elevation
@@ -14007,11 +14013,11 @@ function la({ editor: e, mapboxToken: n, snapUrl: i, library: a, surfaceAnalysis
 		createEnrichmentProvider: () => ({
 			id: "retki",
 			async enrich(n, i) {
-				if (!o) throw Error("Surface detection is not enabled yet.");
-				let s = r(n), c;
-				if (s?.complete) c = await me(n, s.report);
+				if (!s) throw Error("Surface detection is not enabled yet.");
+				let a = r(n), c;
+				if (a?.complete) c = await me(n, a.report);
 				else {
-					let e = await fetch(`${a}/surface`, {
+					let e = await fetch(`${o}/surface`, {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
 						signal: i?.signal,
@@ -14247,6 +14253,7 @@ window.addEventListener("pagehide", () => {
 var { geocoder: Ca, createRoutingProvider: wa, createEnrichmentProvider: Ta } = la({
 	editor: B,
 	mapboxToken: fa.dataset.mapboxToken || "",
+	geocodingPermanent: fa.dataset.geocodingPermanent === "true",
 	snapUrl: fa.dataset.snapUrl,
 	library: `/api/manage/rides/${fa.dataset.rideId}/routes`,
 	surfaceAnalysisAvailable: pa,

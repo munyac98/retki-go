@@ -37,6 +37,7 @@ type Dependencies struct {
 	RateLimits                *ratelimit.Service
 	Metrics                   observability.Metrics
 	MapboxPublicToken         string
+	GeocodingPermanent        bool
 	Geocoder                  CoordinateGeocoder
 	SurfaceAnalyzer           *routelib.SurfaceAnalyzer
 	SecureCookies             bool
@@ -96,22 +97,23 @@ func NewHandler(dependencies Dependencies) http.Handler {
 
 	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Places != nil {
 		authRoutes := authHandlers{
-			service:         dependencies.Auth,
-			rideService:     dependencies.Rides,
-			routeService:    dependencies.Routes,
-			places:          dependencies.Places,
-			mapSettings:     dependencies.MapSettings,
-			flags:           dependencies.Flags,
-			rateLimits:      dependencies.RateLimits,
-			metrics:         dependencies.Metrics,
-			mapboxToken:     dependencies.MapboxPublicToken,
-			geocoder:        dependencies.Geocoder,
-			surfaceAnalyzer: dependencies.SurfaceAnalyzer,
-			logger:          dependencies.Logger,
-			secureCookies:   dependencies.SecureCookies,
-			sessionTTL:      dependencies.SessionTTL,
-			trustProxy:      dependencies.TrustProxyHeaders,
-			devAuthBypass:   dependencies.DevAuthBypass,
+			service:            dependencies.Auth,
+			rideService:        dependencies.Rides,
+			routeService:       dependencies.Routes,
+			places:             dependencies.Places,
+			mapSettings:        dependencies.MapSettings,
+			flags:              dependencies.Flags,
+			rateLimits:         dependencies.RateLimits,
+			metrics:            dependencies.Metrics,
+			mapboxToken:        dependencies.MapboxPublicToken,
+			geocodingPermanent: dependencies.GeocodingPermanent,
+			geocoder:           dependencies.Geocoder,
+			surfaceAnalyzer:    dependencies.SurfaceAnalyzer,
+			logger:             dependencies.Logger,
+			secureCookies:      dependencies.SecureCookies,
+			sessionTTL:         dependencies.SessionTTL,
+			trustProxy:         dependencies.TrustProxyHeaders,
+			devAuthBypass:      dependencies.DevAuthBypass,
 		}
 		router.Use(authRoutes.loadUser)
 		router.Get("/login", authRoutes.loginPage)

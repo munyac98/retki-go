@@ -2,6 +2,7 @@ package routes
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -60,5 +61,16 @@ func response(status int, body string, headers http.Header) *http.Response {
 		StatusCode: status,
 		Header:     headers,
 		Body:       io.NopCloser(strings.NewReader(body)),
+	}
+}
+
+func TestBRouterTransportFailureDoesNotExposeRequest(t *testing.T) {
+	client := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		return nil, errors.New("transport failed for " + request.URL.String())
+	})}
+	router := NewBRouter("https://router.example/route?key=private-token-fixture", client)
+	_, err := router.Snap(context.Background(), []Point{{Longitude: -79.87, Latitude: 43.25}}, "road")
+	if !errors.Is(err, ErrUnavailable) || strings.Contains(err.Error(), "private-token-fixture") || strings.Contains(err.Error(), "lonlats") {
+		t.Fatal("transport failure should expose only the unavailable classification")
 	}
 }

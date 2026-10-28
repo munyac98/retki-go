@@ -43,7 +43,7 @@ The management area contains the ride overview, schedule, route library, organiz
 
 Organizers can create individual departures or repeating schedules with a time, timezone, recurrence and start/end bounds. Repeats generate matching dates up to 18 months ahead. A last date makes a series finite. Each departure can have its own route, terrain choices, meeting details and notes.
 
-The route picker combines searchable names with route outlines, distance and climbing. Meeting-point/address fields offer geocoding suggestions when configured; selecting a result confirms its coordinates. Manual entry remains possible. Editing an address clears its previous pin so an old location is not silently retained.
+The route picker combines searchable names with route outlines, distance and climbing. Meeting-point/address fields offer geocoding suggestions when permanent geocoding is explicitly configured; selecting a result confirms its coordinates. Manual entry remains possible. Editing an address clears its previous pin so an old location is not silently retained.
 
 Date editing keeps timezone/status and manual distance/climbing in secondary disclosures. These values remain intact when hidden. New dates inherit an existing ride timezone, with an explicit override available. Validation failures retain submitted edits.
 

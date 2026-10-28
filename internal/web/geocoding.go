@@ -18,3 +18,11 @@ func (handlers authHandlers) meetingCoordinates(ctx context.Context, address str
 	}
 	return &coordinates.Latitude, &coordinates.Longitude
 }
+
+// Saved places require permanent-geocoding permission. Map display uses its own token path.
+func (handlers authHandlers) meetupSearchToken() string {
+	if !handlers.geocodingPermanent {
+		return ""
+	}
+	return handlers.mapboxToken
+}

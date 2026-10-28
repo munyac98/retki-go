@@ -64,7 +64,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		Email: user.Email, Ride: ride, Tab: tab,
 		CanManageAccess:     ride.Owner || admin,
 		RouteBuilderEnabled: handlers.featureEnabled(request, featureflags.RouteBuilder),
-		MapboxToken:         handlers.mapboxToken,
+		MapboxToken:         handlers.meetupSearchToken(),
 	}
 	if view.Rides, err = handlers.rideService.ListForUser(ctx, user.ID, admin); err != nil {
 		handlers.logError(request, "list managed rides", err)

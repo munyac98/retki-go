@@ -5,7 +5,9 @@
   const address = group.querySelector('[data-geocode-address]');
   const lat = group.querySelector('[data-geocode-lat]'); const lng = group.querySelector('[data-geocode-lng]');
   const status = group.querySelector('[data-geocode-status]'); const results = group.querySelector('[data-geocode-results]');
-  if (!group.dataset.geocode || !address || !name) continue;
+  if (!address || !name || !lat || !lng || !status || !results) continue;
+  address.addEventListener('input', () => { lat.value = ''; lng.value = ''; status.textContent = ''; });
+  if (!group.dataset.geocode) continue;
   let timer, controller, sequence = 0; const cache = new Map();
   results.id = `${address.id}-results`;
   for (const input of [name, address]) { input.setAttribute('aria-controls', results.id); input.setAttribute('aria-expanded', 'false'); input.setAttribute('autocomplete', 'off'); }
@@ -17,8 +19,8 @@
    try {
     let features = cache.get(query.toLocaleLowerCase());
     if (!features) {
-     const url = new URL('https://api.mapbox.com/search/geocode/v6/forward'); url.search = new URLSearchParams({q: query, limit: '5', access_token: group.dataset.geocode});
-     const response = await fetch(url, {signal: controller.signal});
+     const url = new URL('https://api.mapbox.com/search/geocode/v6/forward'); url.search = new URLSearchParams({q: query, limit: '5', permanent: 'true', access_token: group.dataset.geocode});
+     const response = await fetch(url, {signal: controller.signal, cache: 'no-store'});
      if (!response.ok) throw new Error('unavailable');
      features = (await response.json()).features || [];
      if (version !== sequence) return;
@@ -44,7 +46,7 @@
   };
   for (const input of [name, address]) {
    input.addEventListener('input', () => {
-    cancel(); if (input === address) { lat.value = ''; lng.value = ''; }
+    cancel();
     if (input === name && address.value.trim()) return;
     status.textContent = ''; const version = sequence; timer = setTimeout(() => lookup(input, version), 600);
    });

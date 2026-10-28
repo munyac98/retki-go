@@ -39,7 +39,13 @@ to browser users by design, so restrict it in Mapbox to
 other private credentials server-side. Never commit either local environment
 file or put a real token in `.env.example`.
 
-The server uses `MAPBOX_GEOCODING_TOKEN`, falling back to the server-only
+Saved-place search is off by default. Mapbox temporary results cannot be cached or
+saved; enable `MAPBOX_GEOCODING_PERMANENT=true` only after confirming account
+eligibility and permanent-geocoding pricing. Both builder place suggestions and
+meetup suggestions then request `permanent=true`. Manual map placement and address
+entry work without this setting. See [Mapbox storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
+
+When enabled, the server uses `MAPBOX_GEOCODING_TOKEN`, falling back to the server-only
 `MAPBOX_ROUTING_TOKEN`, for best-effort meeting-point geocoding when JavaScript
 or an API client submits an address without coordinates. Never expose this token
 to browser code. Override `MAPBOX_GEOCODING_URL` or `GEOCODING_TIMEOUT` only for

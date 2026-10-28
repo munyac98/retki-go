@@ -316,12 +316,13 @@ routes, activity and variant badges, distance, climbing, and scheduling usage.
 Download and archive icons have accessible names. Importing into an open builder
 is a separate action that replaces that document's geometry.
 
-Builder place suggestions appear after 300 ms without typing, starting at three
-characters. Five suggestions are shown; new input cancels stale requests. Arrow
-keys and Enter select a suggestion; Escape dismisses them. No response cache is
-used: Mapbox temporary geocoding forbids caching. Permanent storage requires
-`permanent=true` and an eligible Mapbox account; do not enable it without checking
-account costs and storage rights. See [Mapbox's storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
+When permanent geocoding is configured, builder place suggestions appear after
+300 ms without typing, starting at three characters. Five suggestions are shown;
+new input cancels stale requests. Arrow keys and Enter select a suggestion;
+Escape dismisses them. Saved-result search is disabled by default: Mapbox requires
+`permanent=true` and an eligible account for results used in saved stops/meeting
+points. Confirm pricing before enabling `MAPBOX_GEOCODING_PERMANENT=true`.
+Manual placement and address entry remain available. See [Mapbox storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
 
 Variant tabs use names rather than generated letters. Existing letter prefixes
 are hidden for presentation without changing saved IDs. **Customize** opens

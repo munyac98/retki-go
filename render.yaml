@@ -46,6 +46,8 @@ services:
         value: "sign-in@send.retki.ca"
       - key: MAPBOX_PUBLIC_TOKEN
         sync: false
+      - key: MAPBOX_GEOCODING_PERMANENT
+        value: "false"
       - key: MAPBOX_ROUTING_TOKEN
         sync: false
       - key: ROUTE_3D_PREVIEW_ENABLED

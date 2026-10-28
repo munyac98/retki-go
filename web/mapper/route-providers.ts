@@ -2,15 +2,19 @@ import {coordinate,type RouteEditor,type RouteDocument,type RoutingProvider,type
 import {fromLegacy,flattened,point} from './route-document';
 import {geometryKey,rememberSurfaceReport,routedSurfaceReport,hashedSurfaceReport,reportFacts} from './surfaces';
 
-export function createRouteProviders({editor,mapboxToken,snapUrl,library,surfaceAnalysisAvailable,currentRideType}:Readonly<{
- editor:RouteEditor;mapboxToken:string;snapUrl:string;library:string;surfaceAnalysisAvailable:boolean;currentRideType:(document?:RouteDocument)=>string;
+export function createRouteProviders({editor,mapboxToken,geocodingPermanent=false,snapUrl,library,surfaceAnalysisAvailable,currentRideType}:Readonly<{
+ editor:RouteEditor;mapboxToken:string;geocodingPermanent?:boolean;snapUrl:string;library:string;surfaceAnalysisAvailable:boolean;currentRideType:(document?:RouteDocument)=>string;
 }>) {
-const geocoder: GeocodingProvider = { id:'mapbox',async search(request,context){
- const params=new URLSearchParams({q:request.query,limit:String(Math.min(request.limit || 5,5)),access_token:mapboxToken});
+const geocoder: GeocodingProvider|undefined = mapboxToken && geocodingPermanent ? { id:'mapbox',async search(request,context){
+ const params=new URLSearchParams({q:request.query,limit:String(Math.min(request.limit || 5,5)),permanent:'true',access_token:mapboxToken});
  const response=await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`,{signal:context?.signal,cache:'no-store'});
  if(!response.ok) throw new Error('Place search is unavailable. Try again.');
- const data=await response.json();return (data.features || []).map((f:any)=>({id:f.id,label:f.properties.full_address || f.properties.name,coordinate:coordinate(f.geometry.coordinates[0],f.geometry.coordinates[1])}));
-} };
+ const data=await response.json();return (Array.isArray(data.features)?data.features:[]).slice(0,5).flatMap((feature:any)=>{
+ const coords=feature.geometry?.coordinates,label=feature.properties?.full_address || feature.properties?.name;
+ if(!Array.isArray(coords)||!Number.isFinite(coords[0])||!Number.isFinite(coords[1])||Math.abs(coords[0])>180||Math.abs(coords[1])>90||typeof label!=='string')return [];
+ return [{id:String(feature.id||label),label,coordinate:coordinate(coords[0],coords[1])}];
+});
+} } : undefined;
 const createRoutingProvider = (): RoutingProvider => ({ get id(){return `retki-${currentRideType()}`;},capabilities:{maximumWaypoints:50,elevation:true,alternatives:false},async route(request,context){
  if(request.waypoints.length>50) throw new Error('A route can contain up to 50 stops.');
  const response=await fetch(snapUrl,{method:'POST',headers:{'Content-Type':'application/json'},signal:context?.signal,body:JSON.stringify({points:request.waypoints.map(c=>point(c)),rideType:currentRideType()})});

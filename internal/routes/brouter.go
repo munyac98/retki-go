@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -28,7 +27,7 @@ func NewBRouter(baseURL string, client *http.Client) *BRouter {
 func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType string) (SnappedRoute, error) {
 	endpoint, err := url.Parse(router.baseURL)
 	if err != nil {
-		return SnappedRoute{}, fmt.Errorf("parse BRouter URL: %w", err)
+		return SnappedRoute{}, ErrUnavailable
 	}
 	coordinates := make([]string, 0, len(waypoints))
 	for _, point := range waypoints {
@@ -46,7 +45,7 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 	for attempt := 0; attempt < maxRoutingAttempts; attempt++ {
 		request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
 		if err != nil {
-			return SnappedRoute{}, fmt.Errorf("create BRouter request: %w", err)
+			return SnappedRoute{}, ErrUnavailable
 		}
 		response, err = router.client.Do(request)
 		if err == nil && !retryableRoutingStatus(response.StatusCode) {
@@ -57,7 +56,7 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 		}
 		if attempt == maxRoutingAttempts-1 {
 			if err != nil {
-				return SnappedRoute{}, fmt.Errorf("call BRouter: %w", err)
+				return SnappedRoute{}, ErrUnavailable
 			}
 			break
 		}
@@ -85,7 +84,7 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, 8<<20))
 	if err != nil {
-		return SnappedRoute{}, fmt.Errorf("read BRouter response: %w", err)
+		return SnappedRoute{}, ErrUnavailable
 	}
 	var payload struct {
 		Features []struct {
