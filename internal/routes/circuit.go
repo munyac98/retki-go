@@ -47,7 +47,7 @@ func makeCircuitPlan(points []Point, annotations RouteAnnotations) (circuitPlan,
 	rises := make([]float64, len(points))
 	for i := 1; i < len(points); i++ {
 		distances[i] = distances[i-1] + HaversineMeters(points[i-1], points[i])
-		rises[i] = rises[i-1] + math.Max(0, points[i].Elevation-points[i-1].Elevation)
+		rises[i] = rises[i-1] + knownElevationGain(points[i-1], points[i])
 	}
 	total := distances[len(distances)-1]
 	at := func(distance float64) (Point, float64) {
@@ -71,8 +71,12 @@ func makeCircuitPlan(points []Point, annotations RouteAnnotations) (circuitPlan,
 		if lng < -180 {
 			lng += 360
 		}
-		p := Point{Longitude: math.Mod(a.Longitude+lng*t+540, 360) - 180, Latitude: a.Latitude + (b.Latitude-a.Latitude)*t, Elevation: a.Elevation + (b.Elevation-a.Elevation)*t, hasElevation: a.hasElevation && b.hasElevation}
-		return p, rises[left] + math.Max(0, b.Elevation-a.Elevation)*t
+		p := Point{Longitude: math.Mod(a.Longitude+lng*t+540, 360) - 180, Latitude: a.Latitude + (b.Latitude-a.Latitude)*t}
+		if knownElevation(a) && knownElevation(b) {
+			p.Elevation = a.Elevation + (b.Elevation-a.Elevation)*t
+			p.hasElevation = true
+		}
+		return p, rises[left] + knownElevationGain(a, b)*t
 	}
 	var last *Point
 	add := func(startOffset, endOffset float64) {
@@ -81,7 +85,7 @@ func makeCircuitPlan(points []Point, annotations RouteAnnotations) (circuitPlan,
 		end, endRise := at(endM)
 		if last != nil {
 			plan.distance += HaversineMeters(*last, start)
-			plan.gain += math.Max(0, start.Elevation-last.Elevation)
+			plan.gain += knownElevationGain(*last, start)
 		}
 		first := sort.Search(len(distances), func(i int) bool { return distances[i] > startM })
 		after := max(first, sort.SearchFloat64s(distances, endM))

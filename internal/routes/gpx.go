@@ -45,6 +45,8 @@ func parseGPX(data []byte) (parsedGPX, error) {
 						elevationGain += current - *previousElevation
 					}
 					previousElevation = &current
+				} else {
+					previousElevation = nil
 				}
 			}
 		}

@@ -29,11 +29,20 @@ func routeMetrics(points []Point) (int, int) {
 	distance, elevation := 0.0, 0.0
 	for index := 1; index < len(points); index++ {
 		distance += HaversineMeters(points[index-1], points[index])
-		if gain := points[index].Elevation - points[index-1].Elevation; gain > 0 {
-			elevation += gain
-		}
+		elevation += knownElevationGain(points[index-1], points[index])
 	}
 	return int(math.Round(distance)), int(math.Round(elevation))
+}
+
+// Nonzero heights in older internal Point values remain known. Explicit zero
+// needs presence information so missing heights cannot fabricate climbs.
+func knownElevation(point Point) bool { return point.hasElevation || point.Elevation != 0 }
+
+func knownElevationGain(from, to Point) float64 {
+	if !knownElevation(from) || !knownElevation(to) {
+		return 0
+	}
+	return math.Max(0, to.Elevation-from.Elevation)
 }
 
 // HaversineMeters is the great-circle distance between two points.

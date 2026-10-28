@@ -27,6 +27,9 @@ Updated 2026-10-27. No remote push is authorized before gravel detection works.
   query coordinates. Startup rejects secret Mapbox tokens in the browser-token
   slot. Saved-place geocoding requires explicit permanent-mode opt-in; defaults
   do not create permanent-geocoding requests.
+- Route-library pagination/search was checked against 105 temporary routes. A
+  generated count avoids JSON-graph reads for listing badges. Missing elevations
+  no longer fabricate climbing totals or repeated-circuit ascent.
 - Existing database permission checks pass against the isolated test database.
 - A private local backup restored successfully into a disposable database, which
   was then removed. Recovery tooling refuses the live application database.

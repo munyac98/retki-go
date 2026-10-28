@@ -27,7 +27,7 @@ const routeLibrarySelect = `
 		       COALESCE(routes.original_filename, ''),
 		       COALESCE(routes.external_url, ''),
 		       (SELECT count(*) FROM ride_dates WHERE route_id = routes.id AND deleted_at IS NULL),
-		       CASE WHEN jsonb_typeof(routes.alternatives->'variants') = 'array' THEN jsonb_array_length(routes.alternatives->'variants') ELSE 0 END
+		       routes.variant_count
 		FROM saved_routes routes
 		JOIN rides ON rides.id = routes.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1

@@ -36,7 +36,8 @@ Modern builder writes send one mapper document. Version-2 storage envelopes reta
 the shared graph and variant traversal/annotations without duplicate active-path
 geometry or per-variant path snapshots. The server validates graph size, depth,
 coordinates, references and styles, then derives primary geometry, metadata,
-annotations and variant summaries. Primary geometry columns remain read caches
+annotations and variant summaries. A generated variant-count column keeps list queries out of
+large JSON graphs. Primary geometry columns remain read caches
 for thumbnails and GPX exports. The browser hydrates the selected editing view.
 
 Version-1 and geometry-only records remain readable and migrate on their next

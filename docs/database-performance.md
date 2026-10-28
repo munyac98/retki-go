@@ -177,3 +177,19 @@ the trigram index in 1.00 ms. Place count/page and ride discovery now use pgx's
 `QueryExecModeCacheDescribe`: parameter types remain cached, but each execution
 uses a fresh unnamed plan with its current filter values. Other queries retain
 the normal prepared-statement cache. Values remain protocol parameters.
+
+## Route metadata cleanup, 27 October 2026
+
+Route-card variant counts now use a stored generated `variant_count` column
+(migration 26). PostgreSQL updates it with every graph/legacy write. The list query
+no longer evaluates JSON functions against the full, potentially TOASTed mapper
+document merely to show a badge. Primary route geometry is still excluded from
+metadata queries; previews load separately.
+
+A rolled-back synthetic fixture with 100 routes and 346,118-byte JSON documents
+compared 30 reads of 13 counts. JSON extraction took 422.2 ms total; the stored
+column took 1.35 ms. This isolates the count projection, not end-to-end HTTP
+latency or hosted capacity. Generated counts were checked after insert and update.
+A separate browser check with 105 temporary routes verified 12-item pagination,
+search beyond the first 100, inclusive distance ranges, sorting, retained filters,
+last-page behavior and stable route links. Fixtures were removed.
