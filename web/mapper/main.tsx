@@ -1,3 +1,4 @@
+import {circuitAtPoint} from './circuit-selection';
 import {fitRangeCoordinates} from './range-highlight';
 import {compactMapLayout} from './panel-drag';
 import {Marker,LngLatBounds} from './mapbox-global';
@@ -112,6 +113,8 @@ function App(){
  const [range,setRange]=useState<readonly [number,number] | null>(null);
  const [rangePurpose,setRangePurpose]=useState<'section'|'circuit'>('section');
  const [selectedCircuitId,setSelectedCircuitId]=useState<string>();
+ const [pickingCircuit,setPickingCircuit]=useState(false);
+ const [circuitPickError,setCircuitPickError]=useState('');
  const [selecting,setSelecting]=useState(false);
  const [openPanel,setOpenPanel]=useState<'climbs'|'descents'|'sections'|null>(null);
  const climbsOpen=openPanel==='climbs',descentsOpen=openPanel==='descents',sectionsOpen=openPanel==='sections';
@@ -128,7 +131,7 @@ function App(){
  const profileControls=useRef<ProfileControls|null>(null);
  useEffect(()=>editor.subscribe(()=>setDocument(editor.document)),[]);
  useEffect(()=>changeType(currentRideType(document)),[document.activeVariantId,document.extensions]);
- useEffect(()=>{setRange(null);setSelecting(false);setOpenPanel(null);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
+ useEffect(()=>{setRange(null);setSelecting(false);setPickingCircuit(false);setOpenPanel(null);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
  useEffect(()=>{if(!profile.current)return;const controls=renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),p=>{
   if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
@@ -170,12 +173,12 @@ function App(){
    profileControls.current?.zoomTo(0,1);
    if(activeMap&&points.length>1){const bounds=new LngLatBounds();for(const p of points)bounds.extend([p.lng,p.lat]);activeMap.stop();activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0,retainPadding:false});}
   }
-  setSelecting(false);setRange(null);setOpenPanel(panel);
+  setSelecting(false);setPickingCircuit(false);setRange(null);setOpenPanel(panel);
  }
  function toggleSections(){openInspector(sectionsOpen?null:'sections');}
  function editSection(id:string){setSelectedSectionId(id);openInspector('sections');}
  function toggleSectionSelection(){
-  setRangePurpose('section');setSelectedCircuitId(undefined);
+  setRangePurpose('section');setPickingCircuit(false);setSelectedCircuitId(undefined);
   setOpenPanel(null);
   if(selecting){setSelecting(false);setRange(null);return;}
   const total=profileDistance(document),view=profileControls.current?.getViewport();
@@ -183,7 +186,7 @@ function App(){
  }
  function selectCircuit(id?:string){
   const circuit=repeats.find(item=>item.id===id),start=circuit&&routeAnchorOffset(document,circuit.start),end=circuit&&routeAnchorOffset(document,circuit.end);
-  setOpenPanel(null);setRangePurpose('circuit');setSelectedCircuitId(id);setSelecting(true);
+  setOpenPanel(null);setRangePurpose('circuit');setSelectedCircuitId(id);setSelecting(true);setPickingCircuit(!id);setCircuitPickError('');
   const total=profileDistance(document),view=profileControls.current?.getViewport();
   if(total>1)setRange(start!==undefined&&end!==undefined?[start,end]:view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);
  }
@@ -216,14 +219,18 @@ function App(){
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
   <a className="retki-editor-close" href={root.dataset.routesUrl?.replace(/\/routes$/, '')} aria-label="Close route builder">×</a>
-  <RouteBuilder onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} panelActions={panelActions} mapTools={mapTools}/>
+  <RouteBuilder onPickCircuit={pickingCircuit?coordinate=>{
+   const selected=circuitAtPoint(document,coordinate);
+   if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
+   setRange(selected);setPickingCircuit(false);setCircuitPickError('');
+  }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} panelActions={panelActions} mapTools={mapTools}/>
   {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
   {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
    if(activeMap)fitRangeCoordinates(activeMap,elevationRangeCoordinates(analysis,start,end),{padding:fitPadding(),duration:0});
 
   }}/>}
-  {range && <ProfileSectionEditor key={`${rangePurpose}:${selectedCircuitId||'new'}`} purpose={rangePurpose} circuitId={selectedCircuitId} analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>{if(start===null||end===null)profileControls.current?.clearSelection();else profileControls.current?.setSelection(start,end);}} onClose={()=>{setRange(null);setSelecting(false);}} onAdded={()=>{setRange(null);setSelecting(false);setMessage(`${rangePurpose==='circuit'?'Circuit updated':'Section added'}. Undo is available; save when ready.`);}}/>}
+  {range && <ProfileSectionEditor key={`${rangePurpose}:${selectedCircuitId||'new'}`} purpose={rangePurpose} circuitId={selectedCircuitId} pickingCircuit={pickingCircuit} circuitPickError={circuitPickError} onPickCircuit={()=>{setPickingCircuit(true);setCircuitPickError('');}} analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>{if(start===null||end===null)profileControls.current?.clearSelection();else profileControls.current?.setSelection(start,end);}} onClose={()=>{setRange(null);setSelecting(false);setPickingCircuit(false);}} onAdded={()=>{setRange(null);setSelecting(false);setPickingCircuit(false);setMessage(`${rangePurpose==='circuit'?'Circuit updated':'Section added'}. Undo is available; save when ready.`);}}/>}
   {document.segments.length>0 && !routeElevationMetrics(document) && <section className="retki-elevation-message" aria-label="Route elevation status">
    <div className="elevation-profile__header"><span className="elevation-profile__title">Elevation</span><div className="elevation-profile__actions">
     <button type="button" aria-label="Select section" aria-pressed={selecting} onClick={toggleSectionSelection}>Add section</button>

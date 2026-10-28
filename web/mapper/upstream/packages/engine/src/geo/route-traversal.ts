@@ -39,7 +39,7 @@ export function routeTraversal(points:readonly TraversalPoint[],repeats:readonly
   if(!Number.isFinite(repeat.startOffset)||!Number.isFinite(repeat.endOffset)||repeat.startOffset<previous||repeat.startOffset<0||repeat.endOffset>1||repeat.endOffset<=repeat.startOffset||!Number.isInteger(repeat.laps)||repeat.laps<2||repeat.laps>50)throw new Error('Choose separate circuit ranges and 2–50 total laps.');
   const start=repeat.startOffset*baseDistance,end=repeat.endOffset*baseDistance;
   if(end-start<50)throw new Error('Select a complete circuit at least 50 m long.');
-  if(coordinateDistanceMeters(at(start).point.coordinate,at(end).point.coordinate)>20)throw new Error('The circuit must return within 20 m of its starting point.');
+  if(coordinateDistanceMeters(at(start).point.coordinate,at(end).point.coordinate)>20)throw new Error('This selection doesn’t form a loop. Choose where the loop starts and finishes on the map, or draw its return leg first.');
   if(repeat.startOffset>previous)ranges.push({startOffset:previous,endOffset:repeat.startOffset});
   for(let lap=0;lap<repeat.laps;lap++)ranges.push({startOffset:repeat.startOffset,endOffset:repeat.endOffset});
   previous=repeat.endOffset;

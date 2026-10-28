@@ -39,7 +39,7 @@ History retains up to 100 actions in memory and clears when the document is repl
 
 ## Circuit laps
 
-A circuit can sit **inside** a route: ride to it, complete several laps, then ride onward or finish at its exit. Draw the approach, one complete circuit and any onward leg once. In Build → Circuits, choose **Add circuit from profile**, select that one-lap distance range on the elevation profile (or enter From/To), name it, and choose its total laps. Four means four total laps, including the one already drawn. Elevation heights are optional: distance entry works without them.
+A circuit can sit **inside** a route: ride to it, complete several laps, then ride onward or finish at its exit. Draw the approach, one complete circuit and any onward leg once. Open **Circuits**, choose **Choose circuit on map**, then click the junction where the route enters and leaves the loop. The builder selects the first complete lap through that point and highlights it. Name it and choose its total laps. **Adjust lap distances** and the elevation profile remain available for fine adjustments. Four means four total laps, including the one already drawn. Elevation heights are optional: map selection works without them.
 
 The selected range must be at least 50 m long and return within 20 m of its starting point. Up to eight separate, non-overlapping circuit ranges are supported. Select a circuit's name to adjust its range/name/count, edit its count inline, or remove it with its trash icon. Removing a repeat leaves the drawn lap intact. Undo/redo includes these changes.
 

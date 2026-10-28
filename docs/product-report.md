@@ -107,7 +107,7 @@ Climbs and descents have dedicated controls. Surface detection runs automaticall
 
 ## Circuit laps, imports and downloads
 
-A repeated circuit can sit inside a larger route: ride to it, complete the chosen laps, then ride onward or finish there. Draw one lap and select its range through the elevation workspace. The approach and onward journey happen once. Circuits can be named, adjusted or removed; variants can use different lap counts. A closed route can also repeat in its entirety through the separate whole-route lap control.
+A repeated circuit can sit inside a larger route: ride to it, complete the chosen laps, then ride onward or finish there. Draw one complete lap, choose **Choose circuit on map**, and click where the loop starts and finishes. The builder highlights the lap before you set its total repeats. Distance fields and the elevation profile remain available for adjustments. The approach and onward journey happen once. Circuits can be named, adjusted or removed; variants can use different lap counts. A closed route can also repeat in its entirety through the separate whole-route lap control.
 
 Geometry stays stored once, so adding laps does not multiply routing or surface requests. Distance and climbing totals include repeats. The map labels each circuit with its lap count; the profile and surface breakdown describe the physical path with circuits shown once. Save/reopen preserves the settings, and both GPX exports expand the actual repeated track. Up to eight non-overlapping circuits and 50 total laps per circuit are supported, subject to a 200,000-point export bound. Invalid or disconnected circuit ranges need repair before saving/exporting.
 

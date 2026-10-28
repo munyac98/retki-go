@@ -67,6 +67,7 @@ export function RouteBuilder({
   mapTools,
   onEditSection,
   onSelectCircuit,
+  onPickCircuit,
 }: Readonly<{
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
@@ -74,6 +75,7 @@ export function RouteBuilder({
   mapTools?: ReactNode;
   onEditSection(sectionId: string): void;
   onSelectCircuit(id?:string): void;
+  onPickCircuit?(coordinate:Coordinate):void;
   contextActions?: RouteContextActionRegistry;
   createRenderer: (dependencies: Readonly<{
     assets: MarkerAssetRegistry;
@@ -303,6 +305,7 @@ export function RouteBuilder({
             routeAlternatives={routeAlternatives}
             waypointsVisible={waypointsVisible}
             onMapClick={(coordinate) => {
+              if(onPickCircuit){setRouteAction(undefined);onPickCircuit(coordinate);return;}
               setRouteAction(undefined);
               if (branchDraft?.status === "drawing") {
                 setBranchDraft({
@@ -320,6 +323,7 @@ export function RouteBuilder({
             }}
             onRendererError={(error) => setRendererError(error.message)}
             onTargetActivate={(target, coordinate, screenPoint, trigger) => {
+              if(onPickCircuit){setRouteAction(undefined);if(trigger==="primary")onPickCircuit(coordinate);return;}
 
               if (branchDraft?.status === "drawing" && trigger === "primary") {
                 if (target.kind === "waypoint") {

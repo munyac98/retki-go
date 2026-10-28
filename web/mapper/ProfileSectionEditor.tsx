@@ -1,3 +1,5 @@
+import type {Map} from 'mapbox-gl';
+import {createRangeHighlight} from './range-highlight';
 import { useEffect, useState } from 'react';
 import type { ElevationAnalysis } from './elevation-range';
 import { lineDistanceMeters, routeOffsetAnchor, sliceLine, type RouteDocument, type RouteEditor } from '@the-mapper/engine';
@@ -9,19 +11,20 @@ export function profileDistance(document: RouteDocument) {
   return document.segments.reduce((sum, segment) => sum + lineDistanceMeters(segment.geometry), 0);
 }
 
-export function ProfileSectionEditor({ analysis, document, editor, range, getMap, onRangeChange, onClose, onAdded, purpose='section',circuitId }: {
+export function ProfileSectionEditor({ analysis, document, editor, range, getMap, onRangeChange, onClose, onAdded, purpose='section',circuitId,pickingCircuit=false,circuitPickError='',onPickCircuit }: {
   purpose?:'section'|'circuit';circuitId?:string;
+  pickingCircuit?:boolean;circuitPickError?:string;onPickCircuit?():void;
   analysis: ElevationAnalysis | null;
   document: RouteDocument;
   editor: RouteEditor;
   range: readonly [number, number];
-  getMap(): any;
+  getMap():Map|null;
   onRangeChange(start: number | null, end: number | null): void;
   onClose(): void;
   onAdded(): void;
 }) {
   useEffect(()=>{
-    window.document.querySelector<HTMLInputElement>('.retki-range-editor input')?.focus();
+    if(purpose!=='circuit')window.document.querySelector<HTMLInputElement>('.retki-range-editor input')?.focus();
     return()=>{requestAnimationFrame(()=>{if(window.document.activeElement===window.document.body)window.document.querySelector<HTMLButtonElement>('[aria-label="Select section"]')?.focus();});};
   },[]);
   const total = profileDistance(document);
@@ -40,14 +43,14 @@ export function ProfileSectionEditor({ analysis, document, editor, range, getMap
   const stats = valid ? analysis?.range(startM, Math.min(endM,total)) : null;
   const start = valid ? routeOffsetAnchor(document, startM / total) : undefined;
   const end = valid ? routeOffsetAnchor(document, Math.min(endM, total) / total) : undefined;
-  useEffect(() => { onRangeChange(valid ? startM / total : null, valid ? Math.min(endM, total) / total : null); }, [from, to, total, valid]);
+  useEffect(() => { onRangeChange(valid&&!pickingCircuit ? startM / total : null, valid&&!pickingCircuit ? Math.min(endM, total) / total : null); }, [from, to, total, valid,pickingCircuit]);
 
   useEffect(() => {
     const map = getMap();
     if (!map) return;
     const id = 'retki-profile-selection';
-    const coordinates: number[][] = [];
-    if (start && end) {
+    const coordinates:[number,number][] = [];
+    if (start && end&&!pickingCircuit) {
       const first = document.segments.findIndex(segment => segment.id === start.segmentId);
       const last = document.segments.findIndex(segment => segment.id === end.segmentId);
       for (let index = first; index <= last; index++) {
@@ -55,20 +58,10 @@ export function ProfileSectionEditor({ analysis, document, editor, range, getMap
         for (const point of geometry.coordinates) coordinates.push([point.longitude, point.latitude]);
       }
     }
-    const apply = () => {
-      if (!map.getLayer('the-mapper-route')) return;
-      const data = { type: 'FeatureCollection', features: coordinates.length > 1
-        ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }] : [] };
-      if (map.getSource(id)) map.getSource(id).setData(data);
-      else {
-        map.addSource(id, { type: 'geojson', data });
-        map.addLayer({ id, type: 'line', source: id, layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#0f766e', 'line-width': 14, 'line-opacity': 0.45 } });
-      }
-    };
-    apply(); map.on('style.load', apply);
-    return () => { map.off('style.load', apply); if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); };
-  }, [document.segments, from, to]);
+    const highlight=createRangeHighlight(map,id);
+    highlight.show(coordinates,'#0f766e');
+    return()=>highlight.destroy();
+  }, [document.segments, from, to,pickingCircuit]);
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } };
@@ -76,6 +69,10 @@ export function ProfileSectionEditor({ analysis, document, editor, range, getMap
     return () => window.removeEventListener('keydown', escape);
   }, [onClose]);
 
+  const distanceFields=<>
+      <label>From (km)<input type="number" step="0.001" min="0" value={from} onChange={event => { setFrom(event.target.value); setError(''); }} onBlur={()=>{if(from.trim()!==''&&Number.isFinite(startM))setFrom(distanceText(startM));}} /></label>
+      <label>To (km)<input type="number" step="0.001" min="0" value={to} onChange={event => { setTo(event.target.value); setError(''); }} onBlur={()=>{if(to.trim()!==''&&Number.isFinite(endM))setTo(distanceText(endM));}} /></label>
+  </>;
   return <form className="retki-range-editor" aria-label={purpose==='circuit'?'Circuit range editor':'Elevation section editor'} onSubmit={event => {
     event.preventDefault();
     if (!valid || !start || !end) { setError(`Choose at least 1 metre, within 0–${distanceText(total)} km.`); return; }
@@ -92,18 +89,20 @@ export function ProfileSectionEditor({ analysis, document, editor, range, getMap
     onAdded();
   }}>
     <div className="retki-range-heading"><span>{purpose==='circuit'?'Repeat a circuit':'Add a route section'}</span><button type="button" aria-label="Cancel section selection" onClick={onClose}>×</button></div>
-    <p>{purpose==='circuit'?'Select one complete lap, at least 50 m long, returning within 20 m of its start. The approach and ride onward happen once.':'Drag across the elevation profile or enter a distance range.'}</p>
+    <p>{purpose==='circuit'?pickingCircuit?'Click the point where your route enters and leaves the loop. We’ll select the lap for you.':'The highlighted loop is one lap. Choose the total number of laps; the ride to and from the loop happens once.':'Drag across the elevation profile or enter a distance range.'}</p>
+    {purpose==='circuit'&&<button type="button" aria-pressed={pickingCircuit} onClick={onPickCircuit}>{pickingCircuit?'Waiting for a map click…':'Choose a different loop on map'}</button>}
+    {circuitPickError&&<p role="alert">{circuitPickError}</p>}
     <div className="retki-range-fields">
-      <label>From (km)<input type="number" step="0.001" min="0" value={from} onChange={event => { setFrom(event.target.value); setError(''); }} onBlur={()=>{if(from.trim()!==''&&Number.isFinite(startM))setFrom(distanceText(startM));}} /></label>
-      <label>To (km)<input type="number" step="0.001" min="0" value={to} onChange={event => { setTo(event.target.value); setError(''); }} onBlur={()=>{if(to.trim()!==''&&Number.isFinite(endM))setTo(distanceText(endM));}} /></label>
-      {purpose==='circuit'?<label>Circuit total laps<input type="number" min="2" max="50" value={laps} onChange={event=>setLaps(event.target.value)}/></label>:<label>Section type<select value={type} onChange={event => setType(event.target.value)}><option value="">No type</option>{document.annotationTypes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
+      {purpose!=='circuit'&&distanceFields}
+      {purpose==='circuit'?<label>Circuit total laps<input aria-label="Circuit total laps" type="number" min="2" max="50" value={laps} onChange={event=>setLaps(event.target.value)}/></label>:<label>Section type<select value={type} onChange={event => setType(event.target.value)}><option value="">No type</option>{document.annotationTypes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
       <label>Name (optional)<input value={name} maxLength={purpose==='circuit'?80:120} onChange={event => setName(event.target.value)} /></label>
     </div>
-    {valid && <div className="retki-range-stats" aria-label="Selected range statistics">
+    {purpose==='circuit'&&!pickingCircuit&&<details className="retki-circuit-adjust"><summary>Adjust lap distances</summary><div className="retki-range-fields">{distanceFields}</div></details>}
+    {valid && !pickingCircuit && <div className="retki-range-stats" aria-label="Selected range statistics">
       <span>{String(Number(((endM-startM)/1000).toFixed(3)))} km <small>{purpose==='circuit'?'One lap':'Distance'}</small></span>
       {stats?<><span>↑ {Math.round(stats.ascentM)} m <small>Ascent</small></span><span>↓ {Math.round(stats.descentM)} m <small>Descent</small></span><span>{stats.grade>=0?'+':''}{stats.grade.toFixed(1)}% <small>Average grade</small></span></>:<span className="retki-range-no-height">Elevation unavailable for this range.</span>}
     </div>}
     {error && <p role="alert">{error}</p>}
-    <button className="retki-range-add" type="submit">{purpose==='circuit'?circuitId?'Update circuit':'Add circuit':'Add section'}</button>
+    <button className="retki-range-add" type="submit" disabled={purpose==='circuit'&&pickingCircuit}>{purpose==='circuit'?circuitId?'Update circuit':'Add circuit':'Add section'}</button>
   </form>;
 }

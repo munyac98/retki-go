@@ -10,8 +10,8 @@ export function CircuitLaps({route,editor,onSelect}:{route:RouteDocument;editor:
  function commit(){if(!route.closed||sections.length)return;const n=Number(value);if(!Number.isInteger(n)||n<1||n>max){setError(`Use 1–${max} total laps.`);return;}setError('');if(n===laps)return;editor.execute({type:'route.extension.set',pluginId:'retki.circuit',value:{...(route.extensions?.['retki.circuit']||{}),[route.activeVariantId||'primary']:n}});}
  const total=circuitTotals(route),issue=circuitIssue(route);
  return <fieldset className="circuit-laps"><legend>Circuits</legend>
-  <p className="control-hint">Ride to a circuit, repeat it, then carry on or finish there. Draw one lap and select its range on the elevation profile.</p>
-  <button type="button" disabled={laps>1||sections.length>=8||!route.segments.length} onClick={()=>onSelect()}>Add circuit from profile</button>
+  <p className="control-hint">Draw one complete lap, including the return to its start. Then click that meeting point on the map and choose how many laps to ride. Your approach and the ride onward happen once.</p>
+  <button type="button" disabled={laps>1||sections.length>=8||!route.segments.length} onClick={()=>onSelect()}>Choose circuit on map</button>
   {sections.length>0&&<ol className="circuit-repeat-list">{sections.map((section,i)=><CircuitRow key={section.id} section={section} index={i} route={route} editor={editor} onEdit={()=>onSelect(section.id)}/>)}</ol>}
   <label>Whole-route laps<input aria-label="Total laps" type="number" min="1" max={max} value={value} disabled={!route.closed||!!sections.length} onChange={e=>setValue(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commit();}if(e.key==='Escape'){setValue(String(laps));setError('');}}}/></label>
   <p className="control-hint">{sections.length?`Circuit repeats included · ${Number((total.distance/1000).toFixed(1))} km total.`:route.closed?`${laps} ${laps===1?'lap':'laps'} of the whole route · ${Number((total.distance/1000).toFixed(1))} km total.`:'Whole-route laps require a closed route; a circuit inside the route does not.'}</p>
