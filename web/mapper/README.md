@@ -16,6 +16,7 @@ modules have explicit responsibilities:
 - `host.ts`: small application bootstrap. `route-session.ts` owns save identity, revisions, idempotency and draft recovery; `route-payload.ts` encodes the canonical write; `route-providers.ts` constructs the authorized provider adapters.
 - `visuals/`: typed elevation analysis, profile rendering, terrain sampling and surface summaries shared by editor and public preview.
 - `upstream/editor/RouteBuilder.tsx`: Retki's builder shell, route interactions and command wiring. The copied editor UI is now an application fork, rather than an unchanged upstream playground.
+- `upstream/editor/MapTools.tsx`: route/map menus, their local open state, focus/dismissal and clear confirmation. The builder supplies route commands and persistence callbacks.
 - `upstream/editor/useRouteBranch.ts`: branch drawing/routing/cancellation lifecycle. `route-context-actions.ts` owns menu policy; `route-overlays.ts` prepares comparison, draft and surface overlays.
 - `upstream/packages/map-gl/src/map-gl-renderer.ts`: map lifecycle and interactions. `route-layers.ts` installs layers; `route-geo-json.ts` prepares sources; `route-images.ts` owns built-in image rasterization.
 - `SectionManager.tsx`: saved sections and type definitions beside the elevation profile. `upstream/editor/SectionSettings.tsx` supplies the single selected-section form and variant assignment.
