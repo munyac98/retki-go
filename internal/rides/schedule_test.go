@@ -37,7 +37,7 @@ func TestCreateScheduleNormalizesDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
-	if store.input.Name != "Wednesday ride" || len(store.input.RideTypes) != 1 ||
+	if store.input.Name != "Wednesday ride" || store.input.WeeksOfMonth == nil || len(store.input.RideTypes) != 1 ||
 		store.input.RideTypes[0] != "road" || store.input.DropPolicy != "regroup" {
 		t.Fatalf("normalized input = %#v", store.input)
 	}

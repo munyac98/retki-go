@@ -84,25 +84,18 @@ Save to retain variants across devices. History is local to the editing session.
 ## Customize
 
 **Customize** contains route appearance, marker editing,
-surface checks and GPX import/export. Choose solid colors or gradients, edit
-gradient colors/repeats, and control map labels. Texture cues are reserved for detected gravel and off-road surfaces;
-there is no manual line-texture picker. Older decorative tiles remain stored
-for compatibility but are hidden in the builder and public preview. Route appearance is the only editor for the active variant’s color, gradient and line width. Build’s variant controls provide a Customize appearance shortcut instead of a second set of style controls.
-Color, width and gradients stay with that option when switching,
-saving and reopening; editing B leaves A unchanged. Choosing a color switches
-the line back to a solid fill. Animation is a single route-wide setting under
-Route appearance: all gradient variants share its toggle, duration and phase.
-Solid variants remain solid, and changing one color does not disable animation
-on other variants. Older mixed animation settings normalize to the saved
-route-wide setting when opened. Gradient progress continues across disconnected route pieces; each comparison route uses continuous progress across its own pieces. Gaps stay disconnected.
+surface checks and GPX import/export. Route appearance is the only editor for the
+active variant's route color, outline color, line width and map labels. These
+settings stay with each variant when switching, saving and reopening. Gradients
+and route-line animation have been removed. Older saved effects render as solid
+lines, preserving each variant's route color and geometry. Texture cues remain
+reserved for detected gravel and off-road surfaces.
 
 Click a color swatch to choose a preset, enter a six-digit hex value, or open
 the custom color picker. Escape dismisses the palette and returns focus to the
 swatch. Color adjustments within one palette session form one undo step. Trash
-icons remove individual gradient colors, markers, section types or variants;
-their tooltips name the item. Gradients always retain at least two colors, and
-section types in use cannot be deleted. Dotted and dashed lines retain their
-gaps through the contrast outline and shadow, including comparison variants.
+icons remove markers, section types or variants; section types in use cannot be
+deleted.
 The recovery message sits inside the drawer; it does not cover map guidance.
 
 Uploaded sprite assets need durable storage and are not exposed by this integration.
@@ -119,7 +112,7 @@ Scrolling the settings drawer stays within the drawer. Single map clicks wait br
 placing a waypoint. Double-clicks never add points or request a route; panning,
 zooming and context menus cancel pending clicks. The
 interactive elevation profile spans the bottom edge on desktop and mobile.
-Elevation comes from imported/provider heights or Mapbox terrain coverage. Saved routes frame automatically when the style is ready, including animated routes; recovered drafts use their own geometry. Routine edits preserve the camera. A recovered draft can reuse saved heights only on exactly matching legs. Missing terrain heights show loading, then a retryable unavailable state; Retry elevation frames the route and makes a bounded attempt. Terrain estimates require coverage of all selected samples and never fill missing ends with invented flat heights. These estimates have limited sampling resolution and do not guarantee short-climb accuracy.
+Elevation comes from imported/provider heights or Mapbox terrain coverage. Saved routes frame automatically when the style is ready, recovered drafts use their own geometry. Routine edits preserve the camera. A recovered draft can reuse saved heights only on exactly matching legs. Missing terrain heights show loading, then a retryable unavailable state; Retry elevation frames the route and makes a bounded attempt. Terrain estimates require coverage of all selected samples and never fill missing ends with invented flat heights. These estimates have limited sampling resolution and do not guarantee short-climb accuracy.
 
 The profile toolbar keeps **Zoom**, **Section**, **Climbs** and **Grade** together. Hover, touch or focus the chart to inspect distance, height and estimated grade. Grade uses a window of up to 200 m (at least 50 m); it does not use noisy adjacent-point gradients. Choose **Zoom**, then drag either direction to inspect a smaller distance range. Axes and ascent/descent totals describe the visible range, and **Reset** restores the full route. Zoom never crops or reroutes geometry. Left/Right and Home/End inspect the chart; +/− zoom around the inspected distance, and Escape cancels an active gesture.
 
@@ -290,7 +283,8 @@ terrain, meeting point and notes to future dates still following that repeat.
 Past dates and individually edited dates stay unchanged. Existing matching dates
 keep their IDs and links; changing recurrence bounds removes only inherited
 future dates that no longer match and creates missing matching dates. Advanced
-week-of-month filters and undisplayed pace/distance/climbing values are preserved.
+week-of-month filters and undisplayed distance/climbing values are preserved.
+Pace is free text in descriptions or notes; there are no pace fields or filters.
 
 **Remove repeat** opens an inline explanation before the removal button. It stops
 generation and archives future inherited dates together. Past dates and individually
@@ -298,10 +292,8 @@ edited dates remain; they are not silently swept into a bulk operation. Dates th
 were edited separately must be reviewed separately.
 
 **Customize** starts with route appearance, followed by markers, surface detection and GPX import/export. Sections and their types live beside the elevation profile. Appearance opens by
-default: choose a color style, edit its solid color or gradient colors, adjust the
-gradient pattern, then shared animation and map labels. The solid-color picker is
-shown only for solid lines, so it cannot accidentally replace a gradient while
-editing its stops. Animation remains one setting across all variants.
+default: choose the route and outline colors, adjust line width and map labels.
+Each variant has its own solid style; there are no gradient or animation controls.
 
 
 ### Route browsing and place search

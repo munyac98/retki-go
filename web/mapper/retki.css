@@ -143,7 +143,6 @@ body { overflow: hidden; }
 :is(.editor-panel, .retki-section-manager) .color-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 6px 10px; background: #fff; text-align: left; border-radius: 8px; }
 .color-chip { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .13); }
 .color-value { flex: 1; font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-.editor-panel .gradient-stop-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
 :is(.editor-panel, .retki-section-manager) .delete-icon-button { display: inline-flex; flex: 0 0 38px; width: 38px; min-height: 38px; padding: 8px; align-items: center; justify-content: center; justify-self: end; background: transparent; border-color: transparent; color: #73766f; }
 :is(.editor-panel, .retki-section-manager) .delete-icon-button:hover:not(:disabled) { background: #fff0ed; border-color: #f3d8d1; color: #ac3e30; }
 :is(.editor-panel, .retki-section-manager) .delete-icon-button:disabled { opacity: .35; }

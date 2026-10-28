@@ -65,7 +65,6 @@ type legacySchedule struct {
 	Name             string
 	RideTypes        []string
 	DropPolicy       string
-	PaceKMH          *int
 	DistanceKM       *int
 	ElevationM       *int
 	StartTime        *string
@@ -102,7 +101,6 @@ type legacyOccurrence struct {
 	MeetupName       *string
 	MeetupLatitude   *float64
 	MeetupLongitude  *float64
-	PaceKMH          *int
 	DistanceKM       *int
 	ElevationM       *int
 	SourceType       *string

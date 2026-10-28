@@ -10,7 +10,7 @@ import (
 const publicDateColumns = `SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
  to_char(dates.start_time, 'HH24:MI:SS.US'), dates.timezone, dates.status,
  dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
- dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
+ dates.ride_types, dates.drop_policy, dates.distance_km, dates.elevation_m, dates.notes
  FROM ride_dates dates WHERE dates.ride_id = $1 AND dates.deleted_at IS NULL`
 
 // Called only after GetPublicBySlug authorizes the parent ride. Tuple cursors keep

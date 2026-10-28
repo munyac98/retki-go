@@ -133,7 +133,7 @@ func loadRoutes(ctx context.Context, tx pgx.Tx) ([]legacyRoute, error) {
 func loadSchedules(ctx context.Context, tx pgx.Tx) ([]legacySchedule, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id, "groupRideId", name, "rideTypes"::text[], "dropPolicy"::text,
-		       "paceKmh", "distanceKm", "elevationM", "startTime", "meetupSpotName",
+		       "distanceKm", "elevationM", "startTime", "meetupSpotName",
 		       "meetupSpotLat", "meetupSpotLng", "dayOfWeek", "weeksOfMonth",
 		       "startsOn", "endsOn", "routeSourceType"::text, "routePolyline", "routeWaypoints",
 		       "routeElevationProfile", "routeAnnotations", "routeAlternatives",
@@ -149,7 +149,7 @@ func loadSchedules(ctx context.Context, tx pgx.Tx) ([]legacySchedule, error) {
 	for rows.Next() {
 		var item legacySchedule
 		if err := rows.Scan(&item.ID, &item.RideID, &item.Name, &item.RideTypes, &item.DropPolicy,
-			&item.PaceKMH, &item.DistanceKM, &item.ElevationM, &item.StartTime, &item.MeetupName,
+			&item.DistanceKM, &item.ElevationM, &item.StartTime, &item.MeetupName,
 			&item.MeetupLatitude, &item.MeetupLongitude, &item.DayOfWeek, &item.WeeksOfMonth,
 			&item.StartsOn, &item.EndsOn, &item.SourceType, &item.Polyline, &item.Waypoints,
 			&item.ElevationProfile, &item.Annotations, &item.Alternatives,
@@ -165,7 +165,7 @@ func loadSchedules(ctx context.Context, tx pgx.Tx) ([]legacySchedule, error) {
 func loadOccurrences(ctx context.Context, tx pgx.Tx) ([]legacyOccurrence, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id, "rideId", date, status::text, "inheritsDefaults", name, "startTime",
-		       "meetupSpotName", "meetupSpotLat", "meetupSpotLng", "paceKmh", "distanceKm",
+		       "meetupSpotName", "meetupSpotLat", "meetupSpotLng", "distanceKm",
 		       "elevationM", "routeSourceType"::text, "routePolyline", "routeWaypoints",
 		       "routeElevationProfile", "routeAnnotations", "routeAlternatives",
 		       "routeElevationGainM", "routeElevationLossM", "externalRouteUrl",
@@ -181,7 +181,7 @@ func loadOccurrences(ctx context.Context, tx pgx.Tx) ([]legacyOccurrence, error)
 		var item legacyOccurrence
 		if err := rows.Scan(&item.ID, &item.ScheduleID, &item.Date, &item.Status, &item.Inherits,
 			&item.Name, &item.StartTime, &item.MeetupName, &item.MeetupLatitude, &item.MeetupLongitude,
-			&item.PaceKMH, &item.DistanceKM, &item.ElevationM, &item.SourceType, &item.Polyline,
+			&item.DistanceKM, &item.ElevationM, &item.SourceType, &item.Polyline,
 			&item.Waypoints, &item.ElevationProfile, &item.Annotations, &item.Alternatives,
 			&item.ElevationGainM, &item.ElevationLossM, &item.ExternalURL,
 			&item.Notes, &item.CreatedAt, &item.UpdatedAt); err != nil {

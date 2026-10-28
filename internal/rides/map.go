@@ -35,7 +35,6 @@ type MapPoint struct {
 	Longitude  float64   `json:"lng"`
 	RideTypes  []string  `json:"rideTypes"`
 	DropPolicy string    `json:"dropPolicy"`
-	PaceKMH    *float64  `json:"paceKmh,omitempty"`
 	DistanceKM *float64  `json:"distanceKm,omitempty"`
 	ElevationM *int      `json:"elevationM,omitempty"`
 }

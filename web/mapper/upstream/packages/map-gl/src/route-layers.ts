@@ -32,7 +32,7 @@ export function installRouteLayers({ map, document, options, defaultTextFont, al
         source: ALTERNATIVE_SOURCE_ID,
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-            "line-color": "#ffffff",
+            "line-color": ["get", "casingColor"],
             "line-opacity": ["get", "casingOpacity"],
             "line-width": ["+", ["get", "width"], 3],
         },
@@ -89,7 +89,7 @@ export function installRouteLayers({ map, document, options, defaultTextFont, al
     map.addSource(ROUTE_SOURCE_ID, {
         type: "geojson",
         data: routeData,
-        lineMetrics: true,
+
     });
     map.addLayer({
         id: ROUTE_SHADOW_LAYER_ID,

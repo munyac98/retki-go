@@ -1,7 +1,6 @@
 import { coordinateDistanceMeters, type Coordinate, type RouteDocument } from '@the-mapper/engine';
 import type { RouteAlternativeOverlay } from '@the-mapper/renderer';
 import type { MapGlWaypointStyle } from './map-gl-renderer';
-import { lineProgressRanges } from './route-line-style';
 export type WaypointRequests = WeakMap<RouteDocument['segments'][number]['geometry'], {
     start: Coordinate;
     end: Coordinate;
@@ -37,7 +36,6 @@ export function routeGeoJson(document: RouteDocument) {
             connectedLines.push({ id, coordinates });
         }
     }
-    const ranges = lineProgressRanges(connectedLines.map(line => line.coordinates));
     return {
         type: "FeatureCollection" as const,
         features: connectedLines.map(({ id, coordinates }, index) => ({
@@ -46,8 +44,6 @@ export function routeGeoJson(document: RouteDocument) {
             properties: {
                 segmentId: id,
                 routePart: index,
-                progressStart: ranges[index]!.start,
-                progressEnd: ranges[index]!.end,
                 label: document.labels?.routeName === true && index === 0
                     ? activeRouteName(document)
                     : "",
@@ -79,7 +75,8 @@ export function alternativeGeoJson(alternatives: readonly RouteAlternativeOverla
                     placement,
                     label: label ?? "",
                     color: style?.color ?? color ?? "#64748b",
-                    opacity: (style?.gradient?.length ?? 0) >= 2 || style?.pattern?.id || style?.dash ? 0 : style?.opacity ?? opacity ?? 0.62,
+                    opacity: style?.pattern?.id || style?.dash ? 0 : style?.opacity ?? opacity ?? 0.62,
+                    casingColor: style?.casingColor ?? "#ffffff",
                     casingOpacity: style?.dash ? 0 : (style?.opacity ?? opacity ?? 1) * 0.72,
                     width: style?.width ?? width ?? 4,
                     decoration: decoration ?? "",

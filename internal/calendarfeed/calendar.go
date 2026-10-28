@@ -40,7 +40,7 @@ func addEvent(calendar *ics.Calendar, ride rides.PublicRide, date rides.RideDate
 	event := calendar.AddEvent(date.ID + "@retki.ca")
 	event.SetDtStampTime(now.UTC())
 	event.SetStartAt(start.UTC())
-	event.SetEndAt(start.Add(estimatedDuration(date)).UTC())
+	event.SetEndAt(start.Add(2 * time.Hour).UTC())
 	event.SetSummary(date.Name + " · " + ride.Name)
 	event.SetLocation(joinNonEmpty(date.MeetupName, date.MeetupAddress))
 	description := strings.TrimSpace(date.Notes)
@@ -57,16 +57,6 @@ func addEvent(calendar *ics.Calendar, ride rides.PublicRide, date rides.RideDate
 		event.SetStatus(ics.ObjectStatusCancelled)
 	}
 	return nil
-}
-
-func estimatedDuration(date rides.RideDate) time.Duration {
-	if date.DistanceKM != nil && date.PaceKMH != nil && *date.DistanceKM > 0 && *date.PaceKMH > 0 {
-		duration := time.Duration((*date.DistanceKM / *date.PaceKMH) * float64(time.Hour))
-		if duration >= 15*time.Minute && duration <= 24*time.Hour {
-			return duration
-		}
-	}
-	return 2 * time.Hour
 }
 
 func joinNonEmpty(values ...string) string {

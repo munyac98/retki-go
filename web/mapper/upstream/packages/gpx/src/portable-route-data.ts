@@ -121,6 +121,7 @@ function isMarker(value: unknown): value is PortableRouteMarker {
 function isRouteStyle(value: unknown): value is RouteLineStyle {
   if (!isRecord(value)) return false;
   return optionalString(value.color)
+    && optionalString(value.casingColor)
     && (value.animation === undefined
       || isRecord(value.animation)
       && (value.animation.enabled === undefined || typeof value.animation.enabled === "boolean")

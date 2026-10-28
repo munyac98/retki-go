@@ -162,16 +162,13 @@ templ PublicRidePage(view PublicRideView) {
 								}
 								<button class="button button--secondary" type="button" data-share>Share</button>
 							</div>
-							if showDistance || showClimbing || date.PaceKMH!=nil || len(date.RideTypes)>0 || date.DropPolicy!="" {
+							if showDistance || showClimbing || len(date.RideTypes)>0 || date.DropPolicy!="" {
 							<ul class="ride-stats">
 								if showDistance {
 									<li><span>Distance</span><strong>{ rideDistance(*date, view.Route) }</strong></li>
 								}
 								if showClimbing {
 									<li><span>Climbing</span><strong>{ rideClimbing(*date, view.Route) }</strong></li>
-								}
-								if date.PaceKMH!=nil {
-									<li><span>Pace</span><strong>{ ridePace(*date) }</strong></li>
 								}
 								if len(date.RideTypes)>0 {
 									<li><span>Ride type</span><strong>{ rideTypesLabel(*date) }</strong></li>
@@ -307,13 +304,6 @@ func rideClimbing(date rides.RideDate, route *routelib.SavedRoute) string {
 	}
 	if date.ElevationM != nil {
 		return fmt.Sprintf("%d m", *date.ElevationM)
-	}
-	return "—"
-}
-
-func ridePace(date rides.RideDate) string {
-	if date.PaceKMH != nil {
-		return fmt.Sprintf("%.0f km/h", *date.PaceKMH)
 	}
 	return "—"
 }

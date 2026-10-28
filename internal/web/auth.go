@@ -952,7 +952,7 @@ func rideDateFormValues(request *http.Request) rides.DateInput {
 		MeetupAddress: request.FormValue("meetup_address"), Notes: request.FormValue("notes"),
 		MeetupLatitude: formFloat(request, "meetup_latitude"), MeetupLongitude: formFloat(request, "meetup_longitude"),
 		RideTypes: request.Form["ride_types"], DropPolicy: request.FormValue("drop_policy"),
-		PaceKMH: formFloat(request, "pace_kmh"), DistanceKM: formFloat(request, "distance_km"), ElevationM: formInt(request, "elevation_m"),
+		DistanceKM: formFloat(request, "distance_km"), ElevationM: formInt(request, "elevation_m"),
 	}
 }
 
@@ -983,7 +983,7 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 		date.MeetupName, date.MeetupAddress, date.Notes = input.MeetupName, input.MeetupAddress, input.Notes
 		date.MeetupLatitude, date.MeetupLongitude = input.MeetupLatitude, input.MeetupLongitude
 		date.RideTypes, date.DropPolicy = input.RideTypes, input.DropPolicy
-		date.PaceKMH, date.DistanceKM, date.ElevationM = input.PaceKMH, input.DistanceKM, input.ElevationM
+		date.DistanceKM, date.ElevationM = input.DistanceKM, input.ElevationM
 	}
 	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, handlers.meetupSearchToken(), message))
 }

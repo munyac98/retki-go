@@ -7,10 +7,8 @@ const toCoordinate = (p: any) => coordinate(p.lng ?? p[0], p.lat ?? p[1]);
 export const point = (c: any, elevation?: number) => ({ lng: c.longitude, lat: c.latitude, ...(Number.isFinite(elevation) ? { elevation } : {}) });
 function styleFromLegacy(a: any) {
     const style = a?.appearance || {};
-    const colors: Record<string, string[]> = { sunset: ['#6d28d9', '#db2777', '#f97316', '#facc15'], ocean: ['#0f766e', '#0891b2', '#2563eb', '#312e81'], forest: ['#14532d', '#16a34a', '#84cc16', '#facc15'] };
     return { color: style.color || '#285b4d', width: style.width || 6, direction: { enabled: style.directionIcon !== 'none', icon: style.directionIcon || 'chevron', size: .95, spacing: 160 },
         ...(style.pattern === 'dashed' ? { dash: [2, 2] } : style.pattern === 'dotted' ? { dash: [.25, 1.5] } : {}),
-        ...(colors[style.gradient] ? { gradient: colors[style.gradient].map((color, i, all) => ({ color, offset: i / (all.length - 1) })) } : {}),
     };
 }
 export function fromLegacy(source: any, documentID: string): RouteDocument {
@@ -96,6 +94,6 @@ export function hydrateRouteDocument(document:RouteDocument):RouteDocument {
  return {...document,closed:active.closed??false,geometryLocked:active.geometryLocked??false,
   waypoints:(active.waypointIds||[]).flatMap(id=>{const waypoint=waypoints.get(id);return waypoint?[waypoint]:[];}),
   segments:routeVariantSegments(active,document.variantNetwork),sections:active.sections||[],markers:active.markers||[],
-  style:{...active.style,color:active.style?.color??active.color??document.style.color??'#285b4d',gradientAnimation:document.style.gradientAnimation},
+  style:{...active.style,color:active.style?.color??active.color??document.style.color??'#285b4d'},
  };
 }

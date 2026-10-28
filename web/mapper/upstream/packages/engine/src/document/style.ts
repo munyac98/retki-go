@@ -7,6 +7,8 @@ export type RouteAnchor = Readonly<{
 
 export type RouteLineStyle = Readonly<{
   color?: string;
+  casingColor?: string;
+  /** Legacy file fields only; ignored by current rendering and editing. */
   animation?: RouteLineAnimation;
   dash?: readonly number[];
   direction?: RouteDirectionStyle;
@@ -48,14 +50,6 @@ export type RouteGradientStop = Readonly<{
   offset: number;
   color: string;
 }>;
-
-export function evenlySpacedGradient(colors: readonly string[]): RouteGradientStop[] {
-  if (colors.length < 2) return [];
-  return colors.map((color, index) => ({
-    offset: index / (colors.length - 1),
-    color,
-  }));
-}
 
 export type RouteSection = Readonly<{
   id: string;

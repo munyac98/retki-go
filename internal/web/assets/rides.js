@@ -286,7 +286,6 @@
 		const facts = [];
 		if (point.distanceKm != null) facts.push(`${Math.round(point.distanceKm)} km`);
 		if (point.elevationM != null) facts.push(`${point.elevationM} m up`);
-		if (point.paceKmh != null) facts.push(`${Math.round(point.paceKmh)} km/h`);
 		(point.rideTypes || []).forEach((type) => facts.push(type === "mountain_bike" ? "Mountain bike" : type.charAt(0).toUpperCase() + type.slice(1)));
 		return { ...point, facts, surface: point.rideTypes?.[0] || "road", style: dropLabel(point.dropPolicy), styleTag: dropClass(point.dropPolicy),
 			label: `${date.short} ${point.startTime}`, when: `${date.long} · ${point.startTime}`, dateKey: date.key,

@@ -108,7 +108,6 @@ templ Discover(view DiscoverView) {
 							@filterGroup("Day", "day", daysAsStrings(view.Filter.Days), [][2]string{{"1", "Mon"}, {"2", "Tue"}, {"3", "Wed"}, {"4", "Thu"}, {"5", "Fri"}, {"6", "Sat"}, {"0", "Sun"}})
 							@filterGroup("Surface", "surface", view.Filter.RideTypes, [][2]string{{"road", "Road"}, {"gravel", "Gravel"}, {"mountain_bike", "Mountain bike"}})
 							@filterGroup("Group style", "style", view.Filter.DropPolicies, [][2]string{{"no_drop", "No-drop"}, {"regroup", "Regroup"}, {"drop", "Drop ride"}})
-							@filterGroup("Pace", "pace", view.Filter.Paces, [][2]string{{"social", "Social"}, {"steady", "Steady"}, {"fast", "Fast"}})
 							@filterGroup("Time", "time", view.Filter.TimeWindows, [][2]string{{"early_morning", "Early morning"}, {"morning", "Morning"}, {"afternoon", "Afternoon"}, {"evening", "Evening"}})
 							@filterGroup("Distance", "distance", view.Filter.Distances, [][2]string{{"short", "Up to 30 km"}, {"medium", "31–60 km"}, {"long", "Over 60 km"}})
 						</div>
@@ -268,7 +267,7 @@ func placeLabel(name string) string {
 }
 
 func activeFilterCount(filter rides.PublicFilter) int {
-	return len(filter.RideTypes) + len(filter.Days) + len(filter.TimeWindows) + len(filter.Paces) + len(filter.Distances) + len(filter.DropPolicies)
+	return len(filter.RideTypes) + len(filter.Days) + len(filter.TimeWindows) + len(filter.Distances) + len(filter.DropPolicies)
 }
 
 func daysAsStrings(days []int16) []string {
@@ -318,9 +317,6 @@ func rowFacts(date rides.RideDate) string {
 	for _, rideType := range date.RideTypes {
 		parts = append(parts, rideTypeLabel(rideType))
 	}
-	if date.PaceKMH != nil {
-		parts = append(parts, fmt.Sprintf("%.0f km/h", *date.PaceKMH))
-	}
 	parts = append(parts, dropLabel(date.DropPolicy))
 	return strings.Join(parts, " · ")
 }
@@ -338,9 +334,6 @@ func mapRides(days []rideDay) []mapRide {
 			}
 			if item.Date.ElevationM != nil {
 				facts = append(facts, fmt.Sprintf("%d m up", *item.Date.ElevationM))
-			}
-			if item.Date.PaceKMH != nil {
-				facts = append(facts, fmt.Sprintf("%.0f km/h", *item.Date.PaceKMH))
 			}
 			for _, rideType := range item.Date.RideTypes {
 				facts = append(facts, rideTypeLabel(rideType))

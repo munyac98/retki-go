@@ -71,7 +71,6 @@ type RideDate struct {
 	MeetupLongitude *float64
 	RideTypes       []string
 	DropPolicy      string
-	PaceKMH         *float64
 	DistanceKM      *float64
 	ElevationM      *int
 	Notes           string
@@ -89,7 +88,6 @@ type DateInput struct {
 	MeetupLongitude *float64
 	RideTypes       []string
 	DropPolicy      string
-	PaceKMH         *float64
 	DistanceKM      *float64
 	ElevationM      *int
 	Notes           string
@@ -116,11 +114,11 @@ type PublicRide struct {
 }
 
 type PublicFilter struct {
-	Query        string
-	Near         string
-	RideTypes    []string
-	Days         []int16
-	Paces        []string
+	Query     string
+	Near      string
+	RideTypes []string
+	Days      []int16
+
 	Distances    []string
 	DropPolicies []string
 	TimeWindows  []string
@@ -404,10 +402,6 @@ func normalizePublicFilter(filter PublicFilter) (PublicFilter, error) {
 		map[string]string{"road": "road", "gravel": "gravel", "mtb": "mountain_bike", "mountain_bike": "mountain_bike"}); err != nil {
 		return PublicFilter{}, err
 	}
-	if filter.Paces, err = normalizeFilterValues(filter.Paces,
-		map[string]string{"social": "social", "steady": "steady", "fast": "fast"}); err != nil {
-		return PublicFilter{}, err
-	}
 	if filter.Distances, err = normalizeFilterValues(filter.Distances,
 		map[string]string{"short": "short", "medium": "medium", "long": "long"}); err != nil {
 		return PublicFilter{}, err
@@ -514,9 +508,6 @@ func normalizeDateInput(input DateInput) (DateInput, error) {
 		input.RideTypes[index] = rideType
 	}
 	if input.DropPolicy != "no_drop" && input.DropPolicy != "regroup" && input.DropPolicy != "drop" {
-		return DateInput{}, ErrInvalidInput
-	}
-	if input.PaceKMH != nil && (*input.PaceKMH <= 0 || *input.PaceKMH > 100) {
 		return DateInput{}, ErrInvalidInput
 	}
 	if input.DistanceKM != nil && (*input.DistanceKM <= 0 || *input.DistanceKM > 1000) {

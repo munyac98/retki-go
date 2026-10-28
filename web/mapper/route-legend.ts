@@ -7,7 +7,6 @@ export type LegendEntry = Readonly<{
   label: string;
   color: string;
   icon?: string;
-  animated?: boolean;
   decoration?: 'dotted' | 'dashed';
 }>;
 
@@ -31,7 +30,6 @@ export function legendEntries(route: RouteDocument): LegendEntry[] {
       id: `section:${section.id}`,
       label: section.name,
       color: section.style?.color ?? route.style.color ?? '#2563eb',
-      animated: section.style?.animation?.enabled === true,
     });
   }
   return entries;
@@ -45,9 +43,5 @@ export function legendTitle(route: RouteDocument): string {
 }
 
 export function routeBackground(route: RouteDocument): string {
-  const gradient = route.style.gradient;
-  if (!gradient || gradient.length < 2) return route.style.color ?? '#2563eb';
-  return `linear-gradient(90deg, ${gradient.map(({ offset, color }) => (
-    `${color} ${Math.round(offset * 100)}%`
-  )).join(', ')})`;
+  return route.style.color ?? '#285b4d';
 }

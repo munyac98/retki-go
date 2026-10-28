@@ -96,7 +96,7 @@ func (handlers authHandlers) discoverPage(response http.ResponseWriter, request 
 func parseRideFilter(values url.Values) (rides.PublicFilter, bool) {
 	filter := rides.PublicFilter{
 		Query: values.Get("q"), Near: values.Get("near"),
-		RideTypes: values["surface"], Paces: values["pace"], Distances: values["distance"],
+		RideTypes: values["surface"], Distances: values["distance"],
 		DropPolicies: values["style"], TimeWindows: values["time"], Limit: 60,
 	}
 	for _, raw := range values["day"] {

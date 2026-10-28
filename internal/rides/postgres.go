@@ -83,17 +83,17 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 		       COALESCE(next_date.meetup_name, ''), COALESCE(next_date.meetup_address, ''),
 		       next_date.meetup_latitude, next_date.meetup_longitude,
 		       COALESCE(next_date.ride_types, ARRAY['road']::text[]), COALESCE(next_date.drop_policy, 'regroup'),
-		       next_date.pace_kmh, next_date.distance_km, next_date.elevation_m,
+		       next_date.distance_km, next_date.elevation_m,
 		       COALESCE(next_date.notes, '')
 		FROM rides
 		LEFT JOIN LATERAL (
 			SELECT matched.*
 			FROM (
 				SELECT dates.*,
-				       CASE WHEN $13 AND dates.meetup_latitude IS NOT NULL THEN
+				       CASE WHEN $12 AND dates.meetup_latitude IS NOT NULL THEN
 				         earth_distance(
 				           ll_to_earth(dates.meetup_latitude, dates.meetup_longitude),
-				           ll_to_earth($10, $11)
+				           ll_to_earth($9, $10)
 				         ) / 1000.0
 				       END AS proximity_km
 				FROM ride_dates dates
@@ -101,42 +101,37 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 				  AND dates.deleted_at IS NULL
 				  AND dates.status = 'scheduled'
 				  AND dates.ride_date >= CURRENT_DATE
-				  AND (NOT $13 OR (
+				  AND (NOT $12 OR (
 				    dates.meetup_latitude IS NOT NULL
 				    AND dates.meetup_longitude IS NOT NULL
 				    AND ll_to_earth(dates.meetup_latitude, dates.meetup_longitude)
-				      <@ earth_box(ll_to_earth($10, $11), $12 * 1000)
+				      <@ earth_box(ll_to_earth($9, $10), $11 * 1000)
 				  ))
 				  AND (cardinality($4::text[]) = 0 OR dates.ride_types && $4::text[])
 				  AND (cardinality($5::smallint[]) = 0 OR EXTRACT(DOW FROM dates.ride_date)::smallint = ANY($5::smallint[]))
 				  AND (cardinality($6::text[]) = 0
-				    OR ('social' = ANY($6::text[]) AND dates.pace_kmh < 22)
-				    OR ('steady' = ANY($6::text[]) AND dates.pace_kmh >= 22 AND dates.pace_kmh <= 28)
-				    OR ('fast' = ANY($6::text[]) AND dates.pace_kmh > 28))
-				  AND (cardinality($7::text[]) = 0
-				    OR ('short' = ANY($7::text[]) AND dates.distance_km <= 30)
-				    OR ('medium' = ANY($7::text[]) AND dates.distance_km > 30 AND dates.distance_km <= 60)
-				    OR ('long' = ANY($7::text[]) AND dates.distance_km > 60))
-				  AND (cardinality($8::text[]) = 0 OR dates.drop_policy = ANY($8::text[]))
-				  AND (cardinality($9::text[]) = 0
-				    OR ('early_morning' = ANY($9::text[]) AND dates.start_time < '08:00'::time)
-				    OR ('morning' = ANY($9::text[]) AND dates.start_time >= '08:00'::time AND dates.start_time < '12:00'::time)
-				    OR ('afternoon' = ANY($9::text[]) AND dates.start_time >= '12:00'::time AND dates.start_time < '17:00'::time)
-				    OR ('evening' = ANY($9::text[]) AND dates.start_time >= '17:00'::time))
+				    OR ('short' = ANY($6::text[]) AND dates.distance_km <= 30)
+				    OR ('medium' = ANY($6::text[]) AND dates.distance_km > 30 AND dates.distance_km <= 60)
+				    OR ('long' = ANY($6::text[]) AND dates.distance_km > 60))
+				  AND (cardinality($7::text[]) = 0 OR dates.drop_policy = ANY($7::text[]))
+				  AND (cardinality($8::text[]) = 0
+				    OR ('early_morning' = ANY($8::text[]) AND dates.start_time < '08:00'::time)
+				    OR ('morning' = ANY($8::text[]) AND dates.start_time >= '08:00'::time AND dates.start_time < '12:00'::time)
+				    OR ('afternoon' = ANY($8::text[]) AND dates.start_time >= '12:00'::time AND dates.start_time < '17:00'::time)
+				    OR ('evening' = ANY($8::text[]) AND dates.start_time >= '17:00'::time))
 			) matched
-			WHERE NOT $13 OR matched.proximity_km <= $12
+			WHERE NOT $12 OR matched.proximity_km <= $11
 			ORDER BY matched.ride_date, matched.start_time, matched.id
 			LIMIT 1
 		) next_date ON true
 		WHERE rides.visibility = 'public' AND rides.published_at IS NOT NULL AND rides.deleted_at IS NULL
 		  AND ($1 = '' OR (rides.name || ' ' || rides.city || ' ' || rides.description || ' ' || array_to_string(rides.tags, ' ')) ILIKE '%' || $1 || '%')
-		  AND ($13 OR $2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
+		  AND ($12 OR $2 = '' OR rides.city ILIKE '%' || $2 || '%' OR next_date.meetup_address ILIKE '%' || $2 || '%')
 		  AND next_date.id IS NOT NULL
-		ORDER BY CASE WHEN $13 THEN next_date.proximity_km END NULLS LAST, lower(rides.name), rides.id
+		ORDER BY CASE WHEN $12 THEN next_date.proximity_km END NULLS LAST, lower(rides.name), rides.id
 		LIMIT $3
-		OFFSET $14
-	`, pgx.QueryExecModeCacheDescribe, filter.Query, filter.Near, filter.Limit, filter.RideTypes, filter.Days, filter.Paces,
-		filter.Distances, filter.DropPolicies, filter.TimeWindows, latitude, longitude, filter.RadiusKM,
+		OFFSET $13
+	`, pgx.QueryExecModeCacheDescribe, filter.Query, filter.Near, filter.Limit, filter.RideTypes, filter.Days, filter.Distances, filter.DropPolicies, filter.TimeWindows, latitude, longitude, filter.RadiusKM,
 		hasOrigin, filter.Offset)
 	if err != nil {
 		return nil, err
@@ -153,7 +148,7 @@ func (store *PostgresStore) ListPublic(ctx context.Context, filter PublicFilter)
 			&nextDate.ID, &nextDate.RouteID, &dateValue, &nextDate.Name, &nextDate.StartTime,
 			&nextDate.Timezone, &nextDate.Status, &nextDate.MeetupName, &nextDate.MeetupAddress,
 			&nextDate.MeetupLatitude, &nextDate.MeetupLongitude, &nextDate.RideTypes, &nextDate.DropPolicy,
-			&nextDate.PaceKMH, &nextDate.DistanceKM, &nextDate.ElevationM, &nextDate.Notes); err != nil {
+			&nextDate.DistanceKM, &nextDate.ElevationM, &nextDate.Notes); err != nil {
 			return nil, err
 		}
 		if dateValue != "" {
@@ -225,7 +220,7 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		       dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
-		       dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
+		       dates.ride_types, dates.drop_policy, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		WHERE dates.ride_id = $1 AND dates.deleted_at IS NULL
 		  AND dates.ride_date >= CURRENT_DATE - 30
@@ -253,7 +248,7 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 func scanRideDate(row pgx.Row, date *RideDate) error {
 	return row.Scan(&date.ID, &date.RideID, &date.RouteID, &date.Date, &date.Name, &date.StartTime, &date.Timezone,
 		&date.Status, &date.MeetupName, &date.MeetupAddress, &date.MeetupLatitude, &date.MeetupLongitude,
-		&date.RideTypes, &date.DropPolicy, &date.PaceKMH, &date.DistanceKM, &date.ElevationM, &date.Notes)
+		&date.RideTypes, &date.DropPolicy, &date.DistanceKM, &date.ElevationM, &date.Notes)
 }
 
 func (store *PostgresStore) GetForUser(ctx context.Context, userID, rideID string, platformAdmin bool) (Ride, error) {
@@ -457,7 +452,7 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		       dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
-		       dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
+		       dates.ride_types, dates.drop_policy, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		JOIN rides ON rides.id = dates.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
@@ -477,19 +472,19 @@ func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID strin
 	row := store.pool.QueryRow(ctx, `
 		INSERT INTO ride_dates (
 			ride_id, ride_date, name, start_time, timezone, status, meetup_name, meetup_address,
-			meetup_latitude, meetup_longitude, ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+			meetup_latitude, meetup_longitude, ride_types, drop_policy, distance_km, elevation_m, notes
 		)
-		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
+		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
 		FROM rides
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
 		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), ride_date, name, to_char(start_time, 'HH24:MI'),
 		          timezone, status, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
-		          ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+		          ride_types, drop_policy, distance_km, elevation_m, notes
 	`, userID, rideID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
 		input.Status, input.MeetupName, input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude,
-		input.RideTypes, input.DropPolicy, input.PaceKMH, input.DistanceKM, input.ElevationM, input.Notes)
+		input.RideTypes, input.DropPolicy, input.DistanceKM, input.ElevationM, input.Notes)
 	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RideDate{}, ErrForbidden
@@ -503,7 +498,7 @@ func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID 
 		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		       to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		       dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
-		       dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
+		       dates.ride_types, dates.drop_policy, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		JOIN rides ON rides.id = dates.ride_id
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
@@ -524,7 +519,7 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 		SET ride_date = $5::date, name = $6, start_time = $7::time, timezone = $8,
 		    status = $9, meetup_name = $10, meetup_address = $11,
 		    meetup_latitude = $12, meetup_longitude = $13, ride_types = $14, drop_policy = $15,
-		    pace_kmh = $16, distance_km = $17, elevation_m = $18, notes = $19,
+		    distance_km = $16, elevation_m = $17, notes = $18,
 		    inherits_schedule = false, updated_at = now()
 		FROM rides
 		WHERE dates.id = $3 AND dates.ride_id = $2 AND rides.id = $2
@@ -535,10 +530,10 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 		RETURNING dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		          to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		          dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
-		          dates.ride_types, dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m, dates.notes
+		          dates.ride_types, dates.drop_policy, dates.distance_km, dates.elevation_m, dates.notes
 	`, userID, rideID, dateID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
 		input.Status, input.MeetupName, input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude,
-		input.RideTypes, input.DropPolicy, input.PaceKMH, input.DistanceKM, input.ElevationM, input.Notes)
+		input.RideTypes, input.DropPolicy, input.DistanceKM, input.ElevationM, input.Notes)
 	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RideDate{}, ErrForbidden

@@ -20,7 +20,7 @@ export function RouteLegend({ additionalEntries = [], route, status }: Readonly<
         {entries.map((entry) => (
           <li key={entry.id}>
             <span
-              className={`route-legend-marker${entry.animated ? " is-animated" : ""}`}
+              className="route-legend-marker"
               style={{ background: entry.color }}
             >
               {entry.icon ?? ""}

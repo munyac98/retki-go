@@ -204,7 +204,7 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 		}
 		input.WeeksOfMonth = existing.WeeksOfMonth
 		input.Active = existing.Active
-		input.PaceKMH, input.DistanceKM, input.ElevationM = existing.PaceKMH, existing.DistanceKM, existing.ElevationM
+		input.DistanceKM, input.ElevationM = existing.DistanceKM, existing.ElevationM
 		if !request.Form.Has("route_id") {
 			input.RouteID = existing.RouteID
 		}
@@ -272,7 +272,7 @@ func (handlers authHandlers) setDateStatus(status string) http.HandlerFunc {
 			Date: date.Date.Format("2006-01-02"), Name: date.Name, StartTime: date.StartTime, Timezone: date.Timezone,
 			Status: status, MeetupName: date.MeetupName, MeetupAddress: date.MeetupAddress,
 			MeetupLatitude: date.MeetupLatitude, MeetupLongitude: date.MeetupLongitude, RideTypes: date.RideTypes,
-			DropPolicy: date.DropPolicy, PaceKMH: date.PaceKMH, DistanceKM: date.DistanceKM, ElevationM: date.ElevationM, Notes: date.Notes,
+			DropPolicy: date.DropPolicy, DistanceKM: date.DistanceKM, ElevationM: date.ElevationM, Notes: date.Notes,
 		}, admin)
 		if err != nil {
 			handlers.logError(request, "update ride date status", err)

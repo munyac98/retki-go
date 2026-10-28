@@ -331,17 +331,17 @@ func (worker *importer) importSchedules(ctx context.Context) error {
 			INSERT INTO ride_schedules (
 			  id, ride_id, route_id, name, day_of_week, weeks_of_month, starts_on, ends_on,
 			  start_time, timezone, active, meetup_name, meetup_address, meetup_latitude,
-			  meetup_longitude, ride_types, drop_policy, pace_kmh, distance_km, elevation_m,
+			  meetup_longitude, ride_types, drop_policy, distance_km, elevation_m,
 			  notes, created_at, updated_at, deleted_at
 			) VALUES (
 			  $1, $2, NULLIF($3, '')::uuid, $4, $5, $6, $7, $8, NULLIF($9, '')::time, $10, $11,
-			  $12, '', $13, $14, $15, $16, $17, $18, $19, '', $20, $21, $22
+			  $12, '', $13, $14, $15, $16, $17, $18, '', $19, $20, $21
 			)
 		`, stableID("schedule", item.ID), stableID("ride", item.RideID), routeID,
 			strings.TrimSpace(item.Name), item.DayOfWeek, weeks, item.StartsOn, item.EndsOn,
 			startTime, defaultTimezone, active, value(item.MeetupName), coordinatePair(item.MeetupLatitude, item.MeetupLongitude, true),
 			coordinatePair(item.MeetupLatitude, item.MeetupLongitude, false), mappedRideTypes(item.RideTypes),
-			mappedPolicy(item.DropPolicy), floatPointer(item.PaceKMH), floatPointer(item.DistanceKM),
+			mappedPolicy(item.DropPolicy), floatPointer(item.DistanceKM),
 			item.ElevationM, item.CreatedAt, item.UpdatedAt, item.DeletedAt); err != nil {
 			return fmt.Errorf("import legacy schedule %d: %w", item.ID, err)
 		}
@@ -453,11 +453,11 @@ func (worker *importer) materializeSchedules(ctx context.Context) error {
 		INSERT INTO ride_dates (
 			ride_id, route_id, schedule_id, inherits_schedule, ride_date, name, start_time,
 			timezone, status, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
-			ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+			ride_types, drop_policy, distance_km, elevation_m, notes
 		)
 		SELECT ride_id, route_id, id, true, occurrence_date, name, start_time, timezone,
 		       'scheduled', meetup_name, meetup_address, meetup_latitude, meetup_longitude,
-		       ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+		       ride_types, drop_policy, distance_km, elevation_m, notes
 		FROM candidates
 	`)
 	if err != nil {
@@ -516,7 +516,6 @@ func (worker *importer) importOccurrences(ctx context.Context) error {
 			meetupName = value(schedule.MeetupName)
 		}
 		latitude, longitude := occurrenceCoordinates(item, schedule)
-		pace := effectiveInt(item.PaceKMH, schedule.PaceKMH, item.Inherits)
 		distance := effectiveInt(item.DistanceKM, schedule.DistanceKM, item.Inherits)
 		elevation := effectiveInt(item.ElevationM, schedule.ElevationM, item.Inherits)
 
@@ -524,11 +523,11 @@ func (worker *importer) importOccurrences(ctx context.Context) error {
 			INSERT INTO ride_dates (
 			  id, ride_id, route_id, schedule_id, inherits_schedule, ride_date, name,
 			  start_time, timezone, status, meetup_name, meetup_address, meetup_latitude,
-			  meetup_longitude, ride_types, drop_policy, pace_kmh, distance_km, elevation_m,
+			  meetup_longitude, ride_types, drop_policy, distance_km, elevation_m,
 			  notes, created_at, updated_at
 			) VALUES (
 			  $1, $2, NULLIF($3, '')::uuid, $4, $5, $6, $7, $8::time, $9, $10,
-			  $11, '', $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
+			  $11, '', $12, $13, $14, $15, $16, $17, $18, $19, $20
 			)
 			ON CONFLICT (schedule_id, ride_date)
 			WHERE schedule_id IS NOT NULL AND deleted_at IS NULL
@@ -545,7 +544,6 @@ func (worker *importer) importOccurrences(ctx context.Context) error {
 			  meetup_longitude = EXCLUDED.meetup_longitude,
 			  ride_types = EXCLUDED.ride_types,
 			  drop_policy = EXCLUDED.drop_policy,
-			  pace_kmh = EXCLUDED.pace_kmh,
 			  distance_km = EXCLUDED.distance_km,
 			  elevation_m = EXCLUDED.elevation_m,
 			  notes = EXCLUDED.notes,
@@ -553,8 +551,7 @@ func (worker *importer) importOccurrences(ctx context.Context) error {
 		`, stableID("occurrence", item.ID), stableID("ride", schedule.RideID), routeID,
 			stableID("schedule", item.ScheduleID), item.Inherits, item.Date, name, startTime,
 			defaultTimezone, mappedStatus(item.Status), meetupName, latitude, longitude,
-			mappedRideTypes(schedule.RideTypes), mappedPolicy(schedule.DropPolicy), floatPointer(pace),
-			floatPointer(distance), elevation, value(item.Notes), item.CreatedAt, item.UpdatedAt); err != nil {
+			mappedRideTypes(schedule.RideTypes), mappedPolicy(schedule.DropPolicy), floatPointer(distance), elevation, value(item.Notes), item.CreatedAt, item.UpdatedAt); err != nil {
 			return fmt.Errorf("import legacy occurrence %d: %w", item.ID, err)
 		}
 		worker.summary.OccurrenceOverrides++

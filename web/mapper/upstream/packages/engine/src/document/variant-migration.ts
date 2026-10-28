@@ -1,22 +1,24 @@
+import type { RouteLineStyle } from "./style.js";
 import type { RouteDocument } from "./route-document.js";
 import type { RouteSegment, Waypoint } from "./geometry.js";
 import { routeVariantSegments, type RouteVariant } from "./variant.js";
 
 export function migrateRouteVariantNetwork(document: RouteDocument): RouteDocument {
-  const migrated = migrateGeometry(document);
+  const geometry = migrateGeometry(document);
+  const migrated = { ...geometry, style: simpleStyle(geometry.style),
+    sections: geometry.sections.map(section => ({...section, ...(section.style ? {style: simpleStyle(section.style)} : {})})),
+  };
   if (!migrated.variants?.length) return migrated;
   // Older documents kept comparison styles separate from the active route style.
   // Snapshot inherited values once so switching variants cannot leak another style.
-  const gradientAnimation = migrated.style.gradientAnimation
-    ?? migrated.variants.find(({ id }) => id === migrated.activeVariantId)?.style?.gradientAnimation
-    ?? { enabled: false };
   const variants = migrated.variants.map((variant) => {
     const style = variant.style
-      ? { width: migrated.style.width, direction: migrated.style.direction, ...variant.style }
+      ? { width: migrated.style.width, direction: migrated.style.direction, ...simpleStyle(variant.style) }
       : { ...migrated.style };
     if (variant.style?.color === undefined && variant.color) style.color = variant.color;
-    style.gradientAnimation = { ...gradientAnimation };
-    return { ...variant, style, color: style.color };
+    return { ...variant, style, color: style.color,
+      sections: variant.sections?.map(section => ({...section, ...(section.style ? {style: simpleStyle(section.style)} : {})})),
+    };
   });
   const active = variants.find(({ id }) => id === migrated.activeVariantId);
   return { ...migrated, variants, style: active?.style ?? migrated.style };
@@ -131,4 +133,11 @@ function sameSegment(left: RouteSegment, right: RouteSegment) {
   return left.startWaypointId === right.startWaypointId
     && left.endWaypointId === right.endWaypointId
     && JSON.stringify(left.geometry) === JSON.stringify(right.geometry);
+}
+
+/** Retired effects may exist in older saved routes or portable files. */
+function simpleStyle(style: RouteLineStyle): RouteLineStyle {
+  const {gradient: _gradient, gradientRepeat: _repeat, gradientAnimation: _gradientAnimation,
+    animation: _animation, ...solid} = style;
+  return solid;
 }

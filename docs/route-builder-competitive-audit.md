@@ -209,7 +209,7 @@ Priority: **P0** reliability/release essentials; **P1** next useful product impr
 | 137 | First-run guided route creation | Missing | Dismissible sample flow: start → shape → variant → section → save | P1 |
 | 138 | Contextual help rather than long permanent instructions | Partial | Show next action for current tool, not all instructions at once | P1 |
 | 139 | Kilometer/mile and elevation unit preference | Missing complete preference | Convert display/input consistently, store canonical meters | P1 / [C1](#c1) |
-| 140 | Estimated riding time with manual pace | Missing | Simple editable assumption; stops shown separately | P1 / [K1](#k1) |
+| 140 | Estimated riding time with manual pace | Excluded | Pace belongs in organizer descriptions or notes | Out of scope |
 | 141 | Color-blind / low-contrast variant identification | Partial letters and colors | Letters, labels and focused outlines; not color alone | P0 |
 | 142 | Reduced-motion preference | Verify | Disable route animation by default when requested | P0 |
 | 143 | Keyboard-only waypoint/section editing | Partial | Focusable itinerary and distance controls; map gestures optional | P0 |
@@ -245,7 +245,7 @@ The profile now shows windowed grade, supports drag/keyboard zoom and reset, and
 
 1. **Reliability gate first.** Finish camera/profile recovery, touch editing, in-place failure recovery, visibility/scoping, accessible contrast and save/conflict behavior. Every visible control must have a working backend or an honest disabled state. Measure mobile interactions before adding more configuration.
 2. **Make the route inspectable.** Surface provider decision; known/unknown spans; grade at cursor, climb list, profile range metrics, road imagery handoff and clearer review findings. These improve confidence much more than another gradient preset.
-3. **Make the group workflow excellent.** Clear itinerary with named stops; edit scope; split/rejoin summary; shared regroups; comparison of distance, ascent and known terrain. Later add explicit group-pace arrival ranges without athlete imports.
+3. **Make the group workflow excellent.** Clear itinerary with named stops; edit scope; split/rejoin summary; shared regroups; comparison of distance, ascent and known terrain.
 4. **Make it useful outside Retki.** Reliable GPX round-tripping, device cue model/review, printable cue sheets, library search and durable versions. Verify files on actual Garmin/Wahoo workflows before calling them compatible.
 5. **Add deeper planning.** Controlled routing preferences/candidate previews, crop/split/join, multi-day stages, route-only Strava import and reusable club presets.
 6. **Only then expand expensive products.** Popularity datasets, weather layers, native offline navigation, collaborative editing and sales. The experimental natural-language editor stays separate until deterministic edits and preview/Undo are trustworthy.

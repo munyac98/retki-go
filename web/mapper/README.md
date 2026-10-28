@@ -17,7 +17,7 @@ modules have explicit responsibilities:
 - `visuals/`: typed elevation analysis, profile rendering, terrain sampling and surface summaries shared by editor and public preview.
 - `upstream/editor/RouteBuilder.tsx`: Retki's builder shell, route interactions and command wiring. The copied editor UI is now an application fork, rather than an unchanged upstream playground.
 - `upstream/editor/useRouteBranch.ts`: branch drawing/routing/cancellation lifecycle. `route-context-actions.ts` owns menu policy; `route-overlays.ts` prepares comparison, draft and surface overlays.
-- `upstream/packages/map-gl/src/map-gl-renderer.ts`: map lifecycle, interactions and animation. `route-layers.ts` installs layers; `route-geo-json.ts` prepares sources; `route-images.ts` owns built-in image rasterization.
+- `upstream/packages/map-gl/src/map-gl-renderer.ts`: map lifecycle and interactions. `route-layers.ts` installs layers; `route-geo-json.ts` prepares sources; `route-images.ts` owns built-in image rasterization.
 - `SectionManager.tsx`: saved sections and type definitions beside the elevation profile. `upstream/editor/SectionSettings.tsx` supplies the single selected-section form and variant assignment.
 - `preview.ts`: read-only public-page host, stop details, profile and in-place variant navigation.
 
@@ -72,7 +72,6 @@ Retki keeps compact endpoint glyphs (start, finish and loop) and small via point
 Variant styles are authoritative for both active and comparison rendering. The
 engine snapshots style with each option, restores it on selection, and keeps
 route/variant edits synchronized through undo and saving. Legacy comparison-only
-styles are normalized when read. Empty gradients no longer hide solid comparison
-lines. Active gradient animation waits through map style replacement before
-updating paint. Animation checks must compare rendered pixels over time; an
-animating map need not report itself idle between paint updates.
+styles are normalized when read. Routes use solid strokes with a route color
+and outline color per variant. Retired gradient and animation fields are ignored
+on old files; the renderer has no route animation loop or gradient paint layers.

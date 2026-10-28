@@ -16,7 +16,7 @@ func (store *PostgresStore) MapPublic(ctx context.Context, filter MapFilter) (Ma
 		SELECT dates.id::text, rides.name, rides.slug, dates.name, dates.ride_date,
 		       to_char(dates.start_time, 'HH24:MI'), dates.meetup_name,
 		       dates.meetup_latitude, dates.meetup_longitude, dates.ride_types,
-		       dates.drop_policy, dates.pace_kmh, dates.distance_km, dates.elevation_m,
+		       dates.drop_policy, dates.distance_km, dates.elevation_m,
 		       count(*) OVER ()
 		FROM ride_dates dates
 		JOIN rides ON rides.id = dates.ride_id
@@ -30,24 +30,19 @@ func (store *PostgresStore) MapPublic(ctx context.Context, filter MapFilter) (Ma
 		  AND (cardinality($8::text[]) = 0 OR dates.ride_types && $8::text[])
 		  AND (cardinality($9::smallint[]) = 0 OR EXTRACT(DOW FROM dates.ride_date)::smallint = ANY($9::smallint[]))
 		  AND (cardinality($10::text[]) = 0
-		    OR ('social' = ANY($10::text[]) AND dates.pace_kmh < 22)
-		    OR ('steady' = ANY($10::text[]) AND dates.pace_kmh >= 22 AND dates.pace_kmh <= 28)
-		    OR ('fast' = ANY($10::text[]) AND dates.pace_kmh > 28))
-		  AND (cardinality($11::text[]) = 0
-		    OR ('short' = ANY($11::text[]) AND dates.distance_km <= 30)
-		    OR ('medium' = ANY($11::text[]) AND dates.distance_km > 30 AND dates.distance_km <= 60)
-		    OR ('long' = ANY($11::text[]) AND dates.distance_km > 60))
-		  AND (cardinality($12::text[]) = 0 OR dates.drop_policy = ANY($12::text[]))
-		  AND (cardinality($13::text[]) = 0
-		    OR ('early_morning' = ANY($13::text[]) AND dates.start_time < '08:00'::time)
-		    OR ('morning' = ANY($13::text[]) AND dates.start_time >= '08:00'::time AND dates.start_time < '12:00'::time)
-		    OR ('afternoon' = ANY($13::text[]) AND dates.start_time >= '12:00'::time AND dates.start_time < '17:00'::time)
-		    OR ('evening' = ANY($13::text[]) AND dates.start_time >= '17:00'::time))
+		    OR ('short' = ANY($10::text[]) AND dates.distance_km <= 30)
+		    OR ('medium' = ANY($10::text[]) AND dates.distance_km > 30 AND dates.distance_km <= 60)
+		    OR ('long' = ANY($10::text[]) AND dates.distance_km > 60))
+		  AND (cardinality($11::text[]) = 0 OR dates.drop_policy = ANY($11::text[]))
+		  AND (cardinality($12::text[]) = 0
+		    OR ('early_morning' = ANY($12::text[]) AND dates.start_time < '08:00'::time)
+		    OR ('morning' = ANY($12::text[]) AND dates.start_time >= '08:00'::time AND dates.start_time < '12:00'::time)
+		    OR ('afternoon' = ANY($12::text[]) AND dates.start_time >= '12:00'::time AND dates.start_time < '17:00'::time)
+		    OR ('evening' = ANY($12::text[]) AND dates.start_time >= '17:00'::time))
 		ORDER BY dates.ride_date, dates.start_time, dates.id
-		LIMIT $14
+		LIMIT $13
 	`, filter.Bounds.West, filter.Bounds.South, filter.Bounds.East, filter.Bounds.North,
-		filter.From, filter.To, filter.Query, filter.RideTypes, filter.Days, filter.Paces,
-		filter.Distances, filter.DropPolicies, filter.TimeWindows, filter.Limit)
+		filter.From, filter.To, filter.Query, filter.RideTypes, filter.Days, filter.Distances, filter.DropPolicies, filter.TimeWindows, filter.Limit)
 	if err != nil {
 		return MapResult{}, err
 	}
@@ -57,7 +52,7 @@ func (store *PostgresStore) MapPublic(ctx context.Context, filter MapFilter) (Ma
 		var point MapPoint
 		if err := rows.Scan(&point.ID, &point.RideName, &point.RideSlug, &point.Name, &point.Date,
 			&point.StartTime, &point.MeetupName, &point.Latitude, &point.Longitude, &point.RideTypes,
-			&point.DropPolicy, &point.PaceKMH, &point.DistanceKM, &point.ElevationM, &result.Total); err != nil {
+			&point.DropPolicy, &point.DistanceKM, &point.ElevationM, &result.Total); err != nil {
 			return MapResult{}, err
 		}
 		if len(result.Items) < maxMapPoints {
@@ -88,25 +83,20 @@ func (store *PostgresStore) mapPublicClusters(ctx context.Context, filter MapFil
 		  AND (cardinality($8::text[]) = 0 OR dates.ride_types && $8::text[])
 		  AND (cardinality($9::smallint[]) = 0 OR EXTRACT(DOW FROM dates.ride_date)::smallint = ANY($9::smallint[]))
 		  AND (cardinality($10::text[]) = 0
-		    OR ('social' = ANY($10::text[]) AND dates.pace_kmh < 22)
-		    OR ('steady' = ANY($10::text[]) AND dates.pace_kmh >= 22 AND dates.pace_kmh <= 28)
-		    OR ('fast' = ANY($10::text[]) AND dates.pace_kmh > 28))
-		  AND (cardinality($11::text[]) = 0
-		    OR ('short' = ANY($11::text[]) AND dates.distance_km <= 30)
-		    OR ('medium' = ANY($11::text[]) AND dates.distance_km > 30 AND dates.distance_km <= 60)
-		    OR ('long' = ANY($11::text[]) AND dates.distance_km > 60))
-		  AND (cardinality($12::text[]) = 0 OR dates.drop_policy = ANY($12::text[]))
-		  AND (cardinality($13::text[]) = 0
-		    OR ('early_morning' = ANY($13::text[]) AND dates.start_time < '08:00'::time)
-		    OR ('morning' = ANY($13::text[]) AND dates.start_time >= '08:00'::time AND dates.start_time < '12:00'::time)
-		    OR ('afternoon' = ANY($13::text[]) AND dates.start_time >= '12:00'::time AND dates.start_time < '17:00'::time)
-		    OR ('evening' = ANY($13::text[]) AND dates.start_time >= '17:00'::time))
-		GROUP BY floor(dates.meetup_latitude / $14), floor(dates.meetup_longitude / $14)
+		    OR ('short' = ANY($10::text[]) AND dates.distance_km <= 30)
+		    OR ('medium' = ANY($10::text[]) AND dates.distance_km > 30 AND dates.distance_km <= 60)
+		    OR ('long' = ANY($10::text[]) AND dates.distance_km > 60))
+		  AND (cardinality($11::text[]) = 0 OR dates.drop_policy = ANY($11::text[]))
+		  AND (cardinality($12::text[]) = 0
+		    OR ('early_morning' = ANY($12::text[]) AND dates.start_time < '08:00'::time)
+		    OR ('morning' = ANY($12::text[]) AND dates.start_time >= '08:00'::time AND dates.start_time < '12:00'::time)
+		    OR ('afternoon' = ANY($12::text[]) AND dates.start_time >= '12:00'::time AND dates.start_time < '17:00'::time)
+		    OR ('evening' = ANY($12::text[]) AND dates.start_time >= '17:00'::time))
+		GROUP BY floor(dates.meetup_latitude / $13), floor(dates.meetup_longitude / $13)
 		ORDER BY count(*) DESC
-		LIMIT $15
+		LIMIT $14
 	`, filter.Bounds.West, filter.Bounds.South, filter.Bounds.East, filter.Bounds.North,
-		filter.From, filter.To, filter.Query, filter.RideTypes, filter.Days, filter.Paces,
-		filter.Distances, filter.DropPolicies, filter.TimeWindows, cellSize, maxMapPoints+1)
+		filter.From, filter.To, filter.Query, filter.RideTypes, filter.Days, filter.Distances, filter.DropPolicies, filter.TimeWindows, cellSize, maxMapPoints+1)
 	if err != nil {
 		return MapResult{}, err
 	}

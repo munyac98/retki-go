@@ -101,7 +101,7 @@ Unknown means unknown: a road class alone is not treated as proof of paving. Mis
 
 Annotation markers identify regroup points, cafés, food, water, repairs, first aid, hazards, toilets, parking, lodging, viewpoints and photo stops. They support names, notes/category-specific fields and variant assignment. A marker describes a place on the ride; adding one does not automatically reroute the course through it. Some on-map marker glyphs still need visual refinement.
 
-Route appearance has one canonical editor for the active variant's color, width, solid/gradient style, gradient colors/repeats and labels. Color controls include presets, hex entry and a custom picker. Animation is one route-wide setting for gradient variants, with shared timing; solid variants remain solid. Comparison styling helps distinguish alternatives. Direction symbols indicate travel direction on the map.
+Route appearance has one editor for the active variant's route color, outline color, line width and labels. Color controls include presets, hex entry and a custom picker. Every route uses a solid line; gradients and route-line animation have been removed. Each variant keeps its own style. Direction symbols indicate travel direction on the map.
 
 Climbs, descents and surfaces have dedicated controls. The generic route-review panel was removed because its heuristic warnings and repeated summaries added clutter. Routing failures retain their retry actions. There is no automatic safety or road-access certification.
 
@@ -133,7 +133,7 @@ This is conflict protection and local recovery, not simultaneous collaborative e
 | Turn-by-turn cues, direct cycling-computer sync | Not current release capabilities |
 | Premium routes, race planning, sponsor connections, photo sales | Long-term ideas; no commerce or race-management implementation |
 
-The flyover is an accelerated preview, not navigation or a travel-time prediction. It uses map terrain tiles and therefore still has provider usage costs. It is separate from animated route-line gradients.
+The flyover is an accelerated preview, not navigation or a travel-time prediction. It uses map terrain tiles and therefore still has provider usage costs.
 
 Retki does not have Strava's activity-derived popularity/heatmap dataset. Routing depends on the configured engine and mapped network. There is no basis to promise worldwide routing quality identical to Strava, or guaranteed quiet/scenic roads.
 

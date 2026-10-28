@@ -14,7 +14,7 @@ func (store *PostgresStore) ListSchedules(ctx context.Context, userID, rideID st
 		       COALESCE(schedules.starts_on::text, ''), COALESCE(schedules.ends_on::text, ''),
 		       COALESCE(to_char(schedules.start_time, 'HH24:MI'), ''), schedules.timezone, schedules.active,
 		       schedules.meetup_name, schedules.meetup_address, schedules.meetup_latitude, schedules.meetup_longitude,
-		       schedules.ride_types, schedules.drop_policy, schedules.pace_kmh, schedules.distance_km,
+		       schedules.ride_types, schedules.drop_policy, schedules.distance_km,
 		       schedules.elevation_m, schedules.notes
 		FROM ride_schedules schedules
 		JOIN rides ON rides.id = schedules.ride_id
@@ -42,10 +42,10 @@ func (store *PostgresStore) CreateSchedule(ctx context.Context, userID, rideID s
 		INSERT INTO ride_schedules (
 			ride_id, route_id, name, day_of_week, weeks_of_month, starts_on, ends_on, start_time, timezone,
 			active, meetup_name, meetup_address, meetup_latitude, meetup_longitude, ride_types, drop_policy,
-			pace_kmh, distance_km, elevation_m, notes
+			distance_km, elevation_m, notes
 		)
 		SELECT rides.id, route.id, $5, $6, $7, NULLIF($8, '')::date, NULLIF($9, '')::date,
-		       $10::time, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
+		       $10::time, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
 		FROM rides
 		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		LEFT JOIN saved_routes route
@@ -56,7 +56,7 @@ func (store *PostgresStore) CreateSchedule(ctx context.Context, userID, rideID s
 		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), name, day_of_week, weeks_of_month,
 		          COALESCE(starts_on::text, ''), COALESCE(ends_on::text, ''), COALESCE(to_char(start_time, 'HH24:MI'), ''),
 		          timezone, active, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
-		          ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+		          ride_types, drop_policy, distance_km, elevation_m, notes
 	`, scheduleArgs(userID, rideID, platformAdmin, input)...), &schedule)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Schedule{}, ErrForbidden
@@ -88,8 +88,8 @@ func (store *PostgresStore) UpdateSchedule(ctx context.Context, userID, rideID, 
 		    starts_on = NULLIF($9, '')::date, ends_on = NULLIF($10, '')::date,
 		    start_time = $11::time, timezone = $12, active = $13, meetup_name = $14,
 		    meetup_address = $15, meetup_latitude = $16, meetup_longitude = $17,
-		    ride_types = $18, drop_policy = $19, pace_kmh = $20, distance_km = $21,
-		    elevation_m = $22, notes = $23, updated_at = now()
+		    ride_types = $18, drop_policy = $19, distance_km = $20,
+		    elevation_m = $21, notes = $22, updated_at = now()
 		FROM rides
 		LEFT JOIN saved_routes route
 		  ON route.id = NULLIF($5, '')::uuid AND route.ride_id = rides.id AND route.deleted_at IS NULL
@@ -105,7 +105,7 @@ func (store *PostgresStore) UpdateSchedule(ctx context.Context, userID, rideID, 
 		          COALESCE(to_char(schedules.start_time, 'HH24:MI'), ''), schedules.timezone, schedules.active,
 		          schedules.meetup_name, schedules.meetup_address, schedules.meetup_latitude,
 		          schedules.meetup_longitude, schedules.ride_types, schedules.drop_policy,
-		          schedules.pace_kmh, schedules.distance_km, schedules.elevation_m, schedules.notes
+		          schedules.distance_km, schedules.elevation_m, schedules.notes
 	`, args...), &schedule)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Schedule{}, ErrForbidden
@@ -133,8 +133,7 @@ func (store *PostgresStore) UpdateSchedule(ctx context.Context, userID, rideID, 
         SET route_id=schedules.route_id,name=schedules.name,start_time=schedules.start_time,timezone=schedules.timezone,
             meetup_name=schedules.meetup_name,meetup_address=schedules.meetup_address,
             meetup_latitude=schedules.meetup_latitude,meetup_longitude=schedules.meetup_longitude,
-            ride_types=schedules.ride_types,drop_policy=schedules.drop_policy,pace_kmh=schedules.pace_kmh,
-            distance_km=schedules.distance_km,elevation_m=schedules.elevation_m,notes=schedules.notes,updated_at=now()
+            ride_types=schedules.ride_types,drop_policy=schedules.drop_policy,distance_km=schedules.distance_km,elevation_m=schedules.elevation_m,notes=schedules.notes,updated_at=now()
         FROM ride_schedules schedules
         WHERE schedules.id=$1 AND dates.schedule_id=schedules.id
           AND dates.inherits_schedule AND dates.ride_date>=CURRENT_DATE AND dates.deleted_at IS NULL
@@ -183,8 +182,7 @@ func scanSchedule(row pgx.Row, schedule *Schedule) error {
 	return row.Scan(&schedule.ID, &schedule.RideID, &schedule.RouteID, &schedule.Name, &schedule.DayOfWeek,
 		&schedule.WeeksOfMonth, &schedule.StartsOn, &schedule.EndsOn, &schedule.StartTime, &schedule.Timezone,
 		&schedule.Active, &schedule.MeetupName, &schedule.MeetupAddress, &schedule.MeetupLatitude,
-		&schedule.MeetupLongitude, &schedule.RideTypes, &schedule.DropPolicy, &schedule.PaceKMH,
-		&schedule.DistanceKM, &schedule.ElevationM, &schedule.Notes)
+		&schedule.MeetupLongitude, &schedule.RideTypes, &schedule.DropPolicy, &schedule.DistanceKM, &schedule.ElevationM, &schedule.Notes)
 }
 
 func scheduleArgs(userID, rideID string, platformAdmin bool, input ScheduleInput) []any {
@@ -194,8 +192,7 @@ func scheduleArgs(userID, rideID string, platformAdmin bool, input ScheduleInput
 func scheduleInputArgs(input ScheduleInput) []any {
 	return []any{input.RouteID, input.Name, input.DayOfWeek, input.WeeksOfMonth, input.StartsOn, input.EndsOn,
 		input.StartTime, input.Timezone, input.Active, input.MeetupName, input.MeetupAddress,
-		input.MeetupLatitude, input.MeetupLongitude, input.RideTypes, input.DropPolicy, input.PaceKMH,
-		input.DistanceKM, input.ElevationM, input.Notes}
+		input.MeetupLatitude, input.MeetupLongitude, input.RideTypes, input.DropPolicy, input.DistanceKM, input.ElevationM, input.Notes}
 }
 
 func materializeSchedule(ctx context.Context, tx pgx.Tx, scheduleID string) error {
@@ -220,11 +217,11 @@ func materializeSchedule(ctx context.Context, tx pgx.Tx, scheduleID string) erro
 		INSERT INTO ride_dates (
 			ride_id, route_id, schedule_id, inherits_schedule, ride_date, name, start_time, timezone,
 			status, meetup_name, meetup_address, meetup_latitude, meetup_longitude, ride_types,
-			drop_policy, pace_kmh, distance_km, elevation_m, notes
+			drop_policy, distance_km, elevation_m, notes
 		)
 		SELECT ride_id, route_id, id, true, occurrence_date, name, start_time, timezone,
 		       'scheduled', meetup_name, meetup_address, meetup_latitude, meetup_longitude, ride_types,
-		       drop_policy, pace_kmh, distance_km, elevation_m, notes
+		       drop_policy, distance_km, elevation_m, notes
 		FROM candidates
 		ON CONFLICT (schedule_id, ride_date)
 		WHERE schedule_id IS NOT NULL AND deleted_at IS NULL
@@ -265,11 +262,11 @@ func (store *PostgresStore) refreshScheduleHorizon(ctx context.Context) error {
 		INSERT INTO ride_dates (
 			ride_id, route_id, schedule_id, inherits_schedule, ride_date, name, start_time,
 			timezone, status, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
-			ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+			ride_types, drop_policy, distance_km, elevation_m, notes
 		)
 		SELECT ride_id, route_id, id, true, occurrence_date, name, start_time, timezone,
 		       'scheduled', meetup_name, meetup_address, meetup_latitude, meetup_longitude,
-		       ride_types, drop_policy, pace_kmh, distance_km, elevation_m, notes
+		       ride_types, drop_policy, distance_km, elevation_m, notes
 		FROM candidates
 		ON CONFLICT (schedule_id, ride_date)
 		WHERE schedule_id IS NOT NULL AND deleted_at IS NULL

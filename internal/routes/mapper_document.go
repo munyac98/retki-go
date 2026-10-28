@@ -319,8 +319,11 @@ func validMapperStyle(value any) bool {
 	if !ok {
 		return false
 	}
-	if style["color"] != nil {
-		c, ok := style["color"].(string)
+	for _, key := range []string{"color", "casingColor"} {
+		if style[key] == nil {
+			continue
+		}
+		c, ok := style[key].(string)
 		if !ok || !routeGuideColor.MatchString(c) {
 			return false
 		}

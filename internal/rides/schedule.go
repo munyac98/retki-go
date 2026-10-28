@@ -24,7 +24,6 @@ type Schedule struct {
 	MeetupLongitude *float64 `json:"meetupLongitude,omitempty"`
 	RideTypes       []string `json:"rideTypes"`
 	DropPolicy      string   `json:"dropPolicy"`
-	PaceKMH         *float64 `json:"paceKmh,omitempty"`
 	DistanceKM      *float64 `json:"distanceKm,omitempty"`
 	ElevationM      *int     `json:"elevationM,omitempty"`
 	Notes           string   `json:"notes"`
@@ -46,7 +45,6 @@ type ScheduleInput struct {
 	MeetupLongitude *float64 `json:"meetupLongitude"`
 	RideTypes       []string `json:"rideTypes"`
 	DropPolicy      string   `json:"dropPolicy"`
-	PaceKMH         *float64 `json:"paceKmh"`
 	DistanceKM      *float64 `json:"distanceKm"`
 	ElevationM      *int     `json:"elevationM"`
 	Notes           string   `json:"notes"`
@@ -111,8 +109,7 @@ func normalizeScheduleInput(input ScheduleInput) (ScheduleInput, error) {
 		Date: "2000-01-01", Name: input.Name, StartTime: input.StartTime, Timezone: input.Timezone,
 		Status: "scheduled", MeetupName: input.MeetupName, MeetupAddress: input.MeetupAddress,
 		MeetupLatitude: input.MeetupLatitude, MeetupLongitude: input.MeetupLongitude,
-		RideTypes: input.RideTypes, DropPolicy: input.DropPolicy, PaceKMH: input.PaceKMH,
-		DistanceKM: input.DistanceKM, ElevationM: input.ElevationM, Notes: input.Notes,
+		RideTypes: input.RideTypes, DropPolicy: input.DropPolicy, DistanceKM: input.DistanceKM, ElevationM: input.ElevationM, Notes: input.Notes,
 	})
 	if err != nil || input.DayOfWeek < 0 || input.DayOfWeek > 6 {
 		return ScheduleInput{}, ErrInvalidInput
@@ -121,6 +118,9 @@ func normalizeScheduleInput(input ScheduleInput) (ScheduleInput, error) {
 	input.MeetupName, input.MeetupAddress = details.MeetupName, details.MeetupAddress
 	input.RideTypes, input.DropPolicy, input.Notes = details.RideTypes, details.DropPolicy, details.Notes
 
+	if input.WeeksOfMonth == nil {
+		input.WeeksOfMonth = []int16{}
+	}
 	seenWeeks := make(map[int16]bool, len(input.WeeksOfMonth))
 	for _, week := range input.WeeksOfMonth {
 		if week < 1 || week > 5 || seenWeeks[week] {

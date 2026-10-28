@@ -139,7 +139,7 @@ func TestListPublicNormalizesDiscoveryFilters(t *testing.T) {
 	_, err := service.ListPublic(context.Background(), PublicFilter{
 		Query:     `  100%_gravel  `,
 		RideTypes: []string{"ROAD", "MTB", "road"}, Days: []int16{3, 3},
-		DropPolicies: []string{"NO_DROP"}, Paces: []string{"Steady"}, Distances: []string{"short"},
+		DropPolicies: []string{"NO_DROP"}, Distances: []string{"short"},
 		TimeWindows: []string{"early_morning"}, Latitude: &latitude, Longitude: &longitude,
 	})
 	if err != nil {
@@ -163,7 +163,6 @@ func TestListPublicRejectsInvalidDiscoveryFilters(t *testing.T) {
 	for _, filter := range []PublicFilter{
 		{RideTypes: []string{"track"}},
 		{Days: []int16{7}},
-		{Paces: []string{"sendy"}},
 		{Latitude: &latitude},
 		{Offset: -1},
 		{Latitude: rideFloatPointer(math.NaN()), Longitude: rideFloatPointer(-79)},
@@ -226,14 +225,14 @@ func TestCreateDateValidatesRideDetails(t *testing.T) {
 	store := &rideStoreStub{}
 	service := NewService(store)
 	latitude, longitude := 43.2527, -79.8711
-	pace, distance := 28.5, 62.4
+	distance := 62.4
 	elevation := 740
 	valid := DateInput{
 		Date: "2026-09-16", Name: "Mixed ride", StartTime: "06:15",
 		Timezone: "America/Toronto", Status: "scheduled",
 		RideTypes: []string{" Gravel ", "ROAD"}, DropPolicy: "no_drop",
 		MeetupLatitude: &latitude, MeetupLongitude: &longitude,
-		PaceKMH: &pace, DistanceKM: &distance, ElevationM: &elevation,
+		DistanceKM: &distance, ElevationM: &elevation,
 	}
 	if _, err := service.CreateDate(context.Background(), "user", "ride", valid, false); err != nil {
 		t.Fatalf("CreateDate() error = %v", err)
@@ -243,12 +242,10 @@ func TestCreateDateValidatesRideDetails(t *testing.T) {
 	}
 
 	invalidLatitude := 91.0
-	invalidPace := 101.0
 	for _, input := range []DateInput{
 		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", RideTypes: []string{"track"}},
 		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", RideTypes: []string{"road", "road"}},
 		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", DropPolicy: "maybe"},
-		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", PaceKMH: &invalidPace},
 		{Date: "2026-09-16", Name: "Ride", StartTime: "06:15", Timezone: "America/Toronto", Status: "scheduled", MeetupLatitude: &invalidLatitude},
 	} {
 		if _, err := service.CreateDate(context.Background(), "user", "ride", input, false); !errors.Is(err, ErrInvalidInput) {
