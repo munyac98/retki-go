@@ -1,3 +1,4 @@
+import {bindVariantTabs} from "./variant-tabs";
 import {bindPanelDrag,compactMapLayout} from './panel-drag';
 import {Marker,Popup,LngLatBounds} from './mapbox-global';
 import {variantName} from "./variant-name";
@@ -37,6 +38,7 @@ if (container && payload) {
         const detailsPanel=document.getElementById('public-route-details');
         const disposePanelDrag=detailsPanel?bindPanelDrag(detailsPanel,'.public-route-details__header',()=>detailsPanel.parentElement!.getBoundingClientRect()):undefined;
         let profileControls:ProfileControls|undefined;
+        let disposeVariantTabs = () => {};
         let mapClimbs:ReturnType<typeof bindMapSlopes>|null=null,mapDescents:ReturnType<typeof bindMapSlopes>|null=null;
         let showMapClimbs=false,showMapDescents=false;
 
@@ -87,7 +89,7 @@ if (container && payload) {
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -213,8 +215,9 @@ if (container && payload) {
             const panel = document.getElementById('public-route-details');
             const panelWidth = panel && !panel.hidden ? panel.getBoundingClientRect().width : 0;
             const compact=compactMapLayout();
-            const right = compact?40:Math.min(panelWidth + 80, map.getContainer().clientWidth * .48);
-            map.fitBounds(bounds, { padding: {top:48,bottom:compact&&panel&&!panel.hidden?panel.getBoundingClientRect().height+16:48,left:40,right:Math.max(48,right)}, maxZoom: 15, duration: 400, retainPadding:false });
+            const landscape = compact && window.innerWidth > window.innerHeight && window.innerHeight <= 500;
+            const right = compact&&!landscape?40:Math.min(panelWidth + 80, map.getContainer().clientWidth * .48);
+            map.fitBounds(bounds, { padding: {top:48,bottom:compact&&!landscape&&panel&&!panel.hidden?panel.getBoundingClientRect().height+16:48,left:40,right:Math.max(48,right)}, maxZoom: 15, duration: 400, retainPadding:false });
             renderDetails();
         };
         const showDetails = (next: typeof details) => {
@@ -224,6 +227,7 @@ if (container && payload) {
             popup?.remove();
             if (wasInspecting && map) { map.stop(); session.fitToRoute(); }
             renderProfile();
+            if(next && compactMapLayout() && window.innerHeight<=500 && container.getBoundingClientRect().top<0)container.scrollIntoView({block:'start',behavior:'instant'});
         };
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape') { if(details) showDetails(null); popup?.remove(); }
@@ -283,6 +287,7 @@ if (container && payload) {
             const body=document.createElement('div');body.className='public-route-details__body';body.hidden=collapsed;body.append(...(note.textContent?[note]:[]),...(items.length?[list]:[]));panel.replaceChildren(header,body);
         };
         const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-public-variant]')];
+        disposeVariantTabs = bindVariantTabs(links[0]?.parentElement ?? null);
         const update = (id: string) => {
             const meta = variants.find((v: any) => v.id === id);
             if (!meta || !raw.variants?.some((v: any) => v.id === id))

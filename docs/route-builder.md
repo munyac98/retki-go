@@ -347,5 +347,10 @@ sheet instead of stacking both over the map. Drag its header to move it, or use
 its minimize/expand and close controls. A focused header also moves with arrow
 keys; Home resets its position. Public climb/descent details support the same
 movement and minimization. Ride dates are collapsed until opened, and paging
-preserves their open state. Short touch-screen landscape layouts use compact
-controls as well.
+preserves their open state. Elevation tools have visible labels in their own
+horizontally scrollable row and 44 px touch targets. Edit and Save share one
+compact row when the drawer is closed. In short landscape layouts, settings use
+a full-height side panel; the elevation workspace moves beside it, and map
+framing leaves room for the panel. Public landscape inspectors sit beside the
+selected hill, and opening them brings an offscreen map back into view. Browser
+safe-area insets are included in the builder's fixed controls.

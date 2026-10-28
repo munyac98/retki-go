@@ -1,3 +1,4 @@
+import {bindVariantTabs} from "../../variant-tabs";
 import {variantName} from "../../variant-name";
 import {routeContextActions,routeContextTitle,type RouteAction} from './route-context-actions';
 import {buildRouteOverlays} from "./route-overlays";
@@ -95,6 +96,8 @@ export function RouteBuilder({
   useEditorHistoryShortcuts(editor);
   const [name, setName] = useState(route.name);
   const [drawerCollapsed,setDrawerCollapsed]=useState(true);
+  const variantTabs = useRef<HTMLDivElement>(null);
+  useEffect(() => bindVariantTabs(variantTabs.current), [route.variants?.length]);
   const [mapOptionsOpen,setMapOptionsOpen]=useState(false);
   useEffect(()=>{
     if(!mapOptionsOpen)return;
@@ -327,7 +330,7 @@ export function RouteBuilder({
             </button>
           </div>
           {(route.variants?.length ?? 0) > 0 && (
-            <div className="variant-map-tabs" aria-label="Active route variant">
+            <div ref={variantTabs} className="variant-map-tabs" aria-label="Active route variant">
               {route.variants?.map((variant, index) => (
                 <button
                   key={variant.id}

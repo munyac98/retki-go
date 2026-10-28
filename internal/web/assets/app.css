@@ -853,3 +853,30 @@ fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; pad
 @media (pointer:coarse) {
  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: 16px; }
 }
+
+/* Public ride pages put the map ahead of page furniture on small screens. */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+ .site-frame:has(> .ride-head) { padding-top: 16px; }
+ .site-frame:has(> .ride-head) > .crumbs { margin-bottom: 8px; font-size: 12px; }
+ .ride-head { margin-bottom: 14px; }
+ .ride-head .eyebrow { margin-bottom: 4px; font-size: 10px; }
+ .ride-head h1 { font-size: 24px; line-height: 1.2; }
+ .ride-head__description { margin-top: 6px; font-size: 13px; line-height: 1.45; }
+ .ride-main { gap: 12px; }
+ .public-route-options { padding: 6px; gap: 4px; }
+ .public-route-options a { max-width: 64vw; padding: 8px 10px; min-height: 52px; font-size: 13px; }
+ .public-route-options a small { font-size: 11px; }
+ .ride-route #public-route-map { height: clamp(300px, 48dvh, 430px); min-height: 300px; }
+ .public-route-details__header { gap: 8px; }
+ .public-route-details .public-route-details__close { min-width: 44px; width: 44px; min-height: 44px; }
+ .public-route-details button { min-height: 52px; }
+ .public-route-stage .public-route-details { max-height: 42%; width: min(320px, calc(100% - 16px)); bottom: 8px; right: 8px; padding: 8px; }
+ .public-route-details__body { max-height: 120px; }
+ .ride-dates__toggle, .ride-ticket__toggle { min-height: 52px; }
+ .public-route-legend { font-size: 11px; }
+ .ride-route__foot { padding: 10px 12px; font-size: 12px; }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+ .ride-route #public-route-map { height: 65dvh; min-height: 230px; }
+ .public-route-stage .public-route-details { top: 8px; bottom: auto; max-height: calc(100% - 16px); width: min(280px, 44%); }
+}

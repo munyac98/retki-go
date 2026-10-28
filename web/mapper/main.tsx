@@ -38,6 +38,10 @@ function fitPadding(){
  if(!compactMapLayout())return {top:90,right:90,bottom:45,left:drawer?drawer.right+40:440};
  const height=window.document.querySelector('.route-map-shell')?.getBoundingClientRect().height||window.innerHeight-120;
  const inspector=window.document.querySelector('.retki-climb-inspector, .retki-range-editor, .retki-section-manager')?.getBoundingClientRect();
+ if(window.innerWidth>window.innerHeight&&window.innerHeight<=500){
+  if(inspector?.height)return {top:60,right:inspector.width+20,bottom:28,left:24};
+  return {top:112,right:58,bottom:28,left:drawer?.height?drawer.right+16:24};
+ }
  const occupied=drawer&&drawer.height>0?drawer.height:inspector?.height||0;
  return {top:Math.min(148,height*.25),right:35,bottom:Math.min(occupied+24,height*.4),left:35};
 }

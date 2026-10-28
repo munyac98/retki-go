@@ -3268,20 +3268,43 @@ function fn(e, t, n) {
 	};
 }
 //#endregion
-//#region web/mapper/variant-name.ts
+//#region web/mapper/variant-tabs.ts
 function pn(e) {
+	if (!e) return () => {};
+	let t = 0, n = () => {
+		cancelAnimationFrame(t), t = requestAnimationFrame(() => {
+			let t = e.querySelector("[aria-current=\"true\"], [aria-pressed=\"true\"]");
+			if (!t) return;
+			let n = e.getBoundingClientRect(), r = t.getBoundingClientRect();
+			r.left < n.left + 6 ? e.scrollLeft += r.left - n.left - 6 : r.right > n.right - 6 && (e.scrollLeft += r.right - n.right + 6);
+		});
+	}, r = new ResizeObserver(n);
+	r.observe(e);
+	let i = new MutationObserver(n);
+	return i.observe(e, {
+		subtree: !0,
+		childList: !0,
+		attributes: !0,
+		attributeFilter: ["aria-current", "aria-pressed"]
+	}), n(), () => {
+		cancelAnimationFrame(t), r.disconnect(), i.disconnect();
+	};
+}
+//#endregion
+//#region web/mapper/variant-name.ts
+function mn(e) {
 	return e.replace(/^(?:[A-Z]\s*·\s*)+/, "").trim() || "Route option";
 }
-function mn(e, t) {
-	let n = pn(e).slice(0, 85), r = `${n} copy`, i = 2;
-	for (; t.some((e) => pn(e.name) === r);) r = `${n} copy ${i++}`;
+function hn(e, t) {
+	let n = mn(e).slice(0, 85), r = `${n} copy`, i = 2;
+	for (; t.some((e) => mn(e.name) === r);) r = `${n} copy ${i++}`;
 	return r;
 }
 //#endregion
 //#region web/mapper/surface-overlays.ts
-function hn(e, t) {
+function gn(e, t) {
 	return t.filter(Yt).flatMap((t) => {
-		let n = gn(e, t), r = yn(String(t.value));
+		let n = _n(e, t), r = bn(String(t.value));
 		return n ? [{
 			id: `surface:${t.id}`,
 			geometry: n,
@@ -3295,7 +3318,7 @@ function hn(e, t) {
 		}] : [];
 	});
 }
-function gn(e, t) {
+function _n(e, t) {
 	let r = e.segments.findIndex(({ id: e }) => e === t.start.segmentId), i = e.segments.findIndex(({ id: e }) => e === t.end.segmentId);
 	if (r === -1 || i < r) return;
 	let a = [];
@@ -3313,9 +3336,9 @@ function gn(e, t) {
 		coordinates: a
 	};
 }
-function _n(e) {
+function vn(e) {
 	return [...new Set(e.filter(Yt).map(({ value: e }) => Z(String(e)).key))].map((e) => {
-		let t = yn(e);
+		let t = bn(e);
 		return {
 			id: `surface:${e}`,
 			label: Z(e).label,
@@ -3324,11 +3347,11 @@ function _n(e) {
 		};
 	});
 }
-function vn(e) {
+function yn(e) {
 	let t = e.filter(Yt).length;
 	return t === 0 ? e.some((e) => e.value === "unknown") ? "Surfaces checked · some coverage unknown" : "Surfaces checked · no mapped unpaved spans" : `Surfaces checked · ${t} unpaved ${t === 1 ? "span" : "spans"}`;
 }
-function yn(e) {
+function bn(e) {
 	return {
 		color: Z(e).color,
 		decorationColor: "#451a03",
@@ -3337,7 +3360,7 @@ function yn(e) {
 }
 //#endregion
 //#region web/mapper/upstream/packages/renderer/src/marker-kinds.ts
-var bn = class {
+var xn = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
 	constructor(e = []) {
@@ -3365,7 +3388,7 @@ var bn = class {
 };
 //#endregion
 //#region web/mapper/route-legend.ts
-function xn(e) {
+function Sn(e) {
 	let t = /* @__PURE__ */ new Set([...e.sections.map(({ annotationTypeId: e }) => e), ...e.markers.map(({ annotationTypeId: e }) => e)]), n = e.annotationTypes.filter(({ id: e }) => t.has(e)).map(({ id: e, label: t, color: n, icon: r }) => ({
 		id: `type:${e}`,
 		label: t,
@@ -3379,14 +3402,14 @@ function xn(e) {
 	});
 	return n;
 }
-function Sn(e) {
-	let t = e.variants ?? [], n = t.findIndex(({ id: t }) => t === e.activeVariantId);
-	return n >= 0 ? pn(t[n].name || e.name) : e.name;
-}
 function Cn(e) {
+	let t = e.variants ?? [], n = t.findIndex(({ id: t }) => t === e.activeVariantId);
+	return n >= 0 ? mn(t[n].name || e.name) : e.name;
+}
+function wn(e) {
 	return e.style.color ?? "#285b4d";
 }
-var wn = new bn([
+var Tn = new xn([
 	$("regroup", "Regroup", "Ride", "R", "#0f766e", "Wait here so the group can come back together.", [{
 		key: "waitMinutes",
 		label: "Maximum wait (minutes)",
@@ -3457,7 +3480,7 @@ function $(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region web/mapper/route-renderer.ts
-function Tn(e) {
+function En(e) {
 	return new At({
 		decorativePatterns: !1,
 		style: kt.outdoors,
@@ -3473,4 +3496,4 @@ function Tn(e) {
 	});
 }
 //#endregion
-export { d as $, Mt as A, D as B, Wt as C, Lt as D, Kt as E, oe as F, x as G, T as H, S as I, _ as J, te as K, w as L, L as M, pe as N, Xt as O, P, m as Q, k as R, Yt as S, qt as T, ae as U, O as V, ie as W, g as X, v as Y, h as Z, on as _, Cn as a, Pt as b, vn as c, fn as d, f as et, dn as f, an as g, sn as h, Sn as i, kt as j, Ft as k, mn as l, ln as m, wn as n, c as nt, _n as o, un as p, ee as q, xn as r, hn as s, Tn as t, l as tt, pn as u, rn as v, It as w, Jt as x, tn as y, C as z };
+export { m as $, Ft as A, C as B, Yt as C, Kt as D, qt as E, P as F, ie as G, O as H, oe as I, ee as J, x as K, S as L, kt as M, L as N, Lt as O, pe as P, h as Q, w as R, Jt as S, It as T, T as U, D as V, ae as W, v as X, _ as Y, g as Z, an as _, wn as a, tn as b, yn as c, pn as d, d as et, fn as f, sn as g, ln as h, Cn as i, Mt as j, Xt as k, hn as l, un as m, Tn as n, l as nt, vn as o, dn as p, te as q, Sn as r, c as rt, gn as s, En as t, f as tt, mn as u, on as v, Wt as w, Pt as x, rn as y, k as z };

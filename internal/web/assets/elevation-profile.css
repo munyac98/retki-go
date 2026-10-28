@@ -45,3 +45,18 @@
 .elevation-profile__grade-legend i { display: inline-block; width: 14px; height: 6px; border-radius: 2px; }
 .route-profile-marker { pointer-events: none; }
 @media(max-width:760px) { .elevation-profile__grade-legend { justify-content: center; gap: 12px; font-size: 9px; } }
+
+/* Touch tools have their own row: readable names and full finger targets. */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+ .elevation-profile { height: 196px; grid-template-rows: 70px minmax(0, 1fr); padding: 8px 12px 6px; gap: 4px; }
+ .elevation-profile.is-grade { grid-template-rows: 70px 24px minmax(0, 1fr); }
+ .elevation-profile__header { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 18px 48px; gap: 4px 8px; }
+ .elevation-profile__title { font-size: 12px; }
+ .elevation-profile__totals { grid-column: 2; grid-row: 1; font-size: 11px; }
+ .elevation-profile__actions { grid-column: 1 / -1; grid-row: 2; align-self: stretch; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; touch-action: pan-x; }
+ .elevation-profile .elevation-profile__action { height: 44px; min-height: 44px; min-width: 44px; padding: 8px 10px; font-size: 12px; }
+ .elevation-profile__action span { display: inline; }
+ .elevation-profile__grade-legend { justify-content: flex-start; gap: 12px; overflow-x: auto; white-space: nowrap; }
+ .elevation-profile__grade-legend > span { flex: none; }
+ .elevation-profile__detail { top: 82px; max-width: calc(100% - 16px); font-size: 11px; }
+}
