@@ -10,6 +10,9 @@ Updated 2026-10-29. This pass reduces work, rather than adding another admin too
 - Settings: ride details and visibility. No date, repeat, route-library or access
   list queries. The same existing ownership checks still govern changes.
 - Organizers: only the access list is loaded, without dates/repeats/routes.
+- Date editor: status stays visible beside start time; timezone is separate. Existing
+  distance/climbing estimates open automatically when there is no mapped route.
+  Form columns align at the top instead of stretching select fields downward.
 - Schedule: retains repeats, month disclosures, one-off dates and route assignment.
   Route library retains search, filters and pagination.
 - Meetup/route-picker JavaScript loads only on schedule/date-edit pages that use

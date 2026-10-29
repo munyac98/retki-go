@@ -257,12 +257,21 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 				<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>
 					<div class="form-section">
 						<h2>Ride details</h2>
-						<label for="edit-date">Date</label>
-						<input id="edit-date" name="date" type="date" value={ date.Date.Format("2006-01-02") } required/>
-						<label for="edit-name">Title</label>
-						<input id="edit-name" name="name" value={ date.Name } maxlength="100" required/>
-						<label for="edit-start-time">Start time</label>
-						<input id="edit-start-time" name="start_time" type="time" value={ date.StartTime } required/>
+						<div class="console-form__grid">
+							<div class="form-row"><label for="edit-date">Date</label><input id="edit-date" name="date" type="date" value={ date.Date.Format("2006-01-02") } required/></div>
+							<div class="form-row"><label for="edit-name">Title</label><input id="edit-name" name="name" value={ date.Name } maxlength="100" required/></div>
+							<div class="form-row"><label for="edit-start-time">Start time</label><input id="edit-start-time" name="start_time" type="time" value={ date.StartTime } required/></div>
+							<div class="form-row"><label for="edit-status">Status</label>
+								<select id="edit-status" name="status">
+									<option value="scheduled" selected?={ date.Status == "scheduled" }>Scheduled</option>
+									<option value="cancelled" selected?={ date.Status == "cancelled" }>Cancelled</option>
+								</select>
+							</div>
+						</div>
+						<details class="form-options form-options--inline" open?={ errorMessage != "" }>
+							<summary>Timezone · { date.Timezone }</summary>
+							<div>@timezoneField("edit", date.Timezone)</div>
+						</details>
 					</div>
 					<div class="form-section">
 						<h2>Ride</h2>
@@ -283,25 +292,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 						<label for="notes">Notes</label>
 						<textarea id="notes" name="notes" maxlength="2000">{ date.Notes }</textarea>
 					</div>
-					<details class="form-options" open?={ errorMessage != "" }>
-						<summary>
-								<span>{ "Timezone and status · " + date.Timezone }</span>
-							if date.Status == "cancelled" {
-									<span class="status-pill status-pill--cancelled">Cancelled</span>
-								}
-						</summary>
-						<div class="console-form__grid">
-							@timezoneField("edit", date.Timezone)
-							<div class="form-row">
-								<label for="edit-status">Status</label>
-								<select id="edit-status" name="status">
-									<option value="scheduled" selected?={ date.Status == "scheduled" }>Scheduled</option>
-									<option value="cancelled" selected?={ date.Status == "cancelled" }>Cancelled</option>
-								</select>
-							</div>
-						</div>
-					</details>
-					<details class="form-options" open?={ errorMessage != "" }>
+					<details class="form-options" open?={ errorMessage != "" || (date.RouteID == "" && (date.DistanceKM != nil || date.ElevationM != nil)) }>
 						<summary>Distance without a mapped route</summary>
 						<div>
 							<p class="field-help">Optional estimates. An attached route supplies its own distance and climbing.</p>
