@@ -103,11 +103,11 @@ paved. If Mapbox Directions is enabled later, also test a route with more than
 Use the Render shell to run `/app/retki-migrate status` when investigating a
 migration issue. Never run development seeding against production.
 
-## First organizer account
+## First ride owner account
 
 Request a login code with your email and verify it using the production email.
 No development seed or database administrator account is needed. Any signed-in
-user can create a ride; its creator owns it and can invite organizers. New rides
+user can create a ride; its creator owns and manages it. There are no organizer invitations or shared-management roles. New rides
 start private. Add a date/start time/meeting point and a route if appropriate,
 then change visibility in **Settings**. Test an anonymous visit to the public
 link before sharing it. Do not enable `DEV_AUTH_BYPASS` or run `make seed` in

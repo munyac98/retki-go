@@ -39,13 +39,6 @@ func (store *rideStoreStub) ArchiveDate(_ context.Context, _, _, dateID string, 
 	store.archivedDateID = dateID
 	return nil
 }
-func (*rideStoreStub) AccessForUser(context.Context, string, string, bool) (Access, error) {
-	return Access{}, nil
-}
-func (*rideStoreStub) InviteManager(context.Context, string, string, string, bool) error { return nil }
-func (*rideStoreStub) RemoveManager(context.Context, string, string, string, bool) error { return nil }
-func (*rideStoreStub) CancelInvite(context.Context, string, string, string, bool) error  { return nil }
-func (*rideStoreStub) AcceptInvites(context.Context, string, string) error               { return nil }
 func (*rideStoreStub) ListDates(context.Context, string, string, bool) ([]RideDate, error) {
 	return nil, nil
 }

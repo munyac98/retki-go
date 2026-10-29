@@ -60,7 +60,7 @@ func Run(ctx context.Context, source, target *pgxpool.Pool, options Options) (Su
 	if err := worker.apply(ctx); err != nil {
 		return Summary{}, err
 	}
-	if options.Apply && !options.AllowLossy && (worker.summary.SkippedUnattachedRoutes > 0 || worker.summary.SkippedUnsupportedRoutes > 0) {
+	if options.Apply && !options.AllowLossy && (worker.summary.SkippedUnattachedRoutes > 0 || worker.summary.SkippedUnsupportedRoutes > 0 || worker.summary.SkippedManagerGrants > 0) {
 		return Summary{}, ErrLossyImport
 	}
 	encodedSummary, err := json.Marshal(worker.summary)
@@ -139,9 +139,7 @@ func (worker *importer) apply(ctx context.Context) error {
 	if err := worker.importRides(ctx); err != nil {
 		return err
 	}
-	if err := worker.importManagers(ctx); err != nil {
-		return err
-	}
+	worker.summary.SkippedManagerGrants = len(worker.data.Managers)
 	if err := worker.importSavedRoutes(ctx); err != nil {
 		return err
 	}
@@ -202,18 +200,6 @@ func (worker *importer) importRides(ctx context.Context) error {
 			return fmt.Errorf("import legacy group ride %d: %w", item.ID, err)
 		}
 		worker.summary.Rides++
-	}
-	return nil
-}
-
-func (worker *importer) importManagers(ctx context.Context) error {
-	for _, item := range worker.data.Managers {
-		if _, err := worker.tx.Exec(ctx, `
-			INSERT INTO ride_managers (ride_id, user_id, created_at) VALUES ($1, $2, $3)
-		`, stableID("ride", item.RideID), stableID("user", item.UserID), item.CreatedAt); err != nil {
-			return fmt.Errorf("import legacy ride manager %d/%d: %w", item.RideID, item.UserID, err)
-		}
-		worker.summary.Managers++
 	}
 	return nil
 }

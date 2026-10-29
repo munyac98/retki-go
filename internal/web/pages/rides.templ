@@ -191,33 +191,6 @@ templ rideRow(item rideOccurrence) {
 	</a>
 }
 
-templ Organizers() {
-	@publicPage("List your group ride", "Put your group ride on the map so riders nearby can find it. Listing is free, and riders don't need an account.", "organizers") {
-		<header class="page-head">
-			<div>
-				<p class="eyebrow">For organizers</p>
-				<h1>List your group ride</h1>
-				<p class="page-head__description">Put your ride on the map so riders nearby can find it. Listing is free, and riders don't need an account to see it.</p>
-			</div>
-			<a class="button" href="/login">List your ride</a>
-		</header>
-		<ul class="feature-cards">
-			<li>
-				<h2>Riders nearby can find it</h2>
-				<p>Your ride shows on the map and in search for anyone in the area, not just people already in your group chat.</p>
-			</li>
-			<li>
-				<h2>Change a date once</h2>
-				<p>Move a start time or cancel a ride, and the ride page and calendar feeds update for everyone.</p>
-			</li>
-			<li>
-				<h2>Share the route</h2>
-				<p>Upload a GPX file or draw the route on a map. Riders can preview it and download it to their bike computer.</p>
-			</li>
-		</ul>
-	}
-}
-
 func groupRideDays(publicRides []rides.PublicRide, horizon int) []rideDay {
 	start := today()
 	end := start.AddDate(0, 0, horizon)
@@ -374,7 +347,6 @@ templ placeCategoryFilter(view DiscoverView) {
 templ mapFooter() {
 	<footer class="map-footer">
 		<nav aria-label="Footer">
-			<a href="/organizers">Organizers</a>
 			<a href="/login">List your ride</a>
 		</nav>
 		<span>© { time.Now().Format("2006") } Retki</span>

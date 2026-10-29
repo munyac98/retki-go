@@ -34,7 +34,7 @@ Updated 2026-10-29. No remote push is authorized before gravel detection works.
   selections remain intact and overview counts are not capped. Unauthorized
   picker access and late responses were checked with temporary fixtures.
 - Existing database permission checks pass against the isolated test database
-  after migration 27. Go race/vet checks and the strict mapper type/unused-symbol
+  after migration 28. Go race/vet checks and the strict mapper type/unused-symbol
   check pass; the frontend lockfile rebuilds cleanly. The runtime dependency audit
   reports no known vulnerabilities.
 - A private local backup restored successfully into a disposable database, which

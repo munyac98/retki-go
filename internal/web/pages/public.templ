@@ -179,7 +179,7 @@ templ PublicRidePage(view PublicRideView) {
 							</ul>
 							}
 							if date.Notes != "" {
-								<blockquote class="ride-ticket__notes"><span>From the organizer</span><p>{ date.Notes }</p></blockquote>
+								<blockquote class="ride-ticket__notes"><span>Ride notes</span><p>{ date.Notes }</p></blockquote>
 							}
 						</div>
 					</details>
@@ -352,7 +352,7 @@ templ publicPage(title, description, current string) {
 							<a href="/places">Places</a>
 						</div>
 						<div>
-							<h2>Organizers</h2>
+							<h2>Your rides</h2>
 							<a href="/login">List your ride</a>
 						</div>
 					</nav>
@@ -410,7 +410,6 @@ templ siteHeader(current string) {
 			<nav class="site-nav" aria-label="Primary">
 				@navLink("/", "Rides", current == "discover")
 				@navLink("/places", "Places", current == "places")
-				@navLink("/organizers", "Organizers", current == "organizers")
 			</nav>
 			<div class="site-header__actions">
 				if signedIn(ctx) {
@@ -425,7 +424,6 @@ templ siteHeader(current string) {
 				<nav aria-label="Menu">
 					<a href="/" aria-current={ currentAttr(current == "discover") }>Rides</a>
 					<a href="/places" aria-current={ currentAttr(current == "places") }>Places</a>
-					<a href="/organizers" aria-current={ currentAttr(current == "organizers") }>Organizers</a>
 					if signedIn(ctx) {
 						<a href="/manage">Your rides</a>
 					} else {

@@ -18,9 +18,8 @@ func (store *PostgresStore) ListSchedules(ctx context.Context, userID, rideID st
 		       schedules.elevation_m, schedules.notes
 		FROM ride_schedules schedules
 		JOIN rides ON rides.id = schedules.ride_id
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL AND schedules.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($3 OR rides.owner_id = $1)
 		ORDER BY schedules.day_of_week, schedules.start_time, lower(schedules.name), schedules.id
 		LIMIT 200
 	`, userID, rideID, platformAdmin)
@@ -47,11 +46,10 @@ func (store *PostgresStore) CreateSchedule(ctx context.Context, userID, rideID s
 		SELECT rides.id, route.id, $5, $6, $7, NULLIF($8, '')::date, NULLIF($9, '')::date,
 		       $10::time, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
 		FROM rides
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		LEFT JOIN saved_routes route
 		  ON route.id = NULLIF($4, '')::uuid AND route.ride_id = rides.id AND route.deleted_at IS NULL
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($3 OR rides.owner_id = $1)
 		  AND ($4 = '' OR route.id IS NOT NULL)
 		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), name, day_of_week, weeks_of_month,
 		          COALESCE(starts_on::text, ''), COALESCE(ends_on::text, ''), COALESCE(to_char(start_time, 'HH24:MI'), ''),
@@ -95,9 +93,7 @@ func (store *PostgresStore) UpdateSchedule(ctx context.Context, userID, rideID, 
 		  ON route.id = NULLIF($5, '')::uuid AND route.ride_id = rides.id AND route.deleted_at IS NULL
 		WHERE schedules.id = $3 AND schedules.ride_id = $2 AND rides.id = $2
 		  AND schedules.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 		  AND ($5 = '' OR route.id IS NOT NULL)
 		RETURNING schedules.id::text, schedules.ride_id::text, COALESCE(schedules.route_id::text, ''),
 		          schedules.name, schedules.day_of_week, schedules.weeks_of_month,
@@ -162,9 +158,7 @@ func (store *PostgresStore) ArchiveSchedule(ctx context.Context, userID, rideID,
 		FROM rides
 		WHERE schedules.id = $3 AND schedules.ride_id = $2 AND rides.id = $2
 		  AND schedules.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 	`, userID, rideID, scheduleID, platformAdmin)); err != nil {
 		return err
 	}

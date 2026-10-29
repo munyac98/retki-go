@@ -9,7 +9,8 @@ Updated 2026-10-29. This pass reduces work, rather than adding another admin too
   and its route-count query; repeats are no longer fetched for this page.
 - Settings: ride details and visibility. No date, repeat, route-library or access
   list queries. The same existing ownership checks still govern changes.
-- Organizers: only the access list is loaded, without dates/repeats/routes.
+- Organizer invitations, access lists and shared-management roles have been removed.
+  Ride owners and platform administrators retain management access.
 - Date editor: status stays visible beside start time; timezone is separate. Existing
   distance/climbing estimates open automatically when there is no mapped route.
   Form columns align at the top instead of stretching select fields downward.
@@ -28,3 +29,8 @@ collapsing changes presentation, not this database limit.
 The application remains one Go service with PostgreSQL and Redis-compatible rate
 limits. See [hosting](hosting.md) for cost assumptions and provider decisions;
 launch setup does not require Terraform or a separate frontend deployment.
+
+Migration 28 drops retired invitation/grant tables. It leaves rides, routes, dates
+and accounts intact. Rolling it back recreates empty access tables; it does not
+restore retired grants. Legacy import reports source grants as skipped and needs
+its existing `--allow-lossy` opt-in to apply an import containing them.

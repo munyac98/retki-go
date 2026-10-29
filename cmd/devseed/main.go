@@ -36,10 +36,6 @@ SET name = EXCLUDED.name, city = EXCLUDED.city, description = EXCLUDED.descripti
     visibility = EXCLUDED.visibility, published_at = EXCLUDED.published_at,
     deleted_at = NULL, updated_at = now();
 
-INSERT INTO ride_managers (ride_id, user_id)
-VALUES ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003')
-ON CONFLICT DO NOTHING;
-
 INSERT INTO saved_routes
   (id, ride_id, created_by, name, ride_type, source_type, geometry, distance_m, elevation_gain_m)
 VALUES
@@ -111,7 +107,7 @@ func main() {
 	fmt.Println("Development data ready")
 	fmt.Println("  admin@example.test   platform administrator")
 	fmt.Println("  owner@example.test   owns three rides")
-	fmt.Println("  manager@example.test manages Breakfast Cycling Club")
+	fmt.Println("  manager@example.test is a regular account with no shared ride access")
 	fmt.Println("  empty@example.test   has an empty workspace")
 	fmt.Println("Request a sign-in code and read it from the application log.")
 }

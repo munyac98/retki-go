@@ -23,10 +23,8 @@ func (store *PostgresStore) ListForUser(ctx context.Context, userID string, plat
 		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description,
 		       rides.visibility, rides.published_at IS NOT NULL, rides.owner_id = $1
 		FROM rides
-		LEFT JOIN ride_managers
-		  ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.deleted_at IS NULL
-		  AND ($2 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($2 OR rides.owner_id = $1)
 		ORDER BY rides.updated_at DESC, rides.id
 		LIMIT 200
 	`, userID, platformAdmin)
@@ -195,7 +193,6 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 		    (rides.visibility IN ('public', 'unlisted') AND rides.published_at IS NOT NULL)
 		    OR $3
 		    OR rides.owner_id = NULLIF($2, '')::uuid
-		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = NULLIF($2, '')::uuid)
 		  )
 	`, rideSlug, viewerID, platformAdmin).Scan(
 		&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description,
@@ -257,12 +254,10 @@ func (store *PostgresStore) GetForUser(ctx context.Context, userID, rideID strin
 		SELECT rides.id::text, rides.name, rides.slug, rides.city, rides.description,
 		       rides.visibility, rides.published_at IS NOT NULL, rides.owner_id = $1
 		FROM rides
-		LEFT JOIN ride_managers
-		  ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE (rides.id = CASE WHEN $2 ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN $2::uuid ELSE NULL END
 		       OR rides.slug = $2)
 		  AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($3 OR rides.owner_id = $1)
 	`, userID, rideID, platformAdmin).Scan(
 		&ride.ID, &ride.Name, &ride.Slug, &ride.City, &ride.Description, &ride.Visibility, &ride.Published, &ride.Owner,
 	)
@@ -283,9 +278,7 @@ func (store *PostgresStore) Update(ctx context.Context, userID, rideID string, i
 		    END,
 		    updated_at = now()
 		WHERE id = $2 AND deleted_at IS NULL
-		  AND ($3 OR owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($3 OR owner_id = $1)
 		RETURNING id::text, name, slug, city, description, visibility,
 		          published_at IS NOT NULL, owner_id = $1
 	`, userID, rideID, platformAdmin, input.Name, input.City, input.Description, input.Visibility).Scan(
@@ -305,148 +298,6 @@ func (store *PostgresStore) Archive(ctx context.Context, userID, rideID string, 
 	`, userID, rideID, platformAdmin))
 }
 
-func (store *PostgresStore) AccessForUser(ctx context.Context, requesterID, rideID string, platformAdmin bool) (Access, error) {
-	var access Access
-	err := store.pool.QueryRow(ctx, `
-		SELECT owner.email
-		FROM rides
-		JOIN users owner ON owner.id = rides.owner_id
-		WHERE rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1)
-	`, requesterID, rideID, platformAdmin).Scan(&access.OwnerEmail)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Access{}, ErrForbidden
-	}
-	if err != nil {
-		return Access{}, err
-	}
-
-	managerRows, err := store.pool.Query(ctx, `
-		SELECT users.id::text, users.email
-		FROM ride_managers
-		JOIN users ON users.id = ride_managers.user_id
-		WHERE ride_managers.ride_id = $1 AND users.deleted_at IS NULL
-		ORDER BY lower(users.email)
-		LIMIT 200
-	`, rideID)
-	if err != nil {
-		return Access{}, err
-	}
-	defer managerRows.Close()
-	for managerRows.Next() {
-		var manager Manager
-		if err := managerRows.Scan(&manager.UserID, &manager.Email); err != nil {
-			return Access{}, err
-		}
-		access.Managers = append(access.Managers, manager)
-	}
-	if err := managerRows.Err(); err != nil {
-		return Access{}, err
-	}
-
-	inviteRows, err := store.pool.Query(ctx, `
-		SELECT id::text, email
-		FROM ride_manager_invites
-		WHERE ride_id = $1 AND accepted_at IS NULL
-		ORDER BY lower(email)
-		LIMIT 200
-	`, rideID)
-	if err != nil {
-		return Access{}, err
-	}
-	defer inviteRows.Close()
-	for inviteRows.Next() {
-		var invite PendingInvite
-		if err := inviteRows.Scan(&invite.ID, &invite.Email); err != nil {
-			return Access{}, err
-		}
-		access.PendingInvites = append(access.PendingInvites, invite)
-	}
-	return access, inviteRows.Err()
-}
-
-func (store *PostgresStore) InviteManager(ctx context.Context, requesterID, rideID, email string, platformAdmin bool) error {
-	tx, err := store.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	var ownerID string
-	err = tx.QueryRow(ctx, `
-		SELECT owner_id::text FROM rides
-		WHERE id = $2 AND deleted_at IS NULL AND ($3 OR owner_id = $1)
-	`, requesterID, rideID, platformAdmin).Scan(&ownerID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrForbidden
-	}
-	if err != nil {
-		return err
-	}
-
-	var userID string
-	err = tx.QueryRow(ctx, `SELECT id::text FROM users WHERE lower(email) = lower($1) AND deleted_at IS NULL`, email).Scan(&userID)
-	if err == nil {
-		if userID == ownerID {
-			return ErrInvalidInput
-		}
-		_, err = tx.Exec(ctx, `
-			INSERT INTO ride_managers (ride_id, user_id) VALUES ($1, $2)
-			ON CONFLICT DO NOTHING
-		`, rideID, userID)
-	} else if errors.Is(err, pgx.ErrNoRows) {
-		_, err = tx.Exec(ctx, `
-			INSERT INTO ride_manager_invites (ride_id, email, invited_by)
-			VALUES ($1, $2, $3)
-			ON CONFLICT (ride_id, lower(email)) WHERE accepted_at IS NULL DO NOTHING
-		`, rideID, email, requesterID)
-	}
-	if err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-func (store *PostgresStore) RemoveManager(ctx context.Context, requesterID, rideID, managerID string, platformAdmin bool) error {
-	return affectedOrForbidden(store.pool.Exec(ctx, `
-		DELETE FROM ride_managers
-		USING rides
-		WHERE ride_managers.ride_id = rides.id
-		  AND rides.id = $2
-		  AND ride_managers.user_id = $3
-		  AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1)
-	`, requesterID, rideID, managerID, platformAdmin))
-}
-
-func (store *PostgresStore) CancelInvite(ctx context.Context, requesterID, rideID, inviteID string, platformAdmin bool) error {
-	return affectedOrForbidden(store.pool.Exec(ctx, `
-		DELETE FROM ride_manager_invites
-		USING rides
-		WHERE ride_manager_invites.ride_id = rides.id
-		  AND rides.id = $2
-		  AND ride_manager_invites.id = $3
-		  AND ride_manager_invites.accepted_at IS NULL
-		  AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1)
-	`, requesterID, rideID, inviteID, platformAdmin))
-}
-
-func (store *PostgresStore) AcceptInvites(ctx context.Context, userID, email string) error {
-	_, err := store.pool.Exec(ctx, `
-		WITH accepted AS (
-			UPDATE ride_manager_invites
-			SET accepted_at = now()
-			WHERE lower(email) = lower($2) AND accepted_at IS NULL
-			RETURNING ride_id
-		)
-		INSERT INTO ride_managers (ride_id, user_id)
-		SELECT ride_id, $1 FROM accepted
-		ON CONFLICT DO NOTHING
-	`, userID, email)
-	return err
-}
-
 func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string, platformAdmin bool) ([]RideDate, error) {
 	rows, err := store.pool.Query(ctx, `
 		SELECT dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
@@ -455,9 +306,8 @@ func (store *PostgresStore) ListDates(ctx context.Context, userID, rideID string
 		       dates.ride_types, dates.drop_policy, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		JOIN rides ON rides.id = dates.ride_id
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($3 OR rides.owner_id = $1)
 		ORDER BY dates.ride_date, dates.start_time, dates.id
 		LIMIT 500
 	`, userID, rideID, platformAdmin)
@@ -476,9 +326,8 @@ func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID strin
 		)
 		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
 		FROM rides
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($3 OR rides.owner_id = $1)
 		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), ride_date, name, to_char(start_time, 'HH24:MI'),
 		          timezone, status, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
 		          ride_types, drop_policy, distance_km, elevation_m, notes
@@ -501,9 +350,8 @@ func (store *PostgresStore) GetDate(ctx context.Context, userID, rideID, dateID 
 		       dates.ride_types, dates.drop_policy, dates.distance_km, dates.elevation_m, dates.notes
 		FROM ride_dates dates
 		JOIN rides ON rides.id = dates.ride_id
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND dates.id = $3 AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($4 OR rides.owner_id = $1)
 	`, userID, rideID, dateID, platformAdmin)
 	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -524,9 +372,7 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 		FROM rides
 		WHERE dates.id = $3 AND dates.ride_id = $2 AND rides.id = $2
 		  AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 		RETURNING dates.id::text, dates.ride_id::text, COALESCE(dates.route_id::text, ''), dates.ride_date, dates.name,
 		          to_char(dates.start_time, 'HH24:MI'), dates.timezone, dates.status,
 		          dates.meetup_name, dates.meetup_address, dates.meetup_latitude, dates.meetup_longitude,
@@ -551,9 +397,7 @@ func (store *PostgresStore) ArchiveDate(ctx context.Context, userID, rideID, dat
 		FROM rides
 		WHERE dates.id = $3 AND dates.ride_id = $2 AND rides.id = $2
 		  AND dates.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 	`, userID, rideID, dateID, platformAdmin))
 }
 

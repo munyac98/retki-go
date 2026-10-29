@@ -70,7 +70,7 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 	}
 	email := auth.NormalizeEmail(request.FormValue("email"))
 	if handlers.devAuthBypass {
-		user, token, err := handlers.service.DevelopmentLogin(request.Context(), email)
+		_, token, err := handlers.service.DevelopmentLogin(request.Context(), email)
 		if errors.Is(err, auth.ErrInvalidEmail) {
 			handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address."))
 			return
@@ -79,9 +79,6 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 			handlers.logError(request, "development login", err)
 			handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly."))
 			return
-		}
-		if err := handlers.rideService.AcceptInvites(request.Context(), user.ID, user.Email); err != nil {
-			handlers.logError(request, "accept ride invitations", err)
 		}
 		handlers.setSessionCookie(response, token)
 		http.Redirect(response, request, "/manage", http.StatusSeeOther)
@@ -136,7 +133,7 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		handlers.render(response, request, http.StatusTooManyRequests, pages.VerifyLogin(email, "Too many incorrect attempts. Wait a few minutes, then request a new code."))
 		return
 	}
-	user, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
+	_, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
 	if errors.Is(err, auth.ErrInvalidCode) {
 		handlers.render(response, request, http.StatusUnprocessableEntity, pages.VerifyLogin(email, "That code is invalid or has expired."))
 		return
@@ -145,9 +142,6 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		handlers.logError(request, "verify login code", err)
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.VerifyLogin(email, "Sign-in is temporarily unavailable. Try again shortly."))
 		return
-	}
-	if err := handlers.rideService.AcceptInvites(request.Context(), user.ID, user.Email); err != nil {
-		handlers.logError(request, "accept ride invitations", err)
 	}
 	handlers.resetLimits(request.Context(),
 		limitCheck{scope: "verify:client", identifier: clientID},
@@ -986,52 +980,6 @@ func (handlers authHandlers) renderRideDateError(response http.ResponseWriter, r
 		date.DistanceKM, date.ElevationM = input.DistanceKM, input.ElevationM
 	}
 	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RideDateEditor(ride.Name, date, routes, handlers.meetupSearchToken(), message))
-}
-
-func (handlers authHandlers) inviteRideManager(response http.ResponseWriter, request *http.Request) {
-	handlers.changeRideAccess(response, request, func(user *auth.User, rideID string) error {
-		request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
-		if err := request.ParseForm(); err != nil {
-			return rides.ErrInvalidInput
-		}
-		return handlers.rideService.InviteManager(request.Context(), user.ID, rideID, request.FormValue("email"), user.IsPlatformAdmin())
-	})
-}
-
-func (handlers authHandlers) removeRideManager(response http.ResponseWriter, request *http.Request) {
-	handlers.changeRideAccess(response, request, func(user *auth.User, rideID string) error {
-		return handlers.rideService.RemoveManager(request.Context(), user.ID, rideID, chi.URLParam(request, "managerID"), user.IsPlatformAdmin())
-	})
-}
-
-func (handlers authHandlers) cancelRideInvite(response http.ResponseWriter, request *http.Request) {
-	handlers.changeRideAccess(response, request, func(user *auth.User, rideID string) error {
-		return handlers.rideService.CancelInvite(request.Context(), user.ID, rideID, chi.URLParam(request, "inviteID"), user.IsPlatformAdmin())
-	})
-}
-
-func (handlers authHandlers) changeRideAccess(response http.ResponseWriter, request *http.Request, change func(*auth.User, string) error) {
-	user := handlers.currentUser(request)
-	if user == nil {
-		http.Redirect(response, request, "/login", http.StatusSeeOther)
-		return
-	}
-	rideID := chi.URLParam(request, "rideID")
-	err := change(user, rideID)
-	if errors.Is(err, rides.ErrInvalidInput) {
-		handlers.renderConsoleError(response, request, user, rideID, "organizers", "Enter a valid email address. The ride owner is already an organizer.")
-		return
-	}
-	if errors.Is(err, rides.ErrForbidden) {
-		handlers.notFound(response, request)
-		return
-	}
-	if err != nil {
-		handlers.logError(request, "change ride access", err)
-		handlers.renderConsoleError(response, request, user, rideID, "organizers", "Ride access could not be changed. Try again shortly.")
-		return
-	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/organizers", http.StatusSeeOther)
 }
 
 func (handlers authHandlers) renderManageError(response http.ResponseWriter, request *http.Request, user *auth.User, message string) {

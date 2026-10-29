@@ -165,7 +165,7 @@ type sourceData struct {
 type Summary struct {
 	Users                    int `json:"users"`
 	Rides                    int `json:"rides"`
-	Managers                 int `json:"managers"`
+	SkippedManagerGrants     int `json:"skippedManagerGrants"`
 	SavedRoutes              int `json:"savedRoutes"`
 	Schedules                int `json:"schedules"`
 	OccurrenceOverrides      int `json:"occurrenceOverrides"`

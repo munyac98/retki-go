@@ -199,10 +199,6 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 	handlers.render(response, request, http.StatusOK, view)
 }
 
-func (handlers authHandlers) organizersPage(response http.ResponseWriter, request *http.Request) {
-	handlers.renderPublic(response, request, http.StatusOK, pages.Organizers())
-}
-
 func placeLimit(placesMode bool) int {
 	if placesMode {
 		return 100

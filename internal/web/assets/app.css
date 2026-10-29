@@ -427,10 +427,6 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 	.map-stage :is(.mapboxgl-ctrl-bottom-left, .mapboxgl-ctrl-bottom-right) .mapboxgl-ctrl { margin: 0; }
 	.map-stage .mapboxgl-ctrl-group { display: none; }
 }
-.feature-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.feature-cards li { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--paper); padding: 1.25rem; box-shadow: var(--shadow-card); }
-.feature-cards h2 { margin: 0 0 0.35rem; font-size: var(--heading-card); }
-.feature-cards p { margin: 0; color: var(--muted); font-size: var(--text-md); line-height: 1.55; }
 @media (max-width: 899px) {
 	.rides-map { position: static; order: -1; height: 16rem; }
 }
@@ -558,9 +554,6 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .console-form { display: grid; max-width: none; gap: 0.75rem; border-top: 1px solid var(--border); padding: 1rem var(--panel-inset) 1.25rem; }
 .console-form__grid { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; }
 .console-form > button[type="submit"] { justify-self: start; }
-.console-invite__row { display: flex; gap: 0.5rem; }
-.console-invite__row input { flex: 1; min-width: 0; }
-.console-invite__row button { flex: none; }
 fieldset.form-section { margin: 0; border: 0; border-top: 1px solid var(--border); }
 fieldset.form-section legend { float: left; width: 100%; margin: 0 0 0.75rem; padding: 0; font-size: var(--heading-section); }
 .choice-cards { display: grid; clear: both; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
@@ -631,10 +624,6 @@ fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; pad
 .console-date__text strong { font-weight: 500; }
 .console-date__text span { color: var(--muted); font-size: var(--text-sm); }
 .console-table .is-cancelled .console-date__tile small { background: var(--border-strong); }
-/* Organizers get initials avatars; pending invitations are dashed. */
-.console-avatar { display: grid; width: 2.25rem; height: 2.25rem; flex: none; place-items: center; border-radius: 999px; background: var(--ride-soft); color: var(--route-ink); font-size: var(--text-sm); font-weight: 500; }
-.management-body .console-person .console-avatar { background: var(--surface-muted); color: var(--muted); }
-.console-person--pending .console-avatar, .console-person--pending:nth-child(n) .console-avatar { border: 1.5px dashed var(--border-strong); background: transparent; color: var(--muted); }
 /* "Add a repeat", "Add a one-off date": an inviting action row rather than a bare disclosure. */
 .console-body .console-disclosure > summary { border-top: 1px solid var(--border); color: var(--route-ink); }
 .console-body .console-disclosure > summary::before { background: var(--route); color: white; border-radius: 999px; }

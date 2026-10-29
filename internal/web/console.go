@@ -16,7 +16,7 @@ import (
 )
 
 // Console tabs for a single ride. Each tab has its own URL so links, the back button and form errors land in the right place.
-var consoleTabs = map[string]bool{"overview": true, "schedule": true, "routes": true, "organizers": true, "settings": true}
+var consoleTabs = map[string]bool{"overview": true, "schedule": true, "routes": true, "settings": true}
 
 func (handlers authHandlers) consoleTab(tab string) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
@@ -62,7 +62,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 	}
 	view := pages.ConsoleView{
 		Email: user.Email, Ride: ride, Tab: tab,
-		CanManageAccess:     ride.Owner || admin,
+		CanArchive:          ride.Owner || admin,
 		RouteBuilderEnabled: handlers.featureEnabled(request, featureflags.RouteBuilder),
 		MapboxToken:         handlers.meetupSearchToken(),
 	}
@@ -129,16 +129,6 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		}
 	}
 
-	// Only owners and administrators may see who has access; managers get a read-only note instead.
-	if view.CanManageAccess && tab == "organizers" {
-		access, accessErr := handlers.rideService.AccessForUser(ctx, user.ID, ride.ID, admin)
-		if accessErr != nil {
-			handlers.logError(request, "load ride access", accessErr)
-			handlers.unavailable(response, request, "Ride access could not be loaded.")
-			return pages.ConsoleView{}, false
-		}
-		view.Access = &access
-	}
 	return view, true
 }
 

@@ -40,7 +40,6 @@ Every user-facing collection is bounded:
 | Managed dates | 500 |
 | Managed schedules and links | 200 each |
 | Route summaries | 100 |
-| Managers and pending invites | 200 each |
 | Feedback inbox | 200 |
 
 Places use numbered pagination because the UI displays an exact result count
@@ -112,7 +111,7 @@ Retries are intentionally narrow:
 ## Index and query review
 
 Migrations provide indexes for session lookup, active login codes, ownership,
-manager membership, public ride/date ordering, route attachment, feedback
+ride ownership, public ride/date ordering, route attachment, feedback
 ordering, trigram search, and place proximity. Public ride discovery uses one
 lateral indexed lookup for the next scheduled date instead of an N+1 query.
 

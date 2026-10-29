@@ -131,7 +131,6 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/places", authRoutes.discoverPage)
 		router.Get("/api/public/rides/map", authRoutes.publicRidesMap)
 		router.Get("/api/public/places/map", authRoutes.publicPlacesMap)
-		router.Get("/organizers", authRoutes.organizersPage)
 		if dependencies.MapSettings != nil {
 			router.Get("/api/map-defaults", authRoutes.getMapDefaults)
 			router.Put("/api/admin/map-defaults", authRoutes.updateMapDefaults)
@@ -147,7 +146,6 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/manage/rides/{rideID}", authRoutes.consoleTab("overview"))
 		router.Get("/manage/rides/{rideID}/schedule", authRoutes.consoleTab("schedule"))
 		router.Get("/manage/rides/{rideID}/routes", authRoutes.consoleTab("routes"))
-		router.Get("/manage/rides/{rideID}/organizers", authRoutes.consoleTab("organizers"))
 		router.Post("/manage/rides/{rideID}/schedules", authRoutes.createScheduleForm)
 		router.Post("/manage/rides/{rideID}/schedules/{scheduleID}", authRoutes.createScheduleForm)
 		router.Post("/manage/rides/{rideID}/schedules/{scheduleID}/archive", authRoutes.archiveScheduleForm)
@@ -188,9 +186,6 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/api/manage/rides/{rideID}/routes", authRoutes.builderRoutes)
 		router.Put("/api/manage/rides/{rideID}/routes/{routeID}", authRoutes.builderRoutes)
 		router.Post("/manage/rides/{rideID}/dates/{dateID}/route", authRoutes.attachRoute)
-		router.Post("/manage/rides/{rideID}/managers", authRoutes.inviteRideManager)
-		router.Post("/manage/rides/{rideID}/managers/{managerID}/remove", authRoutes.removeRideManager)
-		router.Post("/manage/rides/{rideID}/invites/{inviteID}/cancel", authRoutes.cancelRideInvite)
 		router.Post("/logout", authRoutes.logout)
 		router.NotFound(authRoutes.notFound)
 	}

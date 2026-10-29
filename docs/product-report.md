@@ -37,9 +37,9 @@ When a route has variants, switching between them updates the map, elevation, me
 
 ## Organizing rides and schedules
 
-Organizers sign in using an emailed code. Owners can manage their rides and add other managers. Visibility can be public, unlisted or private. Public rides appear in discovery; unlisted rides are accessible through their link without appearing in discovery; private rides require authorized access. An unlisted link is a sharing mechanism, not the same protection as a private ride.
+Organizers sign in using an emailed code. Only ride owners and platform administrators can manage rides; organizer invitations and shared management have been removed. Visibility can be public, unlisted or private. Public rides appear in discovery; unlisted rides are accessible through their link without appearing in discovery; private rides require authorized access. An unlisted link is a sharing mechanism, not the same protection as a private ride.
 
-The management area contains the ride overview, schedule, route library, organizers and settings. The overview highlights the next departure and upcoming activity. Future dates are grouped into collapsible months rather than presented as one long undifferentiated list.
+The management area contains the ride overview, schedule, route library and settings. The overview highlights the next departure and upcoming activity. Future dates are grouped into collapsible months rather than presented as one long undifferentiated list.
 
 Organizers can create individual departures or repeating schedules with a time, timezone, recurrence and start/end bounds. Repeats generate matching dates up to 18 months ahead. A last date makes a series finite. Each departure can have its own route, terrain choices, meeting details and notes.
 

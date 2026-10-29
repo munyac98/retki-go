@@ -32,9 +32,8 @@ const routeLibrarySelect = `
 const routeLibraryFrom = `
 		FROM saved_routes routes
 		JOIN rides ON rides.id = routes.ride_id
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)`
+		  AND ($3 OR rides.owner_id = $1)`
 
 func (store *PostgresStore) CountForRide(ctx context.Context, userID, rideID string, admin bool) (int, error) {
 	var count int
@@ -116,7 +115,7 @@ func (store *PostgresStore) ResolveReference(ctx context.Context, userID, rideID
 	rows, err := store.pool.Query(ctx, `SELECT routes.id::text FROM saved_routes routes
  JOIN rides ON rides.id=routes.ride_id
  WHERE routes.ride_id=$2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
- AND ($4 OR rides.owner_id=$1 OR EXISTS(SELECT 1 FROM ride_managers WHERE ride_id=rides.id AND user_id=$1))
+ AND ($4 OR rides.owner_id=$1)
  AND (routes.id::text=$3 OR ($5<>'' AND right(replace(routes.id::text,'-',''),8)=$5)) LIMIT 2`, userID, rideID, reference, admin, suffix)
 	if err != nil {
 		return SavedRoute{}, err
@@ -154,9 +153,7 @@ func (store *PostgresStore) GetForRide(ctx context.Context, userID, rideID, rout
 		JOIN rides ON rides.id = routes.ride_id
 		WHERE rides.id = $2 AND routes.id = $3
 		  AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 	`, userID, rideID, routeID, platformAdmin).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.Revision, &route.SourceType,
 		&route.Geometry, &route.Waypoints, &route.Annotations, &route.Variants, &route.DistanceM, &route.ElevationGainM, &route.Filename, &route.ExternalURL, &route.UsageCount,
@@ -173,9 +170,8 @@ func (store *PostgresStore) Create(ctx context.Context, userID, rideID string, r
 		    (ride_id, created_by, name, ride_type, source_type, geometry, waypoints, annotations, distance_m, elevation_gain_m, original_filename, alternatives, creation_key, creation_digest)
 		SELECT rides.id, $1, $4, $5, $6, $7, $8, $9, $10, $11, $12, COALESCE($13::jsonb, '[]'::jsonb), NULLIF($14,'')::uuid, $15
 		FROM rides
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($3 OR rides.owner_id = $1)
   ON CONFLICT (created_by, creation_key) DO NOTHING
 		RETURNING id::text, ride_id::text, name, ride_type, revision, source_type, geometry, COALESCE(waypoints, '[]'::jsonb),
 		          COALESCE(annotations, 'null'::jsonb), COALESCE(alternatives, 'null'::jsonb),
@@ -209,9 +205,7 @@ func (store *PostgresStore) UpdateDrawn(ctx context.Context, userID, rideID, rou
 		FROM rides
 		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
 		  AND routes.revision = $13 AND routes.source_type IN ('drawn','gpx') AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 		RETURNING routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		          routes.revision, routes.source_type, routes.geometry, routes.waypoints, COALESCE(routes.annotations, 'null'::jsonb), COALESCE(routes.alternatives, 'null'::jsonb), routes.distance_m,
 		          routes.elevation_gain_m, COALESCE(routes.original_filename, ''), COALESCE(routes.external_url, '')
@@ -237,9 +231,7 @@ func (store *PostgresStore) Update(ctx context.Context, userID, rideID, routeID,
 		FROM rides
 		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
 		  AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 		RETURNING routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		          routes.source_type, routes.geometry, COALESCE(routes.annotations, 'null'::jsonb), COALESCE(routes.alternatives, 'null'::jsonb), routes.distance_m, routes.elevation_gain_m,
 		          COALESCE(routes.original_filename, ''), COALESCE(routes.external_url, '')
@@ -261,9 +253,7 @@ func (store *PostgresStore) UpdateGPX(ctx context.Context, userID, rideID, route
 		FROM rides
 		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
 		  AND routes.source_type = 'gpx' AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 		RETURNING routes.id::text, routes.ride_id::text, routes.name, routes.ride_type,
 		          routes.source_type, routes.geometry, COALESCE(routes.annotations, 'null'::jsonb), COALESCE(routes.alternatives, 'null'::jsonb),
 		          routes.distance_m, routes.elevation_gain_m, COALESCE(routes.original_filename, ''),
@@ -293,9 +283,7 @@ func (store *PostgresStore) Archive(ctx context.Context, userID, rideID, routeID
 		FROM rides
 		WHERE routes.id = $3 AND routes.ride_id = $2 AND rides.id = $2
 		  AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 	`, userID, rideID, routeID, platformAdmin)); err != nil {
 		return err
 	}
@@ -318,10 +306,9 @@ func (store *PostgresStore) DateOptionIDs(ctx context.Context, userID, rideID, d
 		FROM ride_date_route_options options
 		JOIN ride_dates dates ON dates.id = options.ride_date_id
 		JOIN rides ON rides.id = dates.ride_id
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND dates.id = $3
 		  AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($4 OR rides.owner_id = $1)
 		ORDER BY options.sort_order
 		LIMIT 5
 	`, userID, rideID, dateID, platformAdmin)
@@ -354,9 +341,7 @@ func (store *PostgresStore) SetDateOptions(ctx context.Context, userID, rideID, 
 		WHERE dates.id = $3 AND dates.ride_id = $2
 		  AND routes.id = $4 AND routes.ride_id = $2 AND routes.deleted_at IS NULL
 		  AND rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($5 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($5 OR rides.owner_id = $1)
 	`, userID, rideID, dateID, primaryRouteID, platformAdmin)); err != nil {
 		return err
 	}
@@ -394,7 +379,6 @@ func (store *PostgresStore) GetForDownload(ctx context.Context, viewerID, rideSl
 		    (rides.visibility IN ('public', 'unlisted') AND rides.published_at IS NOT NULL)
 		    OR $4
 		    OR rides.owner_id = NULLIF($1, '')::uuid
-		    OR EXISTS (SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = NULLIF($1, '')::uuid)
 		  )
 	`, viewerID, rideSlug, routeID, platformAdmin).Scan(
 		&route.ID, &route.RideID, &route.Name, &route.RideType, &route.SourceType,

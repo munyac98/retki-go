@@ -26,8 +26,8 @@ Redis holds disposable rate-limit counters only.
 The development seed is idempotent and provides four useful accounts:
 
 - `admin@example.test`, a platform administrator
-- `owner@example.test`, an organizer with public and private rides
-- `manager@example.test`, a second organizer on a shared ride
+- `owner@example.test`, a ride owner with public and private rides
+- `manager@example.test`, a regular account with no shared ride access
 - `empty@example.test`, an empty first-time-user workspace
 
 Request a sign-in code normally. In development, the code is printed in the

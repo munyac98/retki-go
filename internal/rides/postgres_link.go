@@ -13,9 +13,8 @@ func (store *PostgresStore) ListLinks(ctx context.Context, userID, rideID string
 		       links.required, links.sort_order
 		FROM ride_links links
 		JOIN rides ON rides.id = links.ride_id
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($3 OR rides.owner_id = $1)
 		ORDER BY links.sort_order, links.id
 		LIMIT 200
 	`, userID, rideID, platformAdmin)
@@ -31,9 +30,8 @@ func (store *PostgresStore) CreateLink(ctx context.Context, userID, rideID strin
 		INSERT INTO ride_links (ride_id, label, url, link_type, required, sort_order)
 		SELECT rides.id, $4, $5, $6, $7, $8
 		FROM rides
-		LEFT JOIN ride_managers ON ride_managers.ride_id = rides.id AND ride_managers.user_id = $1
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($3 OR rides.owner_id = $1 OR ride_managers.user_id IS NOT NULL)
+		  AND ($3 OR rides.owner_id = $1)
 		RETURNING id::text, ride_id::text, label, url, link_type, required, sort_order
 	`, userID, rideID, platformAdmin, input.Label, input.URL, input.Type, input.Required, input.SortOrder), &link)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -49,9 +47,7 @@ func (store *PostgresStore) UpdateLink(ctx context.Context, userID, rideID, link
 		SET label = $5, url = $6, link_type = $7, required = $8, sort_order = $9, updated_at = now()
 		FROM rides
 		WHERE links.id = $3 AND links.ride_id = $2 AND rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 		RETURNING links.id::text, links.ride_id::text, links.label, links.url, links.link_type,
 		          links.required, links.sort_order
 	`, userID, rideID, linkID, platformAdmin, input.Label, input.URL, input.Type, input.Required, input.SortOrder), &link)
@@ -66,9 +62,7 @@ func (store *PostgresStore) DeleteLink(ctx context.Context, userID, rideID, link
 		DELETE FROM ride_links links
 		USING rides
 		WHERE links.id = $3 AND links.ride_id = $2 AND rides.id = $2 AND rides.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1 OR EXISTS (
-		      SELECT 1 FROM ride_managers WHERE ride_id = rides.id AND user_id = $1
-		  ))
+		  AND ($4 OR rides.owner_id = $1)
 	`, userID, rideID, linkID, platformAdmin))
 }
 
