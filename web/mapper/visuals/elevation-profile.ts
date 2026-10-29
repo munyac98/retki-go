@@ -44,7 +44,8 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	const selection = svgElement('rect', { class: 'elevation-profile__selection', visibility: 'hidden', fill: '#0f766e', 'fill-opacity': .15 });
 	svg.append(definitions, circuits, grid, fill, selection, stroke, gradeLines, cursor, cursorPoint);
 	const header = document.createElement('div'); header.className = 'elevation-profile__header';
-	const title = document.createElement('span'); title.className = 'elevation-profile__title'; title.textContent = options.circuitRepeats ? 'Elevation · circuits shown once' : (options.laps??1) > 1 ? `Elevation · one of ${options.laps} laps` : 'Elevation';
+	const title = document.createElement('span'); title.className = 'elevation-profile__title'; title.textContent = 'Elevation';
+	if (options.circuitRepeats || (options.laps ?? 1) > 1) title.title = 'Circuits are shown once; their lap counts appear above the profile.';
 	const actions = document.createElement('div'); actions.className = 'elevation-profile__actions';
 	const totals = document.createElement('span'); totals.className = 'elevation-profile__totals';
 	const button = (label:string,text:string,icon:string,action:()=>void) => {
@@ -108,7 +109,10 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	gradeButton.disabled=total<50;if(total<50)gradeButton.title='Grade coloring needs at least 50 metres of elevation data.';
 	header.append(title, actions, totals);
 	const detail = document.createElement('span'); detail.className = 'elevation-profile__detail'; detail.hidden = true;
-	container.replaceChildren(header, legend, svg, detail); attribute(container,'role', 'region');
+	const detailReading = document.createElement('span'), detailSlope = document.createElement('span');
+	detailReading.className = 'elevation-profile__reading'; detailSlope.className = 'elevation-profile__slope';
+	detail.append(detailReading, detailSlope);
+	container.replaceChildren(header, legend, svg, detail); container.classList.toggle('has-circuits', !!options.circuits?.length); attribute(container,'role', 'region');
 	attribute(container,'aria-label', `Elevation profile over ${(total / 1000).toFixed(1)} kilometres. Left and right arrows inspect distance, height and estimated grade. Plus and minus zoom. Grade uses up to 200 metres.`);
 	attribute(container,'aria-keyshortcuts', 'ArrowLeft ArrowRight Home End + - Escape'); container.tabIndex = 0; container.hidden = false;
 	const plot = (sample:{distance:number;elevation:number}) => ({ x: left + (sample.distance - view[0]) / (view[1] - view[0]) * (right - left), y: bottom - (sample.elevation - lower) / (upper - lower) * (bottom - top) });
@@ -118,12 +122,17 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		const sample = analysis.at(selectedDistance), point = plot(sample), grade = analysis.gradeAt(selectedDistance);
 		attribute(cursor,'x1', point.x); attribute(cursor,'x2', point.x); attribute(cursorPoint,'cx', point.x); attribute(cursorPoint,'cy', point.y);
 		attribute(cursor,'visibility', 'visible'); attribute(cursorPoint,'visibility', 'visible');
-		const gradeText = grade === null ? '' : Math.abs(grade) < .05 ? ' · Level' : ` · ~${Number(Math.abs(grade).toFixed(1))}% ${grade < 0 ? 'downhill' : 'uphill'}`;
-		detail.textContent = `${Number((sample.distance / 1000).toFixed(2))} km · ${Math.round(sample.elevation)} m${gradeText}`; detail.hidden = false;
-		const half = detail.offsetWidth / 2 + 8;
-		detail.style.left = `${plotOffset + Math.max(half, Math.min(width - half, point.x))}px`;
-		const above = plotTop + point.y - detail.offsetHeight - 12;
-		detail.style.top = `${above >= plotTop - 2 ? above : plotTop + point.y + 12}px`;
+		detailReading.textContent = `${Number((sample.distance / 1000).toFixed(2))} km · ${Math.round(sample.elevation)} m`;
+		detailSlope.hidden = grade === null;
+		detailSlope.textContent = grade === null ? '' : Math.abs(grade) < .05 ? 'Level' : `~${Number(Math.abs(grade).toFixed(1))}% ${grade < 0 ? 'downhill' : 'uphill'}`;
+		detail.hidden = false;
+		const detailWidth = detail.offsetWidth, detailHeight = detail.offsetHeight, inset = 8;
+		const maxLeft = Math.max(inset, container.clientWidth - detailWidth - inset);
+		detail.style.left = `${Math.max(inset, Math.min(maxLeft, plotOffset + point.x - detailWidth / 2))}px`;
+		const above = plotTop + point.y - detailHeight - 12;
+		const preferredTop = above >= plotTop + top ? above : plotTop + point.y + 12;
+		const maxTop = Math.max(inset, container.clientHeight - detailHeight - inset);
+		detail.style.top = `${Math.max(inset, Math.min(maxTop, preferredTop))}px`;
 		if (notify) onFocusPoint?.({ ...sample.point, elevation: sample.elevation });
 	}
 	function paintSelection(start:number,end:number) {
@@ -139,6 +148,9 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		width = bounds.width; height = bounds.height;
 		const containerBounds = container.getBoundingClientRect(); plotOffset = bounds.left - containerBounds.left; plotTop = bounds.top - containerBounds.top;
 		right = width - 16; bottom = height - 22;
+		const visibleCircuits = (options.circuits || []).filter(circuit => circuit.endOffset * total > view[0] && circuit.startOffset * total < view[1]);
+		// Circuit metadata has its own lane, clear of the elevation line and grid.
+		top = visibleCircuits.length ? 30 : 8;
 		const visibleSamples = [analysis.at(view[0]), ...samples.filter(s => s.distance > view[0] && s.distance < view[1]), analysis.at(view[1])];
 		let minimum = Infinity, maximum = -Infinity;
 		for (const sample of visibleSamples) { minimum = Math.min(minimum, sample.elevation); maximum = Math.max(maximum, sample.elevation); }
@@ -146,17 +158,22 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		const stats = analysis.range(...view);
 		totals.innerHTML = `<span title="${view[0] || view[1] < total ? 'Visible range ascent' : 'Total ascent'}">↑ ${Math.round((stats?.ascentM??0))} m</span><span title="${view[0] || view[1] < total ? 'Visible range descent' : 'Total descent'}">↓ ${Math.round((stats?.descentM??0))} m</span>`;
 		attribute(svg,'viewBox', `0 0 ${width} ${height}`); grid.replaceChildren();
-  circuits.replaceChildren();
-  for(const circuit of options.circuits||[]){
-   const start=Math.max(view[0],circuit.startOffset*total),end=Math.min(view[1],circuit.endOffset*total);
-   if(end<=start)continue;
-   const x=plot({distance:start,elevation:lower}).x,w=(end-start)/(view[1]-view[0])*(right-left);
-   const group=svgElement('g',{'data-circuit-id':circuit.id});
-   const hint=svgElement('title',{});hint.textContent=`${circuit.name} · ${circuit.laps} laps`;
-   group.append(hint,svgElement('rect',{x,y:top,width:w,height:bottom-top,fill:circuit.color,'fill-opacity':.08}),svgElement('rect',{x,y:top,width:w,height:3,rx:1.5,fill:circuit.color}));
-   if(w>48){const text=svgElement('text',{x:x+w/2,y:top+14,'text-anchor':'middle',fill:'#263d33','font-size':10,'font-family':'system-ui,sans-serif'});text.textContent=`× ${circuit.laps} laps`;group.append(text);}
-   circuits.append(group);
-  }
+		circuits.replaceChildren();
+		for (const circuit of visibleCircuits) {
+			const start = Math.max(view[0], circuit.startOffset * total), end = Math.min(view[1], circuit.endOffset * total);
+			const x = plot({distance: start, elevation: lower}).x, w = (end - start) / (view[1] - view[0]) * (right - left);
+			const group = svgElement('g', {'data-circuit-id': circuit.id});
+			const hint = svgElement('title'); hint.textContent = `${circuit.name} · ${circuit.laps} laps`;
+			group.append(hint, svgElement('rect', {class: 'elevation-profile__circuit-rail', x, y: 10, width: w, height: 2, rx: 1, fill: circuit.color}));
+			for (const edge of [x, x + w]) group.append(svgElement('line', {x1: edge, x2: edge, y1: 7, y2: 15, stroke: circuit.color, 'stroke-width': 1.5}));
+			const label = `${circuit.laps} laps`, badgeWidth = Math.max(54, label.length * 6 + 16);
+			if (w >= badgeWidth + 12) {
+				group.append(svgElement('rect', {class: 'elevation-profile__circuit-badge', x: x + (w - badgeWidth) / 2, y: 1, width: badgeWidth, height: 20, rx: 10}));
+				const text = svgElement('text', {class: 'elevation-profile__circuit-label', x: x + w / 2, y: 14, 'text-anchor': 'middle'});
+				text.textContent = label; group.append(text);
+			}
+			circuits.append(group);
+		}
 
 		for (let tick = 0; tick < 3; tick++) {
 			const elevation = minimum + (maximum - minimum) * tick / 2, y = plot({ distance: view[0], elevation }).y;

@@ -11,7 +11,7 @@
 .elevation-profile__cursor { stroke: #80978b; stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
 .elevation-profile__cursor-point { fill: #fff; stroke: #285b4d; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .elevation-profile__cursor[hidden], .elevation-profile__cursor-point[hidden] { display: none; }
-.elevation-profile__detail { position: absolute; top: 38px; z-index: 1; padding: 6px 10px; border: 1px solid #dce6df; border-radius: 7px; background: rgb(255 255 255 / 96%); box-shadow: 0 2px 8px #1432210d; color: #283e36; font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.2; pointer-events: none; transform: translateX(-50%); white-space: nowrap; }
+.elevation-profile__detail { position: absolute; top: 38px; z-index: 1; padding: 6px 10px; border: 1px solid #dce6df; border-radius: 7px; background: #fff; box-shadow: 0 2px 8px #1432210d; color: #283e36; font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.2; pointer-events: none; display: flex; flex-direction: column; gap: 3px; max-width: calc(100% - 16px); box-sizing: border-box; white-space: normal; }
 .elevation-profile__detail[hidden] { display: none; }
 .elevation-profile:focus-visible { outline: 2px solid #347b65; outline-offset: -2px; }
 .elevation-profile--public { border-top: 1px solid var(--border, #dddcd5); }
@@ -59,4 +59,24 @@
  .elevation-profile__grade-legend { justify-content: flex-start; gap: 12px; overflow-x: auto; white-space: nowrap; }
  .elevation-profile__grade-legend > span { flex: none; }
  .elevation-profile__detail { top: 82px; max-width: calc(100% - 16px); font-size: 11px; }
+}
+
+.elevation-profile__reading { font-weight: 500; }
+.elevation-profile__slope { color: #69756e; }
+.elevation-profile__slope[hidden] { display: none; }
+.elevation-profile__circuits { pointer-events: none; }
+.elevation-profile__circuit-rail { opacity: .6; }
+.elevation-profile__circuit-badge { fill: #fff; stroke: #dce6df; stroke-width: 1; }
+.elevation-profile__circuit-label { fill: #52665c; font: 400 10px Inter, ui-sans-serif, system-ui, sans-serif; }
+
+/* Give lap labels their own space without flattening the chart beneath them. */
+.elevation-profile--public.has-circuits { height: 200px; }
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) { .elevation-profile--public.has-circuits { height: 220px; } }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+ .elevation-profile { grid-template-rows: 44px minmax(0, 1fr); }
+ .elevation-profile.is-grade { grid-template-rows: 44px 24px minmax(0, 1fr); }
+ .elevation-profile__header { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 44px; }
+ .elevation-profile__title { grid-column: 1; grid-row: 1; }
+ .elevation-profile__actions { grid-column: 2; grid-row: 1; }
+ .elevation-profile__totals { grid-column: 3; grid-row: 1; }
 }
