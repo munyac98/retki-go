@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+source /opt/retki/lib.sh
+exec 9>/run/retki-deploy.lock
+flock -w 180 9
+private_file "$RETKI_STATE/previous.env"
+private_file "$RETKI_STATE/release.env"
+source "$RETKI_STATE/release.env"
+current_run=$DEPLOY_RUN
+work=$(mktemp -d /run/retki-rollback.XXXXXX)
+trap 'rm -rf "$work"' EXIT
+# Keep the deployment counter monotonic, so queued older CI runs stay rejected.
+source "$RETKI_STATE/previous.env"
+[[ $RELEASE_SHA =~ ^[a-f0-9]{40}$ ]] || { echo 'No previous deployed image.' >&2; exit 1; }
+printf 'APP_IMAGE=%s\nRELEASE_SHA=%s\nDEPLOY_RUN=%s\n' "$APP_IMAGE" "$RELEASE_SHA" "$current_run" >"$work/release.env"
+if ! stack "$work/release.env" up -d --no-deps app caddy >>/var/log/retki/deploy.log 2>&1 || ! ready "$work/release.env" "$RELEASE_SHA"; then
+  echo 'Rollback failed; attempting to restore the current application.' >&2
+  stack "$RETKI_STATE/release.env" up -d --no-deps app caddy >>/var/log/retki/deploy.log 2>&1 || true
+  exit 1
+fi
+install -m 600 "$work/release.env" "$RETKI_STATE/release.env.next"
+mv "$RETKI_STATE/release.env.next" "$RETKI_STATE/release.env"
+echo "Application rolled back to $RELEASE_SHA. Database migrations remain applied."

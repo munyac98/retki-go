@@ -82,9 +82,9 @@ token in `.env.example`.
 For direct execution or deployment, use `.env.example` as a reference and
 provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
 verification and routing requests so protection remains consistent
-across multiple application instances. On Render, set
-`TRUST_PROXY_HEADERS=true` so per-IP limits use Cloudflare's validated
-`CF-Connecting-IP` header. Leave it false on deployments where that header is
+across multiple application instances. The production Compose stack sets
+`TRUST_PROXY_HEADERS=true`; its Caddy edge overwrites `CF-Connecting-IP`
+with the direct client address. Leave it false on deployments where that header is
 not overwritten by a trusted edge; caller-controlled `X-Forwarded-For` values
 are intentionally ignored.
 Session cookies are always secure when `APP_ENV=production`.
@@ -122,30 +122,13 @@ not coupled to every application startup, so scaling the web process does not
 make several instances race to migrate the same database. The runtime runs as
 a non-root user and includes CA certificates and timezone data.
 
-## Render deployment
+## Production deployment
 
-Follow the step-by-step [`docs/deploy-render.md`](docs/deploy-render.md) runbook
-for account preparation, Blueprint creation, DNS, smoke tests, rollback, and
-routine operations.
+The selected host is an OVHcloud VPS with Docker Compose, Caddy HTTPS,
+PostgreSQL and Redis. Follow [the OVH deployment guide](docs/deploy-ovh.md)
+for automated server setup, Route 53 DNS, credentials, backup recovery and
+GitHub CI/CD. Deployment stays disabled until explicitly configured.
 
-The root `render.yaml` provisions Render's smallest always-on web service, its
-smallest non-expiring Postgres database with 1 GB of storage, and a free Key
-Value instance in Ohio. This keeps the production baseline near $13/month while
-avoiding web cold starts and 30-day database expiry. Rate-limit counters are
-disposable, so Key Value persistence is intentionally disabled. Keeping all
-three resources in one region keeps database and rate-limit traffic on Render's
-private network.
-
-Create a Blueprint from this repository and provide the prompted
-`RESEND_API_KEY`, `MAPBOX_PUBLIC_TOKEN`, and `MAPBOX_ROUTING_TOKEN` values. Render waits for GitHub CI,
-runs migrations as a pre-deploy command, checks `/api/ready`, and only then
-replaces the running version. Failed builds, migrations, or readiness checks
-leave the previous successful deploy serving traffic.
-
-The web process has a 10-connection PostgreSQL pool and a five-second database
-statement timeout. Review pool saturation and slow-query telemetry before
-raising the connection count; each additional web instance creates its own
-pool. Set optional LaunchDarkly and OTLP variables in the Render dashboard when
-those integrations are needed.
-
-Hosting: [costs and tradeoffs](docs/hosting.md), [Render deployment](docs/deploy-render.md).
+[Hosting costs and responsibilities](docs/hosting.md) describe the tradeoffs.
+The older [Render guide](docs/deploy-render.md) and `render.yaml` remain an
+optional alternative; do not provision both paths.

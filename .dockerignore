@@ -18,3 +18,6 @@ node_modules
 # Runtime assets are committed under internal/web/assets.
 docs
 web
+
+# Host automation is not part of the runtime image.
+deploy

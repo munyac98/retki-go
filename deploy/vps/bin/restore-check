@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+source /opt/retki/lib.sh
+exec 9>/run/retki-restore.lock
+flock -n 9
+backup_config
+work=$(mktemp -d /var/tmp/retki-restore.XXXXXX)
+restore_container=''
+cleanup() { if [[ -n $restore_container ]]; then docker rm -f "$restore_container" >/dev/null 2>&1 || true; fi; rm -rf "$work"; }
+trap cleanup EXIT
+log=/var/log/retki/restore.log
+restic restore latest --host retki --tag postgres --target "$work" >>"$log" 2>&1 || { echo 'Backup download failed; see the private restore log.' >&2; exit 1; }
+archive=$work/var/backups/retki/current/retki.dump
+[[ -s $archive ]] || { echo 'No database archive found in backup.' >&2; exit 1; }
+# The restore target has no network or published ports, and cannot reach production.
+restore_container=$(docker run -d --rm --network none --memory=256m --cpus=0.5 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24)
+for _ in {1..30}; do
+  if docker exec "$restore_container" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+DATABASE_URL='postgres://postgres@localhost:5432/postgres?sslmode=disable' python3 "$RETKI_HOME/database-recovery.py" restore-check "$archive" --container "$restore_container" --database retki_restore_scheduled >>"$log" 2>&1 || { echo 'Restore drill failed; see the private restore log.' >&2; exit 1; }
+date +%s >"$RETKI_STATE/restore-success"
+echo 'Downloaded backup restored successfully in an isolated disposable database.'

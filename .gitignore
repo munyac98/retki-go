@@ -6,3 +6,9 @@
 bin/
 coverage.out
 node_modules/
+
+# Deployment helpers are source; real server credentials are not.
+!deploy/vps/bin/
+!deploy/vps/bin/**
+deploy/vps/*.env
+deploy/vps/*-password

@@ -1,8 +1,8 @@
 # Production operations
 
 This runbook keeps the first production deployment small while defining when
-to investigate or resize it. Render owns host patching, TLS termination, and
-process replacement. The application owns readiness, query deadlines,
+to investigate or resize it. On the selected OVHcloud VPS, we own host patching and reboots; Caddy handles
+TLS and Docker restarts processes. See [the deployment runbook](deploy-ovh.md). The application owns readiness, query deadlines,
 structured logs, and optional OpenTelemetry export.
 
 ## Routine checks
@@ -51,20 +51,19 @@ small database indefinitely.
 
 ## Availability and recovery
 
-Render polls `/api/ready`, which requires PostgreSQL and reports Redis degradation separately. `/api/health`
+Deployment and uptime checks use `/api/ready`, which requires PostgreSQL and reports Redis degradation separately. `/api/health`
 only confirms that the process is alive. Use readiness for deployment and
 availability monitoring.
 
-The free Key Value instance is disposable. Its loss resets rate-limit counters
+Redis rate-limit storage is disposable. Its loss resets rate-limit counters
 but does not lose users, rides, routes, or places. PostgreSQL is the system of
 record. Configure the backup/retention option appropriate to the production
 plan, take an export before risky schema work, and test a restore periodically.
 
-Render per-IP limits use the validated `CF-Connecting-IP` header when
-`TRUST_PROXY_HEADERS=true`. Do not replace it with the leftmost
-`X-Forwarded-For` value: Render appends to that header, so a caller can control
-the first entry. If traffic is moved away from Render, verify the new edge
-overwrites `CF-Connecting-IP` before enabling proxy trust.
+Per-IP limits use the validated `CF-Connecting-IP` header when
+`TRUST_PROXY_HEADERS=true`. Caddy overwrites that header with the direct client address. The app port is
+private; only Caddy reaches it. Recheck this boundary before adding a CDN or
+another proxy. Never trust a caller-supplied forwarding header.
 
 For an incident:
 
@@ -72,19 +71,18 @@ For an incident:
 2. stop an active rollout if errors are rising;
 3. roll back application code when schema compatibility permits;
 4. scale only when metrics show resource saturation;
-5. rotate any credential suspected of exposure at its provider, update Render,
+5. rotate any credential suspected of exposure at its provider, update the root-only server configuration,
    and redeploy;
 6. record the cause, impact window, and one concrete prevention action.
 
 ## Cost controls
 
 - Keep one web instance until availability or measured load requires another.
-- Keep Key Value on the free, non-persistent plan while it holds only rate
-  limits.
+- Keep Redis small and non-persistent while it holds only rate limits.
 - Use the 10% trace sample configured in the deployment guide; increase it only
   during a bounded investigation.
-- Set Render workspace spend notifications and a pipeline spend limit.
-- Review database storage monthly. Storage can be increased but not reduced.
+- Set VPS, object-storage, email and Mapbox spend notifications.
+- Review database and Docker disk usage monthly; preserve rollback images.
 - Remove optional LaunchDarkly and telemetry services when their operational
   value does not justify their cost.
 
@@ -133,7 +131,7 @@ application cannot serve correct pages without it. Redis health is included in
 the response as `rateLimitStore`, but does not fail readiness: login, feedback,
 and routing actions already fail closed when their rate limiter is unavailable,
 while public reads can keep serving. Monitor that field separately so a cheap
-Key Value outage remains a contained degradation instead of causing a web
+Redis outage remains a contained degradation instead of causing a web
 service restart loop.
 
 Routing design, provider benchmarks, caching, background import work, and the

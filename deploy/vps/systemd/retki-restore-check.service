@@ -1,0 +1,9 @@
+[Unit]
+Description=Verify a downloaded Retki backup in an isolated database
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/retki-restore-check
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=1800

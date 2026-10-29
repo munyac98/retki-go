@@ -1,0 +1,84 @@
+name: retki
+services:
+  caddy:
+    image: caddy:2-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in stack.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [web]
+    mem_limit: 192m
+    logging: &logs
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+  app:
+    image: ${APP_IMAGE:?Set an immutable release image}
+    restart: unless-stopped
+    env_file: /etc/retki/app.env
+    environment:
+      APP_ENV: production
+      HTTP_ADDR: :3001
+      RELEASE_SHA: ${RELEASE_SHA:?Set release SHA}
+      DEV_AUTH_BYPASS: "false"
+      SECURE_COOKIES: "true"
+      TRUST_PROXY_HEADERS: "true"
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_MAX_CONNS: "10"
+      DATABASE_MIN_CONNS: "1"
+      DATABASE_QUERY_TIMEOUT: 5s
+      GOMEMLIMIT: 384MiB
+    networks: [web, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: 512m
+    logging: *logs
+  postgres:
+    image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: retki
+      POSTGRES_USER: retki
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=30]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U retki -d retki"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+    logging: *logs
+  redis:
+    image: redis:8-alpine@sha256:becdda6c7f4b3fb42e42fd7f120bbf5c54c4caaaf16f26da24e4563d2c1f0576
+    restart: unless-stopped
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 32mb, --maxmemory-policy, allkeys-lru]
+    networks: [data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 64m
+    logging: *logs
+networks:
+  web:
+  data: {internal: true}
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+secrets:
+  postgres_password:
+    file: /etc/retki/postgres-password

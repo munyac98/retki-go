@@ -96,7 +96,7 @@ Add a numbered SQL file under `internal/migrations`. Migrations are forward-only
 in production: deploy code that remains compatible while a migration runs, and
 follow with cleanup in a later release. Use concurrent index creation for
 existing tables so deployment does not block writes. A failed pre-deploy
-migration prevents the new Render release from receiving traffic.
+migration prevents the new application release from receiving traffic.
 
 The query limits, indexes, pagination rules, and retry policy are documented in
 [`database-performance.md`](database-performance.md).
@@ -115,7 +115,7 @@ For map editing controls and the browser verification checklist, see
 [Route builder](route-builder.md).
 
 Configuration variables are listed in `.env.example`. Production-only
-requirements are described in [`deploy-render.md`](deploy-render.md).
+requirements are described in [`deploy-ovh.md`](deploy-ovh.md).
 Operational ownership and first-response steps are in
 [`operations.md`](operations.md).
 

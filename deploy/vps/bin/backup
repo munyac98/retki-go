@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+source /opt/retki/lib.sh
+exec 9>/run/retki-backup.lock
+flock -w 180 9
+backup_config
+log=/var/log/retki/backup.log
+if [[ ${1:-} == init ]]; then
+  restic init >>"$log" 2>&1 || { echo 'Backup initialization failed; see the private backup log.' >&2; exit 1; }
+  echo 'Encrypted backup repository initialized. Keep its password outside the VPS.'
+  exit
+fi
+[[ $# == 0 ]] || exit 2
+archive=/var/backups/retki/current/retki.dump
+trap 'rm -f "$archive.tmp"' EXIT
+if ! stack "$RETKI_STATE/release.env" exec -T postgres pg_dump -U retki -d retki --format=custom --no-owner --no-acl >"$archive.tmp" 2>>"$log"; then
+  echo 'Database export failed; deployment/backup stopped.' >&2; exit 1
+fi
+mv "$archive.tmp" "$archive"
+if ! restic backup "$archive" --host retki --tag postgres >>"$log" 2>&1; then
+  echo 'Off-server backup failed; see the private backup log.' >&2; exit 1
+fi
+if ! restic forget --host retki --tag postgres --group-by host,paths --keep-daily 7 --keep-weekly 4 --keep-monthly 3 --prune >>"$log" 2>&1; then
+  echo 'Backup retention failed; see the private backup log.' >&2; exit 1
+fi
+date +%s >"$RETKI_STATE/backup-success"
+echo 'Database export uploaded to the encrypted off-server repository.'

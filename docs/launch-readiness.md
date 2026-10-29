@@ -58,7 +58,7 @@ Updated 2026-10-29. No remote push is authorized before gravel detection works.
 4. Set `PUBLIC_BASE_URL` after a deployment exists, enable failure notifications,
    run the uptime workflow, and check platform storage/memory/error alerts and
    provider-spend controls. Files in Git do not activate these services.
-5. Repeat latency, concurrency and memory checks on the chosen small Render plan.
+5. Repeat latency, concurrency and memory checks on the chosen VPS.
    Local measurements are not a production capacity guarantee.
 
 Deployment/Git hosting, domain and production account setup remain separate
@@ -68,42 +68,28 @@ and the language assistant remain outside the essential release scope.
 
 ## Deployment sequence
 
-The prepared default is the existing Render Blueprint: one paid Go web instance,
-paid PostgreSQL with 1 GB storage, and free Key Value in Ohio. The planning
-baseline is approximately US$13.30/month before tax and external usage; confirm
-the dashboard estimate before purchase. See [hosting assumptions](hosting.md)
-and [the exact deployment procedure](deploy-render.md). Terraform is unnecessary
-for these three resources.
+OVHcloud VPS is selected. Follow [the OVH runbook](deploy-ovh.md) for the
+remaining account/DNS/credential inputs, automated server bootstrap and gated
+GitHub deployment. No resources exist and no Git remote is configured yet.
 
-1. **Resolve inputs before provisioning.** Confirm Render versus a self-operated
-   VPS, production domain, verified login-email sender, and a production-permitted
-   BRouter endpoint. Routing and gravel detection depend on that endpoint; an
-   unconfirmed public development server is not a launch guarantee. Decide whether
-   production starts empty or receives selected real rides/routes. Do not copy
-   demo/test users, development sessions or seed records.
-2. **Approve the release for Git hosting.** Finish the known gravel/trail corridor
-   review, then authorize a remote push. Require `secrets`, `verify`, `mapper`,
-   `migrations` and `container` checks. This cleanup added a generated-template
-   consistency check. No remote push is implied by this plan.
-3. **Provision one environment.** Apply `render.yaml` only after reviewing the
-   bill. Enter private credentials in Render, restrict the public Mapbox token
-   to the production origins, and leave permanent geocoding/3D/optional external
-   integrations off initially. Do not run the development seed. The pre-deploy
-   command applies migrations before the service becomes ready.
-4. **Smoke-test the hosted candidate.** Verify login/email, ownership isolation,
-   a one-off ride, repeats, route save/edit/delete confirmations, imports/exports,
-   named variants, profile/climb interaction and gravel detection on a known
-   trail. Include a real phone. Check anonymous public pages separately.
-5. **Measure and protect it.** Run `go run ./cmd/checkrelease -url https://DOMAIN`
-   from an external machine. Check memory and database connections on the actual
-   512 MB web/256 MB database plans; local latency does not establish capacity.
-   Confirm paid-Postgres recovery, complete a hosted restore drill, and arrange
-   encrypted off-host exports with retention. Configure spend/error/storage
-   notifications before sharing the URL broadly.
-6. **Connect the domain and launch.** Verify TLS and token origin restrictions,
-   set the GitHub `PUBLIC_BASE_URL` variable and failure notifications, and run the
-   hourly uptime check manually once. Record the deployed commit and a rollback
-   candidate. Application rollback does not reverse schema changes.
+1. Confirm hostname, Canadian VPS checkout total, login-email sender and a
+   production-permitted routing/surface endpoint. Decide whether production
+   starts empty or receives selected real rides; never copy development users
+   or sessions.
+2. Finish the known gravel/trail review before authorizing a remote push.
+   Require all five CI checks on main. Deployment is disabled until
+   `DEPLOY_ENABLED=true` and server configuration is complete.
+3. Bootstrap Ubuntu 24.04, configure server-only credentials and initialize the
+   encrypted off-server backup repository. Verify the administrator SSH login.
+4. Deploy a candidate; test login, access isolation, route editing/deleting,
+   import/export, named variants, profile interactions and known gravel trails,
+   including a real phone.
+5. Measure latency/memory on the actual VPS, verify a downloaded database
+   restore, run public and SSH uptime checks and configure failure notifications.
+   Complete a full replacement-host recovery rehearsal before treating recovery
+   as proven. Local evidence is not hosted acceptance.
+6. Share the URL after TLS, domain token restrictions, backups and billing alerts
+   are checked. Record the deployed commit and a compatible rollback image.
 
 Migration 30 removes an unread legacy table. The previous application's route
 assignment handler still writes that table, so rolling back across migration 30
@@ -118,3 +104,23 @@ access. Public date paging and route-library paging are separate and remain in
 place. This is a known query-design follow-up, not completed database pagination.
 
 See [the cleanup audit](dead-code-audit.md) for the exact removals and evidence.
+
+## OVH deployment preparation — local evidence
+
+The VPS automation includes a repeatable Ubuntu 24.04 bootstrap, restricted
+SSH deployment account, private PostgreSQL/Redis, Caddy, root-only configuration,
+encrypted off-server backup timers, weekly restore checks, immutable-image
+publication and readiness/rollback handling. CD remains opt-in and inactive.
+
+Local checks passed: Actionlint, ShellCheck, production-image build, isolated
+Compose startup/readiness with the expected release marker, private port/resource
+inspection, Caddy client-IP spoof rejection and a real dump/restore through
+migration 30. A disposable Linux harness exercised invalid image rejection,
+older-run rejection, failed migrations, readiness rollback, successful release
+state, manual rollback, first-release recovery checks and stale backup detection.
+These simulated registry/server failures; no real GitHub publication happened.
+
+The bootstrap has not run on an OVH VPS. Real SSH restrictions, DNS/ACME, S3
+upload/retention, provider costs, email delivery, routing/gravel matching and a
+replacement-host recovery rehearsal still require hosted acceptance. Public map
+layout was separately checked at desktop, phone portrait and phone landscape.

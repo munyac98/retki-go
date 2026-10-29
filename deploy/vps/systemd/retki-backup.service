@@ -1,0 +1,9 @@
+[Unit]
+Description=Encrypted off-server Retki database backup
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/retki-backup
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1800
