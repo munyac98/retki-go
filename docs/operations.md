@@ -1,178 +1,130 @@
-# Production operations
+# Operations
 
-This runbook keeps the first production deployment small while defining when
-to investigate or resize it. On the selected OVHcloud VPS, we own host patching and reboots; Caddy handles
-TLS and Docker restarts processes. See [the deployment runbook](deploy-ovh.md). The application owns readiness, query deadlines,
-structured logs, and optional OpenTelemetry export.
+For initial setup and recovery commands, use [deployment](deploy-ovh.md).
+The intended production host is one OVH VPS. No production server has been
+provisioned by this work; GitHub deployment stays disabled until configured.
 
-## Routine checks
+## What runs
 
-Review these weekly at first and after every material traffic increase:
+Route 53 points the domain at Caddy on the VPS. Caddy handles HTTPS and proxies
+to Retki. The Go app serves HTML and embedded map assets, uses PostgreSQL for
+persistent data and Redis for temporary rate limits. There is no Node server.
 
-- p50 and p95 HTTP duration by route;
-- 5xx count and readiness failures;
-- PostgreSQL CPU, storage, active connections, and slow-query logs;
-- web memory and restart count;
-- login email delivery failures and rate-limit denials;
-- BRouter latency and failure rate.
-- Mapbox routing latency, error rate, fallback rate, and monthly request usage.
+Only SSH and Caddy's ports 80/443 are public. PostgreSQL, Redis and the app have
+no published host ports. Keep them that way: Docker-published ports can bypass
+UFW. Caddy overwrites client-IP headers before the app uses them for rate limits;
+review that boundary before adding another proxy or CDN.
 
-Start with one web instance and a 10-connection database pool. Investigate
-queries and external calls before buying capacity. Add capacity when sustained
-CPU or memory pressure remains after the expensive route is identified.
+## Releases
 
-Suggested initial alerts are p95 HTTP latency above 750 ms for 10 minutes, 5xx
-responses above 2% for 5 minutes, PostgreSQL CPU above 80% for 15 minutes,
-database connections above 80% of the plan limit, and storage above 75%.
-Adjust these thresholds after two weeks of real traffic establishes a baseline.
+Pull requests run secret/vulnerability scanning, Go checks, mapper checks,
+migration/access tests and a production image build. With `DEPLOY_ENABLED=true`,
+a main push publishes that same validated image to GHCR and deploys by digest.
 
-Public cache policy is intentionally narrow. Versioned static assets are immutable for a year; unversioned assets cache for five
-minutes. The default discovery page, calendar pages, and complete public ride
-pages cache in browsers for 30 seconds and at a shared edge for five minutes.
-Search queries, coordinate searches, unlisted rides, incomplete route previews,
-and all management responses use `no-store`. Purge or bypass the edge cache
-when diagnosing stale public content.
+The restricted SSH deploy account accepts only deploy/status commands. It has
+no interactive shell, forwarding or Docker-group access. It can deploy code,
+so protect its key and main branch. CI uses a temporary registry token; app and
+backup credentials remain in root-only files on the server.
 
-## Slow-request response
+The host checks capacity, serializes releases, rejects old workflow runs,
+downloads the image, backs up the database and applies migrations. Backup or
+migration failure leaves the current app image running. Readiness verifies the
+new commit, PostgreSQL and Redis; failure attempts application rollback.
+`sudo retki-rollback` restores the previous local app image manually.
 
-1. Check whether one route, all routes, or only an external integration is slow.
-2. Use the request and trace IDs in structured logs to locate the operation.
-3. Check PostgreSQL pool wait time, active connections, and slow queries.
-4. Run `EXPLAIN (ANALYZE, BUFFERS)` with sanitized representative parameters on
-   a non-production copy of the data.
-5. Check BRouter, Resend, LaunchDarkly, and OTLP latency when the database is
-   healthy.
-6. Roll back the application if the regression began with a release. Do not
-   reverse a migration without a separately reviewed recovery plan.
+App rollback does not reverse migrations. Earlier migration files may already
+have committed when a later one fails. Keep releases backward compatible.
+This single-host setup can briefly interrupt requests during replacement and
+does not provide high availability.
 
-The application logs requests that fail or exceed two seconds. PostgreSQL
-statements stop after five seconds, so a bad query fails instead of occupying a
-small database indefinitely.
+CI updates app images only. Host script/Compose/Caddy changes require transferring
+the reviewed checkout and rerunning bootstrap as an administrator. Database major
+upgrades need a separate backup/upgrade plan. Keep current and previous app
+images when reclaiming disk.
 
-## Availability and recovery
+## Security and maintenance
 
-Deployment and uptime checks use `/api/ready`, which requires PostgreSQL and reports Redis degradation separately. `/api/health`
-only confirms that the process is alive. Use readiness for deployment and
-availability monitoring.
+The bootstrap installs Docker, accounts, firewall rules, security updates,
+backup tools and schedules. It disables password/root SSH login. Test a new
+administrator login before closing the initial session; OVH console access is
+the recovery path.
 
-Redis rate-limit storage is disposable. Its loss resets rate-limit counters
-but does not lose users, rides, routes, or places. PostgreSQL is the system of
-record. Configure the backup/retention option appropriate to the production
-plan, take an export before risky schema work, and test a restore periodically.
+The app runs as non-root with a read-only root filesystem and dropped extra
+capabilities. Auth bypass is disabled and production cookies require HTTPS.
+Its database role owns application tables for migrations but cannot administer
+PostgreSQL, create roles/databases, replicate or execute server programs.
+The administrator password is separate and is not passed to the app. Root and
+Docker administrators can still access secrets.
 
-Per-IP limits use the validated `CF-Connecting-IP` header when
-`TRUST_PROXY_HEADERS=true`. Caddy overwrites that header with the direct client address. The app port is
-private; only Caddy reaches it. Recheck this boundary before adding a CDN or
-another proxy. Never trust a caller-supplied forwarding header.
+OS security updates are automatic. Reboots and pinned container/action updates
+are manual: check `/var/run/reboot-required` weekly and review dependencies
+monthly. Pinning versions does not keep them patched automatically.
 
-For an incident:
+Docker logs and private helper logs rotate. Avoid raw SQL/coordinate/token logging.
+Application logs include request/trace IDs and extra outcome logs for failed or
+slower-than-two-second requests. OTLP export is optional; no paid monitoring
+service is required for initial operation.
 
-1. preserve the first useful error, request ID, deploy ID, and start time;
-2. stop an active rollout if errors are rising;
-3. roll back application code when schema compatibility permits;
-4. scale only when metrics show resource saturation;
-5. rotate any credential suspected of exposure at its provider, update the root-only server configuration,
-   and redeploy;
-6. record the cause, impact window, and one concrete prevention action.
+## Backups and recovery
 
-## Cost controls
+Restic encrypts daily database exports into a separate S3-compatible bucket,
+with another export before releases. Retention keeps 7 daily, 4 weekly and
+3 monthly snapshots. A weekly job downloads and restores a snapshot in a
+network-isolated disposable PostgreSQL container; the first release checks too.
 
-- Keep one web instance until availability or measured load requires another.
-- Keep Redis small and non-persistent while it holds only rate limits.
-- Use the 10% trace sample configured in the deployment guide; increase it only
-  during a bounded investigation.
-- Set VPS, object-storage, email and Mapbox spend notifications.
-- Review database and Docker disk usage monthly; preserve rollback images.
-- Remove optional LaunchDarkly and telemetry services when their operational
-  value does not justify their cost.
+Keep the encryption password and provider recovery details outside the VPS.
+Backups contain the database, not server credentials. Daily logical backups mean
+up to a day's data loss after host failure; continuous point-in-time recovery
+is not configured. Provider snapshots are an additional copy.
 
-## Meeting-point coordinate backfill
+`sudo retki-backup` runs a backup and `sudo retki-restore-check` verifies recovery.
+On a fresh replacement host, `retki-restore-database` refuses deployed/running or
+nonempty targets and restores application ownership in one transaction.
+Follow the deployment guide rather than restoring over a live database.
+Never use production Compose `down -v`: it deletes persistent volumes.
 
-New and edited dates or repeats geocode an address only when both coordinates
-are absent. To repair older rows, first inspect the bounded candidate count:
+## Monitoring and performance
 
-```sh
-go run ./cmd/backfillcoordinates --limit 500
-```
+Set `PUBLIC_BASE_URL` and enable GitHub workflow failure notifications. The hourly
+Uptime workflow checks public health/latency; with deployment enabled it also
+checks release readiness, disk/memory, backup age (36 hours) and restore age
+(8 days). Schedules can run late; this is not instant paging.
 
-Then run the explicit write mode during a quiet period:
+Capacity checks fail below 10% free disk or 1 GiB free, or below 128 MiB available
+memory. Review CPU, memory, disk, restarts, database pool waits, provider latency,
+5xx errors and login delivery as traffic grows. The app starts with a
+10-connection pool and five-second statement timeout.
 
-```sh
-go run ./cmd/backfillcoordinates --apply --confirm BACKFILL_MEETING_COORDINATES --limit 500
-```
+For slow requests, identify the affected endpoint/provider using request IDs.
+Check pool wait and query plans on sanitized representative data before buying
+capacity. Use `EXPLAIN (ANALYZE, BUFFERS)` on a safe copy; it executes the query.
+See [database performance](database-performance.md) for known limits.
 
-Provide `DATABASE_URL` and either `MAPBOX_GEOCODING_TOKEN` or the server-only
-`MAPBOX_ROUTING_TOKEN`. The command processes rows sequentially, caches repeated
-addresses, never logs addresses or tokens, and leaves addresses it cannot
-resolve unchanged. Repeat until the dry run reports zero candidates, while
-watching Mapbox usage and command logs.
-
-## Routing signals
-
-When OTLP export is configured, the application records provider attempts,
-latency, waypoint count, ride type, and a bounded outcome value. It never adds
-coordinates, route geometry, provider URLs, access tokens, user IDs, or ride IDs
-to metric attributes.
-
-Start with three routing views:
-
-- p50, p95, and p99 `retki.routing.duration` by provider;
-- `retki.routing.requests` error and `no_route` rates by provider;
-- Mapbox attempts per month, plus fallback attempts, to catch spend or provider
-  quality changes before they surprise us.
-
-Alert only after there is enough traffic to avoid noise. A practical initial
-threshold is at least 20 attempts in 15 minutes and either a 20% unavailable
-rate or p95 latency above five seconds. Canceled requests are expected while a
-rider edits quickly and should not page anyone.
-
-`/api/ready` returns a failure only when PostgreSQL is unavailable because the
-application cannot serve correct pages without it. Redis health is included in
-the response as `rateLimitStore`, but does not fail readiness: login, feedback,
-and routing actions already fail closed when their rate limiter is unavailable,
-while public reads can keep serving. Monitor that field separately so a cheap
-Redis outage remains a contained degradation instead of causing a web
-service restart loop.
-
-Routing design, provider benchmarks, caching, background import work, and the
-self-hosting threshold are documented in
-[`routing-architecture.md`](routing-architecture.md).
-
-## Executable release and uptime checks
-
-Run `go run ./cmd/checkrelease -url https://YOUR_DOMAIN` after a release. It checks
-liveness, database readiness and the rate-limit store, then performs a bounded
-public-discovery latency check. Defaults are 20 reads, concurrency four, and a
-750 ms p95 budget. It never authenticates, writes data or prints response bodies.
-Use `-requests 4 -concurrency 1 -max-p95 2s` for a lightweight periodic check.
-
-The optional Uptime workflow runs hourly only after the repository
-variable `PUBLIC_BASE_URL` is set. Enable workflow-failure notifications and run
-it manually once. Until a deployed URL, Git hosting and notification settings
-exist, this configuration is not active monitoring. Routing metrics already
-export bounded provider/outcome/latency attributes through optional OTLP.
-
-## Backup and restore drill
-
-`scripts/database-recovery.py` needs Python 3 and PostgreSQL client tools matching
-the server major version, or `--container NAME` for an existing PostgreSQL Docker
-container. It reads connection settings from `DATABASE_URL`; credentials are not
-passed in command arguments or printed. Backups are created exclusively with
-permissions 0600 and never overwrite an existing file.
+After a release, run:
 
 ```sh
-python3 scripts/database-recovery.py backup /PRIVATE_PATH/retki.dump
-# Point DATABASE_URL at a disposable restore server before the drill.
-python3 scripts/database-recovery.py restore-check /PRIVATE_PATH/retki.dump --database retki_restore_drill
+go run ./cmd/checkrelease -url https://YOUR_DOMAIN
 ```
 
-Restore checks refuse existing databases and names outside `retki_restore_*`.
-They restore in one transaction, check the public schema and migration version,
-and remove only the temporary database they created. Use a restricted local or
-staging server; this command never replaces the application database.
+It checks liveness, database/Redis readiness and bounded public-read latency.
+For a missing-meetup-coordinate backfill, first run
+`go run ./cmd/backfillcoordinates --limit 500`; apply only after reviewing the
+candidate count with `--apply --confirm BACKFILL_MEETING_COORDINATES`.
 
-A local pre-migration backup (about 1.2 MB) successfully restored 16 public tables
-at schema version 22 before revision migrations were applied. A second backup/restore drill passed at schema version 24, including revision and creation-key constraints. Retention, encrypted
-off-host storage, scheduling and a restore drill for the hosted production database
-still need configuring on the deployment platform. A local dump alone is not a
-production backup policy. Never commit database archives or credentials.
+## Before launch
+
+- Verify real VPS SSH/firewall behavior, DNS, HTTPS and domain token restrictions.
+- Test login email, account isolation, route editing/import/export and mobile UI.
+- Verify routing and gravel matching on known trails with a production-permitted
+  endpoint. Community routing capacity is not included in the VPS.
+- Verify off-server backup upload and a downloaded restore; rehearse a complete
+  replacement-host recovery before treating disaster recovery as proven.
+- Measure latency and memory on the actual host. Local benchmarks do not establish
+  production capacity.
+- Set billing alerts for VPS, DNS/domain, backup storage, maps, email and routing.
+  CI, artifacts and registry usage must also fit your account's allowances.
+
+Local checks have covered image startup, migrations through 30, restricted DB
+permissions, backup/restore ownership, private ports, header spoof rejection,
+release failure handling and capacity guards. These do not replace the hosted
+acceptance steps above.

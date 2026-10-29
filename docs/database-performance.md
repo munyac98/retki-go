@@ -39,7 +39,7 @@ Every user-facing collection is bounded:
 | Managed rides | 200 |
 | Managed dates | 500 |
 | Managed schedules and links | 200 each |
-| Route summaries | 100 |
+| Route library and assignment search | 12 per page |
 | Feedback inbox | 200 |
 
 Places use numbered pagination because the UI displays an exact result count
@@ -100,7 +100,7 @@ Retries are intentionally narrow:
 
 - BRouter GET requests retry once for network failures, HTTP 429, 502, 503, and
   504, with a short delay and bounded `Retry-After` handling.
-- Render repeatedly polls readiness while starting a release.
+- VPS deployment polls readiness and verifies the expected release and Redis.
 - The Redis client performs its own bounded command retries.
 - Login-code email is not retried automatically because the provider may have
   accepted a request before the connection failed, causing duplicate codes.
@@ -131,78 +131,26 @@ an exact total, including empty pages. If the directory becomes large enough
 that counts are expensive, remove the exact count and switch to cursor-based
 `has_more` pagination rather than caching a misleading total.
 
-## Mapper adoption follow-ups
+## Known limits and measurements
 
-The editor now uses the mapper's cached leg planner: copying or selecting a
-variant makes no routing request, and a tested split/shape/rejoin operation used
-one request. The native shared segment graph is retained when saving. Static
-text assets are compressed once at process startup and served from memory; the
-editor bundle measured 489,899 bytes plain and 125,468 bytes over gzip (74% less).
-Production still runs one Go service, without a Node runtime.
+The management agenda still uses a 500-date oldest-first query. Replace it with
+a bounded upcoming query and separate history before long histories hide useful
+future dates. Public date keyset pagination and route-library paging are separate.
 
-Appearance-only edits now reuse the route, hit-area and waypoint geometry sources.
-Changing a route label or path still invalidates the relevant sources, and style
-reloads rebuild them. A 10,000-point route was checked under 4× Chromium CPU
-throttling: four color changes rendered in 44–57 ms with zero route/hit-source
-rebuilds. Initial map/profile readiness took about five seconds in software WebGL;
-this includes network/style startup and is not a real-device benchmark.
+Route library/assignment queries search the authorized collection in 12-item
+metadata pages. They do not load full route graphs. Assigned routes outside the
+first page are loaded with a bounded metadata batch. A stored generated
+`variant_count` avoids JSON extraction on large documents just to show a badge.
+The public ride page loads only its selected full route; date-picker fragments
+skip geometry.
 
-The public page now fetches only its selected full route. Date-picker fragment
-requests continue to skip geometry. Earlier notes about loading six complete
-routes are superseded by the integrated frontend changes.
+A rolled-back 100,000-place fixture exposed a generic-plan hazard: selective
+search took about 45 ms with the generic plan versus 1 ms with a parameter-aware
+plan. Place count/page and ride discovery use pgx `QueryExecModeCacheDescribe`
+so parameter types stay cached but each execution plans with current filters.
+Values remain protocol parameters. Other queries retain prepared-plan caching.
 
-A local bounded read check (40 discovery requests, concurrency four) recorded
-p50 3 ms, p95 21 ms and zero failures on development data. Re-run against the
-hosted release; these results do not establish global production capacity.
-
-The public ride date picker now uses six rows plus one lookahead, keyset paging
-on `(ride_date, start_time, id)` and an indexed opposite-direction `EXISTS` probe.
-The existing partial `(ride_id, ride_date, start_time)` index narrows both scans;
-ID resolves equal-time ties. There is no growing OFFSET or COUNT over the horizon.
-A selected departure outside the page needs one indexed lookup under the same
-authorized ride. Date-picker fragment requests skip all route geometry reads.
-Calendar feed queries are unchanged.
-
-## Measured optional-filter planning
-
-A rolled-back 100,000-place fixture used the trigram index for selective text
-search (0.97 ms) and the GiST earth-distance index for proximity (67.57 ms in a
-dense 25 km test area). At 10,000 rows the planner reasonably chose a 7.45 ms
-text scan; do not force indexes simply to make a checklist green.
-
-The actual optional-filter query exposed a generic-plan hazard: a forced generic
-prepared plan scanned 100,000 rows in 45.25 ms, while a parameter-aware plan used
-the trigram index in 1.00 ms. Place count/page and ride discovery now use pgx's
-`QueryExecModeCacheDescribe`: parameter types remain cached, but each execution
-uses a fresh unnamed plan with its current filter values. Other queries retain
-the normal prepared-statement cache. Values remain protocol parameters.
-
-## Route metadata cleanup, 27 October 2026
-
-Route-card variant counts now use a stored generated `variant_count` column
-(migration 26). PostgreSQL updates it with every graph/legacy write. The list query
-no longer evaluates JSON functions against the full, potentially TOASTed mapper
-document merely to show a badge. Primary route geometry is still excluded from
-metadata queries; previews load separately.
-
-A rolled-back synthetic fixture with 100 routes and 346,118-byte JSON documents
-compared 30 reads of 13 counts. JSON extraction took 422.2 ms total; the stored
-column took 1.35 ms. This isolates the count projection, not end-to-end HTTP
-latency or hosted capacity. Generated counts were checked after insert and update.
-A separate browser check with 105 temporary routes verified 12-item pagination,
-search beyond the first 100, inclusive distance ranges, sorting, retained filters,
-last-page behavior and stable route links. Fixtures were removed.
-
-Route assignment pickers now query the full authorized library in 12-item metadata
-pages rather than filtering the initial 100 options. Assigned routes absent from
-that initial list are loaded in one bounded batch metadata query. The consolidated Ride setup page uses these metadata batches for its agenda and
-assignment pickers; the obsolete overview counter strip has been removed.
-Date editing no longer queries unused legacy alternate-route IDs. A 105-route
-browser fixture checked older selections, pagination, explicit saving, retry,
-late-response isolation, native fallback and private access boundaries.
-
-A final real-SDK check used 10,000 synthetic points under 4× Chromium CPU
-throttling. Four solid-color edits reached the next render in 11–18 ms with zero
-route/hit-source updates. Continuous split gradients, comparison progress, style
-reload and geometry restoration also passed. This is local interaction evidence,
-not a hosted capacity or real-phone guarantee.
+On 100 synthetic routes with roughly 346 KB documents, 30 variant-count reads
+took 422 ms using JSON extraction versus 1.35 ms using the stored column.
+These are isolated local measurements, not end-to-end or hosted capacity claims.
+Recheck plans and pool pressure on representative data as the application grows.

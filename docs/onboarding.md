@@ -1,122 +1,70 @@
-# Developer onboarding
+# Development setup
 
-## What you need
+You need Go 1.26.6+, Docker with Compose, and Node.js 24+ when editing the map UI.
 
-- Go 1.26.6 or newer
-- Docker with Compose
-- Git
-- Node 22+ (24 recommended) and npm when editing mapper source
-- A Mapbox public token only when working on maps or the route builder
-- A separate Mapbox routing token only when testing Mapbox Directions
-
-The application is a single Go web process backed by PostgreSQL and Redis. HTML
-is generated from `templ` components, static assets are embedded in the binary,
-and database migrations are embedded in the migration binary.
-
-## First local run
-
-Clone the repository, enter it, and run:
+## Run locally
 
 ```sh
+cp .env.example .env
+# Set MAPBOX_PUBLIC_TOKEN in .env to enable maps.
 make dev
 ```
 
-This starts PostgreSQL and Redis, applies every migration, loads idempotent
-sample data, and starts the application on <http://localhost:3001>.
+Open [localhost:3001](http://localhost:3001). `make dev` starts PostgreSQL and
+Redis, applies migrations, seeds demo data and runs Go. The database uses port
+55432 and Redis uses 56379. Stop the app with Ctrl+C; `make db-down` stops its
+dependencies without deleting their volumes.
 
-No local `.env` file is required. The Makefile provides local database and
-Redis URLs. To enable maps, copy `.env.example` to `.env` and set:
+The Makefile loads `.env` and `.env.local`; neither belongs in Git. A public
+Mapbox token is visible in the browser by design: restrict its allowed origins.
+Keep routing, geocoding, email and other private credentials server-side.
+BRouter is the default router. To test Mapbox Directions, set
+`ROUTING_PROVIDER=mapbox` and `MAPBOX_ROUTING_TOKEN` separately.
 
-```sh
-MAPBOX_PUBLIC_TOKEN=pk_your_development_token
-MAPBOX_ROUTING_TOKEN=your_server_side_routing_token
-MAPBOX_GEOCODING_TOKEN=your_optional_server_side_geocoding_token
-ROUTING_PROVIDER=mapbox
-```
+Demo sign-in accounts:
 
-`make` loads `.env` and `.env.local` automatically. The public token is visible
-to browser users by design, so restrict it in Mapbox to
-`http://localhost:3001` and the production origins. Keep the routing token and
-other private credentials server-side. Never commit either local environment
-file or put a real token in `.env.example`.
+- `admin@example.test`: platform administrator
+- `owner@example.test`: ride owner
+- `manager@example.test`: ordinary account, without shared ride access
+- `empty@example.test`: empty workspace
 
-Saved-place search is off by default. Mapbox temporary results cannot be cached or
-saved; enable `MAPBOX_GEOCODING_PERMANENT=true` only after confirming account
-eligibility and permanent-geocoding pricing. Both builder place suggestions and
-meetup suggestions then request `permanent=true`. Manual map placement and address
-entry work without this setting. See [Mapbox storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
+Development login codes appear in the app terminal. Do not run the development
+seed or enable auth bypass in production.
 
-When enabled, the server uses `MAPBOX_GEOCODING_TOKEN`, falling back to the server-only
-`MAPBOX_ROUTING_TOKEN`, for best-effort meeting-point geocoding when JavaScript
-or an API client submits an address without coordinates. Never expose this token
-to browser code. Override `MAPBOX_GEOCODING_URL` or `GEOCODING_TIMEOUT` only for
-testing or a provider-compatible proxy.
+Saved search results require permanent geocoding. Leave
+`MAPBOX_GEOCODING_PERMANENT=false` until account eligibility and storage pricing
+are confirmed. Manual location/address entry works without it. See `.env.example`
+for the remaining configuration options.
 
-Request a login code from the application. Development codes are written to the
-application terminal. Seeded accounts and their roles are listed in the root
-README.
-
-The [cleanup audit](dead-code-audit.md) records removed compatibility APIs and
-how unused-code findings were checked. A date has one saved route; alternatives
-are named variants inside that route.
-
-The [mapper maintenance guide](mapper-maintenance.md) maps frontend responsibilities, the canonical saved-document contract and focused verification.
-
-## Daily workflow
+## Making changes
 
 ```sh
-make db                 # start PostgreSQL and Redis
-make migrate            # apply pending migrations
-make seed               # refresh representative local records
-make generate           # regenerate Go from .templ files
-make test               # race-enabled unit tests
-go vet ./...            # static checks
-```
-
-Edit `.templ` source files rather than generated `_templ.go` files, then run
-`make generate`. Commit both the source and generated output.
-
-Before opening a pull request, run:
-
-```sh
-make generate
-test -z "$(gofmt -l .)"
+make generate          # after editing .templ files; commit generated Go too
+npm ci --ignore-scripts
+npm run check:mapper   # strict TypeScript checks
+npm run build:mapper   # after map source changes; commit generated assets too
+make test              # Go tests with race detection
+make test-db           # database checks against separate retki_test database
 go vet ./...
-go test -race ./...
-go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
-docker build -t retki-go:local .
 ```
 
-CI repeats these checks, scans Git history for secrets, applies all migrations
-to PostgreSQL 17, and builds the production container.
+Use tests appropriate to the change. Rebuild the Go app after asset changes;
+assets are embedded in the binary. Do not edit generated files directly.
+See [architecture](architecture.md) for module boundaries and saved-map contracts.
 
-## Database changes
-
-Add a numbered SQL file under `internal/migrations`. Migrations are forward-only
-in production: deploy code that remains compatible while a migration runs, and
-follow with cleanup in a later release. Use concurrent index creation for
-existing tables so deployment does not block writes. A failed pre-deploy
-migration prevents the new application release from receiving traffic.
-
-The query limits, indexes, pagination rules, and retry policy are documented in
-[`database-performance.md`](database-performance.md).
+Add numbered SQL files under `internal/migrations`. Keep migrations backward
+compatible while the previous app runs, and separate destructive cleanup from
+behavior changes. Use concurrent index creation where needed on populated tables.
+A failed deployment can have applied earlier migrations; app rollback does not
+reverse them. See [database performance](database-performance.md).
 
 ## Troubleshooting
 
-- Check dependency status with `docker compose ps`.
-- Follow PostgreSQL logs with `make db-logs`.
-- Check migration state with `make migrate-status`.
-- Ports `55432`, `56379`, and `3001` must be available.
-- `make db-down` stops local dependencies without deleting their data.
-- `docker compose down -v` also deletes the local database volume. Use it only
-  when you intentionally want a clean database.
+- `make db-logs`: PostgreSQL logs
+- `make migrate-status`: applied migrations
+- `docker compose ps`: local dependency status
+- Ports 3001, 55432 and 56379 must be available.
+- `docker compose down -v` deletes local database volumes; avoid it unless intended.
 
-For map editing controls and the browser verification checklist, see
-[Route builder](route-builder.md).
-
-Configuration variables are listed in `.env.example`. Production-only
-requirements are described in [`deploy-ovh.md`](deploy-ovh.md).
-Operational ownership and first-response steps are in
-[`operations.md`](operations.md).
-
-The route builder reuses The Mapper source. See [mapper integration](../web/mapper/README.md) for the Node build and [parity inventory](mapper-parity.md) for supported controls and remaining gaps. Generated assets ship inside the Go binary; changing mapper source requires `npm ci --ignore-scripts` and `npm run build:mapper` before `make run`.
+For product controls, use [the route-builder guide](route-builder.md).
+For hosting, use [deployment](deploy-ovh.md) and [operations](operations.md).

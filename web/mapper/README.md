@@ -35,7 +35,7 @@ stored route never calls the routing provider just to convert its representation
 The Go service validates graph size, depth, coordinates, references and styles.
 Modern writes store the shared graph once and derive primary geometry/metadata and
 variant summaries on the server. Legacy records remain readable and migrate on save.
-See [mapper maintenance](../../docs/mapper-maintenance.md) for the storage contract.
+See [architecture](../../docs/architecture.md) for the storage contract.
 
 Build with Node 22+ (24 recommended):
 

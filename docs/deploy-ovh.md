@@ -4,14 +4,13 @@ Chosen production path: one Ubuntu 24.04 LTS VPS, preferably in Canada, with
 4 GB RAM. Docker Compose runs Caddy, Retki, PostgreSQL 17 and Redis. Only Caddy
 and SSH are public. Route 53 continues to host DNS. Terraform is not required.
 Nothing has been purchased, connected to a production server or deployed yet.
-For the rationale and full release flow, see [the DevOps overview](devops-overview.md).
+For the rationale and full release flow, see [operations](operations.md).
 
 ## What you still do once
 
 1. Order the VPS and select Ubuntu 24.04 LTS and your SSH public key. Confirm
    Canadian availability, currency, commitment, renewal rate and tax in checkout.
-   The Canadian VPS page advertised VPS-1 from $6.20/month when reviewed on
-   2026-10-29; this is not a checkout quote. Select a daily provider backup if
+   Select a daily provider backup if
    included, but keep the independent database backup below too.
 2. Choose a hostname. In Route 53 create an A record pointing to the VPS IPv4.
    Add AAAA only if IPv6 is configured and reachable. No AWS access keys are
@@ -106,9 +105,8 @@ Provider snapshots are an additional recovery option, not the only copy.
 
 ## Enable GitHub CI/CD
 
-The repository must exist on GitHub before this is active. This checkout has no
-remote configured. Keep `DEPLOY_ENABLED` unset until the server, DNS, credentials
-and backup repository are ready. No push is authorized by this guide.
+The repository must exist on GitHub before this is active. Keep `DEPLOY_ENABLED` unset until the server, DNS, credentials
+and backup repository are ready. Enabling deployment is separate from pushing source code.
 
 Create GitHub environment `production` and restrict its deployment branches to
 `main`. Set these environment secrets:

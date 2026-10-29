@@ -16,7 +16,7 @@ import (
 )
 
 func main() {
-	path := flag.String("cases", "docs/routing-benchmarks.json", "Public fixture JSON")
+	path := flag.String("cases", "cmd/routebench/testdata/cases.json", "Public fixture JSON")
 	provider := flag.String("provider", "brouter", "brouter, mapbox, or both")
 	flag.Parse()
 	if *provider != "brouter" && *provider != "mapbox" && *provider != "both" {
