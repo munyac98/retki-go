@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -40,9 +42,17 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 		writeJSONError(w, http.StatusServiceUnavailable, "The AI experiment is not configured on this server yet.")
 		return
 	}
+	userPolicy := ratelimit.Policy{Rate: 6, Burst: 2, Period: time.Minute}
+	budgetPolicy := ratelimit.Policy{Rate: 100, Burst: 10, Period: 24 * time.Hour}
+	if handlers.development {
+		// Local testing needs a usable request pool, not a 14-minute wait after
+		// ten shared calls. Production's existing safeguards stay unchanged.
+		userPolicy = ratelimit.Policy{Rate: 12, Burst: 6, Period: time.Minute}
+		budgetPolicy.Burst = 100
+	}
 	allowed, retry, err := handlers.allow(r,
-		limitCheck{scope: "assistant:user", identifier: user.ID, policy: ratelimit.Policy{Rate: 6, Burst: 2, Period: time.Minute}},
-		limitCheck{scope: "assistant:budget", identifier: "global", policy: ratelimit.Policy{Rate: 100, Burst: 10, Period: 24 * time.Hour}},
+		limitCheck{scope: "assistant:user", identifier: user.ID, policy: userPolicy},
+		limitCheck{scope: "assistant:budget", identifier: "global", policy: budgetPolicy},
 	)
 	if err != nil {
 		writeJSONError(w, http.StatusServiceUnavailable, "The assistant is temporarily unavailable.")
@@ -50,7 +60,7 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 	}
 	if !allowed {
 		setRetryAfter(w, retry)
-		writeJSONError(w, http.StatusTooManyRequests, "The assistant's request limit was reached. Try again later.")
+		writeJSONError(w, http.StatusTooManyRequests, fmt.Sprintf("The app’s AI request limit was reached. Try again in %s. Your Claude account limit is separate.", assistantRetryLabel(retry)))
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
@@ -87,4 +97,15 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, proposal)
+}
+
+func assistantRetryLabel(wait time.Duration) string {
+	seconds := int(math.Ceil(wait.Seconds()))
+	if seconds < 1 {
+		seconds = 1
+	}
+	if seconds < 60 {
+		return fmt.Sprintf("%d seconds", seconds)
+	}
+	return fmt.Sprintf("%d minutes", int(math.Ceil(float64(seconds)/60)))
 }

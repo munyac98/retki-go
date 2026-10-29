@@ -35,6 +35,7 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
+	development           bool
 	assistant             *assistant.Client
 	service               *auth.Service
 	rideService           *rides.Service

@@ -98,6 +98,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 
 	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Places != nil {
 		authRoutes := authHandlers{
+			development:           dependencies.Environment == "development",
 			service:               dependencies.Auth,
 			assistant:             dependencies.Assistant,
 			rideService:           dependencies.Rides,
