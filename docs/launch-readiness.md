@@ -124,3 +124,13 @@ The bootstrap has not run on an OVH VPS. Real SSH restrictions, DNS/ACME, S3
 upload/retention, provider costs, email delivery, routing/gravel matching and a
 replacement-host recovery rehearsal still require hosted acceptance. Public map
 layout was separately checked at desktop, phone portrait and phone landscape.
+
+The follow-up hardening separates PostgreSQL's administrator password from the
+non-superuser application owner. Initialization is repeatable, and all migrations
+through 30, application readiness, logical backup and restore passed under those
+permissions. Role creation and server-program execution were explicitly denied.
+Replacement restore preserves application table ownership and refuses deployed,
+running or nonempty targets. Simulated disk/memory pressure fails capacity checks.
+Signal handlers clean up temporary backup/restore and SSH-key files. These are
+local checks; actual VPS and off-server recovery acceptance is still outstanding.
+See [the DevOps explanation](devops-overview.md) for each component and tradeoff.

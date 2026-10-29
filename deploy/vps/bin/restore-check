@@ -7,6 +7,9 @@ work=$(mktemp -d /var/tmp/retki-restore.XXXXXX)
 restore_container=''
 cleanup() { if [[ -n $restore_container ]]; then docker rm -f "$restore_container" >/dev/null 2>&1 || true; fi; rm -rf "$work"; }
 trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 log=/var/log/retki/restore.log
 restic restore latest --host retki --tag postgres --target "$work" >>"$log" 2>&1 || { echo 'Backup download failed; see the private restore log.' >&2; exit 1; }
 archive=$work/var/backups/retki/current/retki.dump

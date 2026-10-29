@@ -132,3 +132,6 @@ GitHub CI/CD. Deployment stays disabled until explicitly configured.
 [Hosting costs and responsibilities](docs/hosting.md) describe the tradeoffs.
 The older [Render guide](docs/deploy-render.md) and `render.yaml` remain an
 optional alternative; do not provision both paths.
+
+For an explanation of every deployment component and its limits, read the
+[DevOps overview](docs/devops-overview.md).

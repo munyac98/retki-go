@@ -10,6 +10,9 @@ port=${DEPLOY_PORT:-22}
 : "${DEPLOY_SSH_KEY:?Set DEPLOY_SSH_KEY}" "${DEPLOY_KNOWN_HOSTS:?Set verified DEPLOY_KNOWN_HOSTS}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 printf '%s\n' "$DEPLOY_SSH_KEY" >"$work/key"
 printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >"$work/known_hosts"
 ssh -F /dev/null -i "$work/key" -p "$port" -l retki-deploy -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts" -o ConnectTimeout=15 -- "$DEPLOY_HOST" "$1"

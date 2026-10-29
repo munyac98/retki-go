@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Fresh-VPS setup only. Never give the application PostgreSQL superuser access.
+source /opt/retki/lib.sh
+private_file "$RETKI_ETC/postgres-password"
+python3 - "$RETKI_ETC/postgres-password" <<'PY' | stack "$RETKI_STATE/release.env" exec -T postgres psql -X --no-password -v ON_ERROR_STOP=1 -U postgres -d retki
+from pathlib import Path
+import re,sys
+password = Path(sys.argv[1]).read_text().strip()
+if not re.fullmatch(r'[a-f0-9]{48}', password):
+    raise SystemExit('Expected the generated database password; refusing unsafe SQL input.')
+print("""DO $$ BEGIN
+IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'retki') THEN
+  CREATE ROLE retki LOGIN;
+END IF;
+END $$;
+""")
+print(f"ALTER ROLE retki PASSWORD '{password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;")
+print("""ALTER DATABASE retki OWNER TO retki;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS cube;
+CREATE EXTENSION IF NOT EXISTS earthdistance;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+""")
+PY

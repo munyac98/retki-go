@@ -5,6 +5,7 @@ case ${1:-} in
     private_file "$RETKI_STATE/release.env"
     source "$RETKI_STATE/release.env"
     ready "$RETKI_STATE/release.env" "$RELEASE_SHA" || { echo 'Application readiness failed.' >&2; exit 1; }
+    capacity
     now=$(date +%s)
     for entry in backup:129600 restore:691200; do
       kind=${entry%:*}; max_age=${entry#*:}
@@ -29,6 +30,7 @@ private_file "$RETKI_STATE/release.env"
 source "$RETKI_STATE/release.env"
 old_sha=$RELEASE_SHA; old_run=$DEPLOY_RUN
 if (( run <= old_run )); then echo 'This run is already deployed or superseded; no changes made.'; exit; fi
+capacity
 private_file "$RETKI_ETC/app.env"
 if grep -q REPLACE_ME "$RETKI_ETC/app.env"; then echo 'Complete app.env before enabling deployment.' >&2; exit 1; fi
 work=$(mktemp -d /run/retki-release.XXXXXX)

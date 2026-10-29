@@ -34,5 +34,22 @@ backup_config() {
   [[ ${RESTIC_REPOSITORY:-} == s3:* && $RESTIC_REPOSITORY != *'@'* && $RESTIC_REPOSITORY != *'?'* ]] || {
     echo 'Configure an off-server S3 repository without credentials in its URL.' >&2; exit 1;
   }
+  if grep -q REPLACE_ME "$RETKI_ETC/backup.env"; then
+    echo 'Complete backup.env before initializing or using backups.' >&2; exit 1
+  fi
   export RESTIC_CACHE_DIR=/var/cache/retki-restic
+}
+
+capacity() {
+  python3 - <<'PYTHON'
+import shutil
+from pathlib import Path
+for path in ('/var/lib/retki', '/var/lib/docker'):
+    usage = shutil.disk_usage(path)
+    if usage.free < max(1024**3, usage.total // 10):
+        raise SystemExit(f'Low disk space on {path}; retain current/previous images when reclaiming space.')
+values = dict(line.split(':', 1) for line in Path('/proc/meminfo').read_text().splitlines())
+if int(values['MemAvailable'].split()[0]) < 128 * 1024:
+    raise SystemExit('Available host memory is below 128 MiB; investigate before deploying.')
+PYTHON
 }

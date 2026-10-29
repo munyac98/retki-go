@@ -21,7 +21,7 @@ for key in "$admin_key" "$deploy_key"; do
   [[ -f $key && $(awk 'END {print NR}' "$key") == 1 ]] || exit 2
   [[ $(awk '{print $1}' "$key") == ssh-ed25519 ]] || { echo 'Supply plain Ed25519 public keys, one per file.' >&2; exit 2; }
   ssh-keygen -lf "$key" >/dev/null
- done
+done
 # A failed rerun must not silently repoint an existing installation.
 if [[ -f /etc/retki/stack.env ]]; then
   grep -qxF "DOMAIN=$domain" /etc/retki/stack.env
@@ -42,10 +42,11 @@ install -d -m 755 /opt/retki
 install -d -m 700 /etc/retki /var/lib/retki /var/log/retki /var/backups/retki /var/backups/retki/current /var/cache/retki-restic
 install -m 644 "$origin/compose.yaml" "$origin/Caddyfile" "$origin/lib.sh" /opt/retki/
 install -m 644 "$origin/../../scripts/database-recovery.py" /opt/retki/
-for helper in backup restore-check receive-release rollback gateway; do
+for helper in backup restore-check receive-release rollback gateway database-init restore-database; do
   install -m 755 "$origin/bin/$helper" "/usr/local/sbin/retki-$helper"
 done
 printf 'DOMAIN=%s\nIMAGE_REPOSITORY=%s\n' "$domain" "$repository" >/etc/retki/stack.env
+if [[ ! -f /etc/retki/postgres-admin-password ]]; then openssl rand -hex 24 >/etc/retki/postgres-admin-password; fi
 if [[ ! -f /etc/retki/postgres-password ]]; then openssl rand -hex 24 >/etc/retki/postgres-password; fi
 if [[ ! -f /etc/retki/app.env ]]; then
   python3 - "$origin/app.env.example" <<'PY'
@@ -109,4 +110,5 @@ systemctl daemon-reload
 systemctl enable --now retki-backup.timer retki-restore-check.timer
 # Only private data services start until app credentials and backups are configured.
 docker compose --project-name retki --env-file /etc/retki/stack.env --env-file /var/lib/retki/release.env -f /opt/retki/compose.yaml up -d --wait postgres redis
+/usr/local/sbin/retki-database-init
 printf '\nBootstrap complete. Test a NEW retki-admin SSH login before closing this session.\nComplete /etc/retki/app.env and backup.env; keep restic-password off the VPS.\nInitialize backups, then follow docs/deploy-ovh.md before enabling CI deployment.\n'

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Restore only onto an unused replacement host. Never overwrite a live database.
+source /opt/retki/lib.sh
+[[ $# == 1 ]] || { echo 'Usage: sudo retki-restore-database /path/to/retki.dump' >&2; exit 2; }
+private_file "$1"
+exec 9>/run/retki-deploy.lock
+flock -w 180 9
+private_file "$RETKI_STATE/release.env"
+source "$RETKI_STATE/release.env"
+[[ $DEPLOY_RUN == 0 ]] || { echo 'Restore requires a new host with no deployed release.' >&2; exit 1; }
+[[ -z $(stack "$RETKI_STATE/release.env" ps --status running -q app) ]] || { echo 'Stop the replacement application before restoring.' >&2; exit 1; }
+count=$(stack "$RETKI_STATE/release.env" exec -T postgres psql -X -At -v ON_ERROR_STOP=1 -U retki -d retki -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
+[[ $count == 0 ]] || { echo 'Replacement database already contains tables; refusing to overwrite it.' >&2; exit 1; }
+# Extensions were installed by bootstrap. Skip their administrator-owned comments;
+# restore application tables as their normal owner, in one atomic transaction.
+if ! stack "$RETKI_STATE/release.env" exec -T postgres pg_restore --no-owner --no-acl --no-comments --single-transaction --exit-on-error -U retki -d retki <"$1" >>/var/log/retki/restore.log 2>&1; then
+  echo 'Database restore failed; inspect the private restore log. No release was started.' >&2; exit 1
+fi
+echo 'Replacement database restored as the application owner. Deploy compatible code and run acceptance before changing DNS.'

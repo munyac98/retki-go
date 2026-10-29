@@ -4,6 +4,7 @@ Chosen production path: one Ubuntu 24.04 LTS VPS, preferably in Canada, with
 4 GB RAM. Docker Compose runs Caddy, Retki, PostgreSQL 17 and Redis. Only Caddy
 and SSH are public. Route 53 continues to host DNS. Terraform is not required.
 Nothing has been purchased, connected to a production server or deployed yet.
+For the rationale and full release flow, see [the DevOps overview](devops-overview.md).
 
 ## What you still do once
 
@@ -77,7 +78,9 @@ sudoedit /etc/retki/app.env
 sudoedit /etc/retki/backup.env
 ```
 
-`DATABASE_URL` is generated. Replace every `REPLACE_ME` value and the example
+`DATABASE_URL` and separate database administrator/application passwords are
+generated. Keep the generated database URL intact; it connects as the restricted
+`retki` role. The administrator credential is not passed to the app. Replace every `REPLACE_ME` value and the example
 email sender. Compose reads app.env as dotenv data; backup.env is trusted root
 shell configuration, so quote its values appropriately. All files in
 `/etc/retki` must remain root-owned and mode 0600. Do not put production values
@@ -149,7 +152,7 @@ availability. Keep migrations backward compatible. Code rollback never reverses
 schema changes automatically.
 
 The hourly Uptime workflow checks the public URL and, when deployment is enabled,
-SSH status including backup freshness (36 hours) and restore freshness (8 days).
+SSH status including disk/memory headroom, backup freshness (36 hours) and restore freshness (8 days).
 This is a low-cost check, not minute-by-minute incident detection.
 
 ## Acceptance before sharing the URL
@@ -189,12 +192,21 @@ Do not prune the current or previous app images.
 For complete host loss, provision a replacement, install the same files and
 restore your saved credentials/restic password. Download the desired snapshot
 with `sudo restic` using the variables from backup.env; do not print the values.
-Before directing traffic to it, use `scripts/database-recovery.py restore-check`
-on the downloaded archive and a disposable PostgreSQL target. Then, with the
-replacement app stopped and its database freshly created, use `pg_restore`
-against **only that replacement database**, start the corresponding compatible
-release and perform acceptance again. Never restore over the live database as
-a casual troubleshooting step. A full host replacement rehearsal remains a
+Before directing traffic to it, run `sudo retki-restore-check` to verify the
+remote snapshot in a disposable database. Then restore the same downloaded
+archive on the replacement host:
+
+```sh
+sudo retki-restore-database /root/recovery/var/backups/retki/current/retki.dump
+```
+
+That path assumes Restic restored into `/root/recovery`. The archive must be
+root-owned, mode 0600. The helper requires an unused host (`DEPLOY_RUN=0`), a
+stopped app and a database with no application tables. It restores atomically
+as the normal database owner, preserving extension administration separately.
+It refuses an existing application's database. Deploy compatible code, repeat
+acceptance and only then move DNS. Never restore over the live database as a
+casual troubleshooting step. A complete host replacement rehearsal remains a
 production acceptance task; the scheduled drill verifies database recovery only.
 
 Security updates are automatic; reboots are deliberately manual. Review

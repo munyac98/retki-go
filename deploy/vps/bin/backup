@@ -12,6 +12,9 @@ fi
 [[ $# == 0 ]] || exit 2
 archive=/var/backups/retki/current/retki.dump
 trap 'rm -f "$archive.tmp"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 if ! stack "$RETKI_STATE/release.env" exec -T postgres pg_dump -U retki -d retki --format=custom --no-owner --no-acl >"$archive.tmp" 2>>"$log"; then
   echo 'Database export failed; deployment/backup stopped.' >&2; exit 1
 fi
