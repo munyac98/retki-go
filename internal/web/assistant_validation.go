@@ -407,3 +407,82 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 	}
 	return !(geometry && annotations)
 }
+
+// Count weekly occurrences using calendar dates (not 24-hour durations), preserving DST.
+// Only a new repeat receives defaults; edits never silently acquire a new date range.
+func resolveRepeatDates(p *assistant.Proposal, ctx assistant.Context) bool {
+	for i := range p.Changes {
+		c := &p.Changes[i]
+		if c.Type != "form.update" || c.Target != "repeat" {
+			continue
+		}
+		var form *assistant.Form
+		for j := range ctx.Forms {
+			if ctx.Forms[j].ID == "repeat" {
+				form = &ctx.Forms[j]
+				break
+			}
+		}
+		rawCount, hasCount := c.Values["occurrences"]
+		if form == nil || form.Mode != "create" {
+			if hasCount {
+				return false
+			}
+			continue
+		}
+		if c.Values == nil {
+			return false
+		}
+		get := func(key string) string {
+			if value, ok := c.Values[key]; ok {
+				s, _ := rawString(value)
+				return s
+			}
+			s, _ := rawString(form.Fields[key])
+			return s
+		}
+		if get("name") == "" && ctx.Ride != "" {
+			c.Values["name"], _ = json.Marshal(ctx.Ride)
+		}
+		day, e := strconv.Atoi(get("day_of_week"))
+		if e != nil || day < 0 || day > 6 {
+			return false
+		}
+		start := get("starts_on")
+		if start == "" {
+			start = ctx.NextWeekdays[strconv.Itoa(day)]
+			if start == "" {
+				return false
+			}
+			c.Values["starts_on"], _ = json.Marshal(start)
+		}
+		if !hasCount {
+			continue
+		}
+		var count int
+		if string(rawCount) == "null" {
+			return false
+		}
+		if json.Unmarshal(rawCount, &count) != nil {
+			return false
+		}
+		if count < 1 || count > 52 {
+			return false
+		}
+		date, e := time.Parse("2006-01-02", start)
+		if e != nil {
+			return false
+		}
+		first := date.AddDate(0, 0, (day-int(date.Weekday())+7)%7)
+		end := first.AddDate(0, 0, (count-1)*7).Format("2006-01-02")
+		if explicit, ok := c.Values["ends_on"]; ok {
+			value, valid := rawString(explicit)
+			if !valid || (value != "" && value != end) {
+				return false
+			}
+		}
+		delete(c.Values, "occurrences")
+		c.Values["ends_on"], _ = json.Marshal(end)
+	}
+	return true
+}

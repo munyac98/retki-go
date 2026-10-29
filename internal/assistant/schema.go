@@ -36,13 +36,18 @@ func schemaFor(ctx Context) json.RawMessage {
 			}
 			fields[name] = field
 		}
+		properties := map[string]any{
+			"type":   map[string]any{"type": "string", "enum": []string{"form.update"}},
+			"target": map[string]any{"type": "string", "enum": []string{form.ID}},
+			"values": map[string]any{"type": "object", "additionalProperties": false, "minProperties": 1, "properties": fields},
+		}
+		if form.ID == "repeat" && form.Mode == "create" {
+			fields["occurrences"] = map[string]any{"type": "integer", "minimum": 1, "maximum": 52, "description": "AI-only input for N weekly rides/weeks. The app calculates the inclusive last date; do not supply ends_on with this."}
+		}
+
 		variants = append(variants, map[string]any{
 			"type": "object", "additionalProperties": false, "required": []string{"type", "target", "values"},
-			"properties": map[string]any{
-				"type":   map[string]any{"type": "string", "enum": []string{"form.update"}},
-				"target": map[string]any{"type": "string", "enum": []string{form.ID}},
-				"values": map[string]any{"type": "object", "additionalProperties": false, "minProperties": 1, "properties": fields},
-			},
+			"properties": properties,
 		})
 	}
 	raw, _ := json.Marshal(map[string]any{

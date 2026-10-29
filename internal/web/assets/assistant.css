@@ -13,3 +13,6 @@
 .assistant-panel [hidden] { display: none !important; }
 .assistant-panel__body textarea { box-sizing: border-box; }
 .console-content > .assistant-panel, .management-main > .assistant-panel { margin-bottom: 20px; }
+.assistant-panel [data-assistant-status]:not([hidden]) { background: #f2f6f3; border-radius: 8px; padding: 10px 12px; }
+.assistant-panel [data-assistant-dates] { margin-bottom: 12px; }
+.assistant-panel [data-assistant-dates] ul { display: grid; gap: 4px; margin-top: 8px; }

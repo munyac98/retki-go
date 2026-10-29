@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -54,6 +55,25 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
+	// Schedule calendar defaults use the form timezone, even if the browser is elsewhere.
+	for _, form := range input.Context.Forms {
+		if form.ID == "repeat" {
+			if name, ok := rawString(form.Fields["timezone"]); ok {
+				if location, e := time.LoadLocation(name); e == nil {
+					zone = location
+				}
+			}
+		}
+	}
+	today := time.Now().In(zone)
+	input.Context.NextWeekdays = make(map[string]string, 7)
+	for day := 0; day < 7; day++ {
+		ahead := (day - int(today.Weekday()) + 7) % 7
+		if ahead == 0 {
+			ahead = 7
+		}
+		input.Context.NextWeekdays[strconv.Itoa(day)] = today.AddDate(0, 0, ahead).Format("2006-01-02")
+	}
 	input.Context.Ride = ride.Name
 	input.Context.Today = time.Now().In(zone).Format("2006-01-02")
 	proposal, err := handlers.assistant.Propose(ctx, input.Prompt, input.Context)
@@ -61,7 +81,7 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 		writeJSONError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if !validProposal(proposal, input.Context) {
+	if !resolveRepeatDates(&proposal, input.Context) || !validProposal(proposal, input.Context) {
 		writeJSONError(w, http.StatusUnprocessableEntity, "That suggestion could not be safely applied. Try a more specific request.")
 		return
 	}

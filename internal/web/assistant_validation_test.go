@@ -63,3 +63,31 @@ func TestAssistantContextRejectsArbitraryFieldsAndConversationGrowth(t *testing.
 		}
 	}
 }
+
+func TestNewRepeatDefaultsAndCountsUseInclusiveCalendarDates(t *testing.T) {
+	ctx := assistant.Context{Scope: "form", Ride: "Thursday ride", NextWeekdays: map[string]string{"4": "2026-11-05"}, Forms: []assistant.Form{{ID: "repeat", Mode: "create", Fields: actionValues(`{"name":"","day_of_week":"","starts_on":"","ends_on":"","start_time":"","timezone":"America/Toronto"}`)}}}
+	p := assistant.Proposal{Message: "Review six Thursdays at 20:30", Changes: []assistant.Change{{Type: "form.update", Target: "repeat", Values: actionValues(`{"day_of_week":"4","start_time":"20:30","occurrences":6}`)}}}
+	if !resolveRepeatDates(&p, ctx) || !validProposal(p, ctx) {
+		t.Fatal("valid repeat was not resolved")
+	}
+	fields := p.Changes[0].Values
+	if _, ok := fields["occurrences"]; ok {
+		t.Fatal("AI-only count must be consumed before returning form values")
+	}
+	if string(fields["starts_on"]) != `"2026-11-05"` || string(fields["ends_on"]) != `"2026-12-10"` || string(fields["name"]) != `"Thursday ride"` {
+		t.Fatalf("wrong six-date range: %s to %s", fields["starts_on"], fields["ends_on"])
+	}
+	// A supplied start date remains intact; first occurrence may follow it.
+	p.Changes[0].Values = actionValues(`{"name":"Evening ride","day_of_week":"4","starts_on":"2026-10-27","start_time":"20:30","occurrences":6}`)
+	if !resolveRepeatDates(&p, ctx) || string(p.Changes[0].Values["ends_on"]) != `"2026-12-03"` {
+		t.Fatal("calendar range across DST is incorrect")
+	}
+	p.Changes[0].Values = actionValues(`{"name":"Evening ride","day_of_week":"4","starts_on":"2026-11-05","ends_on":"2026-12-17","start_time":"20:30","occurrences":6}`)
+	if resolveRepeatDates(&p, ctx) {
+		t.Fatal("contradictory count and end date accepted")
+	}
+	ctx.Forms[0].Mode = "edit"
+	if resolveRepeatDates(&p, ctx) {
+		t.Fatal("existing repeats must not acquire an implicit date range")
+	}
+}

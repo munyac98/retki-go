@@ -53,8 +53,11 @@ This branch experiments with Claude for editing rides and routes. Add
 `ANTHROPIC_MODEL` defaults to `claude-haiku-5-5` and can be changed there too.
 
 Use **Try AI** in ride admin or the builder. Describe a change, review the proposed
-edits, then apply a draft and use the normal Save button. Follow-up answers retain
-the request; **New request** clears that context.
+edits, then confirm Create/Save, or choose **Edit form** first. Route drafts still
+use the builder’s Save button. Follow-up questions have an inline answer field;
+**New request** clears the conversation. For a weekly repeat without a start date,
+the draft proposes the next matching weekday. A six-week repeat previews and
+creates exactly six dates after confirmation.
 
 Supported: ride details, new or edited dates/repeats, route assignment, route and
 variant names, variant copies, line appearance, map labels, sections by kilometre,
