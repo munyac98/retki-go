@@ -56,6 +56,10 @@ Request a login code from the application. Development codes are written to the
 application terminal. Seeded accounts and their roles are listed in the root
 README.
 
+The [cleanup audit](dead-code-audit.md) records removed compatibility APIs and
+how unused-code findings were checked. A date has one saved route; alternatives
+are named variants inside that route.
+
 The [mapper maintenance guide](mapper-maintenance.md) maps frontend responsibilities, the canonical saved-document contract and focused verification.
 
 ## Daily workflow

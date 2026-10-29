@@ -20,7 +20,7 @@ export async function enrichElevationFromTerrain(map:TerrainMap,rawPoints:readon
 				type: "raster-dem", url: "mapbox://mapbox.mapbox-terrain-dem-v1", tileSize: 512, maxzoom: 14,
 			});
 			if (map.getTerrain()?.source !== "retki-terrain-dem") map.setTerrain({ source: "retki-terrain-dem", exaggeration: 1 });
-			// Idle is not guaranteed with animated gradients. Query loaded terrain
+			// Map idle can lag behind terrain tile availability. Query loaded terrain
 			// on a bounded timer; null coverage must never become a flat profile.
 			const measured = samples.map((index) => ({ index, elevation: map.queryTerrainElevation([points[index].lng, points[index].lat], { exaggerated: false }) }));
 			if (measured.every((sample) => Number.isFinite(sample.elevation))) {

@@ -59,6 +59,11 @@ jobs:
       - name: Check formatting
         run: test -z "$(gofmt -l .)"
 
+      - name: Check generated templates
+        run: |
+          go tool templ generate
+          git diff --exit-code -- internal/web/pages
+
       - name: Vet
         run: go vet ./...
 

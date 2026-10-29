@@ -1,6 +1,5 @@
 import {
   MapGlRenderer,
-  type MapGlDirectionIcon,
   type MapGlRendererOptions,
 } from "@the-mapper/map-gl";
 import {
@@ -27,8 +26,6 @@ export type MapboxRendererOptions = Omit<MapGlRendererOptions, "style"> & Readon
   accessToken: string;
   style?: string;
 }>;
-
-export type MapboxDirectionIcon = MapGlDirectionIcon;
 
 export class MapboxRenderer extends MapGlRenderer {
   constructor({ accessToken, ...options }: MapboxRendererOptions) {

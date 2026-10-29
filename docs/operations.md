@@ -148,7 +148,7 @@ public-discovery latency check. Defaults are 20 reads, concurrency four, and a
 750 ms p95 budget. It never authenticates, writes data or prints response bodies.
 Use `-requests 4 -concurrency 1 -max-p95 2s` for a lightweight periodic check.
 
-The optional Uptime workflow runs every 15 minutes only after the repository
+The optional Uptime workflow runs hourly only after the repository
 variable `PUBLIC_BASE_URL` is set. Enable workflow-failure notifications and run
 it manually once. Until a deployed URL, Git hosting and notification settings
 exist, this configuration is not active monitoring. Routing metrics already

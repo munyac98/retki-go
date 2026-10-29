@@ -44,7 +44,7 @@ BRouter still handles trails and surface analysis. If the verified Resend sender
 ## 2. Protect the main branch
 
 In GitHub branch protection, require the CI checks named `secrets`, `verify`,
-`migrations`, and `container`. Require pull requests for `main` if the
+`mapper`, `migrations`, and `container`. Require pull requests for `main` if the
 repository has more than one contributor. Render is configured with
 `autoDeployTrigger: checksPass`, so a commit deploys only after its checks pass.
 
@@ -176,3 +176,11 @@ only after confirming permanent-geocoding eligibility and pricing. Requests then
 use `permanent=true`; the server-only geocoding token never enters page data.
 Manual stop placement and meetup address entry work while disabled. See
 [Mapbox storage rules](https://docs.mapbox.com/api/search/geocoding/#storing-geocoding-results).
+
+
+For the ordered launch decisions and acceptance checks, use
+[launch readiness](launch-readiness.md#deployment-sequence). The GitHub uptime
+workflow is hourly; set its repository variable and notifications explicitly.
+Migration 30 retires a write-only legacy route-options table. Rollbacks to older
+code that still writes it require recreating the table with the down migration;
+see the schema compatibility note in that readiness plan.

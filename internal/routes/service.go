@@ -122,7 +122,6 @@ func (route SavedRoute) URLSlug() string {
 }
 
 type Store interface {
-	CountForRide(context.Context, string, string, bool) (int, error)
 	ListMetadataByID(context.Context, string, string, []string, bool) ([]SavedRoute, error)
 	ListLibrary(context.Context, string, string, bool, LibraryQuery) (LibraryPage, error)
 	ResolveReference(context.Context, string, string, string, bool) (SavedRoute, error)
@@ -133,8 +132,7 @@ type Store interface {
 	UpdateGPX(context.Context, string, string, string, SavedRoute, bool) (SavedRoute, error)
 	UpdateDrawn(context.Context, string, string, string, SavedRoute, bool) (SavedRoute, error)
 	Archive(context.Context, string, string, string, bool) error
-	DateOptionIDs(context.Context, string, string, string, bool) ([]string, error)
-	SetDateOptions(context.Context, string, string, string, string, []string, bool) error
+	AttachRoute(context.Context, string, string, string, string, bool) error
 	GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error)
 }
 
@@ -173,10 +171,6 @@ type Service struct {
 
 func NewService(store Store, engine Engine) *Service {
 	return &Service{store: store, engine: engine}
-}
-
-func (service *Service) CountForRide(ctx context.Context, userID, rideID string, platformAdmin bool) (int, error) {
-	return service.store.CountForRide(ctx, userID, rideID, platformAdmin)
 }
 
 func (service *Service) ListForRide(ctx context.Context, userID, rideID string, platformAdmin bool) ([]SavedRoute, error) {
@@ -262,26 +256,12 @@ func (service *Service) ReplaceGPX(ctx context.Context, userID, rideID, routeID,
 	}, platformAdmin)
 }
 
-func (service *Service) DateOptionIDs(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) ([]string, error) {
-	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(dateID) == "" {
-		return nil, ErrInvalidInput
-	}
-	return service.store.DateOptionIDs(ctx, userID, rideID, dateID, platformAdmin)
-}
-
-func (service *Service) SetDateOptions(ctx context.Context, userID, rideID, dateID, primaryRouteID string, alternateRouteIDs []string, platformAdmin bool) error {
-	if strings.TrimSpace(dateID) == "" || strings.TrimSpace(primaryRouteID) == "" || len(alternateRouteIDs) > 5 {
+// AttachRoute assigns one saved route; alternatives are variants within that route.
+func (service *Service) AttachRoute(ctx context.Context, userID, rideID, dateID, routeID string, platformAdmin bool) error {
+	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(dateID) == "" || strings.TrimSpace(routeID) == "" {
 		return ErrInvalidInput
 	}
-	seen := map[string]bool{primaryRouteID: true}
-	for index, routeID := range alternateRouteIDs {
-		alternateRouteIDs[index] = strings.TrimSpace(routeID)
-		if alternateRouteIDs[index] == "" || seen[alternateRouteIDs[index]] {
-			return ErrInvalidInput
-		}
-		seen[alternateRouteIDs[index]] = true
-	}
-	return service.store.SetDateOptions(ctx, userID, rideID, dateID, primaryRouteID, alternateRouteIDs, platformAdmin)
+	return service.store.AttachRoute(ctx, userID, rideID, dateID, routeID, platformAdmin)
 }
 
 func (service *Service) Snap(ctx context.Context, points []Point, rideType string) (SnappedRoute, error) {

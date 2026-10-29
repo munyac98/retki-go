@@ -6,3 +6,15 @@ bin
 coverage.out
 README.md
 node_modules
+
+# Local credentials and database exports never belong in build contexts.
+.aws
+.codex
+.agents
+*.key
+*.pem
+*.dump
+*.backup
+# Runtime assets are committed under internal/web/assets.
+docs
+web

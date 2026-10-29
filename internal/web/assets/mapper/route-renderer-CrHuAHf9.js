@@ -1339,8 +1339,6 @@ function Oe(e) {
 				properties: {
 					sectionId: n.id,
 					color: n.style?.color ?? i?.color ?? e.style.color ?? "#2563eb",
-					animated: n.style?.animation?.enabled === !0,
-					animationType: n.style?.animation?.enabled === !0 ? n.style.animation.type ?? "pulse" : "",
 					label: e.labels?.sectionNames === !1 ? "" : n.name ?? i?.label ?? "",
 					opacity: n.style?.opacity ?? e.style.opacity ?? 1,
 					pattern: n.style?.pattern?.id ?? "",

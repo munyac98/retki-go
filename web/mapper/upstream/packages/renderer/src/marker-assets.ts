@@ -52,13 +52,7 @@ export class RendererImageRegistry {
     return () => this.#listeners.delete(listener);
   }
 
-  #emit(change: MarkerAssetRegistryChange) {
+  #emit(change: RendererImageRegistryChange) {
     for (const listener of this.#listeners) listener(change);
   }
 }
-
-export type MarkerAsset = RendererImageAsset;
-export type MarkerAssetRegistryChange = RendererImageRegistryChange;
-
-/** @deprecated Use RendererImageRegistry. */
-export class MarkerAssetRegistry extends RendererImageRegistry {}

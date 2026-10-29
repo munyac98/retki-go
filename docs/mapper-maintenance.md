@@ -17,7 +17,7 @@ audit is historical research, not a test report or release checklist.
 | `upstream/editor/route-overlays.ts` | Variant, branch, draft and surface overlay preparation |
 | `upstream/editor/useRouteBranch.ts` | Branch drawing, routing and cancellation |
 | `SectionManager.tsx`, `upstream/editor/SectionSettings.tsx` | Profile-side section list, definitions and selected-section controls |
-| `upstream/packages/map-gl/src/map-gl-renderer.ts` | Map lifecycle, input, source updates and animation |
+| `upstream/packages/map-gl/src/map-gl-renderer.ts` | Map lifecycle, input and source updates |
 | `upstream/packages/map-gl/src/route-layers.ts` | Static source/layer installation; hover bindings install once per session |
 | `upstream/packages/map-gl/src/route-geo-json.ts` | Geometry preparation and route-wide progress ranges |
 | `upstream/packages/map-gl/src/route-images.ts` | Built-in direction/pattern rasterization |

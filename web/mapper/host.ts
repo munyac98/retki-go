@@ -33,7 +33,6 @@ export const staleDraftPending=()=>session.recoveryIsStale;
 export const recoverableNewDraft=()=>session.recovery;
 export const resolveNewRouteDraft=(restore:boolean)=>session.resolveRecovery(restore);
 export const saveDocument=(asCopy=false)=>session.save(asCopy);
-export const hasUnsavedChanges=()=>session.dirty;
 window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
 window.addEventListener('beforeunload',event=>{if(session.dirty){event.preventDefault();event.returnValue='';}});
 export const {geocoder,createRoutingProvider,createEnrichmentProvider}=createRouteProviders({

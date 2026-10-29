@@ -45,7 +45,6 @@ import {
 } from './route-geo-json';
 import { type Coordinate, type RouteDocument } from "@the-mapper/engine";
 import type {
-  MarkerAssetRegistry,
   RouteMarkerKindRegistry,
   RendererImageAsset,
   RendererImageRegistry,
@@ -86,7 +85,7 @@ export type MapGlRendererOptions = Readonly<{
   assets?: RendererImageRegistry;
   contributions?: MapGlContributionRegistry;
   /** @deprecated Use assets. */
-  markerAssets?: MarkerAssetRegistry;
+  markerAssets?: RendererImageRegistry;
   markerKinds?: RouteMarkerKindRegistry;
   routeAppearance?: MapGlRouteAppearance;
   waypointStyle?: MapGlWaypointStyle;

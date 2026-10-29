@@ -673,8 +673,8 @@ func (handlers authHandlers) attachRoute(response http.ResponseWriter, request *
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a route from this ride's library.")
 		return
 	}
-	err := handlers.routeService.SetDateOptions(request.Context(), user.ID, rideID, dateID,
-		request.FormValue("route_id"), request.Form["alternate_route_id"], user.IsPlatformAdmin())
+	err := handlers.routeService.AttachRoute(request.Context(), user.ID, rideID, dateID,
+		request.FormValue("route_id"), user.IsPlatformAdmin())
 	if errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "Choose a route from this ride's library.")
 		return

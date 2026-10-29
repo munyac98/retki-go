@@ -35,12 +35,6 @@ const routeLibraryFrom = `
 		WHERE rides.id = $2 AND routes.deleted_at IS NULL AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1)`
 
-func (store *PostgresStore) CountForRide(ctx context.Context, userID, rideID string, admin bool) (int, error) {
-	var count int
-	err := store.pool.QueryRow(ctx, `SELECT count(*)`+routeLibraryFrom, userID, rideID, admin).Scan(&count)
-	return count, err
-}
-
 func (store *PostgresStore) ListForRide(ctx context.Context, userID, rideID string, admin bool) ([]SavedRoute, error) {
 	return store.listRouteMetadata(ctx, userID, rideID, admin, LibraryQuery{}.Normalize(), 100, 0)
 }
@@ -300,69 +294,16 @@ func (store *PostgresStore) Archive(ctx context.Context, userID, rideID, routeID
 	return tx.Commit(ctx)
 }
 
-func (store *PostgresStore) DateOptionIDs(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) ([]string, error) {
-	rows, err := store.pool.Query(ctx, `
-		SELECT options.route_id::text
-		FROM ride_date_route_options options
-		JOIN ride_dates dates ON dates.id = options.ride_date_id
-		JOIN rides ON rides.id = dates.ride_id
-		WHERE rides.id = $2 AND dates.id = $3
-		  AND rides.deleted_at IS NULL AND dates.deleted_at IS NULL
-		  AND ($4 OR rides.owner_id = $1)
-		ORDER BY options.sort_order
-		LIMIT 5
-	`, userID, rideID, dateID, platformAdmin)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	result := make([]string, 0, 5)
-	for rows.Next() {
-		var routeID string
-		if err := rows.Scan(&routeID); err != nil {
-			return nil, err
-		}
-		result = append(result, routeID)
-	}
-	return result, rows.Err()
-}
-
-func (store *PostgresStore) SetDateOptions(ctx context.Context, userID, rideID, dateID, primaryRouteID string, alternateRouteIDs []string, platformAdmin bool) error {
-	tx, err := store.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	if err := affectedOrForbidden(tx.Exec(ctx, `
+func (store *PostgresStore) AttachRoute(ctx context.Context, userID, rideID, dateID, routeID string, platformAdmin bool) error {
+	return affectedOrForbidden(store.pool.Exec(ctx, `
 		UPDATE ride_dates dates
 		SET route_id = routes.id, inherits_schedule = false, updated_at = now()
 		FROM saved_routes routes, rides
-		WHERE dates.id = $3 AND dates.ride_id = $2
+		WHERE dates.id = $3 AND dates.ride_id = $2 AND dates.deleted_at IS NULL
 		  AND routes.id = $4 AND routes.ride_id = $2 AND routes.deleted_at IS NULL
 		  AND rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($5 OR rides.owner_id = $1)
-	`, userID, rideID, dateID, primaryRouteID, platformAdmin)); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM ride_date_route_options WHERE ride_date_id = $1`, dateID); err != nil {
-		return err
-	}
-	for index, routeID := range alternateRouteIDs {
-		command, err := tx.Exec(ctx, `
-			INSERT INTO ride_date_route_options (ride_date_id, route_id, sort_order)
-			SELECT $1, routes.id, $3
-			FROM saved_routes routes
-			WHERE routes.id = $2 AND routes.ride_id = $4 AND routes.deleted_at IS NULL
-		`, dateID, routeID, index+1, rideID)
-		if err != nil {
-			return err
-		}
-		if command.RowsAffected() == 0 {
-			return ErrInvalidInput
-		}
-	}
-	return tx.Commit(ctx)
+	`, userID, rideID, dateID, routeID, platformAdmin))
 }
 
 func (store *PostgresStore) GetForDownload(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool) (SavedRoute, error) {

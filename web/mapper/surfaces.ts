@@ -90,7 +90,3 @@ export function isUnpavedSurfaceFact(fact: RouteSpanFact) {
   return fact.data?.unpaved === true
     || surfaceCategory(String(fact.value)).key === 'unpaved';
 }
-
-export function surfaceLabel(value: string) {
-  return surfaceCategory(value).label;
-}

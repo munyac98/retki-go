@@ -147,10 +147,6 @@ export function sectionGeoJson(document: RouteDocument) {
         properties: {
           sectionId: section.id,
           color: section.style?.color ?? annotationType?.color ?? document.style.color ?? "#2563eb",
-          animated: section.style?.animation?.enabled === true,
-          animationType: section.style?.animation?.enabled === true
-            ? section.style.animation.type ?? "pulse"
-            : "",
           label: document.labels?.sectionNames === false
             ? ""
             : section.name ?? annotationType?.label ?? "",

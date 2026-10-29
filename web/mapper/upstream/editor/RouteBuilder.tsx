@@ -26,7 +26,7 @@ import {
 } from "@the-mapper/engine";
 
 import {
-  MarkerAssetRegistry,
+  RendererImageRegistry,
   RouteContextActionRegistry,
   type RouteRenderer,
 } from "@the-mapper/renderer";
@@ -54,7 +54,7 @@ import { useRouteSurfaces } from "./useRouteSurfaces";
 import {surfaceLegendEntries} from "../../surface-overlays";
 import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
-const markerAssets = new MarkerAssetRegistry();
+const markerAssets = new RendererImageRegistry();
 const defaultContextActions = new RouteContextActionRegistry();
 
 
@@ -78,7 +78,7 @@ export function RouteBuilder({
   onPickCircuit?(coordinate:Coordinate):void;
   contextActions?: RouteContextActionRegistry;
   createRenderer: (dependencies: Readonly<{
-    assets: MarkerAssetRegistry;
+    assets: RendererImageRegistry;
     markerKinds: typeof markerKinds;
   }>) => RouteRenderer;
 }>) {
