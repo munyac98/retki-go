@@ -18,7 +18,8 @@ export function currentRideType(doc:RouteDocument=editor.document):string {
 }
 if(!editor.document.extensions?.['retki.routing'])editor.execute({type:'route.extension.set',pluginId:'retki.routing',value:{primary:rideType}},{history:'ignore'});
 editor.subscribe((doc,change)=>{
- const added=change.type==='command' && (change.command.type==='variant.add'||change.command.type==='variant.branch.add');
+ const commands=change.type==='command'?[change.command]:change.type==='commands'?change.commands:[];
+ const added=commands.some(command=>command.type==='variant.add'||command.type==='variant.branch.add');
  const live=new Set(['primary',...(doc.variants||[]).map(v=>v.id)]);
  const retained=(plugin:string)=>Object.fromEntries(Object.entries(doc.extensions?.[plugin]||{}).filter(([id])=>live.has(id)));
  if(added)editor.execute({type:'route.extension.set',pluginId:'retki.circuit',value:{...retained('retki.circuit'),[doc.activeVariantId || 'primary']:circuitLaps(doc)}},{history:'ignore'});

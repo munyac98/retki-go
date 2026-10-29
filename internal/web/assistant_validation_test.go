@@ -1,0 +1,65 @@
+package web
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/munyac98/retki-go/internal/assistant"
+)
+
+func actionValues(s string) map[string]json.RawMessage {
+	var values map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(s), &values); err != nil {
+		panic(err)
+	}
+	return values
+}
+func TestAssistantCapabilitiesValidateWholeProposal(t *testing.T) {
+	route := assistant.Context{Scope: "route", Route: &assistant.RouteContext{DistanceKM: 50, ActiveVariantID: "v1", Variants: []assistant.Entity{{ID: "v1", Name: "Full route"}, {ID: "v2", Name: "Easy"}}, Sections: []assistant.Entity{{ID: "s1", Name: "Hill"}}, Markers: []assistant.Entity{{ID: "m1", Name: "Water"}}, Types: []assistant.Entity{{ID: "social", Name: "Social"}}}}
+	form := assistant.Context{Scope: "form", Forms: []assistant.Form{{ID: "repeat", Mode: "create", Fields: actionValues(`{"name":"Friday ride","day_of_week":"5","starts_on":"2026-11-06","ends_on":"2026-11-27","start_time":"07:00","timezone":"America/Toronto","route_id":"r1"}`), Options: map[string][]assistant.Option{"route_id": {{Value: "r1", Label: "Main route"}}}}}}
+	for _, test := range []struct {
+		name    string
+		ctx     assistant.Context
+		changes []assistant.Change
+		valid   bool
+	}{
+		{"clarify", route, nil, true},
+		{"multi edit", route, []assistant.Change{{Type: "route.style", Target: "v2", Values: actionValues(`{"color":"#228b22","width":8}`)}, {Type: "marker.add", Values: actionValues(`{"label":"Regroup","kind":"regroup","atKm":20}`)}}, true},
+		{"section range", route, []assistant.Change{{Type: "section.add", Values: actionValues(`{"name":"Social","fromKm":10,"toKm":20,"annotationTypeId":"social"}`)}}, true},
+		{"range outside route", route, []assistant.Change{{Type: "section.add", Values: actionValues(`{"name":"Social","fromKm":10,"toKm":80}`)}}, false},
+		{"reversed range", route, []assistant.Change{{Type: "section.add", Values: actionValues(`{"name":"Social","fromKm":20,"toKm":10}`)}}, false},
+		{"unknown target", route, []assistant.Change{{Type: "variant.rename", Target: "foreign", Values: actionValues(`{"name":"Easy"}`)}}, false},
+		{"unsafe color", route, []assistant.Change{{Type: "route.style", Values: actionValues(`{"color":"url(javascript:alert(1))"}`)}}, false},
+		{"legacy animation", route, []assistant.Change{{Type: "route.style", Values: actionValues(`{"animation":true}`)}}, false},
+		{"unknown command", route, []assistant.Change{{Type: "route.clear", Values: actionValues(`{}`)}}, false},
+		{"geometry and anchors", route, []assistant.Change{{Type: "route.reverse", Values: actionValues(`{}`)}, {Type: "marker.add", Values: actionValues(`{"label":"Water","kind":"water","atKm":20}`)}}, false},
+		{"update repeat", form, []assistant.Change{{Type: "form.update", Target: "repeat", Values: actionValues(`{"start_time":"08:00","ends_on":"2026-12-25"}`)}}, true},
+		{"invalid repeat range", form, []assistant.Change{{Type: "form.update", Target: "repeat", Values: actionValues(`{"ends_on":"2026-01-01"}`)}}, false},
+		{"unknown route assignment", form, []assistant.Change{{Type: "form.update", Target: "repeat", Values: actionValues(`{"route_id":"foreign"}`)}}, false},
+		{"visibility forbidden", form, []assistant.Change{{Type: "form.update", Target: "repeat", Values: actionValues(`{"visibility":"public"}`)}}, false},
+		{"cross scope", form, []assistant.Change{{Type: "route.style", Values: actionValues(`{"color":"#228b22"}`)}}, false},
+		{"null scalar", route, []assistant.Change{{Type: "route.style", Values: actionValues(`{"opacity":null}`)}}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if !validAssistantContext(test.ctx) {
+				t.Fatal("invalid fixture context")
+			}
+			if got := validProposal(assistant.Proposal{Message: "Review these changes", Changes: test.changes}, test.ctx); got != test.valid {
+				t.Fatalf("valid=%v want %v", got, test.valid)
+			}
+		})
+	}
+}
+
+func TestAssistantContextRejectsArbitraryFieldsAndConversationGrowth(t *testing.T) {
+	for _, ctx := range []assistant.Context{
+		{Scope: "form", Forms: []assistant.Form{{ID: "ride", Mode: "edit", Fields: actionValues(`{"visibility":"public"}`)}}},
+		{Scope: "form", Forms: []assistant.Form{{ID: "users", Mode: "edit", Fields: actionValues(`{"name":"admin"}`)}}},
+		{Scope: "route", Route: &assistant.RouteContext{ActiveVariantID: "missing"}},
+		{Scope: "route", Route: &assistant.RouteContext{}, Conversation: make([]assistant.Turn, 5)},
+	} {
+		if validAssistantContext(ctx) {
+			t.Fatal("unsafe context accepted")
+		}
+	}
+}

@@ -3,17 +3,13 @@ package web
 import (
 	"context"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/munyac98/retki-go/internal/assistant"
 	"github.com/munyac98/retki-go/internal/ratelimit"
-	"github.com/munyac98/retki-go/internal/rides"
 )
-
-var assistantColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Request) {
 	user := handlers.currentUser(r)
@@ -27,16 +23,15 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	input, err := decodeJSONBody[struct {
-		Prompt   string `json:"prompt"`
-		Scope    string `json:"scope"`
-		Timezone string `json:"timezone"`
-	}](w, r, 4096)
-	if err != nil || len(strings.TrimSpace(input.Prompt)) == 0 || len(input.Prompt) > 1600 || (input.Scope != "schedule" && input.Scope != "route") {
-		writeJSONError(w, http.StatusBadRequest, "Enter a short request for a repeat or route color.")
+		Prompt  string            `json:"prompt"`
+		Context assistant.Context `json:"context"`
+	}](w, r, 32<<10)
+	if err != nil || len(strings.TrimSpace(input.Prompt)) == 0 || len(input.Prompt) > 2000 || !validAssistantContext(input.Context) {
+		writeJSONError(w, http.StatusBadRequest, "Describe a change to the ride or route you have open.")
 		return
 	}
-	zone, err := time.LoadLocation(input.Timezone)
-	if err != nil || len(input.Timezone) > 64 {
+	zone, err := time.LoadLocation(input.Context.Timezone)
+	if err != nil || len(input.Context.Timezone) > 64 {
 		writeJSONError(w, http.StatusBadRequest, "Choose a valid timezone.")
 		return
 	}
@@ -59,41 +54,17 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	proposal, err := handlers.assistant.Propose(ctx, input.Prompt, assistant.Context{Scope: input.Scope, Ride: ride.Name, Today: time.Now().In(zone).Format("2006-01-02"), Timezone: input.Timezone})
+	input.Context.Ride = ride.Name
+	input.Context.Today = time.Now().In(zone).Format("2006-01-02")
+	proposal, err := handlers.assistant.Propose(ctx, input.Prompt, input.Context)
 	if err != nil {
 		writeJSONError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if !validProposal(&proposal, input.Scope) {
-		writeJSONError(w, http.StatusUnprocessableEntity, "That suggestion was incomplete. Include the weekday, start time and date range, or ask for a route color.")
+	if !validProposal(proposal, input.Context) {
+		writeJSONError(w, http.StatusUnprocessableEntity, "That suggestion could not be safely applied. Try a more specific request.")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, proposal)
-}
-
-func validProposal(p *assistant.Proposal, scope string) bool {
-	if strings.TrimSpace(p.Message) == "" || len(p.Message) > 600 {
-		return false
-	}
-	switch p.Action {
-	case "clarify":
-		return p.Repeat == nil && p.Color == ""
-	case "set_route_color":
-		return scope == "route" && p.Repeat == nil && assistantColor.MatchString(p.Color)
-	case "create_repeat":
-		if scope != "schedule" || p.Repeat == nil || p.Color != "" || p.Repeat.DayOfWeek == nil || p.Repeat.StartsOn == "" || p.Repeat.StartTime == "" || p.Repeat.Timezone == "" {
-			return false
-		}
-		v := p.Repeat
-		normalized, err := rides.NormalizeScheduleInput(rides.ScheduleInput{Name: v.Name, DayOfWeek: *v.DayOfWeek, StartsOn: v.StartsOn, EndsOn: v.EndsOn, StartTime: v.StartTime, Timezone: v.Timezone, MeetupName: v.MeetupName, MeetupAddress: v.MeetupAddress, RideTypes: v.RideTypes, DropPolicy: v.DropPolicy, Notes: v.Notes, Active: true})
-		if err != nil {
-			return false
-		}
-		v.Name, v.StartTime, v.Timezone = normalized.Name, normalized.StartTime, normalized.Timezone
-		v.MeetupName, v.MeetupAddress, v.Notes = normalized.MeetupName, normalized.MeetupAddress, normalized.Notes
-		v.RideTypes, v.DropPolicy = normalized.RideTypes, normalized.DropPolicy
-		return true
-	}
-	return false
 }

@@ -48,11 +48,22 @@ Editing the map UI also requires Node.js 24+. Run `npm ci --ignore-scripts` and 
 
 ## Local AI experiment
 
-This branch experiments with Claude for repeat drafts and route colors. Add
+This branch experiments with Claude for editing rides and routes. Add
 `ANTHROPIC_API_KEY` to your ignored `.env.local` and restart the app.
 `ANTHROPIC_MODEL` defaults to `claude-haiku-5-5` and can be changed there too.
 
-Use **Try AI · Plan a repeat** on the ride page or **Try AI · Route color** in
-the builder. Repeats fill the existing form for review and saving; colors apply
-through normal undo/redo and still need Save route. Requests are rate limited,
-use one bounded API call, and send no route geometry. No key is sent to browsers.
+Use **Try AI** in ride admin or the builder. Describe a change, review the proposed
+edits, then apply a draft and use the normal Save button. Follow-up answers retain
+the request; **New request** clears that context.
+
+Supported: ride details, new or edited dates/repeats, route assignment, route and
+variant names, variant copies, line appearance, map labels, sections by kilometre,
+stops by kilometre, reversal and loop closure. Admin changes target forms on the
+current page; open the date or repeat editor to change an existing entry.
+Route changes apply together and undo together. Drafts expire if the underlying
+form or route changes. Deletion, publishing, visibility, accounts, arbitrary road
+planning and automatic terrain claims are outside the experiment.
+
+Requests use one bounded API call, no automatic retries, short conversation history,
+and per-user/server rate limits. Claude receives the current form values or a
+compact route summary; route geometry is not sent to Claude. The key stays on the server. No database migrations or AI SDK.

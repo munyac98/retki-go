@@ -129,11 +129,12 @@ templ EditRoute(route routelib.SavedRoute, errorMessage string) {
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
+		@formAssistant(route.RideID)
 		<section class="management-panel form-card">
 			if route.SourceType == "drawn" {
 				<a class="button button--secondary" href={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/draw") }>Edit route map</a>
 			}
-			<form class="management-form" method="post" enctype={ routeEditEncoding(route) } action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/edit") }>
+			<form data-ai-form="route" data-ai-label="Route details" class="management-form" method="post" enctype={ routeEditEncoding(route) } action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/edit") }>
 				<label for="route-name">Route name</label>
 				<input id="route-name" name="name" value={ route.Name } maxlength="100" required autofocus/>
 				<label for="route-type">Best for</label>
@@ -252,9 +253,10 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
 		}
+		@formAssistant(date.RideID)
 		<div class="date-editor-layout">
 			<section class="management-panel form-card">
-				<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>
+				<form data-ai-form="date" data-ai-label="Edit this ride date only" method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>
 					<div class="form-section">
 						<h2>Ride details</h2>
 						<div class="console-form__grid">
@@ -320,7 +322,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 					if len(routes) == 0 {
 						<p>Add a route to this ride's library first.</p>
 					} else {
-						<form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/route") }>
+						<form data-ai-form="assignment" data-ai-label="Route assigned to this date" method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/route") }>
 							@routePicker("route-id", date.RideID, date.RouteID, routes, true)
                             <p class="field-help">Choose one route. Its group variants are included, so riders can pick the version that suits them.</p>
                             <button type="submit">Save route</button>
@@ -375,6 +377,8 @@ templ managementPage(title string, dateTools bool) {
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
+			<link rel="stylesheet" href={ asset("/assets/assistant.css") }/>
+			<script src={ asset("/assets/assistant.js") } defer></script>
 			<script src={ asset("/assets/delete-confirmation.js") } defer></script>
 			<script src={ asset("/assets/management-feedback.js") } defer></script>
 			if dateTools {

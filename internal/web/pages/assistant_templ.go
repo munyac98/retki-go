@@ -8,7 +8,7 @@ package pages
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-func repeatAssistant(rideID string) templ.Component {
+func formAssistant(rideID string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -29,20 +29,20 @@ func repeatAssistant(rideID string) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<details class=\"assistant-panel\" data-repeat-assistant data-assistant-url=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<details class=\"assistant-panel\" data-form-assistant data-assistant-url=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue("/api/manage/rides/" + rideID + "/assistant")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/assistant.templ`, Line: 4, Col: 121}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/assistant.templ`, Line: 4, Col: 119}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><summary>Try AI · Plan a repeat</summary><div class=\"assistant-panel__body\"><label for=\"assistant-repeat-prompt\">Describe the repeating ride</label> <textarea id=\"assistant-repeat-prompt\" rows=\"3\" maxlength=\"1600\" placeholder=\"Every Friday at 7am, November 6–27, 2026. Meet at Durand Coffee.\" data-assistant-prompt></textarea><p class=\"field-help\">Claude drafts the repeat. You review and save it below.</p><div class=\"assistant-actions\"><button type=\"button\" data-assistant-send>Draft repeat</button><button type=\"button\" class=\"button--ghost\" data-assistant-cancel hidden>Cancel</button></div><p role=\"status\" data-assistant-status hidden></p></div></details>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><summary>Try AI · Edit this ride</summary><div class=\"assistant-panel__body\"><label for=\"assistant-prompt\">What would you like to change?</label> <textarea id=\"assistant-prompt\" rows=\"3\" maxlength=\"2000\" placeholder=\"Plan Friday rides in November at 7am, meeting at Durand Coffee.\" data-assistant-prompt></textarea><p class=\"field-help\">Describe the change, review the draft, then use the usual Save button.</p><div class=\"assistant-actions\"><button type=\"button\" data-assistant-send>Review changes</button><button type=\"button\" class=\"button--ghost\" data-assistant-cancel hidden>Cancel</button><button type=\"button\" class=\"button--ghost\" data-assistant-reset>New request</button></div><p role=\"status\" data-assistant-status hidden></p><div class=\"assistant-review\" data-assistant-review hidden><h3>Proposed changes</h3><ul data-assistant-changes></ul><div class=\"assistant-actions\"><button type=\"button\" data-assistant-apply>Apply draft</button><button type=\"button\" class=\"button--ghost\" data-assistant-discard>Discard</button></div></div></div></details>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

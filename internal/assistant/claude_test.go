@@ -19,13 +19,13 @@ func TestProposalIsOneBoundedServerSideToolCall(t *testing.T) {
 			t.Fatal("unexpected provider request")
 		}
 		body, _ := io.ReadAll(r.Body)
-		if strings.Contains(string(body), "private-test-key") || !strings.Contains(string(body), `"max_tokens":800`) {
+		if strings.Contains(string(body), "private-test-key") || !strings.Contains(string(body), `"max_tokens":1800`) {
 			t.Fatal("unexpected body or credential exposure")
 		}
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"propose_action","input":{"action":"set_route_color","message":"Use forest green","color":"#228b22"}}]}`))}, nil
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"propose_action","input":{"message":"Use forest green","changes":[{"type":"route.style","values":{"color":"#228b22"}}]}}]}`))}, nil
 	})})
 	proposal, err := client.Propose(context.Background(), "make it green", Context{Scope: "route", Ride: "Test ride", Today: "2026-10-29", Timezone: "America/Toronto"})
-	if err != nil || proposal.Color != "#228b22" || calls != 1 {
+	if err != nil || len(proposal.Changes) != 1 || string(proposal.Changes[0].Values["color"]) != `"#228b22"` || calls != 1 {
 		t.Fatalf("unexpected proposal: %#v, %v", proposal, err)
 	}
 }
@@ -33,8 +33,8 @@ func TestProviderFailuresNeverExposeBodiesOrRetry(t *testing.T) {
 	for _, body := range []string{
 		`{"stop_reason":"max_tokens","content":[]}`,
 		`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"execute_sql","input":{}}]}`,
-		`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"propose_action","input":{"action":"clarify","message":"ok","sql":"secret"}}]}`,
-		`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"propose_action","input":{"action":"clarify","message":"ok"}},{"type":"tool_use","name":"propose_action","input":{"action":"clarify","message":"ok"}}]}`,
+		`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"propose_action","input":{"message":"ok","changes":[],"sql":"secret"}}]}`,
+		`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"propose_action","input":{"message":"ok","changes":[]}},{"type":"tool_use","name":"propose_action","input":{"message":"ok","changes":[]}}]}`,
 		strings.Repeat("secret", 6000),
 	} {
 		calls := 0

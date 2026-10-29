@@ -63,7 +63,7 @@ export function RouteBuilder({
   createRenderer,
   panelHeader,
   routingPreferences,
-  appearanceExtras,
+  assistantPanel,
   panelActions,
   mapTools,
   onEditSection,
@@ -72,7 +72,7 @@ export function RouteBuilder({
 }: Readonly<{
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
-  appearanceExtras?: ReactNode;
+  assistantPanel?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
   onEditSection(sectionId: string): void;
@@ -428,6 +428,7 @@ export function RouteBuilder({
           <div className="editor-panel__scroll">
           {draftStatus === "recovered" && <p className="draft-recovery-notice" role="status">Recovered your local draft. Save to keep these changes.</p>}
           {panelHeader}
+          {assistantPanel}
           <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
             <label>
               Route name
@@ -482,7 +483,6 @@ export function RouteBuilder({
             </div>
           </details>
           <RouteStyleEditor editor={editor} route={route} />
-          {appearanceExtras}
           {route.waypoints.length>=2&&<details className="control-group">
             <summary>Circuits</summary>
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>

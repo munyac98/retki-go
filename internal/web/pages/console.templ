@@ -156,11 +156,12 @@ templ consoleRide(view ConsoleView) {
 	{{ upcoming := upcomingDates(view.Dates) }}
 	{{ repeat := repeatFormValue(view) }}
 	{{ once := oneOffFormValue(view) }}
+	@formAssistant(view.Ride.ID)
 	<section class="management-panel">
 		<header class="management-panel__header"><div><h2>Plan a ride</h2><p class="field-help">Pick one date below, or set up a repeating ride.</p></div><a data-open-disclosure href="#repeat-form">Set up a repeat</a></header>
 		<details id="one-off-form" class="console-disclosure" open?={ len(upcoming)==0 || view.OneOffInput!=nil }>
 			<summary>Add a one-off ride</summary>
-			<form class="console-form" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates") }>
+			<form data-ai-form="one-off" data-ai-label="New one-off ride" class="console-form" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates") }>
 				<input name="status" type="hidden" value="scheduled"/>
 				<div class="console-form__grid">
 					<div class="form-row"><label for="date">Date</label><input id="date" name="date" type="date" value={ once.Date } required/></div>
@@ -192,7 +193,6 @@ templ consoleRide(view ConsoleView) {
 		<header class="management-panel__header">
 			<h2>Repeating rides</h2>
 		</header>
-		@repeatAssistant(view.Ride.ID)
 		if len(view.Schedules) == 0 {
 			<p class="console-empty">Only set this up when the ride runs regularly. One-off rides do not need a repeat.</p>
 		} else {
@@ -221,8 +221,7 @@ templ consoleRide(view ConsoleView) {
 		}
 		<details id="repeat-form" class="console-disclosure" open?={ view.EditingSchedule!=nil || view.RepeatInput!=nil }>
 			<summary>{ repeatFormTitle(view) }</summary>
-			<form class="console-form console-form--repeat" method="post" action={ templ.SafeURL(repeatFormAction(view)) }>
-				<p class="field-help" role="status" data-repeat-ai-note hidden>AI draft ready. Review these details, then save the repeat.</p>
+			<form data-ai-form="repeat" data-ai-label={ repeatFormTitle(view) } class="console-form console-form--repeat" method="post" action={ templ.SafeURL(repeatFormAction(view)) }>
 				<fieldset class="form-group">
 					<legend>When</legend>
 					<div class="form-row"><label for="repeat-name">Title</label><input id="repeat-name" name="name" value={ repeat.Name } maxlength="100" placeholder={ view.Ride.Name } required/></div>
@@ -397,7 +396,7 @@ func routeEditURL(rideSlug string, route routelib.SavedRoute) string {
 
 templ consoleSettings(view ConsoleView) {
 	<section class="management-panel form-card">
-		<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/edit") }>
+		<form data-ai-form="ride" data-ai-label="Ride public-page details" method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/edit") }>
 			<div class="form-section">
 				<h2>Public page</h2>
 				<p>Shown to riders on the ride's public page. Renaming the ride does not change its public link.</p>
