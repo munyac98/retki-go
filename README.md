@@ -1,137 +1,47 @@
-# Retki Go
+# Retki
 
-The standalone Go rewrite of the cycling discovery application.
+A side project for planning cycling routes and organizing group rides. Built with Go, PostgreSQL, Redis and Mapbox.
 
-## Run locally
+## Features
 
-Requirements:
+- Draw routes, create alternative versions, and import or export GPX files
+- Explore elevation profiles, climbs, descents and estimated surfaces
+- Add stops, route sections and circuit laps
+- Schedule one-off and recurring group rides, then share a public ride page
 
-- Go 1.26 or newer
-- Docker with Compose
+Still a work in progress.
 
-Start PostgreSQL and Redis, apply migrations, load representative development
-data, and run the web service:
+## Getting started
+
+You'll need Go 1.26+ and Docker with Compose.
+
+```sh
+git clone git@github.com:munyac98/retki-go.git
+cd retki-go
+cp .env.example .env
+```
+
+Add your public Mapbox token to `MAPBOX_PUBLIC_TOKEN` in `.env`, then run:
 
 ```sh
 make dev
 ```
 
-Open <http://localhost:3001>. Stop the web service with `Ctrl+C`. The local
-database continues running between sessions; stop it with `make db-down`.
+Open [localhost:3001](http://localhost:3001). This starts the database and Redis, runs migrations, and loads demo data. You can sign in as `admin@example.test`; development sign-in codes appear in the terminal.
 
-PostgreSQL uses port `55432` and Redis uses `56379` so they can run beside the
-existing application. Database data is stored in a named Docker volume. Local
-Redis holds disposable rate-limit counters only.
-
-The development seed is idempotent and provides four useful accounts:
-
-- `admin@example.test`, a platform administrator
-- `owner@example.test`, a ride owner with public and private rides
-- `manager@example.test`, a regular account with no shared ride access
-- `empty@example.test`, an empty first-time-user workspace
-
-Request a sign-in code normally. In development, the code is printed in the
-terminal running the app. The seed command refuses to run when
-`APP_ENV=production`.
-
-## Common commands
+## Development
 
 ```sh
-make test              # unit tests with the race detector
-make test-db           # database access-rule tests against a separate retki_test database
-make generate          # regenerate templ components
-make migrate-status    # show applied database migrations
-make db-logs           # follow PostgreSQL logs
+make test           # Go tests
+make test-db        # Database tests
+make generate       # Regenerate templates
+make db-down        # Stop local services
 ```
 
-For a detailed explanation of the product, workflows, available features and
-remaining limitations, read the [product report](docs/product-report.md).
-New contributors should follow [`docs/onboarding.md`](docs/onboarding.md).
-Local evidence and remaining hosted-release gates are tracked in [`docs/launch-readiness.md`](docs/launch-readiness.md).
-Database limits, search behavior, geospatial indexing, and retry rules are in
-[`docs/database-performance.md`](docs/database-performance.md).
-Production alerting, recovery, and scaling guidance is in
-[`docs/operations.md`](docs/operations.md).
-Routing-provider decisions, quality benchmarks, global scaling, and bulk import
-design are in [`docs/routing-architecture.md`](docs/routing-architecture.md).
+Editing the map UI also requires Node.js 24+. Run `npm ci --ignore-scripts` and `npm run build:mapper` after changing its source.
 
-Pull requests and changes merged to `main` run secret and vulnerability scans,
-formatting, vet, race-enabled tests, a complete PostgreSQL migration check, and
-a production container build.
+## More info
 
-## Configuration
-
-Development works without copying an environment file. `make dev` supplies the
-local `DATABASE_URL` and `REDIS_URL`; the application has safe defaults for
-everything else.
-Set `MAPBOX_PUBLIC_TOKEN` to display the route builder. Mapbox public tokens are
-sent to the browser and should be restricted to the application's domains in
-Mapbox. The server uses `MAPBOX_GEOCODING_TOKEN` (or the server-only routing
-token when it is unset) to geocode meeting-point addresses when a browser does
-not submit coordinates; successful lookups are cached in-process for 24 hours.
-Route snapping is performed server-side through a configurable routing
-provider. Production uses Mapbox Directions with `MAPBOX_ROUTING_TOKEN` and
-falls back to `BROUTER_URL`; local development uses BRouter by default.
-
-For local Mapbox testing, copy `.env.example` to `.env` and put the public token
-in `MAPBOX_PUBLIC_TOKEN`. `make` loads `.env` and `.env.local` automatically.
-Files whose names begin with `.` are hidden by default; use `ls -la` in a
-terminal or press Command-Shift-Period in Finder to show them. Never put a real
-token in `.env.example`.
-
-For direct execution or deployment, use `.env.example` as a reference and
-provide `DATABASE_URL` and `REDIS_URL`. Redis centrally limits login email,
-verification and routing requests so protection remains consistent
-across multiple application instances. The production Compose stack sets
-`TRUST_PROXY_HEADERS=true`; its Caddy edge overwrites `CF-Connecting-IP`
-with the direct client address. Leave it false on deployments where that header is
-not overwritten by a trusted edge; caller-controlled `X-Forwarded-For` values
-are intentionally ignored.
-Session cookies are always secure when `APP_ENV=production`.
-LaunchDarkly and OpenTelemetry are optional locally and
-use safe no-op behavior when their variables are absent. Production telemetry
-is sent to Grafana Cloud through standard OTLP environment variables, keeping
-the application independent from that vendor.
-
-To use Grafana Cloud's free tier, copy the OTLP endpoint and Basic
-Authentication header from the stack's OpenTelemetry connection details into
-`OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS`. The service then
-exports sampled traces, standard HTTP metrics, and rate-limit denial counts.
-JSON logs remain on stdout for the deployment platform; application errors
-include request and trace IDs, and only failed or slower-than-two-second HTTP
-requests receive an additional outcome log. This avoids logging every healthy
-request.
-
-The service exposes `/api/health` for process health and `/api/ready` for
-dependency readiness.
-
-The `route-builder` LaunchDarkly flag is enabled by default and can be targeted
-to individual signed-in users. The experimental `route-3d-preview` flag defaults off for both builder and public maps. Set `ROUTE_3D_PREVIEW_ENABLED=true` for local opt-in without LaunchDarkly; with LaunchDarkly, it is the fallback value. No SDK key reaches the browser.
-
-## Container deployment
-
-Build one production image containing the web and migration binaries:
-
-```sh
-docker build -t retki-go .
-```
-
-Run `/app/retki-migrate up` as a release or pre-deploy command with
-`DATABASE_URL` configured, then start the normal image command. Migrations are
-not coupled to every application startup, so scaling the web process does not
-make several instances race to migrate the same database. The runtime runs as
-a non-root user and includes CA certificates and timezone data.
-
-## Production deployment
-
-The selected host is an OVHcloud VPS with Docker Compose, Caddy HTTPS,
-PostgreSQL and Redis. Follow [the OVH deployment guide](docs/deploy-ovh.md)
-for automated server setup, Route 53 DNS, credentials, backup recovery and
-GitHub CI/CD. Deployment stays disabled until explicitly configured.
-
-[Hosting costs and responsibilities](docs/hosting.md) describe the tradeoffs.
-The older [Render guide](docs/deploy-render.md) and `render.yaml` remain an
-optional alternative; do not provision both paths.
-
-For an explanation of every deployment component and its limits, read the
-[DevOps overview](docs/devops-overview.md).
+- [Development setup](docs/onboarding.md)
+- [Route builder](docs/route-builder.md)
+- [Deployment](docs/deploy-ovh.md)
