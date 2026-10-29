@@ -22,8 +22,6 @@ type Config struct {
 	RedisPingLimit           time.Duration `env:"REDIS_PING_TIMEOUT" envDefault:"1s"`
 	TrustProxyHeaders        bool          `env:"TRUST_PROXY_HEADERS" envDefault:"false"`
 	Route3DPreviewEnabled    bool          `env:"ROUTE_3D_PREVIEW_ENABLED" envDefault:"false"`
-	LaunchDarklySDKKey       string        `env:"LAUNCHDARKLY_SDK_KEY"`
-	FlagInitTimeout          time.Duration `env:"FEATURE_FLAG_INIT_TIMEOUT" envDefault:"5s"`
 	ResendAPIKey             string        `env:"RESEND_API_KEY"`
 	EmailFrom                string        `env:"EMAIL_FROM" envDefault:"sign-in@send.retki.ca"`
 	LoginCodeTTL             time.Duration `env:"LOGIN_CODE_TTL" envDefault:"10m"`
@@ -79,9 +77,6 @@ func Load() (Config, error) {
 	}
 	if cfg.Environment == "production" && cfg.RedisURL == "" {
 		return Config{}, fmt.Errorf("REDIS_URL is required in production")
-	}
-	if cfg.FlagInitTimeout <= 0 {
-		return Config{}, fmt.Errorf("FEATURE_FLAG_INIT_TIMEOUT must be positive")
 	}
 	if cfg.LoginCodeTTL <= 0 || cfg.SessionTTL <= 0 {
 		return Config{}, fmt.Errorf("authentication lifetimes must be positive")

@@ -23,7 +23,7 @@ variants. Publication requires enough information for a rider to attend.
 
 The HTTP server uses chi, templates use templ, database access uses pgx and
 migrations use goose. Redis stores disposable rate limits; sessions and user
-data live in PostgreSQL. Feature flags and OTLP telemetry are optional.
+data live in PostgreSQL. OTLP telemetry is optional.
 
 ## Shared map implementation
 

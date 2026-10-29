@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
@@ -16,10 +15,6 @@ func (handlers authHandlers) analyzeSurface(response http.ResponseWriter, reques
 	user := handlers.currentUser(request)
 	if user == nil {
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to check route surfaces.")
-		return
-	}
-	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
-		writeJSONError(response, http.StatusNotFound, "Route builder is unavailable.")
 		return
 	}
 	if _, err := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin()); err != nil {

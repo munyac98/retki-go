@@ -15,7 +15,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
-	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
@@ -35,23 +34,23 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
-	service            *auth.Service
-	rideService        *rides.Service
-	routeService       *routelib.Service
-	places             *places.Service
-	mapSettings        *mapsettings.Service
-	flags              *featureflags.Service
-	rateLimits         *ratelimit.Service
-	metrics            observability.Metrics
-	mapboxToken        string
-	geocodingPermanent bool
-	geocoder           CoordinateGeocoder
-	surfaceAnalyzer    *routelib.SurfaceAnalyzer
-	logger             *slog.Logger
-	secureCookies      bool
-	sessionTTL         time.Duration
-	trustProxy         bool
-	devAuthBypass      bool
+	service               *auth.Service
+	rideService           *rides.Service
+	routeService          *routelib.Service
+	places                *places.Service
+	mapSettings           *mapsettings.Service
+	route3DPreviewEnabled bool
+	rateLimits            *ratelimit.Service
+	metrics               observability.Metrics
+	mapboxToken           string
+	geocodingPermanent    bool
+	geocoder              CoordinateGeocoder
+	surfaceAnalyzer       *routelib.SurfaceAnalyzer
+	logger                *slog.Logger
+	secureCookies         bool
+	sessionTTL            time.Duration
+	trustProxy            bool
+	devAuthBypass         bool
 }
 
 func (handlers authHandlers) loginPage(response http.ResponseWriter, request *http.Request) {
@@ -416,10 +415,6 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
 		return
 	}
-	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
-		handlers.notFound(response, request)
-		return
-	}
 	rideRef := chi.URLParam(request, "rideID")
 	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideRef, user.IsPlatformAdmin())
 	if errors.Is(err, rides.ErrForbidden) {
@@ -435,17 +430,13 @@ func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, requ
 		http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes/new", http.StatusSeeOther)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), nil, ""))
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.route3DPreviewEnabled, nil, ""))
 }
 
 func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *http.Request) {
 	user := handlers.currentUser(request)
 	if user == nil {
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to build a route.")
-		return
-	}
-	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
-		writeJSONError(response, http.StatusNotFound, "Route builder is unavailable.")
 		return
 	}
 	allowed, retryAfter, limitErr := handlers.allow(request,
@@ -504,10 +495,6 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 	user := handlers.currentUser(request)
 	if user == nil {
 		http.Redirect(response, request, "/login", http.StatusSeeOther)
-		return
-	}
-	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
-		handlers.notFound(response, request)
 		return
 	}
 	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
@@ -581,7 +568,7 @@ func (handlers authHandlers) editDrawnRoutePage(response http.ResponseWriter, re
 		http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes/"+route.URLSlug()+"/draw", http.StatusSeeOther)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), &route, ""))
+	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.route3DPreviewEnabled, &route, ""))
 }
 
 func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, request *http.Request) {
@@ -631,18 +618,7 @@ func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), &route, message))
-}
-
-func (handlers authHandlers) featureEnabled(request *http.Request, key featureflags.Key) bool {
-	if handlers.flags == nil {
-		return key == featureflags.RouteBuilder
-	}
-	subject := featureflags.Subject{Key: "anonymous", Anonymous: true}
-	if user := handlers.currentUser(request); user != nil {
-		subject = featureflags.Subject{Key: user.ID, Email: user.Email}
-	}
-	return handlers.flags.Enabled(request.Context(), key, subject)
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.route3DPreviewEnabled, &route, message))
 }
 
 func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, message string) {
@@ -651,7 +627,7 @@ func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter,
 		handlers.unavailable(response, request, "The route builder could not be loaded.")
 		return
 	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.featureEnabled(request, featureflags.Route3DPreview), nil, message))
+	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.route3DPreviewEnabled, nil, message))
 }
 
 func writeJSONError(response http.ResponseWriter, status int, message string) {

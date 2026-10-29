@@ -14,7 +14,6 @@ import (
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/config"
 	"github.com/munyac98/retki-go/internal/database"
-	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/geocoding"
 	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
@@ -141,22 +140,6 @@ func main() {
 		mapSettingsService = mapsettings.NewService(mapsettings.NewPostgresStore(databasePool))
 	}
 
-	flags, flagError := featureflags.New(featureflags.Config{
-		Route3DPreviewEnabled: cfg.Route3DPreviewEnabled,
-		SDKKey:                cfg.LaunchDarklySDKKey,
-		InitTimeout:           cfg.FlagInitTimeout,
-		Logger:                logger,
-	})
-	if flagError != nil {
-		logger.Warn("feature flags unavailable; safe defaults are active", "error", flagError)
-	} else if !flags.Configured() {
-		logger.Info("feature flags are not configured; safe defaults are active")
-	}
-	defer func() {
-		if err := flags.Close(); err != nil {
-			logger.Warn("feature flag client shutdown failed", "error", err)
-		}
-	}()
 	var coordinateGeocoder web.CoordinateGeocoder
 	geocodingToken := cfg.MapboxGeocodingToken
 	if geocodingToken == "" {
@@ -181,7 +164,7 @@ func main() {
 		Routes:                    routeService,
 		Places:                    placeService,
 		MapSettings:               mapSettingsService,
-		Flags:                     flags,
+		Route3DPreviewEnabled:     cfg.Route3DPreviewEnabled,
 		RateLimits:                rateLimits,
 		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,

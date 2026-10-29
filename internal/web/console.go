@@ -10,7 +10,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/munyac98/retki-go/internal/auth"
-	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web/pages"
@@ -110,9 +109,8 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 	}
 	view := pages.ConsoleView{
 		Email: user.Email, Ride: ride, Tab: tab,
-		CanDelete:           ride.Owner || admin,
-		RouteBuilderEnabled: handlers.featureEnabled(request, featureflags.RouteBuilder),
-		MapboxToken:         handlers.meetupSearchToken(),
+		CanDelete:   ride.Owner || admin,
+		MapboxToken: handlers.meetupSearchToken(),
 	}
 	if view.Rides, err = handlers.rideService.ListForUser(ctx, user.ID, admin); err != nil {
 		handlers.logError(request, "list managed rides", err)

@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/munyac98/retki-go/internal/featureflags"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
@@ -17,10 +16,6 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 	user := handlers.currentUser(request)
 	if user == nil {
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to edit route options.")
-		return
-	}
-	if !handlers.featureEnabled(request, featureflags.RouteBuilder) {
-		writeJSONError(response, http.StatusNotFound, "Route builder is unavailable.")
 		return
 	}
 	admin := user.IsPlatformAdmin()

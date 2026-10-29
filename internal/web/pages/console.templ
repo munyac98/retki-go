@@ -21,7 +21,6 @@ type ConsoleView struct {
 	Ride                rides.Ride
 	Tab                 string
 	CanDelete          bool
-	RouteBuilderEnabled bool
 	Dates               []rides.RideDate
 	Schedules           []rides.Schedule
 	Routes              []routelib.SavedRoute
@@ -297,9 +296,7 @@ templ consoleRoutes(view ConsoleView) {
 					</form>
 				</div>
 			</details>
-			if view.RouteBuilderEnabled {
-				<a class="button" href={ templ.SafeURL("/manage/rides/" + view.Ride.Slug + "/routes/new") }>Draw a route</a>
-			}
+			<a class="button" href={ templ.SafeURL("/manage/rides/" + view.Ride.Slug + "/routes/new") }>Draw a route</a>
 		</div>
 	</header>
 	<section class="route-library" aria-label="Route library">

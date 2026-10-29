@@ -10,7 +10,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
-	"github.com/munyac98/retki-go/internal/featureflags"
 	"github.com/munyac98/retki-go/internal/geocoding"
 	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
@@ -33,7 +32,7 @@ type Dependencies struct {
 	Routes                    *routelib.Service
 	Places                    *places.Service
 	MapSettings               *mapsettings.Service
-	Flags                     *featureflags.Service
+	Route3DPreviewEnabled     bool
 	RateLimits                *ratelimit.Service
 	Metrics                   observability.Metrics
 	MapboxPublicToken         string
@@ -97,23 +96,23 @@ func NewHandler(dependencies Dependencies) http.Handler {
 
 	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Places != nil {
 		authRoutes := authHandlers{
-			service:            dependencies.Auth,
-			rideService:        dependencies.Rides,
-			routeService:       dependencies.Routes,
-			places:             dependencies.Places,
-			mapSettings:        dependencies.MapSettings,
-			flags:              dependencies.Flags,
-			rateLimits:         dependencies.RateLimits,
-			metrics:            dependencies.Metrics,
-			mapboxToken:        dependencies.MapboxPublicToken,
-			geocodingPermanent: dependencies.GeocodingPermanent,
-			geocoder:           dependencies.Geocoder,
-			surfaceAnalyzer:    dependencies.SurfaceAnalyzer,
-			logger:             dependencies.Logger,
-			secureCookies:      dependencies.SecureCookies,
-			sessionTTL:         dependencies.SessionTTL,
-			trustProxy:         dependencies.TrustProxyHeaders,
-			devAuthBypass:      dependencies.DevAuthBypass,
+			service:               dependencies.Auth,
+			rideService:           dependencies.Rides,
+			routeService:          dependencies.Routes,
+			places:                dependencies.Places,
+			mapSettings:           dependencies.MapSettings,
+			route3DPreviewEnabled: dependencies.Route3DPreviewEnabled,
+			rateLimits:            dependencies.RateLimits,
+			metrics:               dependencies.Metrics,
+			mapboxToken:           dependencies.MapboxPublicToken,
+			geocodingPermanent:    dependencies.GeocodingPermanent,
+			geocoder:              dependencies.Geocoder,
+			surfaceAnalyzer:       dependencies.SurfaceAnalyzer,
+			logger:                dependencies.Logger,
+			secureCookies:         dependencies.SecureCookies,
+			sessionTTL:            dependencies.SessionTTL,
+			trustProxy:            dependencies.TrustProxyHeaders,
+			devAuthBypass:         dependencies.DevAuthBypass,
 		}
 		router.Use(authRoutes.loadUser)
 		router.Get("/login", authRoutes.loginPage)

@@ -94,7 +94,7 @@ saved newer changes, a conflict preserves your work instead of overwriting the
 newer route. Download a copy before refreshing to resolve it.
 
 The experimental 3D flyover is off by default. Enable
-`ROUTE_3D_PREVIEW_ENABLED=true` or the server feature flag to try it. It previews
+`ROUTE_3D_PREVIEW_ENABLED=true` to try it. It previews
 one physical lap, pauses on map interaction and restores the camera when closed.
 It is an overview, not navigation; terrain tiles count toward provider usage.
 

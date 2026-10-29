@@ -2,7 +2,6 @@ package web
 
 import (
 	"errors"
-	"github.com/munyac98/retki-go/internal/featureflags"
 	"mime"
 	"net/http"
 	"net/url"
@@ -185,7 +184,7 @@ func (handlers authHandlers) publicRidePage(response http.ResponseWriter, reques
 		selectedRoute = &variant
 	}
 	view := pages.PublicRidePage(pages.PublicRideView{
-		Preview3D:    handlers.featureEnabled(request, featureflags.Route3DPreview),
+		Preview3D:    handlers.route3DPreviewEnabled,
 		Ride:         ride,
 		SelectedDate: selectedDate,
 		DatesAfter:   dateView.DatesAfter, DatesBefore: dateView.DatesBefore, PageVariant: dateView.PageVariant,
