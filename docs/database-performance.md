@@ -195,8 +195,8 @@ last-page behavior and stable route links. Fixtures were removed.
 
 Route assignment pickers now query the full authorized library in 12-item metadata
 pages rather than filtering the initial 100 options. Assigned routes absent from
-that initial list are loaded in one bounded batch metadata query. Overview route
-counts use a separate count, so the picker cap cannot under-report the library.
+that initial list are loaded in one bounded batch metadata query. The consolidated Ride setup page uses these metadata batches for its agenda and
+assignment pickers; the obsolete overview counter strip has been removed.
 Date editing no longer queries unused legacy alternate-route IDs. A 105-route
 browser fixture checked older selections, pagination, explicit saving, retry,
 late-response isolation, native fallback and private access boundaries.

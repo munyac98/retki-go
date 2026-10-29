@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/gosimple/slug"
 )
 
@@ -61,6 +62,7 @@ type RideDate struct {
 }
 
 type DateInput struct {
+	RouteID         string // Optional route assignment on creation; updates use AttachRoute.
 	Date            string
 	Name            string
 	StartTime       string
@@ -418,6 +420,10 @@ func (service *Service) GetPublicBySlug(ctx context.Context, slug, viewerID stri
 }
 
 func normalizeDateInput(input DateInput) (DateInput, error) {
+	input.RouteID = strings.TrimSpace(input.RouteID)
+	if input.RouteID != "" && uuid.Validate(input.RouteID) != nil {
+		return DateInput{}, ErrInvalidInput
+	}
 	input.Name = strings.TrimSpace(input.Name)
 	input.Timezone = strings.TrimSpace(input.Timezone)
 	input.MeetupName = strings.TrimSpace(input.MeetupName)

@@ -231,7 +231,7 @@ Assigned routes remain selected even when older than the initial fallback list.
 Without JavaScript, the native select includes recent routes and its assigned route.
 
 
-In **Schedule**, repeats and individual dates accept several **Expected terrain**
+On the **Ride** page, repeats and the individual date editor accept several **Expected terrain**
 choices. Road, gravel and MTB trails describe the planned ride, not a measured
 surface report or a routing profile. Editing a date preserves every selected type.
 

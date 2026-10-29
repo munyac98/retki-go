@@ -941,7 +941,7 @@ func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request
 // Every editable detail is read here; leaving one out would silently reset it on save.
 func rideDateFormValues(request *http.Request) rides.DateInput {
 	return rides.DateInput{
-		Date: request.FormValue("date"), Name: request.FormValue("name"), StartTime: request.FormValue("start_time"),
+		RouteID: request.FormValue("route_id"), Date: request.FormValue("date"), Name: request.FormValue("name"), StartTime: request.FormValue("start_time"),
 		Timezone: request.FormValue("timezone"), Status: request.FormValue("status"), MeetupName: request.FormValue("meetup_name"),
 		MeetupAddress: request.FormValue("meetup_address"), Notes: request.FormValue("notes"),
 		MeetupLatitude: formFloat(request, "meetup_latitude"), MeetupLongitude: formFloat(request, "meetup_longitude"),

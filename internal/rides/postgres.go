@@ -322,18 +322,22 @@ func (store *PostgresStore) CreateDate(ctx context.Context, userID, rideID strin
 	row := store.pool.QueryRow(ctx, `
 		INSERT INTO ride_dates (
 			ride_id, ride_date, name, start_time, timezone, status, meetup_name, meetup_address,
-			meetup_latitude, meetup_longitude, ride_types, drop_policy, distance_km, elevation_m, notes
+			meetup_latitude, meetup_longitude, ride_types, drop_policy, distance_km, elevation_m, notes, route_id
 		)
-		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
+		SELECT rides.id, $4::date, $5, $6::time, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, NULLIF($18,'')::uuid
 		FROM rides
 		WHERE rides.id = $2 AND rides.deleted_at IS NULL
 		  AND ($3 OR rides.owner_id = $1)
+		  AND ($18 = '' OR EXISTS (
+			SELECT 1 FROM saved_routes
+			WHERE id = NULLIF($18, '')::uuid AND ride_id = rides.id AND deleted_at IS NULL
+		  ))
 		RETURNING id::text, ride_id::text, COALESCE(route_id::text, ''), ride_date, name, to_char(start_time, 'HH24:MI'),
 		          timezone, status, meetup_name, meetup_address, meetup_latitude, meetup_longitude,
 		          ride_types, drop_policy, distance_km, elevation_m, notes
 	`, userID, rideID, platformAdmin, input.Date, input.Name, input.StartTime, input.Timezone,
 		input.Status, input.MeetupName, input.MeetupAddress, input.MeetupLatitude, input.MeetupLongitude,
-		input.RideTypes, input.DropPolicy, input.DistanceKM, input.ElevationM, input.Notes)
+		input.RideTypes, input.DropPolicy, input.DistanceKM, input.ElevationM, input.Notes, input.RouteID)
 	err := scanRideDate(row, &date)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RideDate{}, ErrForbidden

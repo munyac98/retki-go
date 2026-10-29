@@ -1,6 +1,6 @@
 # Retki: product and feature report
 
-Implementation snapshot: 20 October 2026. This report describes the current Go application. “Available” means implemented in the application; it does not mean a public production deployment has launched. Features that depend on map, routing or surface services need those services configured.
+Implementation snapshot: 29 October 2026. This report describes the current Go application. “Available” means implemented in the application; it does not mean a public production deployment has launched. Features that depend on map, routing or surface services need those services configured.
 
 ## What Retki is
 
@@ -22,6 +22,12 @@ Four concepts explain most of the application:
 | Variant | An alternative within that route document | A: full loop; B: shorter loop |
 
 A departure has one assigned saved route. That route can contain several variants. Separate routes in the organizer's library are not automatically alternatives for the same departure. A repeat is a scheduling rule that creates departure dates; it is not another route.
+
+Management uses two tabs: **Ride** for one-off dates, repeats and ride details,
+and **Routes** for reusable maps. A one-off date can include its meeting point
+and saved route when created; no repeat is needed. Drawing or importing a map
+alone also needs no date. Visibility and description are in the optional
+**Ride details and visibility** section on the same page.
 
 ## Discovering and attending a ride
 

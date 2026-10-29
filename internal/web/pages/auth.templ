@@ -182,7 +182,7 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 
 templ ArchiveRide(ride rides.Ride, errorMessage string) {
 	@managementPage("Archive " + ride.Name, false) {
-		<a class="back-link" href={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>← Back to ride settings</a>
+		<a class="back-link" href={ templ.URL("/manage/rides/" + ride.ID + "#ride-details") }>← Back to ride</a>
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Ride settings</p>
 			<h1>Archive { ride.Name }?</h1>

@@ -2,22 +2,29 @@
 
 Updated 2026-10-29. This pass reduces work, rather than adding another admin tool.
 
-- New ride: name and city, initially private. Description and publication live in
-  Settings; creating a public ride before it has a date/meeting point was an
-  impossible path through the old form.
-- Overview: next ride and a short upcoming list. Removed the four-counter strip
-  and its route-count query; repeats are no longer fetched for this page.
-- Settings: ride details and visibility. No date, repeat, route-library or access
-  list queries. The same existing ownership checks still govern changes.
+- New ride: name and city, initially private.
+- **Ride** combines the former Overview, Schedule and Settings pages. One-off
+  setup comes first: date, time, title, meeting point, optional saved route and
+  notes in one form. Assigning a route happens in the same database statement as
+  creating the date; a route from another ride cannot be attached.
+- Upcoming rides use one monthly agenda, without a duplicate next-ride card or
+  counter strip. Repeating rides have their own optional form on this page.
+- Ride details and visibility live in a collapsed section below the agenda;
+  **Publish ride** opens it directly. Old schedule/settings links redirect here,
+  preserving repeat-edit links. Failed submissions retain the entered fields.
+- **Routes** remains separate for drawing, importing and reusing maps, with
+  search, filters and pagination. A saved route needs neither a date nor a repeat.
 - Organizer invitations, access lists and shared-management roles have been removed.
   Ride owners and platform administrators retain management access.
 - Date editor: status stays visible beside start time; timezone is separate. Existing
   distance/climbing estimates open automatically when there is no mapped route.
   Form columns align at the top instead of stretching select fields downward.
-- Schedule: retains repeats, month disclosures, one-off dates and route assignment.
-  Route library retains search, filters and pagination.
-- Meetup/route-picker JavaScript loads only on schedule/date-edit pages that use
-  it. Removed styles/helper code for the deleted counter strip.
+- Meetup/route-picker JavaScript loads on ride setup/date-edit pages that use
+  it. Removed styles/helper code for deleted overview cards and tables.
+
+For a single event, open the ride, choose **Add a one-off ride**, fill in the
+meeting point and optionally select a saved route, then **Create one-off ride**.
+For a map without an event, use **Routes → Draw a route** or **Import GPX**.
 
 Remaining worthwhile work is database pagination of the management schedule:
 `ListDates` still selects up to 500 dates oldest-first, then the console filters
