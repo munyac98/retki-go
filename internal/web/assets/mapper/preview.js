@@ -85,6 +85,12 @@ if (v && y) {
 			accessToken: v.dataset.mapboxToken,
 			markerKinds: h,
 			contributions: w,
+			fitPadding: () => ({
+				top: 24,
+				bottom: 24,
+				left: 24,
+				right: 56
+			}),
 			waypointStyle: { hideViaPoints: !0 }
 		}).mount(v, C);
 		V.setWaypointVisibility?.(!0), V.fitToRoute(), V.subscribe((e) => {

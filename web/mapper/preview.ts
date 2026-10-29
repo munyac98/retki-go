@@ -95,7 +95,7 @@ if (container && payload) {
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
                 return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();rangeHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
-        const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, waypointStyle: {hideViaPoints: true} });
+        const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
         session.setWaypointVisibility?.(true);
         session.fitToRoute();
