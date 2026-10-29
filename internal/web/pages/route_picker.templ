@@ -94,6 +94,7 @@ templ monthlyAgenda(view ConsoleView, dates []rides.RideDate) {
 									} else {
 										<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/dates/" + date.ID + "/cancel") }><input type="hidden" name="from" value="schedule"/><button class="button--ghost" type="submit">Cancel</button></form>
 									}
+									@deleteLink("/manage/rides/"+view.Ride.ID+"/dates/"+date.ID+"/archive", "Delete date: "+date.Name)
 								</div>
 							</li>
 						}

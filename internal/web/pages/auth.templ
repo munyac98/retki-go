@@ -124,7 +124,7 @@ func locationLabel(city string) string {
 
 templ EditRoute(route routelib.SavedRoute, errorMessage string) {
 	@managementPage("Edit " + route.Name, false) {
-		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID) }>← Back to route library</a>
+		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID + "/routes") }>← Back to route library</a>
 		<header class="management-heading"><div><p class="eyebrow">Route library</p><h1>Edit route</h1><p>Update the route details or replace its GPX track.</p></div></header>
 		if errorMessage != "" {
 			<p role="alert">{ errorMessage }</p>
@@ -159,38 +159,38 @@ func routeEditEncoding(route routelib.SavedRoute) string {
 }
 
 templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
-	@managementPage("Archive " + route.Name, false) {
-		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID) }>← Back to route library</a>
+	@managementPage("Delete " + route.Name, false) {
+		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID + "/routes") }>← Back to route library</a>
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Route library</p>
-			<h1>Archive { route.Name }?</h1>
+			<h1>Delete { route.Name }?</h1>
 			if route.UsageCount == 1 {
-				<p>This route is used by 1 ride date. Archiving it removes the route from that date.</p>
+				<p>This route is used by 1 ride date. Deleting it removes the route from that date and any repeats using it.</p>
 			} else if route.UsageCount > 1 {
-				<p>This route is used by { fmt.Sprintf("%d", route.UsageCount) } ride dates. Archiving it removes the route from those dates.</p>
+				<p>This route is used by { fmt.Sprintf("%d", route.UsageCount) } ride dates. Deleting it removes the route from those dates and any repeats using it.</p>
 			} else {
 				<p>This route is not used by any ride dates.</p>
 			}
-			<p>The route will not be deleted.</p>
+			<p>This removes the route from your library and public page. It does not delete any ride dates.</p>
 			if errorMessage != "" {
 				<p role="alert">{ errorMessage }</p>
 			}
-			<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/archive") }><button type="submit">Archive route</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + route.RideID) }>Keep route</a></div>
+			<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + route.RideID + "/routes/" + route.ID + "/archive") }><button type="submit" class="button--danger">Delete route</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + route.RideID + "/routes") }>Keep route</a></div>
 		</section>
 	}
 }
 
 templ ArchiveRide(ride rides.Ride, errorMessage string) {
-	@managementPage("Archive " + ride.Name, false) {
+	@managementPage("Delete " + ride.Name, false) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + ride.ID + "#ride-details") }>← Back to ride</a>
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Ride settings</p>
-			<h1>Archive { ride.Name }?</h1>
-			<p>The ride will be removed from the map and search, its public link will stop working, and it will be hidden from your rides. Its dates and routes will not be deleted.</p>
+			<h1>Delete { ride.Name }?</h1>
+			<p>This removes the ride and its public page from view, including its dates and route library. Other rides are not affected.</p>
 			if errorMessage != "" {
 				<p role="alert">{ errorMessage }</p>
 			}
-			<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/archive") }><button type="submit">Archive ride</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + ride.ID) }>Keep ride</a></div>
+			<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + ride.ID + "/archive") }><button type="submit" class="button--danger">Delete ride</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + ride.ID) }>Keep ride</a></div>
 		</section>
 	}
 }
@@ -302,7 +302,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 							</div>
 						</div>
 					</details>
-					<footer class="form-actions"><button type="submit">Save date</button><a class="danger-link" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>Archive this date</a></footer>
+					<footer class="form-actions"><button type="submit">Save date</button><a class="danger-link" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>Delete this date</a></footer>
 				</form>
 			</section>
 			<aside class="management-panel route-assignment">
@@ -333,17 +333,17 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 }
 
 templ ArchiveRideDate(date rides.RideDate, errorMessage string) {
-	@managementPage("Archive " + date.Name, false) {
+	@managementPage("Delete " + date.Name, false) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>← Back to ride date</a>
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Ride date</p>
-			<h1>Archive { date.Name }?</h1>
+			<h1>Delete { date.Name }?</h1>
 			<p>{ date.Date.Format("Monday, January 2, 2006") } at { date.StartTime }</p>
-			<p>Only archive dates that were added by mistake. If the ride was cancelled, change its status to Cancelled instead.</p>
+			<p>This removes only this date from your schedule and public page. A repeat will not recreate it. To let riders know a ride was called off, use Cancel instead.</p>
 			if errorMessage != "" {
 				<p role="alert">{ errorMessage }</p>
 			}
-			<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }><button type="submit">Archive date</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>Keep date</a></div>
+			<div class="confirm-actions"><form method="post" action={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }><button type="submit" class="button--danger">Delete date</button></form><a class="button button--secondary" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>Keep date</a></div>
 		</section>
 	}
 }

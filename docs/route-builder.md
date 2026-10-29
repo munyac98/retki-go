@@ -285,7 +285,7 @@ future dates that no longer match and creates missing matching dates. Advanced
 week-of-month filters and undisplayed distance/climbing values are preserved.
 Pace is free text in descriptions or notes; there are no pace fields or filters.
 
-**Remove repeat** opens an inline explanation before the removal button. It stops
+**Delete repeat** opens an inline explanation before the removal button. It stops
 generation and archives future inherited dates together. Past dates and individually
 edited dates remain; they are not silently swept into a bulk operation. Dates that
 were edited separately must be reviewed separately.
@@ -311,7 +311,7 @@ not loaded for these metadata queries. Successful
 builder saves invalidate restored library pages, including returning with Back.
 The **Import GPX** menu keeps upload fields out of the card grid. Cards show named
 routes, activity and variant badges, distance, climbing, and scheduling usage.
-Download and archive icons have accessible names. Importing into an open builder
+Download and delete icons have accessible names. Importing into an open builder
 is a separate action that replaces that document's geometry.
 
 When permanent geocoding is configured, builder place suggestions appear after

@@ -298,10 +298,10 @@ func (handlers authHandlers) archiveRide(response http.ResponseWriter, request *
 		handlers.logError(request, "archive ride", err)
 		ride, loadErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
 		if loadErr != nil {
-			handlers.unavailable(response, request, "The ride could not be archived.")
+			handlers.unavailable(response, request, "The ride could not be deleted.")
 			return
 		}
-		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRide(ride, "The ride could not be archived. Try again shortly."))
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRide(ride, "The ride could not be deleted. Try again shortly."))
 		return
 	}
 	http.Redirect(response, request, "/manage", http.StatusSeeOther)
@@ -730,10 +730,10 @@ func (handlers authHandlers) archiveRoute(response http.ResponseWriter, request 
 		handlers.logError(request, "archive route", err)
 		route, loadErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.IsPlatformAdmin())
 		if loadErr != nil {
-			handlers.unavailable(response, request, "The route could not be archived.")
+			handlers.unavailable(response, request, "The route could not be deleted.")
 			return
 		}
-		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRoute(route, "The route could not be archived. Try again shortly."))
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRoute(route, "The route could not be deleted. Try again shortly."))
 		return
 	}
 	http.Redirect(response, request, "/manage/rides/"+rideID+"/routes", http.StatusSeeOther)
@@ -921,13 +921,13 @@ func (handlers authHandlers) archiveRideDate(response http.ResponseWriter, reque
 		handlers.logError(request, "archive ride date", err)
 		date, loadErr := handlers.rideService.GetDate(request.Context(), user.ID, rideID, dateID, user.IsPlatformAdmin())
 		if loadErr != nil {
-			handlers.unavailable(response, request, "The ride date could not be archived.")
+			handlers.unavailable(response, request, "The ride date could not be deleted.")
 			return
 		}
-		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRideDate(date, "The ride date could not be archived. Try again shortly."))
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRideDate(date, "The ride date could not be deleted. Try again shortly."))
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/schedule", http.StatusSeeOther)
+	http.Redirect(response, request, "/manage/rides/"+rideID+"#upcoming-rides", http.StatusSeeOther)
 }
 
 func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request *http.Request) (rides.DateInput, error) {

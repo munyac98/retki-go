@@ -627,6 +627,10 @@ func monthlyAgenda(view ConsoleView, dates []rides.RideDate) templ.Component {
 							return templ_7745c5c3_Err
 						}
 					}
+					templ_7745c5c3_Err = deleteLink("/manage/rides/"+view.Ride.ID+"/dates/"+date.ID+"/archive", "Delete date: "+date.Name).Render(ctx, templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "</div></li>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

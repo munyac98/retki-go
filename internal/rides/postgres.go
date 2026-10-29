@@ -394,8 +394,7 @@ func (store *PostgresStore) UpdateDate(ctx context.Context, userID, rideID, date
 func (store *PostgresStore) ArchiveDate(ctx context.Context, userID, rideID, dateID string, platformAdmin bool) error {
 	return affectedOrForbidden(store.pool.Exec(ctx, `
 		UPDATE ride_dates dates
-		SET status = CASE WHEN schedule_id IS NULL THEN status ELSE 'cancelled' END,
-		    deleted_at = CASE WHEN schedule_id IS NULL THEN now() ELSE NULL END,
+		SET deleted_at = now(),
 		    inherits_schedule = false,
 		    updated_at = now()
 		FROM rides

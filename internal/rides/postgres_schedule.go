@@ -217,6 +217,11 @@ func materializeSchedule(ctx context.Context, tx pgx.Tx, scheduleID string) erro
 		       'scheduled', meetup_name, meetup_address, meetup_latitude, meetup_longitude, ride_types,
 		       drop_policy, distance_km, elevation_m, notes
 		FROM candidates
+		WHERE NOT EXISTS (
+			SELECT 1 FROM ride_dates removed
+			WHERE removed.schedule_id = candidates.id AND removed.ride_date = candidates.occurrence_date
+			  AND removed.schedule_id IS NOT NULL AND removed.deleted_at IS NOT NULL AND NOT removed.inherits_schedule
+		)
 		ON CONFLICT (schedule_id, ride_date)
 		WHERE schedule_id IS NOT NULL AND deleted_at IS NULL
 		DO NOTHING
@@ -262,6 +267,11 @@ func (store *PostgresStore) refreshScheduleHorizon(ctx context.Context) error {
 		       'scheduled', meetup_name, meetup_address, meetup_latitude, meetup_longitude,
 		       ride_types, drop_policy, distance_km, elevation_m, notes
 		FROM candidates
+		WHERE NOT EXISTS (
+			SELECT 1 FROM ride_dates removed
+			WHERE removed.schedule_id = candidates.id AND removed.ride_date = candidates.occurrence_date
+			  AND removed.schedule_id IS NOT NULL AND removed.deleted_at IS NOT NULL AND NOT removed.inherits_schedule
+		)
 		ON CONFLICT (schedule_id, ride_date)
 		WHERE schedule_id IS NOT NULL AND deleted_at IS NULL
 		DO NOTHING

@@ -110,7 +110,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 	}
 	view := pages.ConsoleView{
 		Email: user.Email, Ride: ride, Tab: tab,
-		CanArchive:          ride.Owner || admin,
+		CanDelete:           ride.Owner || admin,
 		RouteBuilderEnabled: handlers.featureEnabled(request, featureflags.RouteBuilder),
 		MapboxToken:         handlers.meetupSearchToken(),
 	}

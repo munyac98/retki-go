@@ -20,7 +20,7 @@ type ConsoleView struct {
 	Rides               []rides.Ride
 	Ride                rides.Ride
 	Tab                 string
-	CanArchive          bool
+	CanDelete          bool
 	RouteBuilderEnabled bool
 	Dates               []rides.RideDate
 	Schedules           []rides.Schedule
@@ -116,11 +116,16 @@ templ consoleShell(view ConsoleView) {
 							<h1>{ view.Ride.Name }</h1>
 							<span class={ visibilityClass(view.Ride.Visibility) }>{ visibilityLabel(view.Ride.Visibility) }</span>
 						</div>
-						if view.Ride.Visibility != rides.VisibilityPrivate {
-							<a class="button button--secondary console-head__action" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug) }>View public page</a>
-						} else {
-							<a data-open-disclosure class="button button--secondary console-head__action" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "#ride-details") }>Publish ride</a>
-						}
+						<div class="console-head__actions">
+							if view.Ride.Visibility != rides.VisibilityPrivate {
+								<a class="button button--secondary" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug) }>View public page</a>
+							} else {
+								<a data-open-disclosure class="button button--secondary" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "#ride-details") }>Publish ride</a>
+							}
+							if view.CanDelete {
+								@deleteLink("/manage/rides/"+view.Ride.ID+"/archive", "Delete ride")
+							}
+						</div>
 						<nav class="console-tabs" aria-label="Ride sections">
 							@consoleTabLink(view, "overview", "", "Ride")
 							@consoleTabLink(view, "routes", "/routes", "Routes")
@@ -165,8 +170,12 @@ templ consoleRide(view ConsoleView) {
 					<p class="field-help">A route is optional. Draw or import one in <a href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes") }>Routes</a>.</p>
 				}
 				<div class="form-row"><label for="one-off-notes">Notes for riders (optional)</label><textarea id="one-off-notes" name="notes" maxlength="2000" rows="2">{ once.Notes }</textarea></div>
-				<details class="form-options form-options--inline"><summary>Timezone · { once.Timezone }</summary><div>@timezoneField("date", once.Timezone)
-</div></details>
+				<details class="form-options form-options--inline">
+					<summary>Timezone · { once.Timezone }</summary>
+					<div>
+						@timezoneField("date", once.Timezone)
+					</div>
+				</details>
 				<button type="submit">Create one-off ride</button>
 			</form>
 		</details>
@@ -196,9 +205,9 @@ templ consoleRide(view ConsoleView) {
 						<div class="repeat-actions">
 							<a class="button button--ghost" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "?edit_repeat=" + schedule.ID + "#repeat-form") }>Edit repeat</a>
 							<details class="repeat-remove">
-								<summary>Remove repeat</summary>
+								<summary>Delete repeat</summary>
 								<p>Removes future dates still following this repeat. Past dates and individually edited dates are kept.</p>
-								<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules/" + schedule.ID + "/archive") }><button class="button--ghost danger-link" type="submit">Remove repeat and future dates</button></form>
+								<form method="post" action={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedules/" + schedule.ID + "/archive") }><button class="button--ghost danger-link" type="submit">Delete repeat and future dates</button></form>
 							</details>
 						</div>
 					</li>
@@ -225,8 +234,9 @@ templ consoleRide(view ConsoleView) {
 					</div>
 					<details class="form-options form-options--inline">
 						<summary>Timezone · { repeat.Timezone }</summary>
-						<div>@timezoneField("repeat", repeat.Timezone)
-</div>
+						<div>
+							@timezoneField("repeat", repeat.Timezone)
+						</div>
 					</details>
 					<div class="form-row"><label for="repeat-end">Last date (optional)</label><input id="repeat-end" name="ends_on" type="date" value={ repeat.EndsOn }/></div>
 					<p class="field-help">Without a last date, this repeats indefinitely. Dates are created up to 18 months ahead.</p>
@@ -349,7 +359,7 @@ templ consoleRoutes(view ConsoleView) {
 							<div class="console-row-actions console-route__actions">
 								<a class="console-route__open" href={ templ.SafeURL(routeEditURL(view.Ride.Slug, route)) }>Open route <span aria-hidden="true">→</span></a>
 								<a class="console-route__icon" aria-label={ "Download GPX for " + route.Name } title="Download GPX" href={ templ.SafeURL("/group-rides/" + view.Ride.Slug + "/routes/" + route.ID + ".gpx") }><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
-								<a class="console-route__icon" aria-label={ "Archive " + route.Name } title="Archive route" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/routes/" + route.ID + "/archive") }><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+								@deleteLink("/manage/rides/"+view.Ride.ID+"/routes/"+route.ID+"/archive", "Delete route: "+route.Name)
 							</div>
 						</div>
 					</article>
@@ -405,12 +415,6 @@ templ consoleSettings(view ConsoleView) {
 			<footer class="form-actions"><button type="submit">Save ride</button></footer>
 		</form>
 	</section>
-	if view.CanArchive {
-		<section class="management-panel console-danger">
-			<div><strong>Archive this ride</strong><p>The ride will be removed from the map and search, its public link will stop working, and it will be hidden from your rides. Its dates and routes will not be deleted.</p></div>
-			<a class="button button--danger" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/archive") }>Archive ride</a>
-		</section>
-	}
 }
 
 templ visibilityChoice(current, value rides.Visibility, label, help string) {
@@ -639,4 +643,11 @@ func oneOffFormValue(view ConsoleView) rides.DateInput {
 		return *view.OneOffInput
 	}
 	return rides.DateInput{Name: view.Ride.Name, Timezone: consoleTimezone(view), Status: "scheduled"}
+}
+
+// Deletion always opens a confirmation page before changing anything.
+templ deleteLink(path, label string) {
+	<a class="button button--ghost delete-action" href={ templ.SafeURL(path) } aria-label={ label } title={ label }>
+		<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+	</a>
 }
