@@ -61,7 +61,7 @@ templ VerifyLogin(email string, errorMessage string) {
 }
 
 templ Manage(email string, managedRides []rides.Ride, showCreate bool, errorMessage string) {
-	@managementPage("Your rides") {
+	@managementPage("Your rides", false) {
 		<header class="management-heading">
 			<div><h1>Your rides</h1><p>Signed in as { email }</p></div>
 			if !showCreate {
@@ -73,20 +73,14 @@ templ Manage(email string, managedRides []rides.Ride, showCreate bool, errorMess
 		}
 		if showCreate {
 			<section class="management-panel">
-				<header class="management-panel__header"><div><h2>New ride</h2><span>You can change its visibility at any time.</span></div><a href="/manage">Close</a></header>
+				<header class="management-panel__header"><div><h2>New ride</h2><span>A name and city are enough to get started.</span></div><a href="/manage">Close</a></header>
 				<form class="management-form" method="post" action="/manage/rides">
 					<label for="name">Ride name</label>
 					<input id="name" name="name" maxlength="100" required/>
 					<label for="city">City</label>
 					<input id="city" name="city" maxlength="100"/>
-					<label for="description">Description</label>
-					<textarea id="description" name="description" maxlength="2000"></textarea>
-					<label for="visibility">Visibility</label>
-					<select id="visibility" name="visibility">
-						<option value="private">Private</option>
-						<option value="unlisted">Unlisted</option>
-						<option value="public">Public</option>
-					</select>
+					<input type="hidden" name="visibility" value="private"/>
+					<p class="field-help">Starts private. Add dates and routes, then publish from Settings when you’re ready.</p>
 					<button type="submit">Create ride</button>
 				</form>
 			</section>
@@ -129,7 +123,7 @@ func locationLabel(city string) string {
 }
 
 templ EditRoute(route routelib.SavedRoute, errorMessage string) {
-	@managementPage("Edit " + route.Name) {
+	@managementPage("Edit " + route.Name, false) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID) }>← Back to route library</a>
 		<header class="management-heading"><div><p class="eyebrow">Route library</p><h1>Edit route</h1><p>Update the route details or replace its GPX track.</p></div></header>
 		if errorMessage != "" {
@@ -165,7 +159,7 @@ func routeEditEncoding(route routelib.SavedRoute) string {
 }
 
 templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
-	@managementPage("Archive " + route.Name) {
+	@managementPage("Archive " + route.Name, false) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + route.RideID) }>← Back to route library</a>
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Route library</p>
@@ -187,7 +181,7 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 }
 
 templ ArchiveRide(ride rides.Ride, errorMessage string) {
-	@managementPage("Archive " + ride.Name) {
+	@managementPage("Archive " + ride.Name, false) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + ride.ID + "/edit") }>← Back to ride settings</a>
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Ride settings</p>
@@ -251,7 +245,7 @@ func routeBuilderType(route *routelib.SavedRoute) string {
 }
 
 templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, mapboxToken string, errorMessage string) {
-	@managementPage("Edit " + date.Name) {
+	@managementPage("Edit " + date.Name, true) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + date.RideID) }>← Back to { rideName }</a>
 		<header class="management-heading"><div><p class="eyebrow">Ride date</p><h1>{ date.Date.Format("Monday, January 2") }</h1><p>Changes here apply only to this date.</p></div></header>
 		if errorMessage != "" {
@@ -347,7 +341,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 }
 
 templ ArchiveRideDate(date rides.RideDate, errorMessage string) {
-	@managementPage("Archive " + date.Name) {
+	@managementPage("Archive " + date.Name, false) {
 		<a class="back-link" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID) }>← Back to ride date</a>
 		<section class="management-panel confirm-card">
 			<p class="eyebrow">Ride date</p>
@@ -380,7 +374,7 @@ templ page(title string) {
 	</html>
 }
 
-templ managementPage(title string) {
+templ managementPage(title string, dateTools bool) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -389,7 +383,9 @@ templ managementPage(title string) {
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
-			<script src={ asset("/assets/meetup.js") } defer></script>
+			if dateTools {
+				<script src={ asset("/assets/meetup.js") } defer></script>
+			}
 		</head>
 		<body class="management-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -417,7 +413,9 @@ templ managementPage(title string) {
 			<main id="main" class="management-main site-frame">
 				{ children... }
 			</main>
-			<script src={ asset("/assets/route-options.js") } defer></script>
+			if dateTools {
+				<script src={ asset("/assets/route-options.js") } defer></script>
+			}
 		</body>
 	</html>
 }

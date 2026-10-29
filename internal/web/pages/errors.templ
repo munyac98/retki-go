@@ -11,7 +11,7 @@ type ErrorView struct {
 
 templ ErrorPage(view ErrorView) {
 	if view.Management {
-		@managementPage(view.Heading) {
+		@managementPage(view.Heading, false) {
 			@errorCard(view, "/manage", "Back to your rides")
 		}
 	} else {

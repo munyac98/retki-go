@@ -48,12 +48,20 @@ services:
         sync: false
       - key: MAPBOX_GEOCODING_PERMANENT
         value: "false"
-      - key: MAPBOX_ROUTING_TOKEN
-        sync: false
       - key: ROUTE_3D_PREVIEW_ENABLED
         value: "false"
       - key: ROUTING_PROVIDER
-        value: "mapbox"
+        value: "brouter"
+      # Required launch decision: use a BRouter-compatible endpoint permitted
+      # for the expected traffic. It serves routing AND automatic surface checks.
+      - key: BROUTER_URL
+        sync: false
+      - key: SECURE_COOKIES
+        value: "true"
+      - key: DEV_AUTH_BYPASS
+        value: "false"
+      - key: GOMEMLIMIT
+        value: "384MiB"
 
   - type: keyvalue
     name: retki-rate-limits

@@ -1,6 +1,6 @@
 # Launch readiness
 
-Updated 2026-10-27. No remote push is authorized before gravel detection works.
+Updated 2026-10-29. No remote push is authorized before gravel detection works.
 
 ## Locally verified
 
@@ -16,7 +16,7 @@ Updated 2026-10-27. No remote push is authorized before gravel detection works.
   summaries derive on the server. Round trips cover reverse traversals, variants,
   annotations, heights including zero, circuits and editing uploaded GPX files.
 - Editor/public previews share typed profile, analysis and surface tools. Actual-SDK
-  checks cover continuous gradients across disconnected pieces, style reload,
+  checks cover solid variant colors, style reload,
   geometry restoration and public climb selection/camera reset.
 - Ride forms preserve submitted edits after validation failures and retain secondary
   fields while collapsed. New dates inherit an existing ride timezone.
@@ -34,7 +34,7 @@ Updated 2026-10-27. No remote push is authorized before gravel detection works.
   selections remain intact and overview counts are not capped. Unauthorized
   picker access and late responses were checked with temporary fixtures.
 - Existing database permission checks pass against the isolated test database
-  after migration 26. Go race/vet checks and the strict mapper type/unused-symbol
+  after migration 27. Go race/vet checks and the strict mapper type/unused-symbol
   check pass; the frontend lockfile rebuilds cleanly. The runtime dependency audit
   reports no known vulnerabilities.
 - A private local backup restored successfully into a disposable database, which

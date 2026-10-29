@@ -147,3 +147,5 @@ statement timeout. Review pool saturation and slow-query telemetry before
 raising the connection count; each additional web instance creates its own
 pool. Set optional LaunchDarkly and OTLP variables in the Render dashboard when
 those integrations are needed.
+
+Hosting: [costs and tradeoffs](docs/hosting.md), [Render deployment](docs/deploy-render.md).

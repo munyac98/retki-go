@@ -7,7 +7,7 @@ production setup that stays warm and retains data:
 - one `0.1c-256mb` PostgreSQL 17 database with 1 GB storage;
 - one free, non-persistent Key Value instance for disposable rate limits.
 
-The expected baseline is approximately US$13 per month, before usage overages.
+The planning baseline is approximately US$13.30 per month ($7 web, $6 database compute, $0.30 for 1 GB storage), before tax and usage overages. Recheck the resource estimate in the Render dashboard before applying; this is not a guaranteed bill. Pricing reviewed 2026-10-29; see the [hosting comparison](hosting.md).
 The web and database are paid because Render's free web service sleeps after 15
 idle minutes and free PostgreSQL expires after 30 days. The Key Value service
 can be free because losing rate-limit counters during a restart does not lose
@@ -28,12 +28,17 @@ You need:
 3. A Mapbox public token restricted to the production domain and localhost
    development origins. This token is intentionally delivered to browsers; it
    must not have secret scopes.
-4. A separate Mapbox routing token for server-side Directions requests. Give it
-   only the required scopes, keep it out of browser markup, and rotate it
-   independently from the public map token.
+4. A BRouter-compatible endpoint permitted for the expected production traffic.
+   Set `BROUTER_URL` to it. Routing and automatic gravel/surface matching use this
+   same endpoint. The public development endpoint is `https://brouter.de/brouter`;
+   confirm its usage policy/capacity before relying on it for a public launch.
+   Self-hosting a routing engine is not included in the hosting estimate.
 
 The Blueprint prompts for `RESEND_API_KEY`, `MAPBOX_PUBLIC_TOKEN`, and
-`MAPBOX_ROUTING_TOKEN`. Do not put these values in Git. If the verified Resend sender differs from
+`BROUTER_URL`. Only the public map token reaches browsers. Never put private
+credentials in Git. Mapbox Directions is optional: to use it later, set
+`ROUTING_PROVIDER=mapbox` and add a separate server-only `MAPBOX_ROUTING_TOKEN`.
+BRouter still handles trails and surface analysis. If the verified Resend sender differs from
 `sign-in@send.retki.ca`, update `EMAIL_FROM` in `render.yaml` before deploying.
 
 ## 2. Protect the main branch
@@ -49,7 +54,7 @@ repository has more than one contributor. Render is configured with
 2. Connect this repository and select `render.yaml`.
 3. Confirm that Render proposes exactly three resources: `retki`,
    `retki-postgres`, and `retki-rate-limits`, all in Ohio.
-4. Enter the three prompted credentials.
+4. Enter the two tokens and routing endpoint.
 5. Apply the Blueprint.
 
 The web service receives internal datastore URLs automatically. Both datastores
@@ -89,13 +94,24 @@ Both should return `ok: true` and the Render Git commit. Then verify:
 5. route upload, drawing, and download;
 6. logout and session revocation.
 
-Create a route with more than 25 waypoints during the routing smoke test. Retki
-should join the Mapbox requests into one continuous saved route. Temporarily
-using an invalid routing token should exercise the BRouter fallback without
-exposing the rejected token in application logs.
+Include a gravel/trail route in the smoke test: route it, wait for automatic
+surface analysis, save, and reopen it. Check that unpaved overlays and climbing
+survive. Review a known local trail instead of assuming every untagged road is
+paved. If Mapbox Directions is enabled later, also test a route with more than
+25 waypoints and its BRouter fallback.
 
 Use the Render shell to run `/app/retki-migrate status` when investigating a
 migration issue. Never run development seeding against production.
+
+## First organizer account
+
+Request a login code with your email and verify it using the production email.
+No development seed or database administrator account is needed. Any signed-in
+user can create a ride; its creator owns it and can invite organizers. New rides
+start private. Add a date/start time/meeting point and a route if appropriate,
+then change visibility in **Settings**. Test an anonymous visit to the public
+link before sharing it. Do not enable `DEV_AUTH_BYPASS` or run `make seed` in
+production.
 
 ## Configuration after launch
 
@@ -109,6 +125,9 @@ Optional integrations are configured in the Render dashboard:
 Keep application and datastore resources in the same region. The default
 10-connection application pool is appropriate for one small web instance. Do
 not raise it without checking PostgreSQL connection usage and query latency.
+`GOMEMLIMIT=384MiB` gives Go a soft memory target below the 512 MB container
+limit; it is not a hard process-memory ceiling. Measure memory/latency on this
+plan before inviting public traffic.
 
 ## Routine releases and rollback
 
@@ -136,8 +155,11 @@ a real credential ever reaches a commit.
   closed while public reads continue.
 - Increase PostgreSQL storage before it fills; Render storage cannot be reduced
   afterward.
-- Review recovery and backup options in the Render dashboard before storing
-  irreplaceable production data, and periodically test an export and restore.
+- Paid Postgres on Hobby currently has a three-day point-in-time recovery
+  window. Verify recovery is active; test restoring a new database before launch.
+  Keep an encrypted off-provider export as well. Follow `operations.md` and
+  `scripts/database-recovery.py`; never copy a database URL into logs or a command
+  pasted into chat. [Render backup documentation](https://render.com/docs/postgresql-backups).
 
 Use [`operations.md`](operations.md) for alert thresholds, slow-request
 diagnosis, incident response, recovery, and scaling decisions.

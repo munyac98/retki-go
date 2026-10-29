@@ -23,7 +23,6 @@ type ConsoleView struct {
 	Schedules           []rides.Schedule
 	Routes              []routelib.SavedRoute
 	RouteLibrary        routelib.LibraryPage
-	RouteCount          int
 	Access              *rides.Access
 	Error               string
 	MapboxToken         string
@@ -63,8 +62,10 @@ templ consoleShell(view ConsoleView) {
 				<script src={ asset("/assets/route-library.js") } defer></script>
 			}
 			<script src={ asset("/assets/console.js") } defer></script>
-			<script src={ asset("/assets/meetup.js") } defer></script>
-			<script src={ asset("/assets/route-options.js") } defer></script>
+			if view.Tab == "schedule" {
+				<script src={ asset("/assets/meetup.js") } defer></script>
+				<script src={ asset("/assets/route-options.js") } defer></script>
+			}
 		</head>
 		<body class="management-body console-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -168,12 +169,6 @@ templ consoleOverview(view ConsoleView) {
 			</div>
 			<div class="console-next__actions"><a class="button" href={ templ.SafeURL("/manage/rides/" + view.Ride.ID + "/schedule") }>Plan dates</a></div>
 		}
-		<dl class="console-stats">
-			<div><dt>Next 4 weeks</dt><dd>{ plural(countWithin(upcoming, 28, "scheduled"), "ride", "rides") }</dd></div>
-			<div><dt>Cancelled</dt><dd>{ fmt.Sprint(countWithin(upcoming, 28, "cancelled")) }</dd></div>
-			<div><dt>Routes</dt><dd>{ fmt.Sprint(view.RouteCount) }</dd></div>
-			<div><dt>Repeats</dt><dd>{ fmt.Sprint(len(view.Schedules)) }</dd></div>
-		</dl>
 	</section>
 	<section class="management-panel">
 		<header class="management-panel__header">
@@ -596,17 +591,6 @@ func firstN(dates []rides.RideDate, n int) []rides.RideDate {
 		return dates[:n]
 	}
 	return dates
-}
-
-func countWithin(dates []rides.RideDate, days int, status string) int {
-	limit := today().AddDate(0, 0, days)
-	count := 0
-	for _, date := range dates {
-		if date.Date.Before(limit) && (date.Status == status || (status == "scheduled" && date.Status != "cancelled")) {
-			count++
-		}
-	}
-	return count
 }
 
 func relativeDay(day time.Time) string {

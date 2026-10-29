@@ -71,12 +71,14 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		handlers.unavailable(response, request, "Your rides could not be loaded.")
 		return pages.ConsoleView{}, false
 	}
-	if tab != "routes" {
+	if tab == "overview" || tab == "schedule" {
 		if view.Dates, err = handlers.rideService.ListDates(ctx, user.ID, ride.ID, admin); err != nil {
 			handlers.logError(request, "load ride dates", err)
 			handlers.unavailable(response, request, "Ride dates could not be loaded.")
 			return pages.ConsoleView{}, false
 		}
+	}
+	if tab == "schedule" {
 		if view.Schedules, err = handlers.rideService.ListSchedules(ctx, user.ID, ride.ID, admin); err != nil {
 			handlers.logError(request, "load ride schedules", err)
 			handlers.unavailable(response, request, "The schedule could not be loaded.")
@@ -102,7 +104,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		q := routelib.LibraryQuery{Search: request.URL.Query().Get("q"), Activity: request.URL.Query().Get("activity"), MinKM: minimum, MaxKM: maximum, Sort: request.URL.Query().Get("sort"), Page: page}
 		view.RouteLibrary, err = handlers.routeService.ListLibrary(ctx, user.ID, ride.ID, admin, q)
 		view.Routes = view.RouteLibrary.Routes
-	} else {
+	} else if tab == "overview" || tab == "schedule" {
 		view.Routes, err = handlers.routeService.ListForRide(ctx, user.ID, ride.ID, admin)
 	}
 	if err != nil {
@@ -111,7 +113,7 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		return pages.ConsoleView{}, false
 	}
 
-	if tab != "routes" {
+	if tab == "overview" || tab == "schedule" {
 		ids := make([]string, 0, len(view.Dates)+len(view.Schedules))
 		for _, date := range view.Dates {
 			ids = append(ids, date.RouteID)
@@ -127,16 +129,8 @@ func (handlers authHandlers) loadConsole(response http.ResponseWriter, request *
 		}
 	}
 
-	if tab == "overview" {
-		view.RouteCount, err = handlers.routeService.CountForRide(ctx, user.ID, ride.ID, admin)
-		if err != nil {
-			handlers.unavailable(response, request, "The route count could not be loaded.")
-			return pages.ConsoleView{}, false
-		}
-	}
-
 	// Only owners and administrators may see who has access; managers get a read-only note instead.
-	if view.CanManageAccess && tab != "routes" {
+	if view.CanManageAccess && tab == "organizers" {
 		access, accessErr := handlers.rideService.AccessForUser(ctx, user.ID, ride.ID, admin)
 		if accessErr != nil {
 			handlers.logError(request, "load ride access", accessErr)
