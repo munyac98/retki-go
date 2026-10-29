@@ -42,10 +42,11 @@ and accounts intact. Rolling it back recreates empty access tables; it does not
 restore retired grants. Legacy import reports source grants as skipped and needs
 its existing `--allow-lossy` opt-in to apply an import containing them.
 
-Removal actions use **Delete** consistently and open a confirmation before
+Removal actions use **Delete** consistently and open a modal confirmation before
 changing a ride, route or date. The ride header has a delete icon; dates have one
-in their agenda row; route cards have one beside download. Repeat deletion has
-an inline confirmation describing which future dates it removes. **Cancel** keeps
+in their agenda row; route cards have one beside download. Repeat deletion uses the same modal, describing which future dates it removes.
+Cancel, Escape or the backdrop dismisses it without changes and restores focus.
+Existing confirmation pages remain available without JavaScript. **Cancel** keeps
 a date visible so riders can see the cancellation. **Delete date** removes it.
 Deleted repeating occurrences stay excluded after repeat edits and automatic
 horizon refreshes. Deletion is soft deletion internally, not a permanent data

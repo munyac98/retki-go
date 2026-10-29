@@ -302,7 +302,7 @@ templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.Sav
 							</div>
 						</div>
 					</details>
-					<footer class="form-actions"><button type="submit">Save date</button><a class="danger-link" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>Delete this date</a></footer>
+					<footer class="form-actions"><button type="submit">Save date</button><a data-delete-confirm class="danger-link" href={ templ.URL("/manage/rides/" + date.RideID + "/dates/" + date.ID + "/archive") }>Delete this date</a></footer>
 				</form>
 			</section>
 			<aside class="management-panel route-assignment">
@@ -375,6 +375,7 @@ templ managementPage(title string, dateTools bool) {
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
+			<script src={ asset("/assets/delete-confirmation.js") } defer></script>
 			if dateTools {
 				<script src={ asset("/assets/meetup.js") } defer></script>
 			}

@@ -803,3 +803,12 @@ fieldset.form-row > legend { float: left; width: 100%; margin: 0 0 0.375rem; pad
 .delete-action { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; min-height: 2.75rem; padding: .5rem; color: var(--muted); }
 .delete-action:hover { color: var(--danger); background: var(--danger-soft); }
 .delete-action svg { flex: none; pointer-events: none; }
+
+.delete-modal { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-overlay); }
+.delete-modal::backdrop { background: rgb(15 23 20 / 45%); }
+.delete-modal .delete-modal__content { max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; padding: 1.5rem; }
+.delete-modal h1, .delete-modal h2 { margin: 0 0 .75rem; font-size: 1.25rem; font-weight: 500; overflow-wrap: anywhere; }
+.delete-modal .confirm-actions { flex-wrap: wrap; justify-content: flex-end; }
+.delete-modal .confirm-actions button { white-space: normal; }
+html:has(.delete-modal[open]) { overflow: hidden; }
+@media(max-width: 480px) { .delete-modal .confirm-actions { align-items: stretch; } .delete-modal .confirm-actions form { flex: 1 1 100%; } .delete-modal .confirm-actions form button { width: 100%; } }

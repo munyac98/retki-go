@@ -285,7 +285,7 @@ future dates that no longer match and creates missing matching dates. Advanced
 week-of-month filters and undisplayed distance/climbing values are preserved.
 Pace is free text in descriptions or notes; there are no pace fields or filters.
 
-**Delete repeat** opens an inline explanation before the removal button. It stops
+**Delete repeat** opens a confirmation modal explaining what will be removed. It stops
 generation and archives future inherited dates together. Past dates and individually
 edited dates remain; they are not silently swept into a bulk operation. Dates that
 were edited separately must be reviewed separately.
