@@ -107,9 +107,8 @@ go run ./cmd/checkrelease -url https://YOUR_DOMAIN
 ```
 
 It checks liveness, database/Redis readiness and bounded public-read latency.
-For a missing-meetup-coordinate backfill, first run
-`go run ./cmd/backfillcoordinates --limit 500`; apply only after reviewing the
-candidate count with `--apply --confirm BACKFILL_MEETING_COORDINATES`.
+Missing meeting-point coordinates can be filled by editing the date/address
+when geocoding is configured.
 
 ## Before launch
 

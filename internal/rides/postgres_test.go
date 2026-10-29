@@ -42,7 +42,6 @@ func TestPostgresRideAccessIsScopedToOwnersAndAdmins(t *testing.T) {
 	update := CreateInput{Name: fixture.ride.Name, Visibility: VisibilityPrivate}
 	date := DateInput{Name: "Morning ride", Date: time.Now().AddDate(0, 0, 7).Format("2006-01-02"), StartTime: "08:00", Timezone: "UTC", Status: "scheduled",
 		RideTypes: []string{"road"}, DropPolicy: "regroup"}
-	link := RideLinkInput{Label: "Sign up", URL: "https://example.test/sign-up", Type: "registration"}
 
 	for _, viewer := range []struct {
 		name    string
@@ -61,7 +60,6 @@ func TestPostgresRideAccessIsScopedToOwnersAndAdmins(t *testing.T) {
 			_, checks["GetForUser"] = fixture.store.GetForUser(ctx, viewer.userID, rideID, viewer.admin)
 			_, checks["Update"] = fixture.store.Update(ctx, viewer.userID, rideID, update, viewer.admin)
 			_, checks["CreateDate"] = fixture.store.CreateDate(ctx, viewer.userID, rideID, date, viewer.admin)
-			_, checks["CreateLink"] = fixture.store.CreateLink(ctx, viewer.userID, rideID, link, viewer.admin)
 			for operation, err := range checks {
 				if viewer.allowed && err != nil {
 					t.Errorf("%s() error = %v, want allowed", operation, err)

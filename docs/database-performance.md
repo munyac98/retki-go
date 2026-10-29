@@ -38,7 +38,7 @@ Every user-facing collection is bounded:
 | Public calendar | 500 per week |
 | Managed rides | 200 |
 | Managed dates | 500 |
-| Managed schedules and links | 200 each |
+| Managed schedules | 200 |
 | Route library and assignment search | 12 per page |
 | Feedback inbox | 200 |
 

@@ -41,7 +41,6 @@ systemctl enable --now docker
 install -d -m 755 /opt/retki
 install -d -m 700 /etc/retki /var/lib/retki /var/log/retki /var/backups/retki /var/backups/retki/current /var/cache/retki-restic
 install -m 644 "$origin/compose.yaml" "$origin/Caddyfile" "$origin/lib.sh" /opt/retki/
-install -m 644 "$origin/../../scripts/database-recovery.py" /opt/retki/
 for helper in backup restore-check receive-release rollback gateway database-init restore-database; do
   install -m 755 "$origin/bin/$helper" "/usr/local/sbin/retki-$helper"
 done

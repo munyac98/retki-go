@@ -209,8 +209,7 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 		if err := store.loadPublicDatePage(ctx, &ride, options[0]); err != nil {
 			return PublicRide{}, err
 		}
-		ride.Links, err = store.listPublicLinks(ctx, ride.ID)
-		return ride, err
+		return ride, nil
 	}
 
 	rows, err := store.pool.Query(ctx, `
@@ -238,8 +237,7 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, rideSlug, viewe
 	if err := rows.Err(); err != nil {
 		return PublicRide{}, err
 	}
-	ride.Links, err = store.listPublicLinks(ctx, ride.ID)
-	return ride, err
+	return ride, nil
 }
 
 func scanRideDate(row pgx.Row, date *RideDate) error {

@@ -13,7 +13,7 @@ Still a work in progress.
 
 ## Getting started
 
-You'll need Go 1.26+ and Docker with Compose.
+You'll need Go 1.26.10+ and Docker with Compose.
 
 ```sh
 git clone git@github.com:munyac98/retki-go.git

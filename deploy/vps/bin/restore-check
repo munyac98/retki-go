@@ -20,6 +20,14 @@ for _ in {1..30}; do
   if docker exec "$restore_container" pg_isready -U postgres >/dev/null 2>&1; then break; fi
   sleep 1
 done
-DATABASE_URL='postgres://postgres@localhost:5432/postgres?sslmode=disable' python3 "$RETKI_HOME/database-recovery.py" restore-check "$archive" --container "$restore_container" --database retki_restore_scheduled >>"$log" 2>&1 || { echo 'Restore drill failed; see the private restore log.' >&2; exit 1; }
+# The entire target container is disposable; no URI parser or nested database
+# lifecycle is needed. A failed restore exits before the success stamp advances.
+if ! docker exec -i "$restore_container" pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U postgres -d postgres <"$archive" >>"$log" 2>&1; then
+  echo 'Restore drill failed; see the private restore log.' >&2; exit 1
+fi
+version=$(docker exec "$restore_container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -Atc "SELECT max(version_id) FROM goose_db_version WHERE is_applied AND to_regclass('public.users') IS NOT NULL AND to_regclass('public.rides') IS NOT NULL AND to_regclass('public.saved_routes') IS NOT NULL" 2>>"$log") || version=''
+if [[ ! $version =~ ^[1-9][0-9]*$ ]]; then
+  echo 'Restored schema verification failed; see the private restore log.' >&2; exit 1
+fi
 date +%s >"$RETKI_STATE/restore-success"
 echo 'Downloaded backup restored successfully in an isolated disposable database.'
