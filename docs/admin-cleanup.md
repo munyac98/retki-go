@@ -52,3 +52,10 @@ Deleted repeating occurrences stay excluded after repeat edits and automatic
 horizon refreshes. Deletion is soft deletion internally, not a permanent data
 purge; the UI does not promise an undo or restore facility. Migration 29 adds a
 small partial index for excluded occurrences without changing existing data.
+
+Management saves now show one-time, dismissible confirmations after successful
+ride/date/repeat changes, route uploads and deletions. Pending submissions show
+“Saving…” and prevent accidental duplicate submissions. Validation errors receive
+focus and scroll into view. Confirmation messages carry only fixed message codes
+and a destination in a short-lived HttpOnly cookie; submitted names and details
+are not stored there. Existing form redirects and no-JavaScript saves still work.

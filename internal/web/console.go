@@ -258,7 +258,7 @@ func (handlers authHandlers) createScheduleForm(response http.ResponseWriter, re
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "The repeat could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"#repeating-rides", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID+"#repeating-rides", "repeat-saved")
 }
 
 // archiveScheduleForm removes future inherited dates and preserves past/individually edited dates.
@@ -279,7 +279,7 @@ func (handlers authHandlers) archiveScheduleForm(response http.ResponseWriter, r
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "The repeat could not be stopped. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"#repeating-rides", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID+"#repeating-rides", "repeat-deleted")
 }
 
 // setDateStatus cancels or restores one date in a single click, keeping every other detail of the date.
@@ -316,7 +316,11 @@ func (handlers authHandlers) setDateStatus(status string) http.HandlerFunc {
 		if request.FormValue("from") == "overview" {
 			back = "/manage/rides/" + rideID
 		}
-		http.Redirect(response, request, back, http.StatusSeeOther)
+		code := "date-restored"
+		if status == "cancelled" {
+			code = "date-cancelled"
+		}
+		handlers.redirectSuccess(response, request, back, code)
 	}
 }
 

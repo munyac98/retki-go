@@ -210,7 +210,7 @@ func (handlers authHandlers) createRide(response http.ResponseWriter, request *h
 		handlers.renderManageError(response, request, user, "The ride could not be created. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+ride.ID, http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+ride.ID, "ride-created")
 }
 
 func (handlers authHandlers) updateRide(response http.ResponseWriter, request *http.Request) {
@@ -249,7 +249,7 @@ func (handlers authHandlers) updateRide(response http.ResponseWriter, request *h
 		handlers.renderRideEditError(response, request, rideID, "The ride could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID, http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID, "ride-saved")
 }
 
 func (handlers authHandlers) renderRideEditError(response http.ResponseWriter, request *http.Request, rideID, message string) {
@@ -304,7 +304,7 @@ func (handlers authHandlers) archiveRide(response http.ResponseWriter, request *
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRide(ride, "The ride could not be deleted. Try again shortly."))
 		return
 	}
-	http.Redirect(response, request, "/manage", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage", "ride-deleted")
 }
 
 func (handlers authHandlers) createRideDate(response http.ResponseWriter, request *http.Request) {
@@ -334,7 +334,7 @@ func (handlers authHandlers) createRideDate(response http.ResponseWriter, reques
 		handlers.renderConsoleError(response, request, user, rideID, "schedule", "The ride date could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/dates/"+date.ID, http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID+"/dates/"+date.ID, "date-created")
 }
 
 func (handlers authHandlers) editRideDatePage(response http.ResponseWriter, request *http.Request) {
@@ -407,7 +407,7 @@ func (handlers authHandlers) uploadRoute(response http.ResponseWriter, request *
 		handlers.renderConsoleError(response, request, user, rideID, "routes", "The route could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/routes", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID+"/routes", "route-saved")
 }
 
 func (handlers authHandlers) routeBuilderPage(response http.ResponseWriter, request *http.Request) {
@@ -541,7 +541,7 @@ func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, reques
 		handlers.renderDrawnRouteError(response, request, user, rideID, "The route could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+ride.Slug+"/routes", "route-saved")
 }
 
 func drawnRoutePoints(request *http.Request) ([]routelib.Point, []routelib.Point, error) {
@@ -621,7 +621,7 @@ func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, requ
 		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route could not be updated. Check the route and try again.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+ride.Slug+"/routes", "route-saved")
 }
 
 func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
@@ -688,7 +688,7 @@ func (handlers authHandlers) attachRoute(response http.ResponseWriter, request *
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "The route could not be attached. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/dates/"+dateID, http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID+"/dates/"+dateID, "route-attached")
 }
 
 func (handlers authHandlers) archiveRoutePage(response http.ResponseWriter, request *http.Request) {
@@ -736,7 +736,7 @@ func (handlers authHandlers) archiveRoute(response http.ResponseWriter, request 
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRoute(route, "The route could not be deleted. Try again shortly."))
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/routes", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID+"/routes", "route-deleted")
 }
 
 func (handlers authHandlers) editRoutePage(response http.ResponseWriter, request *http.Request) {
@@ -834,7 +834,7 @@ func (handlers authHandlers) updateRoute(response http.ResponseWriter, request *
 		handlers.renderRouteEditError(response, request, user, rideID, routeID, "The route could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+ride.Slug+"/routes", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+ride.Slug+"/routes", "route-saved")
 }
 
 func (handlers authHandlers) renderRouteEditError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
@@ -882,7 +882,7 @@ func (handlers authHandlers) updateRideDate(response http.ResponseWriter, reques
 		handlers.renderRideDateError(response, request, user, rideID, dateID, "The ride date could not be saved. Try again shortly.")
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"/dates/"+date.ID, http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID+"/dates/"+date.ID, "date-saved")
 }
 
 func (handlers authHandlers) archiveRideDatePage(response http.ResponseWriter, request *http.Request) {
@@ -927,7 +927,7 @@ func (handlers authHandlers) archiveRideDate(response http.ResponseWriter, reque
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.ArchiveRideDate(date, "The ride date could not be deleted. Try again shortly."))
 		return
 	}
-	http.Redirect(response, request, "/manage/rides/"+rideID+"#upcoming-rides", http.StatusSeeOther)
+	handlers.redirectSuccess(response, request, "/manage/rides/"+rideID+"#upcoming-rides", "date-deleted")
 }
 
 func (handlers authHandlers) rideDateInput(response http.ResponseWriter, request *http.Request) (rides.DateInput, error) {
@@ -1043,7 +1043,7 @@ func (handlers authHandlers) currentUser(request *http.Request) *auth.User {
 
 func (handlers authHandlers) render(response http.ResponseWriter, request *http.Request, status int, component templ.Component) {
 	response.Header().Set("Cache-Control", "no-store")
-	handlers.renderComponent(response, request, status, component)
+	handlers.renderComponent(response, handlers.withFeedback(response, request), status, component)
 }
 
 func (handlers authHandlers) renderPublic(response http.ResponseWriter, request *http.Request, status int, component templ.Component) {

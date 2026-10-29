@@ -376,6 +376,7 @@ templ managementPage(title string, dateTools bool) {
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 			<script src={ asset("/assets/delete-confirmation.js") } defer></script>
+			<script src={ asset("/assets/management-feedback.js") } defer></script>
 			if dateTools {
 				<script src={ asset("/assets/meetup.js") } defer></script>
 			}
@@ -403,6 +404,7 @@ templ managementPage(title string, dateTools bool) {
 					<form method="post" action="/logout"><button type="submit">Sign out</button></form>
 				</div>
 			</aside>
+			@managementFeedback()
 			<main id="main" class="management-main site-frame">
 				{ children... }
 			</main>

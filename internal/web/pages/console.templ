@@ -62,6 +62,7 @@ templ consoleShell(view ConsoleView) {
 			}
 			<script src={ asset("/assets/console.js") } defer></script>
 			<script src={ asset("/assets/delete-confirmation.js") } defer></script>
+			<script src={ asset("/assets/management-feedback.js") } defer></script>
 			if view.Tab != "routes" {
 				<script src={ asset("/assets/meetup.js") } defer></script>
 				<script src={ asset("/assets/route-options.js") } defer></script>
@@ -133,6 +134,7 @@ templ consoleShell(view ConsoleView) {
 						</nav>
 					</div>
 				</header>
+				@managementFeedback()
 				<div class="console-content">
 					{ children... }
 				</div>
