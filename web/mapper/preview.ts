@@ -1,3 +1,4 @@
+import {circuitVisuals} from './circuit-visuals';
 import {createRangeHighlight} from './range-highlight';
 import {bindVariantTabs} from "./variant-tabs";
 import {bindPanelDrag,compactMapLayout} from './panel-drag';
@@ -178,7 +179,7 @@ if (container && payload) {
                         hover.setLngLat([p.lng, p.lat]);
                 }, {
                     laps:activeCircuitLaps(doc),
-                    circuitRepeats:repeats.length>0,
+                    circuitRepeats:repeats.length>0,circuits:circuitVisuals(doc),
                     onToggleMapClimbs:()=>{showMapClimbs=!showMapClimbs;renderProfile();},mapClimbsVisible:showMapClimbs,
                     onToggleClimbs: () => showDetails(details === 'climbs' ? null : 'climbs'), climbsOpen: details === 'climbs',
                     onToggleMapDescents:()=>{showMapDescents=!showMapDescents;renderProfile();},mapDescentsVisible:showMapDescents,

@@ -26,6 +26,7 @@ export type ProfileControls={
 };
 export type ProfileOptions={
  laps?:number;circuitRepeats?:boolean;sectionCount?:number;
+ circuits?:readonly {id:string;name:string;laps:number;startOffset:number;endOffset:number;color:string}[];
  climbsOpen?:boolean;descentsOpen?:boolean;sectionsOpen?:boolean;mapClimbsVisible?:boolean;mapDescentsVisible?:boolean;
  onSelectRange?(start:number,end:number):void;
  onToggleSelection?():void;onManageSections?():void;

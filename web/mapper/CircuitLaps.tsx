@@ -1,3 +1,4 @@
+import {circuitVisuals,circuitDistance} from './circuit-visuals';
 import {useEffect,useState} from 'react';
 import {routeAnchorOffset,routeDistanceMeters,type RouteDocument,type RouteEditor} from '@the-mapper/engine';
 import {activeCircuitLaps,circuitTotals,circuitSections,setCircuitSections,circuitIssue,MAX_CIRCUIT_LAPS,MAX_CIRCUIT_EXPORT_POINTS,type CircuitSection} from './circuit';
@@ -21,9 +22,10 @@ export function CircuitLaps({route,editor,onSelect}:{route:RouteDocument;editor:
 function CircuitRow({section,index,route,editor,onEdit}:{section:CircuitSection;index:number;route:RouteDocument;editor:RouteEditor;onEdit():void}){
  const [value,setValue]=useState(String(section.laps)),[error,setError]=useState('');
  useEffect(()=>{setValue(String(section.laps));setError('');},[section.laps]);
+ const visual=circuitVisuals(route).find(item=>item.id===section.id);
  const start=routeAnchorOffset(route,section.start),end=routeAnchorOffset(route,section.end),name=section.name||`Circuit ${index+1}`;
  function commit(){const count=Number(value);if(!Number.isInteger(count)||count<2||count>50){setError('Use 2–50 total laps.');return;}setError('');if(count!==section.laps)setCircuitSections(editor,route,circuitSections(route).map(s=>s.id===section.id?{...s,laps:count}:s));}
  return <li><div className="circuit-repeat-heading"><button type="button" onClick={onEdit}>{name}</button><DeleteButton label={`Remove ${name}`} onClick={()=>setCircuitSections(editor,route,circuitSections(route).filter(s=>s.id!==section.id))}/></div>
  <label>{name} total laps<input type="number" min="2" max="50" value={value} onChange={e=>setValue(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commit();}if(e.key==='Escape')setValue(String(section.laps));}}/></label>
- <small>{start===undefined||end===undefined?'Select the circuit again after changing its route points.':`${Number((start*routeDistanceMeters(route)/1000).toFixed(2))}–${Number((end*routeDistanceMeters(route)/1000).toFixed(2))} km · ${section.laps} total laps. Select the name to adjust.`}</small>{error&&<p role="alert">{error}</p>}</li>;
+ <small>{start===undefined||end===undefined?'Select the circuit again after changing its route points.':visual?`${circuitDistance(visual.distanceMeters)} per lap × ${section.laps} laps = ${circuitDistance(visual.distanceMeters*section.laps)}. Select the name to adjust.`:`${Number((start*routeDistanceMeters(route)/1000).toFixed(2))}–${Number((end*routeDistanceMeters(route)/1000).toFixed(2))} km`}</small>{error&&<p role="alert">{error}</p>}</li>;
 }

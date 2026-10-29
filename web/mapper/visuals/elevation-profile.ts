@@ -34,6 +34,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	const gradient = svgElement('linearGradient', { id: gradientID, x1: 0, y1: 0, x2: 0, y2: 1 });
 	gradient.append(svgElement('stop', { offset: '0%', 'stop-color': '#40947c', 'stop-opacity': .28 }), svgElement('stop', { offset: '100%', 'stop-color': '#40947c', 'stop-opacity': .025 }));
 	definitions.append(gradient);
+	const circuits = svgElement('g', {class:'elevation-profile__circuits'});
 	const grid = svgElement('g', { class: 'elevation-profile__grid' });
 	const fill = svgElement('path', { class: 'elevation-profile__fill', fill: `url(#${gradientID})` });
 	const stroke = svgElement('path', { class: 'elevation-profile__line' });
@@ -41,7 +42,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	const cursor = svgElement('line', { class: 'elevation-profile__cursor', visibility: 'hidden' });
 	const cursorPoint = svgElement('circle', { class: 'elevation-profile__cursor-point', r: 4.5, visibility: 'hidden' });
 	const selection = svgElement('rect', { class: 'elevation-profile__selection', visibility: 'hidden', fill: '#0f766e', 'fill-opacity': .15 });
-	svg.append(definitions, grid, fill, selection, stroke, gradeLines, cursor, cursorPoint);
+	svg.append(definitions, circuits, grid, fill, selection, stroke, gradeLines, cursor, cursorPoint);
 	const header = document.createElement('div'); header.className = 'elevation-profile__header';
 	const title = document.createElement('span'); title.className = 'elevation-profile__title'; title.textContent = options.circuitRepeats ? 'Elevation · circuits shown once' : (options.laps??1) > 1 ? `Elevation · one of ${options.laps} laps` : 'Elevation';
 	const actions = document.createElement('div'); actions.className = 'elevation-profile__actions';
@@ -145,6 +146,18 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		const stats = analysis.range(...view);
 		totals.innerHTML = `<span title="${view[0] || view[1] < total ? 'Visible range ascent' : 'Total ascent'}">↑ ${Math.round((stats?.ascentM??0))} m</span><span title="${view[0] || view[1] < total ? 'Visible range descent' : 'Total descent'}">↓ ${Math.round((stats?.descentM??0))} m</span>`;
 		attribute(svg,'viewBox', `0 0 ${width} ${height}`); grid.replaceChildren();
+  circuits.replaceChildren();
+  for(const circuit of options.circuits||[]){
+   const start=Math.max(view[0],circuit.startOffset*total),end=Math.min(view[1],circuit.endOffset*total);
+   if(end<=start)continue;
+   const x=plot({distance:start,elevation:lower}).x,w=(end-start)/(view[1]-view[0])*(right-left);
+   const group=svgElement('g',{'data-circuit-id':circuit.id});
+   const hint=svgElement('title',{});hint.textContent=`${circuit.name} · ${circuit.laps} laps`;
+   group.append(hint,svgElement('rect',{x,y:top,width:w,height:bottom-top,fill:circuit.color,'fill-opacity':.08}),svgElement('rect',{x,y:top,width:w,height:3,rx:1.5,fill:circuit.color}));
+   if(w>48){const text=svgElement('text',{x:x+w/2,y:top+14,'text-anchor':'middle',fill:'#263d33','font-size':10,'font-family':'system-ui,sans-serif'});text.textContent=`× ${circuit.laps} laps`;group.append(text);}
+   circuits.append(group);
+  }
+
 		for (let tick = 0; tick < 3; tick++) {
 			const elevation = minimum + (maximum - minimum) * tick / 2, y = plot({ distance: view[0], elevation }).y;
 			grid.append(svgElement('line', { x1: left, x2: right, y1: y, y2: y }));

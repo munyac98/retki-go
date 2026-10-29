@@ -10,6 +10,7 @@ The editor and every public route preview use the same Mapbox renderer. Shared
 modules have explicit responsibilities:
 
 - `route-document.ts`: defines the saved-route JSON types and hydrates canonical saved graphs and legacy geometry into the editor view. It also compacts the active view before persistence; geometry helpers serve profile and export adapters.
+- `circuit-visuals.ts`: cached physical lap ranges shared by map, elevation profile and distance summaries. `map-circuits.ts` owns the repeat band, start/finish ring and lap badge; `route-circuits.css` is loaded by both page hosts.
 - `range-highlight.ts`: selection-layer lifecycle, style reload recovery and camera framing shared by builder/public inspection.
 - `route-renderer.ts`: common rendering defaults, directions and endpoint styling.
 - `terrain-elevation.ts`: bounded, cancellable missing-height recovery used by both hosts.

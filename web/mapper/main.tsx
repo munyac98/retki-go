@@ -1,3 +1,4 @@
+import {circuitVisuals} from './circuit-visuals';
 import {circuitAtPoint} from './circuit-selection';
 import {fitRangeCoordinates} from './range-highlight';
 import {compactMapLayout} from './panel-drag';
@@ -50,7 +51,7 @@ function fitPadding(){
 const contributions=new MapGlContributionRegistry();
 contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
- const circuits=bindMapCircuits(map);
+ const circuits=bindMapCircuits(map,fitPadding);
  mapClimbs=bindMapSlopes(map,'climbs');mapDescents=bindMapSlopes(map,'descents');
  let disposed=false, request:AbortController|undefined;
  let flyover:{update():void;destroy():void}|undefined;
@@ -137,7 +138,7 @@ function App(){
   if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
  },{
   laps,
-  circuitRepeats:repeats.length>0,
+  circuitRepeats:repeats.length>0,circuits:circuitVisuals(document),
   ...(selecting?{onSelectRange:(start:number,end:number)=>setRange([start,end])}:{}),
   onToggleSelection:toggleSectionSelection,
   onToggleClimbs:()=>openInspector(climbsOpen?null:'climbs'),climbsOpen,
@@ -147,7 +148,7 @@ function App(){
   onManageSections:toggleSections,sectionsOpen,
  });profileControls.current=controls??null;activeProfileControls=profileControls.current;
   return()=>{controls?.destroy();if(activeProfileControls===controls)activeProfileControls=null;if(profileControls.current===controls)profileControls.current=null;};
- },[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps,repeats]);
+ },[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps,repeats,document.style.color]);
  useEffect(()=>{
   const selected=document.sections.find(section=>section.id===selectedSectionId);
   const start=selected&&routeAnchorOffset(document,selected.start),end=selected&&routeAnchorOffset(document,selected.end);
