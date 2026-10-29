@@ -60,6 +60,8 @@ templ consoleShell(view ConsoleView) {
 				<script src={ asset("/assets/route-library.js") } defer></script>
 			}
 			<script src={ asset("/assets/console.js") } defer></script>
+			<link rel="stylesheet" href={ asset("/assets/assistant.css") }/>
+			<script src={ asset("/assets/assistant.js") } defer></script>
 			<script src={ asset("/assets/delete-confirmation.js") } defer></script>
 			<script src={ asset("/assets/management-feedback.js") } defer></script>
 			if view.Tab != "routes" {
@@ -190,6 +192,7 @@ templ consoleRide(view ConsoleView) {
 		<header class="management-panel__header">
 			<h2>Repeating rides</h2>
 		</header>
+		@repeatAssistant(view.Ride.ID)
 		if len(view.Schedules) == 0 {
 			<p class="console-empty">Only set this up when the ride runs regularly. One-off rides do not need a repeat.</p>
 		} else {
@@ -219,6 +222,7 @@ templ consoleRide(view ConsoleView) {
 		<details id="repeat-form" class="console-disclosure" open?={ view.EditingSchedule!=nil || view.RepeatInput!=nil }>
 			<summary>{ repeatFormTitle(view) }</summary>
 			<form class="console-form console-form--repeat" method="post" action={ templ.SafeURL(repeatFormAction(view)) }>
+				<p class="field-help" role="status" data-repeat-ai-note hidden>AI draft ready. Review these details, then save the repeat.</p>
 				<fieldset class="form-group">
 					<legend>When</legend>
 					<div class="form-row"><label for="repeat-name">Title</label><input id="repeat-name" name="name" value={ repeat.Name } maxlength="100" placeholder={ view.Ride.Name } required/></div>

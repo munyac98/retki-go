@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/munyac98/retki-go/internal/assistant"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/geocoding"
 	"github.com/munyac98/retki-go/internal/mapsettings"
@@ -21,6 +22,7 @@ import (
 )
 
 type Dependencies struct {
+	Assistant                 *assistant.Client
 	Logger                    *slog.Logger
 	Release                   string
 	Readiness                 ReadinessChecker
@@ -97,6 +99,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Places != nil {
 		authRoutes := authHandlers{
 			service:               dependencies.Auth,
+			assistant:             dependencies.Assistant,
 			rideService:           dependencies.Rides,
 			routeService:          dependencies.Routes,
 			places:                dependencies.Places,
@@ -159,6 +162,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/manage/rides/{rideID}/dates/{dateID}", authRoutes.updateRideDate)
 		router.Get("/manage/rides/{rideID}/dates/{dateID}/archive", authRoutes.archiveRideDatePage)
 		router.Post("/manage/rides/{rideID}/dates/{dateID}/archive", authRoutes.archiveRideDate)
+		router.Post("/api/manage/rides/{rideID}/assistant", authRoutes.proposeAction)
 		router.Get("/api/manage/rides/{rideID}/route-options", authRoutes.routePickerOptions)
 		router.Get("/api/manage/rides/{rideID}/schedules", authRoutes.listSchedules)
 		router.Post("/api/manage/rides/{rideID}/schedules", authRoutes.createSchedule)

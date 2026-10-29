@@ -10,6 +10,8 @@ import (
 )
 
 type Config struct {
+	AnthropicAPIKey          string        `env:"ANTHROPIC_API_KEY"`
+	AnthropicModel           string        `env:"ANTHROPIC_MODEL" envDefault:"claude-haiku-5-5"`
 	Environment              string        `env:"APP_ENV" envDefault:"development"`
 	HTTPAddress              string        `env:"HTTP_ADDR" envDefault:":3001"`
 	Release                  string        `env:"RELEASE_SHA" envDefault:"local"`

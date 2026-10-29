@@ -1,0 +1,14 @@
+package pages
+
+templ repeatAssistant(rideID string) {
+	<details class="assistant-panel" data-repeat-assistant data-assistant-url={ "/api/manage/rides/" + rideID + "/assistant" }>
+		<summary>Try AI · Plan a repeat</summary>
+		<div class="assistant-panel__body">
+			<label for="assistant-repeat-prompt">Describe the repeating ride</label>
+			<textarea id="assistant-repeat-prompt" rows="3" maxlength="1600" placeholder="Every Friday at 7am, November 6–27, 2026. Meet at Durand Coffee." data-assistant-prompt></textarea>
+			<p class="field-help">Claude drafts the repeat. You review and save it below.</p>
+			<div class="assistant-actions"><button type="button" data-assistant-send>Draft repeat</button><button type="button" class="button--ghost" data-assistant-cancel hidden>Cancel</button></div>
+			<p role="status" data-assistant-status hidden></p>
+		</div>
+	</details>
+}

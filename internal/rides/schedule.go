@@ -76,7 +76,7 @@ func (service *ScheduleService) Create(ctx context.Context, userID, rideID strin
 	if strings.TrimSpace(rideID) == "" {
 		return Schedule{}, ErrInvalidInput
 	}
-	normalized, err := normalizeScheduleInput(input)
+	normalized, err := NormalizeScheduleInput(input)
 	if err != nil {
 		return Schedule{}, err
 	}
@@ -87,7 +87,7 @@ func (service *ScheduleService) Update(ctx context.Context, userID, rideID, sche
 	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(scheduleID) == "" {
 		return Schedule{}, ErrInvalidInput
 	}
-	normalized, err := normalizeScheduleInput(input)
+	normalized, err := NormalizeScheduleInput(input)
 	if err != nil {
 		return Schedule{}, err
 	}
@@ -101,7 +101,8 @@ func (service *ScheduleService) Archive(ctx context.Context, userID, rideID, sch
 	return service.store.ArchiveSchedule(ctx, userID, rideID, scheduleID, platformAdmin)
 }
 
-func normalizeScheduleInput(input ScheduleInput) (ScheduleInput, error) {
+// NormalizeScheduleInput applies the same rules to schedule proposals and writes.
+func NormalizeScheduleInput(input ScheduleInput) (ScheduleInput, error) {
 	input.RouteID = strings.TrimSpace(input.RouteID)
 	input.StartsOn = strings.TrimSpace(input.StartsOn)
 	input.EndsOn = strings.TrimSpace(input.EndsOn)

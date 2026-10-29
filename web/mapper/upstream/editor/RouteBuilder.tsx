@@ -63,6 +63,7 @@ export function RouteBuilder({
   createRenderer,
   panelHeader,
   routingPreferences,
+  appearanceExtras,
   panelActions,
   mapTools,
   onEditSection,
@@ -71,6 +72,7 @@ export function RouteBuilder({
 }: Readonly<{
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
+  appearanceExtras?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
   onEditSection(sectionId: string): void;
@@ -480,6 +482,7 @@ export function RouteBuilder({
             </div>
           </details>
           <RouteStyleEditor editor={editor} route={route} />
+          {appearanceExtras}
           {route.waypoints.length>=2&&<details className="control-group">
             <summary>Circuits</summary>
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>

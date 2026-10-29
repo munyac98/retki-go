@@ -45,3 +45,14 @@ Editing the map UI also requires Node.js 24+. Run `npm ci --ignore-scripts` and 
 - [Development setup](docs/onboarding.md)
 - [Route builder](docs/route-builder.md)
 - [Deployment](docs/deploy-ovh.md)
+
+## Local AI experiment
+
+This branch experiments with Claude for repeat drafts and route colors. Add
+`ANTHROPIC_API_KEY` to your ignored `.env.local` and restart the app.
+`ANTHROPIC_MODEL` defaults to `claude-haiku-5-5` and can be changed there too.
+
+Use **Try AI · Plan a repeat** on the ride page or **Try AI · Route color** in
+the builder. Repeats fill the existing form for review and saving; colors apply
+through normal undo/redo and still need Save route. Requests are rate limited,
+use one bounded API call, and send no route geometry. No key is sent to browsers.

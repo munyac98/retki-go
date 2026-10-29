@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/munyac98/retki-go/internal/assistant"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/config"
 	"github.com/munyac98/retki-go/internal/database"
@@ -154,6 +155,7 @@ func main() {
 	}
 	applicationHandler := web.NewHandler(web.Dependencies{
 		SurfaceAnalyzer:           surfaceAnalyzer,
+		Assistant:                 assistant.New(cfg.AnthropicAPIKey, cfg.AnthropicModel, &http.Client{Timeout: 20 * time.Second}),
 		Logger:                    logger,
 		Release:                   cfg.Release,
 		Readiness:                 databasePool,

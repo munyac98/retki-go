@@ -14,6 +14,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/munyac98/retki-go/internal/assistant"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
@@ -34,6 +35,7 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
+	assistant             *assistant.Client
 	service               *auth.Service
 	rideService           *rides.Service
 	routeService          *routelib.Service

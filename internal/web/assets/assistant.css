@@ -1,0 +1,9 @@
+.assistant-panel { margin: 0; border: 1px solid var(--border, #dce4df); border-radius: 10px; background: var(--paper, #fff); }
+.assistant-panel > summary { cursor: pointer; padding: 12px 14px; font-size: 13px; font-weight: 500; }
+.assistant-panel__body { display: grid; gap: 10px; padding: 0 14px 14px; }
+.assistant-panel__body > label { font-size: 13px; }
+.assistant-panel__body textarea { width: 100%; min-height: 70px; resize: vertical; font: inherit; font-size: 14px; }
+.assistant-panel__body p { margin: 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.assistant-panel__body [role="alert"] { color: var(--danger, #9d2e36); }
+.assistant-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#repeating-rides > .assistant-panel { margin: 0 var(--panel-inset) 16px; }
