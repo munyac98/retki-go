@@ -66,3 +66,17 @@ func TestCafeLookupRequiresRealCafeTagsAndNearbyCoordinates(t *testing.T) {
 		t.Fatalf("invalid cafe evidence: %v %v", places, err)
 	}
 }
+
+func TestNamedCafeSearchDoesNotSubstituteAnotherBusinessOrCity(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"features":[{"geometry":{"type":"Point","coordinates":[-80.31,43.36]},"properties":{"osm_id":1,"osm_type":"N","name":"Coffee Culture","city":"Cambridge","state":"Ontario","country":"Canada","osm_key":"amenity","osm_value":"cafe"}},{"geometry":{"type":"Point","coordinates":[-80.31,43.36]},"properties":{"osm_id":2,"osm_type":"N","name":"Disko Coffee","city":"Cambridge","state":"Ontario","country":"Canada","osm_key":"amenity","osm_value":"cafe"}},{"geometry":{"type":"Point","coordinates":[-79.4,43.6]},"properties":{"osm_id":3,"osm_type":"N","name":"Disko Coffee","city":"Toronto","state":"Ontario","country":"Canada","osm_key":"amenity","osm_value":"cafe"}}]}`)
+	}))
+	defer server.Close()
+	places, err := NewPhoton(server.URL, server.Client()).SearchCafes(context.Background(), "Disko Coffee, Cambridge, ON", -79.9, 43.25)
+	if err != nil || len(places) != 1 || places[0].ID != "N2" {
+		t.Fatalf("named café substituted: %+v %v", places, err)
+	}
+	if !matchesCafeName("Grain & Grit, Hamilton, ON", "Grain and Grit", "Hamilton", "Ontario", "Canada") {
+		t.Fatal("punctuation prevented a real name match")
+	}
+}

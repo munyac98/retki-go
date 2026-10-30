@@ -205,3 +205,53 @@ func (p *RoundTripPlanner) routeVia(ctx context.Context, points []Point, r PlanR
 	}
 	return route, err
 }
+
+func distantPlanStop(r PlanRequest) bool {
+	for _, stop := range r.Stops {
+		if HaversineMeters(*r.Start, stop.Point) > r.DistanceKM*220 {
+			return true
+		}
+	}
+	return false
+}
+
+// Build a corridor loop through the actual destinations. Opposite sides of
+// each leg provide different outbound/return roads without adding arbitrary
+// local-loop anchors. Every candidate still passes distance, access, repetition
+// and ordered-stop checks; these are search points, never claimed roads.
+func stopLoopWaypoints(r PlanRequest, attempt int) []Point {
+	required := []Point{*r.Start}
+	for _, stop := range r.Stops {
+		required = append(required, stop.Point)
+	}
+	required = append(required, *r.Start)
+	minimum := 0.
+	for i := 1; i < len(required); i++ {
+		minimum += HaversineMeters(required[i-1], required[i])
+	}
+	ratio := max(1., r.DistanceKM*1000/1.25/max(minimum, 1))
+	factors := []float64{.4, .8, 1.2, .8}
+	sign := 1.
+	if attempt == 3 {
+		sign = -1
+	}
+	result := []Point{*r.Start}
+	for i := 1; i < len(required); i++ {
+		a, b := required[i-1], required[i]
+		length := HaversineMeters(a, b)
+		if length > 1000 {
+			middle := interpolatePoint(a, b, .5)
+			scale := max(.01, math.Cos(middle.Latitude*math.Pi/180))
+			x, y := math.Remainder(b.Longitude-a.Longitude, 360)*scale, b.Latitude-a.Latitude
+			norm := math.Hypot(x, y)
+			width := max(1500., min(15000., length*.5*math.Sqrt(ratio*ratio-1))) * factors[attempt%4] * sign
+			middle.Longitude = math.Remainder(middle.Longitude-y/norm*width/111195/scale, 360)
+			middle.Latitude += x / norm * width / 111195
+			if validPoint(middle) {
+				result = append(result, middle)
+			}
+		}
+		result = append(result, b)
+	}
+	return result
+}

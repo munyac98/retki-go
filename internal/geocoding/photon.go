@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 type Place struct {
@@ -151,6 +152,9 @@ func (p *Photon) search(ctx context.Context, query string, longitude, latitude f
 		if category == "cafe" && (info.Key != "amenity" || info.Value != "cafe" || (query == "" && placeDistance(longitude, latitude, c[0], c[1]) > 5000)) {
 			continue
 		}
+		if category == "cafe" && query != "" && !matchesCafeName(query, info.Name, info.City, info.State, info.Country) {
+			continue
+		}
 		parts := []string{}
 		for _, part := range []string{info.Name, strings.TrimSpace(info.Number + " " + info.Street), info.City, info.State, info.Country} {
 			if part != "" {
@@ -191,4 +195,30 @@ func placeDistance(lon, lat, otherLon, otherLat float64) float64 {
 	dlon := (otherLon - lon) * radians
 	a := math.Sin(dlat/2)*math.Sin(dlat/2) + math.Cos(lat*radians)*math.Cos(otherLat*radians)*math.Sin(dlon/2)*math.Sin(dlon/2)
 	return 6371000 * 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))
+}
+
+// Photon can return unrelated businesses for a named café query. Match its
+// distinctive name words as well as verifying the café tag. Locality words
+// are removed only when they match this result, so a Toronto business cannot
+// satisfy a request explicitly naming Cambridge.
+func matchesCafeName(query, name string, locality ...string) bool {
+	words := func(value string) []string {
+		return strings.FieldsFunc(strings.ToLower(value), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
+	}
+	ignored := map[string]bool{"cafe": true, "café": true, "coffee": true, "shop": true, "the": true, "and": true, "in": true, "at": true, "a": true, "on": true, "ontario": true, "canada": true}
+	for _, part := range locality {
+		for _, word := range words(part) {
+			ignored[word] = true
+		}
+	}
+	names := map[string]bool{}
+	for _, word := range words(name) {
+		names[word] = true
+	}
+	for _, word := range words(query) {
+		if !ignored[word] && !names[word] {
+			return false
+		}
+	}
+	return strings.TrimSpace(name) != ""
 }

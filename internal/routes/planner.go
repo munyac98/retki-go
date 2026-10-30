@@ -185,6 +185,26 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 		attempts = 0
 	}
 	unavailable := false
+	// A distant destination must shape the trip, rather than being bolted onto
+	// an unrelated loop near the start. Keep fixed-prefix/base refinements on
+	// their existing path, and stay within the same four routing calls.
+	if len(r.Prefix) == 0 && len(r.Base) == 0 && distantPlanStop(r) {
+		for i := 0; i < 4-min(len(sources), 2); i++ {
+			if ctx.Err() != nil {
+				break
+			}
+			route, err := p.routeVia(ctx, stopLoopWaypoints(r, i), r)
+			if err != nil {
+				unavailable = unavailable || !errors.Is(err, ErrNoRoute)
+				continue
+			}
+			stops, ok := inspectPlanStops(route, r.Stops)
+			if ok {
+				add(route, stops, "")
+			}
+		}
+		attempts = 0
+	}
 	bestHeading, bestRadius, bestDistance := r.Heading, radius, 0
 	bestDeviation := math.Inf(1)
 	for i := 0; i < attempts; i++ {

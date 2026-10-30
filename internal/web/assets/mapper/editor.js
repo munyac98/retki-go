@@ -1,4 +1,4 @@
-import { $ as e, A as t, B as n, C as r, D as i, E as a, G as o, H as s, J as c, K as l, L as u, M as d, N as f, O as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, W as x, X as S, Y as C, Z as w, _ as T, a as E, b as ee, c as D, d as te, et as ne, f as O, g as re, h as k, i as A, j, k as ie, l as ae, m as M, n as oe, nt as N, o as se, p as ce, q as le, r as ue, s as de, t as fe, tt as pe, u as me, v as he, w as ge, x as _e, y as ve, z as ye } from "./route-renderer-DqNzWVDq.js";
+import { $ as e, A as t, B as n, C as r, D as i, E as a, G as o, H as s, J as c, K as l, L as u, M as d, N as f, O as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, W as x, X as S, Y as C, Z as w, _ as T, a as E, b as ee, c as D, d as te, et as ne, f as re, g as O, h as k, i as A, j, k as ie, l as ae, m as M, n as oe, nt as N, o as se, p as ce, q as le, r as ue, s as de, t as fe, tt as pe, u as me, v as he, w as ge, x as _e, y as ve, z as ye } from "./route-renderer-DqNzWVDq.js";
 import { a as be, c as xe, i as Se, l as Ce, n as we, o as Te, r as Ee, s as P, t as De } from "./src-DogzMRB5.js";
 //#region \0rolldown/runtime.js
 var Oe = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), ke = /* @__PURE__ */ Oe(((e) => {
@@ -64,10 +64,10 @@ var Oe = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), 
 		});
 	}
 	var ne = /\/+/g;
-	function O(e, t) {
+	function re(e, t) {
 		return typeof e == "object" && e && e.key != null ? te("" + e.key) : t.toString(36);
 	}
-	function re(e) {
+	function O(e) {
 		switch (e.status) {
 			case "fulfilled": return e.value;
 			case "rejected": throw e.reason;
@@ -101,15 +101,15 @@ var Oe = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), 
 				case d: return c = e._init, k(c(e._payload), r, i, a, o);
 			}
 		}
-		if (c) return o = o(e), c = a === "" ? "." + O(e, 0) : a, S(o) ? (i = "", c != null && (i = c.replace(ne, "$&/") + "/"), k(o, r, i, "", function(e) {
+		if (c) return o = o(e), c = a === "" ? "." + re(e, 0) : a, S(o) ? (i = "", c != null && (i = c.replace(ne, "$&/") + "/"), k(o, r, i, "", function(e) {
 			return e;
 		})) : o != null && (D(o) && (o = ee(o, i + (o.key == null || e && e.key === o.key ? "" : ("" + o.key).replace(ne, "$&/") + "/") + c)), r.push(o)), 1;
 		c = 0;
 		var l = a === "" ? "." : a + ":";
-		if (S(e)) for (var u = 0; u < e.length; u++) a = e[u], s = l + O(a, u), c += k(a, r, i, s, o);
-		else if (u = m(e), typeof u == "function") for (e = u.call(e), u = 0; !(a = e.next()).done;) a = a.value, s = l + O(a, u++), c += k(a, r, i, s, o);
+		if (S(e)) for (var u = 0; u < e.length; u++) a = e[u], s = l + re(a, u), c += k(a, r, i, s, o);
+		else if (u = m(e), typeof u == "function") for (e = u.call(e), u = 0; !(a = e.next()).done;) a = a.value, s = l + re(a, u++), c += k(a, r, i, s, o);
 		else if (s === "object") {
-			if (typeof e.then == "function") return k(re(e), r, i, a, o);
+			if (typeof e.then == "function") return k(O(e), r, i, a, o);
 			throw r = String(e), Error("Objects are not valid as a React child (found: " + (r === "[object Object]" ? "object with keys {" + Object.keys(e).join(", ") + "}" : r) + "). If you meant to render a collection of children, use an array instead.");
 		}
 		return c;
@@ -1669,7 +1669,7 @@ function It({ change: e, document: t, selected: n, onSelect: r, title: i, bias: 
 			if (n.signal.aborted || g.current !== n) return;
 			if (!e.ok) throw Error(t.error || "Place search failed.");
 			let r = (Array.isArray(t.places) ? t.places : []).filter((e) => (!o || e.category === o) && typeof e.id == "string" && typeof e.label == "string" && Number.isFinite(e.longitude) && Number.isFinite(e.latitude) && Math.abs(e.longitude) <= 180 && Math.abs(e.latitude) <= 90);
-			d(r), r.length || h(o && !s ? "No cafés are mapped within 5 km of this part of the route. Choose another route or turn off the café requirement." : "No matching places found. Try the full name and city.");
+			d(r), r.length || h(o && !s ? "No cafés are mapped within 5 km of this part of the route. Choose another route or turn off the café requirement." : o && s ? "No mapped café matches this name and city. Check the name, or change the stop. Other cafés won’t be substituted." : "No matching places found. Try the full name and city.");
 		} catch (e) {
 			n.signal.aborted || h(e instanceof Error ? e.message : "Place search failed.");
 		} finally {
@@ -1917,7 +1917,21 @@ function Yt(e) {
 			return n ? (i[zt(t)] = n, i[zt(n.label.slice(0, 150))] = n, e.places.set(zt(t), n), e.places.set(zt(n.label), n), e.places.size > 16 && e.places.delete(e.places.keys().next().value)) : (delete i[zt(t)], e.places.delete(zt(t))), i;
 		});
 	}
-	function ne(r) {
+	function ne(r, i) {
+		let a = i?.label.slice(0, 150) || t.stops[r].query;
+		if (i) {
+			let i = {
+				...t,
+				stops: t.stops.map((e, t) => t === r ? {
+					...e,
+					query: a
+				} : e)
+			};
+			n(i), e.onIntent(i);
+		}
+		te(a, i);
+	}
+	function re(r) {
 		let i = r?.label.slice(0, 150) || t.startQuery || "", a = !1;
 		if (r) {
 			let o = e.previousPoints?.[0];
@@ -2006,7 +2020,7 @@ function Yt(e) {
 			_.current === i && (_.current = null, f(!1));
 		}
 	}
-	function re() {
+	function k() {
 		if (s && !T) try {
 			let n = s;
 			if (dt() !== n.revision) throw Error("The route changed. Generate a fresh preview.");
@@ -2023,7 +2037,7 @@ function Yt(e) {
 			m(e instanceof Error ? e.message : "Couldn’t add this route.");
 		}
 	}
-	let k = x ? Kt(x.points, t.cafeFraction) : void 0;
+	let A = x ? Kt(x.points, t.cafeFraction) : void 0;
 	return /* @__PURE__ */ (0, I.jsxs)("fieldset", {
 		className: "trip-review",
 		"aria-label": "Ride plan",
@@ -2034,7 +2048,7 @@ function Yt(e) {
 				children: [
 					/* @__PURE__ */ (0, I.jsxs)("h3", { children: [
 						t.distanceKm,
-						" km · ",
+						" km loop · ",
 						t.rideType === "road" ? "Road" : t.rideType === "gravel" ? "Mixed surfaces" : "Mountain bike"
 					] }),
 					/* @__PURE__ */ (0, I.jsxs)("p", { children: ["Start and finish: ", t.useCurrentStart ? "Current route’s start" : t.startQuery || "Choose a place"] }),
@@ -2069,7 +2083,7 @@ function Yt(e) {
 				},
 				document: R.document,
 				selected: r[zt(t.startQuery || "")],
-				onSelect: ne
+				onSelect: re
 			}),
 			t.stops.map((e, n) => /* @__PURE__ */ (0, I.jsxs)("div", {
 				className: "trip-stop-review",
@@ -2100,7 +2114,7 @@ function Yt(e) {
 					document: R.document,
 					bias: S,
 					selected: r[zt(e.query)],
-					onSelect: (t) => te(e.query, t)
+					onSelect: (e) => ne(n, e)
 				})]
 			}, e.query + n)),
 			/* @__PURE__ */ (0, I.jsxs)("details", {
@@ -2237,7 +2251,7 @@ function Yt(e) {
 					/* @__PURE__ */ (0, I.jsx)(It, {
 						title: `Cafés near ${Math.round(t.cafeFraction * 100)}% into this route`,
 						category: "cafe",
-						bias: k,
+						bias: A,
 						change: {
 							type: "route.via",
 							values: { query: "" }
@@ -2272,7 +2286,7 @@ function Yt(e) {
 					x && /* @__PURE__ */ (0, I.jsx)("button", {
 						type: "button",
 						disabled: d || T,
-						onClick: re,
+						onClick: k,
 						children: "Use this route"
 					}),
 					d && /* @__PURE__ */ (0, I.jsx)("button", {
@@ -2348,7 +2362,7 @@ function Zt({ onPreview: e }) {
 	function ne() {
 		E(), _(null), y.current = [], r(""), s(""), l(""), d([]), S.current = null, C.current = null, w.current.clear();
 	}
-	function O() {
+	function re() {
 		ne();
 		let e = Bt(R.document.waypoints.length > 0);
 		S.current = e, _({
@@ -2363,7 +2377,7 @@ function Zt({ onPreview: e }) {
 			}
 		});
 	}
-	async function re() {
+	async function O() {
 		if (!n.trim()) return;
 		if (g && !c && !u.length && /^(yes|yes please|apply|apply it|do it|go ahead)[.!]?$/i.test(n.trim())) {
 			if (T) {
@@ -2519,7 +2533,7 @@ function Zt({ onPreview: e }) {
 						/* @__PURE__ */ (0, I.jsx)("button", {
 							type: "button",
 							disabled: i || !n.trim(),
-							onClick: () => void re(),
+							onClick: () => void O(),
 							children: i ? "Thinking…" : c || T || y.current.length ? "Continue" : "Review request"
 						}),
 						i && /* @__PURE__ */ (0, I.jsx)("button", {
@@ -2537,7 +2551,7 @@ function Zt({ onPreview: e }) {
 						/* @__PURE__ */ (0, I.jsx)("button", {
 							type: "button",
 							disabled: i,
-							onClick: O,
+							onClick: re,
 							children: "Plan using controls"
 						})
 					]
@@ -2636,7 +2650,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 			if (n(c) !== null) m = !0, S || (S = !0, D());
 			else {
 				var t = n(l);
-				t !== null && O(x, t.startTime - e);
+				t !== null && re(x, t.startTime - e);
 			}
 		}
 	}
@@ -2671,7 +2685,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 							if (d !== null) i = !0;
 							else {
 								var u = n(l);
-								u !== null && O(x, u.startTime - t), i = !1;
+								u !== null && re(x, u.startTime - t), i = !1;
 							}
 						}
 						break a;
@@ -2697,7 +2711,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 	} else D = function() {
 		_(ee, 0);
 	};
-	function O(t, n) {
+	function re(t, n) {
 		C = _(function() {
 			t(e.unstable_now());
 		}, n);
@@ -2766,7 +2780,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 			startTime: a,
 			expirationTime: s,
 			sortIndex: -1
-		}, a > o ? (r.sortIndex = a, t(l, r), n(c) === null && r === n(l) && (h ? (v(C), C = -1) : h = !0, O(x, a - o))) : (r.sortIndex = s, t(c, r), m || p || (m = !0, S || (S = !0, D()))), r;
+		}, a > o ? (r.sortIndex = a, t(l, r), n(c) === null && r === n(l) && (h ? (v(C), C = -1) : h = !0, re(x, a - o))) : (r.sortIndex = s, t(c, r), m || p || (m = !0, S || (S = !0, D()))), r;
 	}, e.unstable_shouldYield = E, e.unstable_wrapCallback = function(e) {
 		var t = f;
 		return function() {
@@ -2894,7 +2908,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 		return typeof e != "object" || !e ? null : (e = D && e[D] || e["@@iterator"], typeof e == "function" ? e : null);
 	}
 	var ne = Symbol.for("react.client.reference");
-	function O(e) {
+	function re(e) {
 		if (e == null) return null;
 		if (typeof e == "function") return e.$$typeof === ne ? null : e.displayName || e.name || null;
 		if (typeof e == "string") return e;
@@ -2913,16 +2927,16 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 			case x:
 				var t = e.render;
 				return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")"), e;
-			case w: return t = e.displayName || null, t === null ? O(e.type) || "Memo" : t;
+			case w: return t = e.displayName || null, t === null ? re(e.type) || "Memo" : t;
 			case T:
 				t = e._payload, e = e._init;
 				try {
-					return O(e(t));
+					return re(e(t));
 				} catch {}
 		}
 		return null;
 	}
-	var re = Array.isArray, k = n.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, A = r.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, j = {
+	var O = Array.isArray, k = n.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, A = r.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, j = {
 		pending: !1,
 		data: null,
 		method: null,
@@ -3471,7 +3485,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 		if (t == null) {
 			if (r != null) {
 				if (n != null) throw Error(i(92));
-				if (re(r)) {
+				if (O(r)) {
 					if (1 < r.length) throw Error(i(93));
 					r = r[0];
 				}
@@ -4646,7 +4660,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 					case h: return t = gi(t, e.mode, n), t.return = e, t;
 					case T: return t = Da(t), f(e, t, n);
 				}
-				if (re(t) || te(t)) return t = pi(t, e.mode, n, null), t.return = e, t;
+				if (O(t) || te(t)) return t = pi(t, e.mode, n, null), t.return = e, t;
 				if (typeof t.then == "function") return f(e, Na(t), n);
 				if (t.$$typeof === b) return f(e, ta(e, t), n);
 				Fa(e, t);
@@ -4662,7 +4676,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 					case h: return n.key === i ? u(e, t, n, r) : null;
 					case T: return n = Da(n), p(e, t, n, r);
 				}
-				if (re(n) || te(n)) return i === null ? d(e, t, n, r, null) : null;
+				if (O(n) || te(n)) return i === null ? d(e, t, n, r, null) : null;
 				if (typeof n.then == "function") return p(e, t, Na(n), r);
 				if (n.$$typeof === b) return p(e, t, ta(e, n), r);
 				Fa(e, n);
@@ -4677,7 +4691,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 					case h: return e = e.get(r.key === null ? n : r.key) || null, u(t, e, r, i);
 					case T: return r = Da(r), _(e, t, n, r, i);
 				}
-				if (re(r) || te(r)) return e = e.get(n) || null, d(t, e, r, i, null);
+				if (O(r) || te(r)) return e = e.get(n) || null, d(t, e, r, i, null);
 				if (typeof r.then == "function") return _(e, t, n, Na(r), i);
 				if (r.$$typeof === b) return _(e, t, n, ta(t, r), i);
 				Fa(t, r);
@@ -4767,7 +4781,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 						return s(e);
 					case T: return o = Da(o), x(e, r, o, c);
 				}
-				if (re(o)) return v(e, r, o, c);
+				if (O(o)) return v(e, r, o, c);
 				if (te(o)) {
 					if (l = te(o), typeof l != "function") throw Error(i(150));
 					return o = l.call(o), y(e, r, o, c);
@@ -6342,7 +6356,7 @@ var $t = /* @__PURE__ */ Oe(((e) => {
 								break a;
 							}
 						}
-						throw t = O(e) || e, Error(i(306, t, ""));
+						throw t = re(e) || e, Error(i(306, t, ""));
 					}
 				}
 				return t;
@@ -10648,13 +10662,13 @@ function pn({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 			window.document.activeElement === window.document.body && window.document.querySelector("[aria-label=\"Select section\"]")?.focus();
 		});
 	}), []);
-	let h = fn(n), [g, _] = (0, F.useState)(dn(i[0] * h)), [v, x] = (0, F.useState)(dn(i[1] * h)), [C, w] = (0, F.useState)(n.annotationTypes[0]?.id ?? ""), T = y(n).find((e) => e.id === d), [E, ee] = (0, F.useState)(T?.name || ""), [D, te] = (0, F.useState)(String(T?.laps || 2)), [ne, O] = (0, F.useState)("");
+	let h = fn(n), [g, _] = (0, F.useState)(dn(i[0] * h)), [v, x] = (0, F.useState)(dn(i[1] * h)), [C, w] = (0, F.useState)(n.annotationTypes[0]?.id ?? ""), T = y(n).find((e) => e.id === d), [E, ee] = (0, F.useState)(T?.name || ""), [D, te] = (0, F.useState)(String(T?.laps || 2)), [ne, re] = (0, F.useState)("");
 	(0, F.useEffect)(() => {
-		_(dn(i[0] * h)), x(dn(i[1] * h)), O("");
+		_(dn(i[0] * h)), x(dn(i[1] * h)), re("");
 	}, [i, h]);
-	let re = Number(g) * 1e3, k = Number(v) * 1e3, A = g.trim() !== "" && v.trim() !== "" && Number.isFinite(re) && Number.isFinite(k) && re >= 0 && k > re && k <= h + .5 && k - re >= 1, j = A ? t?.range(re, Math.min(k, h)) : null, ie = A ? S(n, re / h) : void 0, ae = A ? S(n, Math.min(k, h) / h) : void 0;
+	let O = Number(g) * 1e3, k = Number(v) * 1e3, A = g.trim() !== "" && v.trim() !== "" && Number.isFinite(O) && Number.isFinite(k) && O >= 0 && k > O && k <= h + .5 && k - O >= 1, j = A ? t?.range(O, Math.min(k, h)) : null, ie = A ? S(n, O / h) : void 0, ae = A ? S(n, Math.min(k, h) / h) : void 0;
 	(0, F.useEffect)(() => {
-		s(A && !f ? re / h : null, A && !f ? Math.min(k, h) / h : null);
+		s(A && !f ? O / h : null, A && !f ? Math.min(k, h) / h : null);
 	}, [
 		g,
 		v,
@@ -10691,10 +10705,10 @@ function pn({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 		min: "0",
 		value: g,
 		onChange: (e) => {
-			_(e.target.value), O("");
+			_(e.target.value), re("");
 		},
 		onBlur: () => {
-			g.trim() !== "" && Number.isFinite(re) && _(dn(re));
+			g.trim() !== "" && Number.isFinite(O) && _(dn(O));
 		}
 	})] }), /* @__PURE__ */ (0, I.jsxs)("label", { children: ["To (km)", /* @__PURE__ */ (0, I.jsx)("input", {
 		type: "number",
@@ -10702,7 +10716,7 @@ function pn({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 		min: "0",
 		value: v,
 		onChange: (e) => {
-			x(e.target.value), O("");
+			x(e.target.value), re("");
 		},
 		onBlur: () => {
 			v.trim() !== "" && Number.isFinite(k) && x(dn(k));
@@ -10712,7 +10726,7 @@ function pn({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 		className: "retki-range-editor",
 		"aria-label": u === "circuit" ? "Circuit range editor" : "Elevation section editor",
 		onSubmit: (e) => {
-			if (e.preventDefault(), !A || !ie || !ae) O(`Choose at least 1 metre, within 0–${dn(h)} km.`);
+			if (e.preventDefault(), !A || !ie || !ae) re(`Choose at least 1 metre, within 0–${dn(h)} km.`);
 			else if (u === "circuit") {
 				let e = {
 					id: d || crypto.randomUUID(),
@@ -10733,11 +10747,11 @@ function pn({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 						}
 					});
 				} catch (e) {
-					O(e.message);
+					re(e.message);
 					return;
 				}
 				o(r, n, t), l();
-			} else C && !n.annotationTypes.some((e) => e.id === C) ? O("Choose an available section type.") : (r.execute({
+			} else C && !n.annotationTypes.some((e) => e.id === C) ? re("Choose an available section type.") : (r.execute({
 				type: "section.addRange",
 				start: ie,
 				end: ae,
@@ -10806,7 +10820,7 @@ function pn({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 				className: "retki-range-stats",
 				"aria-label": "Selected range statistics",
 				children: [/* @__PURE__ */ (0, I.jsxs)("span", { children: [
-					String(Number(((k - re) / 1e3).toFixed(3))),
+					String(Number(((k - O) / 1e3).toFixed(3))),
 					" km ",
 					/* @__PURE__ */ (0, I.jsx)("small", { children: u === "circuit" ? "One lap" : "Distance" })
 				] }), j ? /* @__PURE__ */ (0, I.jsxs)(I.Fragment, { children: [
@@ -15203,7 +15217,7 @@ function no({ contextActions: e = to, createRenderer: t, panelHeader: n, routing
 	let [h, g] = (0, F.useState)(d.name), [_, v] = (0, F.useState)(!0), y = (0, F.useRef)(null), b = (0, F.useRef)(null), [S] = (0, F.useState)(() => t({
 		assets: eo,
 		markerKinds: oe
-	})), [C, w] = (0, F.useState)(), [T, E] = (0, F.useState)(!0), [ee, D] = (0, F.useState)("routed"), [te, ne] = (0, F.useState)(!1), O = (0, F.useRef)(void 0), [re, k] = (0, F.useState)(), [A, j] = (0, F.useState)(), ie = wn({
+	})), [C, w] = (0, F.useState)(), [T, E] = (0, F.useState)(!0), [ee, D] = (0, F.useState)("routed"), [te, ne] = (0, F.useState)(!1), re = (0, F.useRef)(void 0), [O, k] = (0, F.useState)(), [A, j] = (0, F.useState)(), ie = wn({
 		editor: R,
 		route: d,
 		routingProvider: f,
@@ -15230,12 +15244,12 @@ function no({ contextActions: e = to, createRenderer: t, panelHeader: n, routing
 	]);
 	(0, F.useEffect)(() => g(d.name), [d.name]), (0, F.useEffect)(() => () => m.destroy(), [m]), (0, F.useEffect)(() => {
 		if (de.status === "success") {
-			O.current = void 0;
+			re.current = void 0;
 			return;
 		}
 		if (de.status !== "error") return;
-		let e = O.current;
-		e && (O.current = void 0, k({
+		let e = re.current;
+		e && (re.current = void 0, k({
 			coordinate: e.coordinate,
 			message: de.error.message
 		}), R.execute({
@@ -15261,7 +15275,7 @@ function no({ contextActions: e = to, createRenderer: t, panelHeader: n, routing
 			coordinate: e,
 			name: `Waypoint ${t + 1}`
 		}).waypoints.at(-1);
-		n && r && (O.current = {
+		n && r && (re.current = {
 			waypointId: r.id,
 			coordinate: e
 		});
@@ -15620,7 +15634,7 @@ function no({ contextActions: e = to, createRenderer: t, panelHeader: n, routing
 										role: "status",
 										children: "Calculating route…"
 									}),
-									de.status === "error" && !re && /* @__PURE__ */ (0, I.jsxs)("div", {
+									de.status === "error" && !O && /* @__PURE__ */ (0, I.jsxs)("div", {
 										className: "notice is-error",
 										role: "alert",
 										children: [/* @__PURE__ */ (0, I.jsxs)("p", { children: ["Routing failed: ", de.error.message] }), /* @__PURE__ */ (0, I.jsxs)("div", {
@@ -15644,22 +15658,22 @@ function no({ contextActions: e = to, createRenderer: t, panelHeader: n, routing
 											})]
 										})]
 									}),
-									re && /* @__PURE__ */ (0, I.jsxs)("div", {
+									O && /* @__PURE__ */ (0, I.jsxs)("div", {
 										className: "notice is-error",
 										role: "alert",
 										children: [
 											/* @__PURE__ */ (0, I.jsx)("p", { children: "The last point was removed because it could not be connected." }),
-											/* @__PURE__ */ (0, I.jsx)("small", { children: re.message }),
+											/* @__PURE__ */ (0, I.jsx)("small", { children: O.message }),
 											/* @__PURE__ */ (0, I.jsxs)("div", {
 												className: "notice-actions",
 												children: [/* @__PURE__ */ (0, I.jsx)("button", {
 													type: "button",
-													onClick: () => P(re.coordinate),
+													onClick: () => P(O.coordinate),
 													children: "Try routing again"
 												}), /* @__PURE__ */ (0, I.jsx)("button", {
 													type: "button",
 													onClick: () => {
-														D("manual"), De(re.coordinate);
+														D("manual"), De(O.coordinate);
 													},
 													children: "Connect manually"
 												})]
@@ -15772,7 +15786,7 @@ W.register({
 			l(R.document), u(R.document, !0);
 		};
 		H = f;
-		let p = O(e, () => R.document, () => io);
+		let p = re(e, () => R.document, () => io);
 		return e.scrollZoom.enable(), {
 			setDocument(e) {
 				u(e), n.update(e), a?.update();
@@ -15817,7 +15831,7 @@ function uo() {
 			co.delete(e);
 		};
 	}, []);
-	let [S, w] = (0, F.useState)(""), [E, ee] = (0, F.useState)(!1), [D, O] = (0, F.useState)(ft()), [k, A] = (0, F.useState)(null), [j, ie] = (0, F.useState)(!1), ae = (0, F.useRef)(R.document);
+	let [S, w] = (0, F.useState)(""), [E, ee] = (0, F.useState)(!1), [D, re] = (0, F.useState)(ft()), [k, A] = (0, F.useState)(null), [j, ie] = (0, F.useState)(!1), ae = (0, F.useRef)(R.document);
 	(0, F.useEffect)(() => {
 		if (!k || k.kind === "saving" || k.kind === "error" || !j) return;
 		let e = window.setTimeout(() => ie(!1), 8e3);
@@ -15834,11 +15848,11 @@ function uo() {
 		je
 	]);
 	let ze = p(t), Be = (0, F.useRef)(null), Ve = (0, F.useRef)(null);
-	(0, F.useEffect)(() => R.subscribe(() => n(R.document)), []), (0, F.useEffect)(() => O(ft(t)), [t.activeVariantId, t.extensions]), (0, F.useEffect)(() => {
+	(0, F.useEffect)(() => R.subscribe(() => n(R.document)), []), (0, F.useEffect)(() => re(ft(t)), [t.activeVariantId, t.extensions]), (0, F.useEffect)(() => {
 		de(null), we(!1), ye(!1), Ee(null), Pe(void 0);
 	}, [ze, t.activeVariantId]), (0, F.useEffect)(() => {
 		if (!Be.current) return;
-		let e = re(Be.current, Le, !!xe(t), (e) => {
+		let e = O(Be.current, Le, !!xe(t), (e) => {
 			if (!e) ro?.remove(), ro = null;
 			else if (V) {
 				if (ro) ro.setLngLat([e.lng, e.lat]);
@@ -16015,7 +16029,7 @@ function uo() {
 			"aria-label": "Routing preference",
 			value: D,
 			onChange: (e) => {
-				O(e.target.value), St(e.target.value), w("Routing preference changed. New and recalculated legs will use it.");
+				re(e.target.value), St(e.target.value), w("Routing preference changed. New and recalculated legs will use it.");
 			},
 			children: [
 				/* @__PURE__ */ (0, I.jsx)("option", {

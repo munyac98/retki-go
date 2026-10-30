@@ -61,7 +61,9 @@ Review the requirements, select the matching places, and choose **Find routes**.
 For an unnamed café, choose a real mapped café near the requested part of the
 preview, then include it and recalculate. Revise with requests such as “make it
 60 km with less climbing, keep the stops” or “keep the first 20 km unchanged.”
-Café detours preserve the unaffected portions of the preview.
+Café detours preserve the unaffected portions of the preview. Named café results
+must match the requested business and city. Distant stops shape the generated
+loop rather than being appended to a local loop.
 **Use this route** adds a new option; **Undo** removes it; **Save route** persists
 it. The original stays intact. **Plan using controls** skips Claude entirely.
 **Continue** keeps the original request and recent replies, including after

@@ -9,11 +9,13 @@ import (
 
 type constrainedFixture struct {
 	loopFixture
+	snapCalls   int
 	sent        []Point
 	ignoreStops bool
 }
 
 func (f *constrainedFixture) Snap(_ context.Context, points []Point, _ string) (SnappedRoute, error) {
+	f.snapCalls++
 	f.sent = append([]Point{}, points...)
 	if f.ignoreStops {
 		return f.routes[0], nil
@@ -165,5 +167,20 @@ func TestCafeDetourPreservesTheUnaffectedPreview(t *testing.T) {
 	request.Prefix[len(request.Prefix)-1].Latitude += .001
 	if _, _, err := NewRoundTripPlanner(engine, nil).refineBase(context.Background(), route, request); !errors.Is(err, ErrNoRoute) {
 		t.Fatal("a fixed beginning that differs from the preview was accepted")
+	}
+}
+
+func TestDistantStopShapesLoopWithoutLocalLoopDetour(t *testing.T) {
+	input, route := loopPlanFixture()
+	input.Stops = []PlanStop{{Point: route.Points[2], Label: "Destination cafe", Kind: "cafe", Fraction: .5}}
+	engine := &constrainedFixture{loopFixture: loopFixture{routes: []SnappedRoute{route}}}
+	got, err := NewRoundTripPlanner(engine, nil).Plan(context.Background(), input)
+	if err != nil || len(got) == 0 || engine.calls != 0 || engine.snapCalls != 4 {
+		t.Fatalf("destination-led loop failed: routes=%+v error=%v localLoops=%d routes=%d", got, err, engine.calls, engine.snapCalls)
+	}
+	for _, candidate := range got {
+		if len(candidate.Stops) != 1 || candidate.Stops[0].Label != "Destination cafe" || math.Abs(float64(candidate.DistanceM)-5000) > 750 {
+			t.Fatal("destination or distance constraint lost")
+		}
 	}
 }

@@ -21,7 +21,7 @@ export function AssistantPlacePicker({change,document,selected,onSelect,title,bi
    const body=await response.json();if(request.signal.aborted || pending.current!==request)return;
    if(!response.ok)throw new Error(body.error || 'Place search failed.');
    const places=(Array.isArray(body.places)?body.places:[]).filter((p:ResolvedPlace)=>(!category||p.category===category)&&typeof p.id==='string'&&typeof p.label==='string'&&Number.isFinite(p.longitude)&&Number.isFinite(p.latitude)&&Math.abs(p.longitude)<=180&&Math.abs(p.latitude)<=90);
-   setResults(places);if(!places.length)setError(category&&!named?'No cafés are mapped within 5 km of this part of the route. Choose another route or turn off the café requirement.':'No matching places found. Try the full name and city.');
+   setResults(places);if(!places.length)setError(category&&!named?'No cafés are mapped within 5 km of this part of the route. Choose another route or turn off the café requirement.':category&&named?'No mapped café matches this name and city. Check the name, or change the stop. Other cafés won’t be substituted.':'No matching places found. Try the full name and city.');
   } catch(cause) {if(!request.signal.aborted)setError(cause instanceof Error?cause.message:'Place search failed.');}
   finally {if(pending.current===request){pending.current=null;setBusy(false);}}
  }
