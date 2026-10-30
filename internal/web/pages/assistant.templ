@@ -9,7 +9,12 @@ templ formAssistant(rideID string) {
 			<textarea id="assistant-prompt" rows="3" maxlength="2000" placeholder="Plan Friday rides in November at 7am, meeting at Durand Coffee." data-assistant-prompt></textarea>
 			<p class="field-help">Describe a change, review the details, then create or save it here.</p>
 			<div class="assistant-actions"><button type="button" data-assistant-send>Review changes</button><button type="button" class="button--ghost" data-assistant-cancel hidden>Cancel</button><button type="button" class="button--ghost" data-assistant-reset>New request</button></div>
-			<div class="assistant-review" data-assistant-review hidden><h3>Proposed changes</h3><ul data-assistant-changes></ul><div data-assistant-dates hidden></div><div class="assistant-actions"><button type="button" data-assistant-apply>Save changes</button><button type="button" class="button--ghost" data-assistant-edit>Edit form</button><button type="button" class="button--ghost" data-assistant-discard>Discard</button></div></div>
+			<div class="assistant-review" data-assistant-review aria-live="polite" hidden>
+				<div class="assistant-summary" data-assistant-summary></div>
+				<details class="assistant-preview-details" data-assistant-dates hidden></details>
+				<details class="assistant-preview-details" data-assistant-change-details hidden><summary>See what changes</summary><ul data-assistant-changes></ul></details>
+				<div class="assistant-actions"><button type="button" data-assistant-apply>Save changes</button><button type="button" class="button--ghost" data-assistant-edit>Edit details</button><button type="button" class="button--ghost" data-assistant-discard>Discard</button></div>
+			</div>
 		</div>
 	</details>
 }

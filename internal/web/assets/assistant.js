@@ -20,6 +20,8 @@
   const promptLabel = root.querySelector('label[for="assistant-prompt"]');
   const applyButton = root.querySelector('[data-assistant-apply]');
   const datePreview = root.querySelector('[data-assistant-dates]');
+  const summary = root.querySelector('[data-assistant-summary]');
+  const changeDetails = root.querySelector('[data-assistant-change-details]');
   let pending, draft, awaitingAnswer = false;
   let conversation = [];
 
@@ -59,7 +61,7 @@
   function displayValue(form, name, value) {
     const option = readForm(form).options[name];
     const label = v => option?.find(o => o.value === v)?.label || v;
-    return Array.isArray(value) ? value.map(label).join(', ') : label(value) || '(empty)';
+    return Array.isArray(value) ? value.map(label).join(', ') : label(value) || 'Not set';
   }
 
   function repeatDates(form,change) {
@@ -70,13 +72,80 @@
     const end = fields.ends_on ? new Date(fields.ends_on+'T12:00:00Z') : null;
     if (!Number.isFinite(start.getTime()) || (end && !Number.isFinite(end.getTime()))) return null;
     start.setUTCDate(start.getUTCDate()+(Number(fields.day_of_week)-start.getUTCDay()+7)%7);
-    const visible = []; let count = 0;
+    const visible = []; let count = 0, last;
     // Existing repeats may be unbounded; show six sample dates rather than all 18 months.
     while (count < 1000 && (end ? start <= end : count < 6)) {
       if (visible.length < 8) visible.push(start.toISOString().slice(0,10));
+      last = start.toISOString().slice(0,10);
       count++; start.setUTCDate(start.getUTCDate()+7);
     }
-    return {visible,count,unlimited:!end,time:fields.start_time,zone:fields.timezone};
+    if (!count) throw new Error('This date range contains no matching rides. Choose a range that includes the selected weekday.');
+    return {visible,count,last,unlimited:!end,time:fields.start_time,zone:fields.timezone};
+  }
+
+  const weekdays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const types = {road:'Road',gravel:'Gravel',mountain_bike:'Mountain bike trails'};
+  function element(tag,className,text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+  function prettyTime(time) {
+    const match = /^(\d{2}):(\d{2})$/.exec(time || '');
+    if (!match) return time || '';
+    const hour = Number(match[1]);
+    return `${hour % 12 || 12}:${match[2]} ${hour >= 12 ? 'PM' : 'AM'}`;
+  }
+  const calendarDate = date => new Date(date+'T12:00:00Z');
+  function prettyDate(date) {
+    return new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(calendarDate(date));
+  }
+  function zoneLabel(zone) {
+    if (!zone) return '';
+    return /^(America|Europe|Asia|Africa|Australia|Pacific|Indian|Atlantic)\//.test(zone)
+      ? `${zone.split('/').at(-1).replaceAll('_',' ')} time` : zone;
+  }
+  function renderSummary(form,change,dates) {
+    const state = readForm(form);
+    const fields = {...state.fields,...change.values};
+    summary.replaceChildren();
+    const title = fields.name || (fields.route_id ? displayValue(form,'route_id',fields.route_id) : state.label);
+    summary.append(element('p','assistant-summary__eyebrow',state.mode === 'create' ? 'Ready to create' : 'Ready to save'));
+    summary.append(element('h3','assistant-summary__title',title));
+    if (change.target === 'repeat' && fields.day_of_week !== '') {
+      summary.append(element('p','assistant-summary__when',`${weekdays[Number(fields.day_of_week)]}s at ${prettyTime(fields.start_time)}`));
+    } else if (fields.date) {
+      summary.append(element('p','assistant-summary__when',`${prettyDate(fields.date)} · ${prettyTime(fields.start_time)}`));
+    }
+    if (dates) {
+      const format = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+      const range = dates.unlimited ? `Starts ${format.format(calendarDate(dates.visible[0]))}`
+        : format.formatRange(calendarDate(dates.visible[0]),calendarDate(dates.last));
+      summary.append(element('p','assistant-summary__range',dates.unlimited ? `${range} · repeats weekly` : `${dates.count} ${dates.count === 1 ? 'ride' : 'rides'} · ${range}`));
+    }
+    if (fields.timezone) summary.append(element('p','assistant-summary__zone',zoneLabel(fields.timezone)));
+    if (fields.meetup_name || fields.meetup_address) {
+      summary.append(element('p','assistant-summary__meetup',`Meet at ${fields.meetup_name || fields.meetup_address}`));
+      if (fields.meetup_name && fields.meetup_address) summary.append(element('p','assistant-summary__address',fields.meetup_address));
+    }
+    if (fields.route_id && fields.name) summary.append(element('p','assistant-summary__route',`Route: ${displayValue(form,'route_id',fields.route_id)}`));
+    const rideTypes = fields.ride_types || (fields.ride_type ? [fields.ride_type] : []);
+    const tags = element('div','assistant-summary__tags');
+    for (const type of rideTypes) tags.append(element('span','assistant-summary__tag',types[type] || type));
+    if (fields.status === 'cancelled') tags.append(element('span','assistant-summary__tag','Cancelled'));
+    if (tags.children.length) summary.append(tags);
+    if (change.target === 'ride' && fields.city) summary.append(element('p','assistant-summary__address',fields.city));
+    datePreview.replaceChildren(); datePreview.hidden = !dates;
+    datePreview.open = false;
+    if (dates) {
+      datePreview.append(element('summary','',dates.unlimited ? 'View upcoming dates'
+        : dates.count > dates.visible.length ? `View first ${dates.visible.length} dates` : `View ${dates.count} ${dates.count === 1 ? 'date' : 'dates'}`));
+      const list = element('ul','assistant-date-list');
+      for (const date of dates.visible) list.append(element('li','',`${prettyDate(date)} · ${prettyTime(dates.time)}`));
+      datePreview.append(list);
+      if (!dates.unlimited && dates.count > dates.visible.length) datePreview.append(element('p','field-help',`${dates.count-dates.visible.length} more rides follow the same weekly schedule.`));
+    }
   }
 
   prompt.addEventListener('input', () => { resetRequest(); discard(); if (!awaitingAnswer) status.hidden = true; });
@@ -121,29 +190,25 @@
       const change = result.changes[0];
       const form = forms.find(f => f.dataset.aiForm === change.target);
       if (change.type !== 'form.update' || !form || !change.values || Object.keys(change.values).some(k => !fieldsFor(form).includes(k))) throw new Error('That draft contains an unsupported change.');
+      const dates = repeatDates(form,change);
+      renderSummary(form,change,dates);
       changes.replaceChildren();
+      const current = readForm(form);
+      const editing = current.mode === 'edit';
       for (const [name,value] of Object.entries(change.values)) {
+        const before = current.fields[name];
+        const comparable = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v);
+        if (comparable(before) === comparable(value)) continue;
         const li = document.createElement('li');
-        li.textContent = `${labels[name] || name}: ${displayValue(form,name,readForm(form).fields[name])} → ${displayValue(form,name,value)}`;
+        li.textContent = editing ? `${labels[name] || name}: ${displayValue(form,name,before)} → ${displayValue(form,name,value)}`
+          : `${labels[name] || name}: ${displayValue(form,name,value)}`;
         changes.append(li);
       }
+      changeDetails.hidden = !changes.children.length;
+      changeDetails.open = false;
+      changeDetails.querySelector('summary').textContent = editing ? 'See what changes' : 'More details';
       draft = {change,form,state}; review.hidden = false; applyButton.disabled = false;
-      const dates = repeatDates(form,change);
-      datePreview.replaceChildren(); datePreview.hidden = dates === null;
-      if (dates) {
-        const heading = document.createElement('p');
-        heading.textContent = dates.unlimited ? 'Weekly, starting with:' : `${dates.count} scheduled rides`;
-        const list = document.createElement('ul');
-        for (const date of dates.visible) {
-          const li = document.createElement('li');
-          li.textContent = `${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'))} · ${dates.time} · ${dates.zone}`;
-          list.append(li);
-        }
-        datePreview.append(heading,list);
-        if (!dates.unlimited && dates.count > dates.visible.length) {
-          const remaining = document.createElement('p');remaining.textContent = `And ${dates.count-dates.visible.length} more dates.`;datePreview.append(remaining);
-        }
-      }
+      if (!result.question) status.hidden = true;
       applyButton.textContent = readForm(form).mode === 'edit' ? 'Save changes'
         : change.target === 'repeat' ? (dates && !dates.unlimited ? `Create ${dates.count} rides` : 'Create repeat') : 'Create ride';
     } catch (error) {
