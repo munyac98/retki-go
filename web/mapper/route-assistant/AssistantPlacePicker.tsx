@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {RouteDocument} from '@the-mapper/engine';
-import {root} from './host';
+import {root} from '../host';
 import type {AssistantChange,ResolvedPlace} from './assistant-actions';
 
 export function AssistantPlacePicker({change,document,selected,onSelect,title,bias,category,named=false}: {

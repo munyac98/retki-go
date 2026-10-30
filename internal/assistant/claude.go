@@ -47,7 +47,7 @@ func (c *Client) Propose(ctx context.Context, prompt string, info Context) (Prop
 	}{info, prompt})
 	messages = append(messages, map[string]any{"role": "user", "content": string(data)})
 	body, _ := json.Marshal(map[string]any{
-		"model": c.model, "max_tokens": 1800, "system": instructions,
+		"model": c.model, "max_tokens": 1800, "system": instructionsFor(info.Scope),
 		"messages":    messages,
 		"tools":       []any{map[string]any{"name": "propose_action", "description": "Propose a reviewable group of supported edits, or ask for clarification.", "input_schema": schemaFor(info)}},
 		"tool_choice": map[string]any{"type": "tool", "name": "propose_action", "disable_parallel_tool_use": true},

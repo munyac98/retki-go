@@ -1,5 +1,5 @@
 import { type RouteDocument, coordinateDistanceMeters } from '@the-mapper/engine';
-import type { SavedPoint } from './route-document';
+import type { SavedPoint } from '../route-document';
 import type { ResolvedPlace } from './assistant-actions';
 export type TripStop = {
     query: string;

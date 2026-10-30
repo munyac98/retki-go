@@ -2,7 +2,7 @@ import {
   RouteEditor, lineDistanceMeters, routeOffsetAnchor, nearestRouteAnchor,
   type RouteDocument, type RouteEditorCommand, type RouteLineStyle, type RouteLeg, type Coordinate, coordinateDistanceMeters,
 } from '@the-mapper/engine';
-import { circuitLaps, circuitSections, circuitPlan } from './circuit';
+import { circuitLaps, circuitSections, circuitPlan } from '../circuit';
 
 export type ResolvedPlace = { category?:'cafe'; id:string; label:string; longitude:number; latitude:number };
 export type ResolvedPlaces = Readonly<Record<number,ResolvedPlace>>;

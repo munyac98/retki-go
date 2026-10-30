@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {coordinateDistanceMeters} from '@the-mapper/engine';
-import { editor, root, flattened, getEditRevision } from './host';
+import { editor, root, flattened, getEditRevision } from '../host';
 import { AssistantPlacePicker } from './AssistantPlacePicker';
 import type { ResolvedPlace } from './assistant-actions';
 import { addPlannedRide, type PlannedRide } from './ride-plan';

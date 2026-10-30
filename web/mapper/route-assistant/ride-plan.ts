@@ -1,7 +1,7 @@
 import { type RouteDocument, type RouteEditor, type RouteEditorCommand, nearestRouteAnchor } from '@the-mapper/engine';
 import type { TripPlan } from './trip-plan';
-import type { SurfaceReport } from './surface-types';
-import { fromLegacy, type SavedPoint } from './route-document';
+import type { SurfaceReport } from '../surface-types';
+import { fromLegacy, type SavedPoint } from '../route-document';
 export type PlannedRide = {
     sourceName?: string;
     stops?: {

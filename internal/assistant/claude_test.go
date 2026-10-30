@@ -101,3 +101,18 @@ func TestAPIKeyIsNotForwardedThroughRedirects(t *testing.T) {
 		t.Fatal("unexpected redirect handling")
 	}
 }
+
+func TestFormRequestsDoNotSendPausedRouteInstructions(t *testing.T) {
+	client := New("key", "model", &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		var body struct {
+			System string `json:"system"`
+		}
+		if json.NewDecoder(r.Body).Decode(&body) != nil || !strings.Contains(body.System, "FORM SCOPE:") || !strings.Contains(body.System, "context.nextWeekdays") || strings.Contains(body.System, "route.plan:") || strings.Contains(body.System, "ROUTE SCOPE:") {
+			t.Fatal("form request lost its rules or included route-planning instructions")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"propose_action","input":{"message":"Review","changes":[]}}]}`))}, nil
+	})})
+	if _, err := client.Propose(context.Background(), "Create a weekly Thursday ride", Context{Scope: "form"}); err != nil {
+		t.Fatal(err)
+	}
+}

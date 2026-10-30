@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouteEditor } from '@the-mapper/react';
 import type { RouteDocument } from '@the-mapper/engine';
-import { editor, root, createRoutingProvider, currentRideType, getEditRevision } from './host';
+import { editor, root, createRoutingProvider, currentRideType, getEditRevision } from '../host';
 import { assistantRouteContext, compileAssistantChanges, prepareAssistantReturnLegs, describeAssistantChange, isPlaceChange, type ResolvedPlaces, type AssistantProposal, type AssistantTurn } from './assistant-actions';
 
 import {TripPlanReview} from './TripPlanReview';

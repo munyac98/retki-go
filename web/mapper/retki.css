@@ -304,33 +304,3 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
  .retki-map-tools { top: calc(8px + env(safe-area-inset-top, 0px)); right: 64px; left: auto; padding: 0; max-width: calc(100vw - 80px); }
  .retki-map-tools__body { right: -54px; max-height: calc(100dvh - 80px - env(safe-area-inset-top, 0px)); }
 }
-.editor-panel .assistant-panel { background: #f8faf9; padding: 0 10px; border: 1px solid #dce4df; border-radius: 10px; }
-.editor-panel .assistant-panel > summary { padding: 12px 0; }
-.editor-panel .assistant-panel__body { padding: 0 0 12px; }
-
-.assistant-place-picker { margin-top: 10px; padding: 10px; border: 1px solid #dce4df; border-radius: 8px; background: #fff; }
-.assistant-place-picker label { display: grid; gap: 6px; }
-.assistant-place-picker input { width: 100%; min-width: 0; box-sizing: border-box; }
-.assistant-place-picker > button { margin-top: 8px; }
-.assistant-place-results { display: grid; gap: 6px; margin-top: 10px; }
-.assistant-place-results button { height: auto; white-space: normal; text-align: left; padding: 9px; overflow-wrap: anywhere; }
-.assistant-place-results button[aria-pressed="true"] { background: #e8f1ed; border-color: #355c50; }
-
-.ride-planner__choices { display:grid; gap:8px; }
-.ride-planner__choices button { height:auto; white-space:normal; text-align:left; padding:10px; }
-.editor-panel .ride-planner__choices button[aria-pressed="true"] { background:#e8f1ed; color:#254b3d; border-color:#355c50; }
-.ride-planner__choices small { display:block; margin-top:4px; color:#52645c; }
-.trip-review, .trip-review__settings { display:grid; gap:12px; min-width:0; }
-.trip-review { border:0; padding:0; margin:0; }
-.trip-review .assistant-summary h3 { margin:0; font-size:16px; font-weight:500; }
-.trip-review label { display:grid; gap:6px; min-width:0; }
-.trip-review input[type="range"] { margin:0; width:100%; accent-color:#355c50; }
-.trip-review label:has(input[type="checkbox"]) { display:flex; align-items:center; gap:8px; }
-.trip-review input[type="checkbox"] { width:auto; min-height:0; flex:0 0 auto; }
-.trip-review select { min-width:0; width:100%; }
-.trip-review .assistant-summary p { margin:0; }
-.trip-review .assistant-place-picker { margin-top:0; }
-.trip-review [role="alert"] { padding:10px; background:#fff2ee; border:1px solid #e9cbc4; border-radius:8px; }
-.trip-stop-review { position:relative; min-width:0; }
-.trip-stop-remove { position:absolute; z-index:1; top:7px; right:7px; width:30px; min-height:30px; padding:5px; display:grid; place-items:center; }
-.trip-stop-review .assistant-place-picker > label { padding-right:32px; }

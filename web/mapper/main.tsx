@@ -1,6 +1,5 @@
-import '../../internal/web/assets/assistant.css';
-import {createRangeHighlight} from './range-highlight';
-import {RouteAssistant} from './RouteAssistant';
+// Route AI is paused; its implementation is isolated from the active builder.
+// import {useRouteAssistant} from './route-assistant';
 import {circuitVisuals} from './circuit-visuals';
 import {circuitAtPoint} from './circuit-selection';
 import {fitRangeCoordinates} from './range-highlight';
@@ -96,25 +95,9 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
- const planningPreview=useRef<ReturnType<typeof createRangeHighlight>|null>(null);
- const planningStart=useRef<any>(null);
- useEffect(()=>()=>{planningPreview.current?.destroy();planningStart.current?.remove()},[]);
- const planningCamera=useRef<any>(null);
- const [planningPreviewVisible,setPlanningPreviewVisible]=useState(false);
- const previewPlan=(points:{lng:number;lat:number}[]|undefined,restore=true)=>{
-  setPlanningPreviewVisible(!!points);
-  if(!activeMap)return;
-  planningPreview.current ??= createRangeHighlight(activeMap,'retki-planned-ride');
-  if(points){
-   if(!planningStart.current){
-    planningStart.current=new Marker({color:'#4169b5',scale:.65});
-    const element=planningStart.current.getElement();element.title='Start and finish of the proposed ride';element.setAttribute('role','img');element.setAttribute('aria-label',element.title);element.addEventListener('click',(event:Event)=>event.stopPropagation());
-   }
-   planningStart.current.setLngLat([points[0].lng,points[0].lat]).addTo(activeMap);
-   planningCamera.current ??= {center:activeMap.getCenter(),zoom:activeMap.getZoom(),bearing:activeMap.getBearing(),pitch:activeMap.getPitch()};
-   planningPreview.current.show(points.map(p=>[p.lng,p.lat]),'#4169b5',{padding:fitPadding(),duration:350});
-  } else {planningPreview.current.clear();planningStart.current?.remove();planningStart.current=null;if(restore && planningCamera.current)activeMap.jumpTo(planningCamera.current);planningCamera.current=null;}
- };
+ // To resume: enable this hook, pass its panel to RouteBuilder's assistantPanel,
+ // and add previewVisible to the Save button's disabled condition.
+ // const {panel, previewVisible} = useRouteAssistant(() => activeMap, fitPadding);
  const [pendingDraft,setPendingDraft]=useState(recoverableNewDraft);
  const [draftError,setDraftError]=useState('');
  const [saveConflict,setSaveConflict]=useState(false);
@@ -230,7 +213,7 @@ function App(){
  const saveIcon=saveFeedback&&<span className={`retki-save-icon retki-save-icon--${saveFeedback.kind}`} aria-hidden="true">{saveFeedback.kind==='saving'?<span className="retki-save-spinner"/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{saveFeedback.kind==='success'?<path d="m5 12 4 4L19 6"/>:<><path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></>}</svg>}</span>;
  const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{session.routeID?'Edit route':'Create route'}</h1></div><a href={root.dataset.routesUrl}>All routes</a><p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
  const routingPreferences=<div className="routing-preferences"><label>Routing preference<select aria-label="Routing preference" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Prefer paved roads</option><option value="gravel">Mixed roads and trails</option><option value="mountain_bike">Mountain bike trails</option></select></label><p className="control-hint">Chooses roads for new or recalculated legs. Actual surfaces are detected from map data; missing tags stay unknown.</p></div>;
- const panelActions=<><button type="button" className="retki-save" disabled={saving || planningPreviewVisible || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':planningPreviewVisible?'Accept preview first':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}</>;
+ const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}</>;
  const mapTools=<><label>Map<span className="map-theme-select"><select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
   {saveFeedback&&saveNoticeOpen&&<div className={`retki-save-notice retki-save-result--${saveFeedback.kind}`} role={saveFeedback.kind==='error'?'alert':'status'} aria-atomic="true">
@@ -246,7 +229,7 @@ function App(){
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');
-  }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} assistantPanel={<RouteAssistant onPreview={previewPlan}/>} panelActions={panelActions} mapTools={mapTools}/>
+  }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} panelActions={panelActions} mapTools={mapTools}/>
   {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
   {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
