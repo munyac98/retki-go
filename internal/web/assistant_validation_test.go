@@ -14,6 +14,23 @@ func actionValues(s string) map[string]json.RawMessage {
 	}
 	return values
 }
+
+func TestObservedParkTagsDoNotRejectAnOtherwiseValidRefinement(t *testing.T) {
+	ctx := assistant.Context{Scope: "route", Route: &assistant.RouteContext{HasStart: true}, Planning: &assistant.TripPlan{Stops: []assistant.TripStop{{Query: "Dundas Driving Park, Hamilton", Fraction: .25}}}}
+	proposal := assistant.Proposal{Message: "Keep the first half and return through Pier 4 Park.", Changes: []assistant.Change{{Type: "route.plan", Values: actionValues(`{"cafe":true,"cafeFraction":0.5,"distanceKm":60,"keepFirstKm":26.65,"preference":"less_climbing","rideType":"road","startQuery":"Durand Coffee, Hamilton","stops":[{"query":"Dundas Driving Park, Hamilton","fraction":0.25,"kind":"park"},{"query":"Pier 4 Park, Hamilton","fraction":0.75,"kind":"park"}],"useCurrentStart":false,"useExisting":true}`)}}}
+	if !assistant.NormalizeTripPlanProposal(&proposal, ctx.Planning) || !validProposal(proposal, ctx) {
+		t.Fatal("descriptive park tags rejected a valid route refinement")
+	}
+	plan, err := assistant.DecodeTripPlan(proposal.Changes[0].Values)
+	if err != nil || len(plan.Stops) != 2 || plan.Stops[1].Query != "Pier 4 Park, Hamilton" || plan.Stops[1].Kind != "" || plan.KeepFirstKM != 26.65 || !plan.Cafe {
+		t.Fatal("normalization changed the requested itinerary")
+	}
+	proposal.Changes[0].Values["stops"] = json.RawMessage(`[{"query":"Pier 4 Park, Hamilton","fraction":0.75,"kind":"unsupported"}]`)
+	if !assistant.NormalizeTripPlanProposal(&proposal, ctx.Planning) || validProposal(proposal, ctx) {
+		t.Fatal("unknown stop behavior must still be rejected")
+	}
+}
+
 func TestAssistantCapabilitiesValidateWholeProposal(t *testing.T) {
 	route := assistant.Context{Scope: "route", Route: &assistant.RouteContext{DistanceKM: 50, ActiveVariantID: "v1", Variants: []assistant.Entity{{ID: "v1", Name: "Full route"}, {ID: "v2", Name: "Easy"}}, Sections: []assistant.Entity{{ID: "s1", Name: "Hill"}}, Markers: []assistant.Entity{{ID: "m1", Name: "Water"}}, Types: []assistant.Entity{{ID: "social", Name: "Social"}}}}
 	form := assistant.Context{Scope: "form", Forms: []assistant.Form{{ID: "repeat", Mode: "create", Fields: actionValues(`{"name":"Friday ride","day_of_week":"5","starts_on":"2026-11-06","ends_on":"2026-11-27","start_time":"07:00","timezone":"America/Toronto","route_id":"r1"}`), Options: map[string][]assistant.Option{"route_id": {{Value: "r1", Label: "Main route"}}}}}}

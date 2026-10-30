@@ -79,6 +79,11 @@ func NormalizeTripPlanProposal(proposal *Proposal, prior ...*TripPlan) bool {
 		stops := make([]TripStop, 0, len(plan.Stops))
 		automatic := plan.Cafe
 		for _, stop := range plan.Stops {
+			// A park has no special routing behavior. Models can still emit this
+			// descriptive tag despite the schema; retain the place as an ordinary stop.
+			if stop.Kind == "park" {
+				stop.Kind = ""
+			}
 			if len(prior) > 0 && prior[0] != nil {
 				for _, known := range prior[0].Stops {
 					if strings.EqualFold(strings.TrimSpace(known.Query), strings.TrimSpace(stop.Query)) {
