@@ -155,6 +155,7 @@ func main() {
 	}
 	applicationHandler := web.NewHandler(web.Dependencies{
 		SurfaceAnalyzer:           surfaceAnalyzer,
+		PlaceSearch:               geocoding.NewPhoton(cfg.PlaceSearchURL, &http.Client{Timeout: 5 * time.Second}),
 		Assistant:                 assistant.New(cfg.AnthropicAPIKey, cfg.AnthropicModel, &http.Client{Timeout: 20 * time.Second}),
 		Logger:                    logger,
 		Release:                   cfg.Release,

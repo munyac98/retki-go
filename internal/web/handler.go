@@ -22,6 +22,7 @@ import (
 )
 
 type Dependencies struct {
+	PlaceSearch               *geocoding.Photon
 	Assistant                 *assistant.Client
 	Logger                    *slog.Logger
 	Release                   string
@@ -98,6 +99,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 
 	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Places != nil {
 		authRoutes := authHandlers{
+			placeSearch:           dependencies.PlaceSearch,
 			development:           dependencies.Environment == "development",
 			service:               dependencies.Auth,
 			assistant:             dependencies.Assistant,
@@ -164,6 +166,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/manage/rides/{rideID}/dates/{dateID}/archive", authRoutes.archiveRideDatePage)
 		router.Post("/manage/rides/{rideID}/dates/{dateID}/archive", authRoutes.archiveRideDate)
 		router.Post("/api/manage/rides/{rideID}/assistant", authRoutes.proposeAction)
+		router.Post("/api/manage/rides/{rideID}/places/search", authRoutes.searchRoutePlaces)
 		router.Get("/api/manage/rides/{rideID}/route-options", authRoutes.routePickerOptions)
 		router.Get("/api/manage/rides/{rideID}/schedules", authRoutes.listSchedules)
 		router.Post("/api/manage/rides/{rideID}/schedules", authRoutes.createSchedule)

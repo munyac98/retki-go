@@ -10,6 +10,7 @@ import (
 )
 
 type Config struct {
+	PlaceSearchURL           string        `env:"PLACE_SEARCH_URL" envDefault:"https://photon.komoot.io/api/"`
 	AnthropicAPIKey          string        `env:"ANTHROPIC_API_KEY"`
 	AnthropicModel           string        `env:"ANTHROPIC_MODEL" envDefault:"claude-haiku-5-5"`
 	Environment              string        `env:"APP_ENV" envDefault:"development"`

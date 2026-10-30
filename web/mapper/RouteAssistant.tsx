@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouteEditor } from '@the-mapper/react';
 import type { RouteDocument } from '@the-mapper/engine';
 import { editor, root } from './host';
-import { assistantRouteContext, compileAssistantChanges, describeAssistantChange, type AssistantProposal, type AssistantTurn } from './assistant-actions';
+import { assistantRouteContext, compileAssistantChanges, describeAssistantChange, isPlaceChange, type ResolvedPlaces, type AssistantProposal, type AssistantTurn } from './assistant-actions';
+
+import { AssistantPlacePicker } from './AssistantPlacePicker';
 
 type Draft = { proposal: AssistantProposal; document: RouteDocument };
 export function RouteAssistant() {
@@ -13,6 +15,7 @@ export function RouteAssistant() {
   const [question,setQuestion] = useState('');
   const [deferred,setDeferred] = useState<string[]>([]);
   const [failed,setFailed] = useState(false);
+  const [places,setPlaces] = useState<ResolvedPlaces>({});
   const [draft,setDraft] = useState<Draft | null>(null);
   const pending = useRef<AbortController | null>(null);
   const conversation = useRef<AssistantTurn[]>([]);
@@ -33,12 +36,14 @@ export function RouteAssistant() {
   },[document,draft]);
   useEffect(() => () => pending.current?.abort(),[]);
   function cancel() { pending.current?.abort(); pending.current = null; setBusy(false); }
+  const needsPlace = !!draft?.proposal.changes.some((change,index) => isPlaceChange(change) && !places[index]);
   function apply() {
     if (!draft) return;
+    if (needsPlace) { setMessage('Choose a place from the search results first.'); return; }
     try {
       if (editor.document !== draft.document) throw new Error('The route changed. Review a fresh draft before applying.');
-      const commands = compileAssistantChanges(editor.document,draft.proposal.changes);
-      const descriptions = draft.proposal.changes.map(c => describeAssistantChange(c,draft.document));
+      const commands = compileAssistantChanges(editor.document,draft.proposal.changes,places);
+      const descriptions = draft.proposal.changes.map((c,index) => describeAssistantChange(c,draft.document,places[index]));
       setDraft(null);
       editor.executeAll(commands);
       const remaining = !!question || deferred.length > 0;
@@ -55,7 +60,7 @@ export function RouteAssistant() {
     if (!prompt.trim()) return;
     // Accepting a visible proposal is a local action, not another paid model call.
     if (draft && /^(yes|yes please|apply|apply it|do it|go ahead)[.!]?$/i.test(prompt.trim())) { apply(); return; }
-    cancel(); setDraft(null);
+    cancel(); setDraft(null); setPlaces({});
     const request = new AbortController();
     const base = editor.document;
     const requestText = prompt.trim();
@@ -73,7 +78,8 @@ export function RouteAssistant() {
       setMessage(nextQuestion === result.message ? '' : result.message); setQuestion(nextQuestion); setDeferred(result.deferred || []);
       conversation.current = [...conversation.current,{request:requestText,response:[result.message,result.question,...(result.deferred || [])].filter(Boolean).join(' ').slice(0,600)}].slice(-4);
       if (result.changes?.length) {
-        compileAssistantChanges(base,result.changes);
+        const ready = result.changes.filter(change => !isPlaceChange(change));
+        if (ready.length) compileAssistantChanges(base,ready);
         setDraft({proposal:result,document:base});
       }
       if (nextQuestion) setPrompt('');
@@ -90,8 +96,9 @@ export function RouteAssistant() {
         {message && <p role={failed ? 'alert' : 'status'}>{message}</p>}
         {draft && <div className="assistant-review">
           <h3>{question || deferred.length ? 'Ready to apply' : 'Proposed changes'}</h3>
-          <ul>{draft.proposal.changes.map((change,index) => <li key={index}>{describeAssistantChange(change,draft.document)}</li>)}</ul>
-          <div className="assistant-actions"><button type="button" onClick={apply}>{question || deferred.length ? 'Apply ready changes' : 'Apply changes'}</button><button type="button" onClick={() => { setDraft(null); setMessage('Proposal discarded.'); }}>Discard</button></div>
+          <ul>{draft.proposal.changes.map((change,index) => <li key={index}>{describeAssistantChange(change,draft.document,places[index])}{isPlaceChange(change) && <AssistantPlacePicker change={change} document={draft.document} selected={places[index]} onSelect={place => setPlaces(current => { const next = {...current}; if (place) next[index] = place; else delete next[index]; return next; })} />}</li>)}</ul>
+          <p className="field-help">{needsPlace ? 'Choose a matching place before applying.' : 'Applying recalculates the route. Save route keeps your changes.'}</p>
+          <div className="assistant-actions"><button type="button" disabled={needsPlace} onClick={apply}>{question || deferred.length ? 'Apply ready changes' : 'Apply changes'}</button><button type="button" onClick={() => { setDraft(null); setMessage('Proposal discarded.'); }}>Discard</button></div>
         </div>}
         {deferred.length > 0 && <div className="assistant-review"><h3>Still to resolve</h3><ul>{deferred.map((part,index) => <li key={index}>{part}</li>)}</ul></div>}
         {question && <p className="assistant-question">{question}</p>}

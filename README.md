@@ -63,6 +63,13 @@ Supported: ride details, new or edited dates/repeats, route assignment, route an
 variant names, variant copies, line appearance, map labels, sections by kilometre,
 stops by kilometre, existing circuit lap counts, reversal and loop closure. Admin changes target forms on the
 current page; open the date or repeat editor to change an existing entry.
+To move a finish or route through a named place, review the draft, click **Find places**,
+select the correct match, then apply. The cycling router recalculates the path;
+choose an entrance for parks. Place lookup uses the configurable `PLACE_SEARCH_URL`
+(Photon’s public demo by default, for light experimentation). No extra Claude call
+is needed to select a result. Whole-route repeated loops must become circuit sections
+before moving their finish.
+
 Route changes apply together and undo together. Partially resolved route requests
 show **Apply ready changes** alongside the remaining question; accepting a visible
 proposal (including typing “yes”) uses no additional Claude call. Drafts expire if the underlying

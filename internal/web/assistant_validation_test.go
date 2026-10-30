@@ -116,3 +116,32 @@ func TestRouteAssistantOffersReadyEditsAndKnowsCircuitCounts(t *testing.T) {
 		t.Fatal("unknown circuit must not be guessed")
 	}
 }
+
+func TestAssistantPlaceChanges(t *testing.T) {
+	ctx := assistant.Context{Scope: "route", Route: &assistant.RouteContext{DistanceKM: 50}}
+	for _, tc := range []struct {
+		values string
+		kind   string
+		valid  bool
+	}{
+		{`{"query":"Grain and Grit Hamilton"}`, "route.finishAt", true},
+		{`{"query":"Dundas Valley entrance","atKm":20}`, "route.via", true},
+		{`{"query":"Park","atKm":60}`, "route.via", false},
+		{`{"query":"Cafe","longitude":-79.9}`, "route.finishAt", false},
+		{`{"query":""}`, "route.via", false},
+		{`{}`, "route.finishAt", false},
+	} {
+		p := assistant.Proposal{Message: "Review", Changes: []assistant.Change{{Type: tc.kind, Values: actionValues(tc.values)}}}
+		if validProposal(p, ctx) != tc.valid {
+			t.Fatalf("wrong validity: %s %s", tc.kind, tc.values)
+		}
+	}
+	p := assistant.Proposal{Message: "Review", Changes: []assistant.Change{{Type: "route.finishAt", Values: actionValues(`{"query":"Cafe"}`)}, {Type: "route.closeLoop", Values: actionValues(`{}`)}}}
+	if validProposal(p, ctx) {
+		t.Fatal("contradictory shape edits accepted")
+	}
+	p.Changes[1] = assistant.Change{Type: "route.via", Values: actionValues(`{"query":"Park"}`)}
+	if validProposal(p, ctx) {
+		t.Fatal("multiple unresolved destinations accepted")
+	}
+}

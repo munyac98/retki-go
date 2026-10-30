@@ -307,3 +307,11 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .editor-panel .assistant-panel { background: #f8faf9; padding: 0 10px; border: 1px solid #dce4df; border-radius: 10px; }
 .editor-panel .assistant-panel > summary { padding: 12px 0; }
 .editor-panel .assistant-panel__body { padding: 0 0 12px; }
+
+.assistant-place-picker { margin-top: 10px; padding: 10px; border: 1px solid #dce4df; border-radius: 8px; background: #fff; }
+.assistant-place-picker label { display: grid; gap: 6px; }
+.assistant-place-picker input { width: 100%; min-width: 0; box-sizing: border-box; }
+.assistant-place-picker > button { margin-top: 8px; }
+.assistant-place-results { display: grid; gap: 6px; margin-top: 10px; }
+.assistant-place-results button { height: auto; white-space: normal; text-align: left; padding: 9px; overflow-wrap: anywhere; }
+.assistant-place-results button[aria-pressed="true"] { background: #e8f1ed; border-color: #355c50; }

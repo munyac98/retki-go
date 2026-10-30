@@ -231,6 +231,7 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 		}
 	}
 	geometry, annotations, duplicates := false, false, 0
+	placeEdits, shapeEdits := 0, 0
 	for _, change := range p.Changes {
 		if change.Values == nil || len(change.Values) > 16 {
 			return false
@@ -358,8 +359,20 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 			if !found {
 				return false
 			}
+		case "route.finishAt", "route.via":
+			keys = "query"
+			if change.Type == "route.via" {
+				keys = "query atKm"
+			}
+			geometry = true
+			shapeEdits++
+			placeEdits++
+			if change.Target != "" || placeEdits > 1 {
+				return false
+			}
 		case "route.reverse", "route.closeLoop", "route.openLoop":
 			geometry = true
+			shapeEdits++
 			if change.Target != "" || len(change.Values) != 0 {
 				return false
 			}
@@ -374,6 +387,11 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 				return false
 			}
 			switch k {
+			case "query":
+				value, ok := rawString(v)
+				if !ok || len(strings.TrimSpace(value)) < 2 || len(value) > 150 {
+					return false
+				}
 			case "name", "label":
 				value, ok := rawString(v)
 				if !ok || strings.TrimSpace(value) == "" || len(value) > 100 {
@@ -430,6 +448,8 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 			required = "label kind atKm"
 		case "circuit.laps":
 			required = "laps"
+		case "route.finishAt", "route.via":
+			required = "query"
 		}
 		for _, k := range strings.Fields(required) {
 			if _, ok := change.Values[k]; !ok {
@@ -445,7 +465,7 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 			}
 		}
 	}
-	return !(geometry && annotations)
+	return !(geometry && annotations) && !(placeEdits > 0 && shapeEdits > 1)
 }
 
 // Count weekly occurrences using calendar dates (not 24-hour durations), preserving DST.

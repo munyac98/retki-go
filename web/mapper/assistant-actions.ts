@@ -1,9 +1,12 @@
 import {
-  RouteEditor, lineDistanceMeters, routeOffsetAnchor,
+  RouteEditor, lineDistanceMeters, routeOffsetAnchor, nearestRouteAnchor,
   type RouteDocument, type RouteEditorCommand, type RouteLineStyle,
 } from '@the-mapper/engine';
 import { circuitLaps, circuitSections, circuitPlan } from './circuit';
 
+export type ResolvedPlace = { id:string; label:string; longitude:number; latitude:number };
+export type ResolvedPlaces = Readonly<Record<number,ResolvedPlace>>;
+export const isPlaceChange = (change: AssistantChange) => ['route.finishAt','route.via'].includes(change.type);
 export type AssistantChange = { type: string; target?: string; values: Record<string, unknown> };
 export type AssistantProposal = { message: string; changes: AssistantChange[]; question?: string; deferred?: string[] };
 export type AssistantTurn = { request: string; response: string };
@@ -54,7 +57,7 @@ export function assistantRouteContext(doc: RouteDocument) {
 
 // Compile the small public capability set into existing editor commands. No model-supplied
 // engine commands, selectors, coordinates, extension data, or executable code are accepted.
-export function compileAssistantChanges(doc: RouteDocument, changes: AssistantChange[]): RouteEditorCommand[] {
+export function compileAssistantChanges(doc: RouteDocument, changes: AssistantChange[], places: ResolvedPlaces = {}): RouteEditorCommand[] {
   if (!Array.isArray(changes) || changes.length === 0 || changes.length > 12) throw new Error('No supported changes were proposed.');
   const commands: RouteEditorCommand[] = [];
   let geometry = false, annotations = false, duplicate = false;
@@ -65,7 +68,7 @@ export function compileAssistantChanges(doc: RouteDocument, changes: AssistantCh
     if (!result) throw new Error('Wait for routing to finish before placing a stop or section.');
     return result;
   }
-  for (const change of changes) {
+  for (const [index,change] of changes.entries()) {
     const v = change.values;
     if (!v || typeof v !== 'object') throw new Error('Invalid edit details.');
     const target = change.target;
@@ -134,17 +137,36 @@ export function compileAssistantChanges(doc: RouteDocument, changes: AssistantCh
         }
         break;
       }
+      case 'route.finishAt': case 'route.via': {
+        geometry = true;
+        if (doc.geometryLocked || doc.waypoints.length < 2 || !doc.segments.length) throw new Error('Select an editable route with a start and finish first.');
+        const place = places[index];
+        if (!place || !bounded(place.longitude,-180,180) || !bounded(place.latitude,-90,90) || !place.id || !place.label) throw new Error('Choose a place from the search results before applying.');
+        const coordinate = {longitude:place.longitude,latitude:place.latitude};
+        if (change.type === 'route.finishAt') {
+          if (doc.closed && !circuitSections(doc).length && circuitLaps(doc)>1) throw new Error('This route repeats the whole loop. Convert it to a circuit section before moving the finish.');
+          if (doc.closed) commands.push({type:'route.openLoop'});
+          commands.push({type:'waypoint.move',waypointId:doc.waypoints.at(-1)!.id,coordinate});
+        } else {
+          if (doc.waypoints.length >= 50) throw new Error('This route already has 50 stops. Remove one before adding a place.');
+          const position = v.atKm !== undefined ? anchor(v.atKm) : nearestRouteAnchor(doc,coordinate);
+          if (!position) throw new Error('Wait for routing to finish before inserting a place.');
+          commands.push({type:'waypoint.insert',segmentId:position.segmentId,coordinate,name:place.label.slice(0,100)});
+        }
+        break;
+      }
       case 'route.reverse': case 'route.closeLoop': case 'route.openLoop':
         if (doc.geometryLocked || doc.waypoints.length < 2) throw new Error('This route cannot be reshaped yet.');
         geometry = true; commands.push({type:change.type}); break;
       default: throw new Error('That edit is not supported by this experiment.');
     }
   }
+  if (changes.some(isPlaceChange) && changes.filter(c => isPlaceChange(c) || ['route.reverse','route.closeLoop','route.openLoop'].includes(c.type)).length > 1) throw new Error('Update one route destination at a time, then change its direction or close the loop.');
   if (geometry && annotations) throw new Error('Change the route shape first, then add sections or stops.');
   if (duplicate && changes.at(-1)?.type !== 'variant.duplicate') throw new Error('Duplicate the variant as the last step, then edit its copy.');
   // executeAll is atomic; dry-run first for useful errors without changing the real editor.
   const checked = new RouteEditor(doc).executeAll(commands);
-  if (changes.some(c => c.type === 'circuit.laps')) {
+  if (changes.some(c => c.type === 'circuit.laps' || isPlaceChange(c))) {
     if (changes.some(c => c.type === 'route.reverse' || c.type === 'route.openLoop')) throw new Error('Change the route direction first, then adjust circuit laps.');
     // A new closing leg arrives asynchronously from the routing engine. Existing
     // circuits can be checked immediately; a new whole-route loop is checked on save.
@@ -160,7 +182,8 @@ const names: Record<string,string> = {
   'section.add':'Add section', 'section.update':'Update section', 'marker.add':'Add stop',
   'marker.update':'Update stop', 'circuit.laps':'Circuit laps', 'route.reverse':'Reverse route', 'route.closeLoop':'Close loop', 'route.openLoop':'Open loop',
 };
-export function describeAssistantChange(change: AssistantChange, doc: RouteDocument) {
+export function describeAssistantChange(change: AssistantChange, doc: RouteDocument, place?: ResolvedPlace) {
+  if (isPlaceChange(change)) return `${change.type === 'route.finishAt' ? 'Move finish to' : 'Route through'} ${place?.label || String(change.values.query)}`;
   const items = [...(doc.variants || []),...doc.sections,...doc.markers,...circuitSections(doc)];
   const target = change.target ? items.find(item => item.id === change.target) : undefined;
   const label = target && ('name' in target ? target.name : 'label' in target ? target.label : undefined);
