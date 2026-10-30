@@ -108,8 +108,8 @@
       if (request.signal.aborted || pending !== request) return;
       if (!response.ok) throw new Error(result.error || 'Couldn’t prepare these changes.');
       if (snapshot() !== state) throw new Error('The form changed. Ask again with the current details.');
-      conversation = [...conversation,{request:requestText,response:result.message}].slice(-4);
-      show(result.message);
+      conversation = [...conversation,{request:requestText,response:[result.message,result.question,...(result.deferred || [])].filter(Boolean).join(' ').slice(0,600)}].slice(-4);
+      show([result.message,result.question].filter(Boolean).join(' '));
       if (!result.changes?.length) {
         awaitingAnswer = true;
         promptLabel.textContent = 'Your answer';

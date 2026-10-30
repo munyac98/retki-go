@@ -1346,6 +1346,15 @@ function kt(e) {
 		activeVariantId: e.activeVariantId || "",
 		distanceKm: wt(e),
 		closed: e.closed,
+		circuits: l(e).length ? l(e).map((e) => ({
+			id: e.id,
+			name: e.name || "Circuit",
+			laps: e.laps
+		})) : [{
+			id: "whole-route",
+			name: "Whole route",
+			laps: o(e)
+		}],
 		style: Object.fromEntries(Object.entries(e.style).filter(([e, t]) => ["color", "casingColor"].includes(e) ? Et(t) : e === "width" ? Tt(t, 0, 30) : e === "opacity" && Tt(t, 0, 1))),
 		labels: e.labels || {},
 		variants: (e.variants || []).slice(0, 60).map((e) => ({
@@ -1376,35 +1385,35 @@ function At(e, t) {
 		return n;
 	}
 	for (let o of t) {
-		let t = o.values;
-		if (!t || typeof t != "object") throw Error("Invalid edit details.");
-		let c = o.target, l = !c || c === e.activeVariantId;
+		let c = o.values;
+		if (!c || typeof c != "object") throw Error("Invalid edit details.");
+		let u = o.target, d = !u || u === e.activeVariantId;
 		switch (o.type) {
 			case "route.rename":
 				n.push({
 					type: "route.rename",
-					name: Dt(t.name)
+					name: Dt(c.name)
 				});
 				break;
 			case "route.style":
-				if (l) n.push({
+				if (d) n.push({
 					type: "route.style.update",
-					style: Ot(t)
+					style: Ot(c)
 				});
 				else {
-					if (!e.variants?.some((e) => e.id === c)) throw Error("That variant is no longer available.");
+					if (!e.variants?.some((e) => e.id === u)) throw Error("That variant is no longer available.");
 					n.push({
 						type: "variant.update",
-						variantId: c,
-						style: Ot(t)
+						variantId: u,
+						style: Ot(c)
 					});
 				}
 				break;
 			case "route.labels": {
 				let e = {};
-				for (let n of ["routeName", "sectionNames"]) if (t[n] !== void 0) {
-					if (typeof t[n] != "boolean") throw Error("Invalid label setting.");
-					e[n] = t[n];
+				for (let t of ["routeName", "sectionNames"]) if (c[t] !== void 0) {
+					if (typeof c[t] != "boolean") throw Error("Invalid label setting.");
+					e[t] = c[t];
 				}
 				n.push({
 					type: "route.labels.update",
@@ -1413,67 +1422,98 @@ function At(e, t) {
 				break;
 			}
 			case "variant.rename":
-				if (!c || !e.variants?.some((e) => e.id === c)) throw Error("That variant is no longer available.");
+				if (!u || !e.variants?.some((e) => e.id === u)) throw Error("That variant is no longer available.");
 				n.push({
 					type: "variant.update",
-					variantId: c,
-					name: Dt(t.name)
+					variantId: u,
+					name: Dt(c.name)
 				});
 				break;
 			case "variant.duplicate":
 				if (a || e.geometryLocked || e.segments.length === 0) throw Error("Select a completed, editable route to duplicate.");
-				if (a = !0, i = !0, t.color !== void 0 && !Et(t.color)) throw Error("Invalid duplicate color.");
+				if (a = !0, i = !0, c.color !== void 0 && !Et(c.color)) throw Error("Invalid duplicate color.");
 				n.push({
 					type: "variant.add",
-					name: Dt(t.name),
-					...t.color ? { color: t.color } : {}
+					name: Dt(c.name),
+					...c.color ? { color: c.color } : {}
 				});
 				break;
 			case "section.add": {
-				if (i = !0, typeof t.fromKm != "number" || typeof t.toKm != "number" || t.toKm <= t.fromKm) throw Error("Choose an increasing section range.");
-				let r = t.annotationTypeId;
-				if (r !== void 0 && !e.annotationTypes.some((e) => e.id === r)) throw Error("That section type is no longer available.");
+				if (i = !0, typeof c.fromKm != "number" || typeof c.toKm != "number" || c.toKm <= c.fromKm) throw Error("Choose an increasing section range.");
+				let t = c.annotationTypeId;
+				if (t !== void 0 && !e.annotationTypes.some((e) => e.id === t)) throw Error("That section type is no longer available.");
 				n.push({
 					type: "section.addRange",
-					start: s(t.fromKm),
-					end: s(t.toKm),
-					name: Dt(t.name),
-					style: Ot(t),
-					...r ? { annotationTypeId: r } : {}
+					start: s(c.fromKm),
+					end: s(c.toKm),
+					name: Dt(c.name),
+					style: Ot(c),
+					...t ? { annotationTypeId: t } : {}
 				});
 				break;
 			}
 			case "section.update":
-				if (i = !0, !c || !e.sections.some((e) => e.id === c)) throw Error("That section is no longer available.");
-				if (t.annotationTypeId !== void 0 && !e.annotationTypes.some((e) => e.id === t.annotationTypeId)) throw Error("That section type is no longer available.");
+				if (i = !0, !u || !e.sections.some((e) => e.id === u)) throw Error("That section is no longer available.");
+				if (c.annotationTypeId !== void 0 && !e.annotationTypes.some((e) => e.id === c.annotationTypeId)) throw Error("That section type is no longer available.");
 				n.push({
 					type: "section.update",
-					sectionId: c,
+					sectionId: u,
 					applyTo: "active",
-					style: Ot(t),
-					...t.name === void 0 ? {} : { name: Dt(t.name) },
-					...t.annotationTypeId === void 0 ? {} : { annotationTypeId: t.annotationTypeId }
+					style: Ot(c),
+					...c.name === void 0 ? {} : { name: Dt(c.name) },
+					...c.annotationTypeId === void 0 ? {} : { annotationTypeId: c.annotationTypeId }
 				});
 				break;
 			case "marker.add":
-				if (i = !0, typeof t.kind != "string" || !Ct.has(t.kind)) throw Error("Choose a supported stop type.");
+				if (i = !0, typeof c.kind != "string" || !Ct.has(c.kind)) throw Error("Choose a supported stop type.");
 				n.push({
 					type: "marker.add",
-					anchor: s(t.atKm),
-					kind: t.kind,
-					label: Dt(t.label)
+					anchor: s(c.atKm),
+					kind: c.kind,
+					label: Dt(c.label)
 				});
 				break;
 			case "marker.update":
-				if (i = !0, !c || !e.markers.some((e) => e.id === c)) throw Error("That stop is no longer available.");
-				if (t.kind !== void 0 && (typeof t.kind != "string" || !Ct.has(t.kind))) throw Error("Choose a supported stop type.");
+				if (i = !0, !u || !e.markers.some((e) => e.id === u)) throw Error("That stop is no longer available.");
+				if (c.kind !== void 0 && (typeof c.kind != "string" || !Ct.has(c.kind))) throw Error("Choose a supported stop type.");
 				n.push({
 					type: "marker.update",
-					markerId: c,
-					...t.label === void 0 ? {} : { label: Dt(t.label) },
-					...t.kind === void 0 ? {} : { kind: t.kind }
+					markerId: u,
+					...c.label === void 0 ? {} : { label: Dt(c.label) },
+					...c.kind === void 0 ? {} : { kind: c.kind }
 				});
 				break;
+			case "circuit.laps": {
+				if (!Number.isInteger(c.laps) || !Tt(c.laps, u === "whole-route" ? 1 : 2, 50)) throw Error("Choose 1–50 whole-route laps or 2–50 circuit laps.");
+				let r = e.activeVariantId || "primary";
+				if (u === "whole-route") {
+					if (l(e).length) throw Error("This route uses individual circuits. Choose one of those to update.");
+					if (!e.closed && !t.some((e) => e.type === "route.closeLoop")) throw Error("Include “finish at the start” to close this route before repeating it.");
+					n.push({
+						type: "route.extension.set",
+						pluginId: "retki.circuit",
+						value: {
+							...e.extensions?.["retki.circuit"] || {},
+							[r]: c.laps
+						}
+					});
+				} else {
+					if (!l(e).some((e) => e.id === u)) throw Error("That circuit is no longer available.");
+					let t = n.findLast((e) => e.type === "route.extension.set" && e.pluginId === "retki.circuitSections"), i = t?.type === "route.extension.set" ? t.value?.[r] : l(e);
+					n.push({
+						type: "route.extension.set",
+						pluginId: "retki.circuitSections",
+						value: {
+							...e.extensions?.["retki.circuitSections"] || {},
+							[r]: (i || []).map((e) => e.id === u ? {
+								...e,
+								laps: c.laps
+							} : e)
+						}
+					});
+				}
+				break;
+			}
 			case "route.reverse":
 			case "route.closeLoop":
 			case "route.openLoop":
@@ -1485,7 +1525,12 @@ function At(e, t) {
 	}
 	if (r && i) throw Error("Change the route shape first, then add sections or stops.");
 	if (a && t.at(-1)?.type !== "variant.duplicate") throw Error("Duplicate the variant as the last step, then edit its copy.");
-	return new ke(e).executeAll(n), n;
+	let c = new ke(e).executeAll(n);
+	if (t.some((e) => e.type === "circuit.laps")) {
+		if (t.some((e) => e.type === "route.reverse" || e.type === "route.openLoop")) throw Error("Change the route direction first, then adjust circuit laps.");
+		(e.closed || !t.some((e) => e.type === "route.closeLoop") || l(c).length) && u(c);
+	}
+	return n;
 }
 var jt = {
 	"route.rename": "Rename route",
@@ -1497,6 +1542,7 @@ var jt = {
 	"section.update": "Update section",
 	"marker.add": "Add stop",
 	"marker.update": "Update stop",
+	"circuit.laps": "Circuit laps",
 	"route.reverse": "Reverse route",
 	"route.closeLoop": "Close loop",
 	"route.openLoop": "Open loop"
@@ -1505,63 +1551,85 @@ function Mt(e, t) {
 	let n = [
 		...t.variants || [],
 		...t.sections,
-		...t.markers
-	], r = e.target ? n.find((t) => t.id === e.target) : void 0, i = r && ("name" in r ? r.name : "label" in r ? r.label : void 0), a = Object.entries(e.values).map(([e, n]) => e === "annotationTypeId" ? t.annotationTypes.find((e) => e.id === n)?.label || "Section type" : `${e.replace(/([A-Z])/g, " $1").toLowerCase()}: ${String(n)}`);
+		...t.markers,
+		...l(t)
+	], r = e.target ? n.find((t) => t.id === e.target) : void 0, i = r && ("name" in r ? r.name : "label" in r ? r.label : void 0);
+	if (e.type === "circuit.laps") {
+		let n = e.target === "whole-route" ? o(t) : l(t).find((t) => t.id === e.target)?.laps;
+		return `${i || "Whole route"}: ${n} → ${e.values.laps} total laps`;
+	}
+	if (e.type === "route.closeLoop") return "Finish at the start · route the return leg along roads";
+	let a = Object.entries(e.values).map(([e, n]) => e === "annotationTypeId" ? t.annotationTypes.find((e) => e.id === n)?.label || "Section type" : `${e.replace(/([A-Z])/g, " $1").toLowerCase()}: ${String(n)}`);
 	return `${jt[e.type] || e.type}${i ? ` · ${i}` : ""}${a.length ? ` — ${a.join(", ")}` : ""}`;
 }
 //#endregion
 //#region web/mapper/RouteAssistant.tsx
 function Nt() {
-	let e = Ue(I), [t, n] = (0, N.useState)(""), [r, i] = (0, N.useState)(!1), [a, o] = (0, N.useState)(""), [s, c] = (0, N.useState)(!1), [l, u] = (0, N.useState)(null), d = (0, N.useRef)(null), f = (0, N.useRef)([]), p = (0, N.useRef)(e);
+	let e = Ue(I), [t, n] = (0, N.useState)(""), [r, i] = (0, N.useState)(!1), [a, o] = (0, N.useState)(""), [s, c] = (0, N.useState)(""), [l, u] = (0, N.useState)([]), [d, f] = (0, N.useState)(!1), [p, m] = (0, N.useState)(null), h = (0, N.useRef)(null), g = (0, N.useRef)([]), _ = (0, N.useRef)(e);
 	(0, N.useEffect)(() => {
-		p.current !== e && ((d.current || l) && (d.current?.abort(), d.current = null, i(!1), u(null), o("The route changed. Review a fresh draft before applying.")), p.current = e);
-	}, [e, l]), (0, N.useEffect)(() => () => d.current?.abort(), []);
-	function m() {
-		d.current?.abort(), d.current = null, i(!1), u(null);
+		_.current !== e && ((h.current || p) && (h.current?.abort(), h.current = null, i(!1), m(null), o("The route changed. Review a fresh draft before applying.")), _.current.activeVariantId !== e.activeVariantId && (g.current = [], c(""), u([])), _.current = e);
+	}, [e, p]), (0, N.useEffect)(() => () => h.current?.abort(), []);
+	function v() {
+		h.current?.abort(), h.current = null, i(!1);
 	}
-	async function h() {
+	function y() {
+		if (p) try {
+			if (I.document !== p.document) throw Error("The route changed. Review a fresh draft before applying.");
+			let e = At(I.document, p.proposal.changes), t = p.proposal.changes.map((e) => Mt(e, p.document));
+			m(null), I.executeAll(e);
+			let r = !!s || l.length > 0;
+			if (r) {
+				let e = g.current.at(-1);
+				e && (e.response = `Applied: ${t.join("; ")}. Still pending: ${s || l.join("; ")}`.slice(0, 600));
+			} else g.current = [];
+			o(r ? "Ready changes applied. Unresolved items remain below. Undo reverses these edits; Save route keeps them." : "Changes applied. Undo reverses the whole request; Save route keeps it."), f(!1), n("");
+		} catch (e) {
+			m(null), f(!0), o(e instanceof Error ? e.message : "Couldn’t apply this draft.");
+		}
+	}
+	async function b() {
 		if (!t.trim()) return;
-		m();
-		let e = new AbortController(), n = I.document, r = t.trim();
-		d.current = e, i(!0), c(!1), o("Preparing a draft…");
+		if (p && /^(yes|yes please|apply|apply it|do it|go ahead)[.!]?$/i.test(t.trim())) {
+			y();
+			return;
+		}
+		v(), m(null);
+		let e = new AbortController(), r = I.document, a = t.trim();
+		h.current = e, i(!0), f(!1), o("Preparing changes…");
 		try {
 			let t = await fetch(F.dataset.assistantUrl, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				signal: e.signal,
 				body: JSON.stringify({
-					prompt: r,
+					prompt: a,
 					context: {
 						scope: "route",
 						timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-						route: kt(n),
-						conversation: f.current
+						route: kt(r),
+						conversation: g.current
 					}
 				})
 			}), i = await t.json();
-			if (e.signal.aborted || d.current !== e) return;
+			if (e.signal.aborted || h.current !== e) return;
 			if (!t.ok) throw Error(i.error || "Couldn’t prepare those changes.");
-			if (I.document !== n) throw Error("The route changed. Ask again for the current route.");
-			o(i.message), f.current = [...f.current, {
-				request: r,
-				response: i.message
-			}].slice(-4), i.changes?.length && (At(n, i.changes), u({
+			if (I.document !== r) throw Error("The route changed. Ask again for the current route.");
+			let s = i.question || (i.changes?.length ? "" : i.message);
+			o(s === i.message ? "" : i.message), c(s), u(i.deferred || []), g.current = [...g.current, {
+				request: a,
+				response: [
+					i.message,
+					i.question,
+					...i.deferred || []
+				].filter(Boolean).join(" ").slice(0, 600)
+			}].slice(-4), i.changes?.length && (At(r, i.changes), m({
 				proposal: i,
-				document: n
-			}));
+				document: r
+			})), s && n("");
 		} catch (t) {
-			e.signal.aborted || (c(!0), o(t instanceof Error ? t.message : "Couldn’t prepare those changes."));
+			e.signal.aborted || (f(!0), o(t instanceof Error ? t.message : "Couldn’t prepare those changes."));
 		} finally {
-			d.current === e && (d.current = null, i(!1));
-		}
-	}
-	function g() {
-		if (l) try {
-			if (I.document !== l.document) throw Error("The route changed. Review a fresh draft before applying.");
-			let e = At(I.document, l.proposal.changes);
-			u(null), I.executeAll(e), f.current = [], o("Draft applied. Undo reverses the whole request; Save route keeps it."), c(!1);
-		} catch (e) {
-			u(null), c(!0), o(e instanceof Error ? e.message : "Couldn’t apply this draft.");
+			h.current === e && (h.current = null, i(!1));
 		}
 	}
 	return /* @__PURE__ */ (0, P.jsxs)("details", {
@@ -1569,23 +1637,56 @@ function Nt() {
 		children: [/* @__PURE__ */ (0, P.jsx)("summary", { children: "Try AI · Edit this route" }), /* @__PURE__ */ (0, P.jsxs)("div", {
 			className: "control-body assistant-panel__body",
 			children: [
+				a && /* @__PURE__ */ (0, P.jsx)("p", {
+					role: d ? "alert" : "status",
+					children: a
+				}),
+				p && /* @__PURE__ */ (0, P.jsxs)("div", {
+					className: "assistant-review",
+					children: [
+						/* @__PURE__ */ (0, P.jsx)("h3", { children: s || l.length ? "Ready to apply" : "Proposed changes" }),
+						/* @__PURE__ */ (0, P.jsx)("ul", { children: p.proposal.changes.map((e, t) => /* @__PURE__ */ (0, P.jsx)("li", { children: Mt(e, p.document) }, t)) }),
+						/* @__PURE__ */ (0, P.jsxs)("div", {
+							className: "assistant-actions",
+							children: [/* @__PURE__ */ (0, P.jsx)("button", {
+								type: "button",
+								onClick: y,
+								children: s || l.length ? "Apply ready changes" : "Apply changes"
+							}), /* @__PURE__ */ (0, P.jsx)("button", {
+								type: "button",
+								onClick: () => {
+									m(null), o("Proposal discarded.");
+								},
+								children: "Discard"
+							})]
+						})
+					]
+				}),
+				l.length > 0 && /* @__PURE__ */ (0, P.jsxs)("div", {
+					className: "assistant-review",
+					children: [/* @__PURE__ */ (0, P.jsx)("h3", { children: "Still to resolve" }), /* @__PURE__ */ (0, P.jsx)("ul", { children: l.map((e, t) => /* @__PURE__ */ (0, P.jsx)("li", { children: e }, t)) })]
+				}),
+				s && /* @__PURE__ */ (0, P.jsx)("p", {
+					className: "assistant-question",
+					children: s
+				}),
 				/* @__PURE__ */ (0, P.jsx)("label", {
 					htmlFor: "assistant-route-prompt",
-					children: "What would you like to change?"
+					children: s ? "Your answer" : "What would you like to change?"
 				}),
 				/* @__PURE__ */ (0, P.jsx)("textarea", {
 					id: "assistant-route-prompt",
 					rows: 3,
 					maxLength: 2e3,
 					value: t,
-					placeholder: "Rename this option Easy loop, make it green, and add a regroup at 10 km.",
+					placeholder: s ? "Answer here, or accept the ready changes above." : "Make it red, change the circuit to 10 laps, and finish where I started.",
 					onChange: (e) => {
-						m(), n(e.target.value), o("");
+						v(), n(e.target.value), !s && !p && o("");
 					}
 				}),
 				/* @__PURE__ */ (0, P.jsx)("p", {
 					className: "field-help",
-					children: "Names, variants, appearance, sections, stops and loop direction. Review each draft before applying."
+					children: "Review and apply here. Undo reverses the edits; Save route keeps them."
 				}),
 				/* @__PURE__ */ (0, P.jsxs)("div", {
 					className: "assistant-actions",
@@ -1593,47 +1694,22 @@ function Nt() {
 						/* @__PURE__ */ (0, P.jsx)("button", {
 							type: "button",
 							disabled: r || !t.trim(),
-							onClick: () => void h(),
-							children: r ? "Thinking…" : "Review changes"
+							onClick: () => void b(),
+							children: r ? "Thinking…" : s ? "Continue" : "Review changes"
 						}),
 						r && /* @__PURE__ */ (0, P.jsx)("button", {
 							type: "button",
 							onClick: () => {
-								m(), o("Cancelled. Nothing changed.");
+								v(), o("Cancelled. Nothing changed.");
 							},
 							children: "Cancel"
 						}),
 						/* @__PURE__ */ (0, P.jsx)("button", {
 							type: "button",
 							onClick: () => {
-								m(), f.current = [], n(""), o("");
+								v(), m(null), g.current = [], n(""), o(""), c(""), u([]);
 							},
 							children: "New request"
-						})
-					]
-				}),
-				a && /* @__PURE__ */ (0, P.jsx)("p", {
-					role: s ? "alert" : "status",
-					children: a
-				}),
-				l && /* @__PURE__ */ (0, P.jsxs)("div", {
-					className: "assistant-review",
-					children: [
-						/* @__PURE__ */ (0, P.jsx)("h3", { children: "Proposed changes" }),
-						/* @__PURE__ */ (0, P.jsx)("ul", { children: l.proposal.changes.map((e, t) => /* @__PURE__ */ (0, P.jsx)("li", { children: Mt(e, l.document) }, t)) }),
-						/* @__PURE__ */ (0, P.jsxs)("div", {
-							className: "assistant-actions",
-							children: [/* @__PURE__ */ (0, P.jsx)("button", {
-								type: "button",
-								onClick: g,
-								children: "Apply draft"
-							}), /* @__PURE__ */ (0, P.jsx)("button", {
-								type: "button",
-								onClick: () => {
-									u(null), o("Draft discarded.");
-								},
-								children: "Discard"
-							})]
 						})
 					]
 				})

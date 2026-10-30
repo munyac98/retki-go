@@ -104,6 +104,19 @@ func validAssistantContext(ctx assistant.Context) bool {
 		return false
 	}
 	r := ctx.Route
+	if len(r.Circuits) > 8 {
+		return false
+	}
+	circuitIDs := map[string]bool{}
+	for _, circuit := range r.Circuits {
+		if circuit.ID == "" || len(circuit.ID) > 100 || len(circuit.Name) > 150 || circuit.Laps < 1 || circuit.Laps > 50 || circuitIDs[circuit.ID] {
+			return false
+		}
+		if circuit.ID != "whole-route" && circuit.Laps < 2 {
+			return false
+		}
+		circuitIDs[circuit.ID] = true
+	}
 	for key, value := range r.Style {
 		switch key {
 		case "color", "casingColor":
@@ -209,8 +222,13 @@ func validFormField(name string, raw json.RawMessage) bool {
 }
 
 func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
-	if strings.TrimSpace(p.Message) == "" || len(p.Message) > 600 || len(p.Changes) > 12 {
+	if strings.TrimSpace(p.Message) == "" || len(p.Message) > 600 || len(p.Changes) > 12 || len(p.Question) > 300 || len(p.Deferred) > 6 {
 		return false
+	}
+	for _, part := range p.Deferred {
+		if strings.TrimSpace(part) == "" || len(part) > 200 {
+			return false
+		}
 	}
 	geometry, annotations, duplicates := false, false, 0
 	for _, change := range p.Changes {
@@ -329,6 +347,17 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 			if !entityExists(r.Markers, change.Target) {
 				return false
 			}
+		case "circuit.laps":
+			keys = "laps"
+			found := false
+			for _, circuit := range r.Circuits {
+				if circuit.ID == change.Target {
+					found = true
+				}
+			}
+			if !found {
+				return false
+			}
 		case "route.reverse", "route.closeLoop", "route.openLoop":
 			geometry = true
 			if change.Target != "" || len(change.Values) != 0 {
@@ -352,6 +381,15 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 				}
 			case "color", "casingColor":
 				if !hexField(v) {
+					return false
+				}
+			case "laps":
+				min := 2.
+				if change.Target == "whole-route" {
+					min = 1
+				}
+				var count int
+				if !numberField(v, min, 50) || json.Unmarshal(v, &count) != nil {
 					return false
 				}
 			case "width":
@@ -390,6 +428,8 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 			required = "name fromKm toKm"
 		case "marker.add":
 			required = "label kind atKm"
+		case "circuit.laps":
+			required = "laps"
 		}
 		for _, k := range strings.Fields(required) {
 			if _, ok := change.Values[k]; !ok {

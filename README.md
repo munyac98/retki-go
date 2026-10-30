@@ -61,9 +61,11 @@ creates exactly six dates after confirmation.
 
 Supported: ride details, new or edited dates/repeats, route assignment, route and
 variant names, variant copies, line appearance, map labels, sections by kilometre,
-stops by kilometre, reversal and loop closure. Admin changes target forms on the
+stops by kilometre, existing circuit lap counts, reversal and loop closure. Admin changes target forms on the
 current page; open the date or repeat editor to change an existing entry.
-Route changes apply together and undo together. Drafts expire if the underlying
+Route changes apply together and undo together. Partially resolved route requests
+show **Apply ready changes** alongside the remaining question; accepting a visible
+proposal (including typing “yes”) uses no additional Claude call. Drafts expire if the underlying
 form or route changes. Deletion, publishing, visibility, accounts, arbitrary road
 planning and automatic terrain claims are outside the experiment.
 

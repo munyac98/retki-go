@@ -53,8 +53,10 @@ func schemaFor(ctx Context) json.RawMessage {
 	raw, _ := json.Marshal(map[string]any{
 		"type": "object", "additionalProperties": false, "required": []string{"message", "changes"},
 		"properties": map[string]any{
-			"message": map[string]any{"type": "string", "maxLength": 600},
-			"changes": map[string]any{"type": "array", "maxItems": 1, "items": map[string]any{"anyOf": variants}},
+			"message":  map[string]any{"type": "string", "maxLength": 600},
+			"question": map[string]any{"type": "string", "maxLength": 300},
+			"deferred": map[string]any{"type": "array", "maxItems": 6, "items": map[string]any{"type": "string", "maxLength": 200}},
+			"changes":  map[string]any{"type": "array", "maxItems": 1, "items": map[string]any{"anyOf": variants}},
 		},
 	})
 	return raw

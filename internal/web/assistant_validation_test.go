@@ -91,3 +91,28 @@ func TestNewRepeatDefaultsAndCountsUseInclusiveCalendarDates(t *testing.T) {
 		t.Fatal("existing repeats must not acquire an implicit date range")
 	}
 }
+
+func TestRouteAssistantOffersReadyEditsAndKnowsCircuitCounts(t *testing.T) {
+	ctx := assistant.Context{Scope: "route", Route: &assistant.RouteContext{DistanceKM: 50, Circuits: []assistant.CircuitContext{{ID: "loop", Name: "Park loop", Laps: 5}}}}
+	p := assistant.Proposal{Message: "Crimson line and return to the start.", Question: "Which circuit should use 10 laps?", Deferred: []string{"Circuit count needs a target."}, Changes: []assistant.Change{{Type: "route.style", Values: actionValues(`{"color":"#b91c1c"}`)}, {Type: "route.closeLoop", Values: actionValues(`{}`)}}}
+	if !validAssistantContext(ctx) || !validProposal(p, ctx) {
+		t.Fatal("independent ready edits must be reviewable while a question remains")
+	}
+	p.Question = ""
+	p.Deferred = nil
+	p.Changes = append(p.Changes, assistant.Change{Type: "circuit.laps", Target: "loop", Values: actionValues(`{"laps":10}`)})
+	if !validProposal(p, ctx) {
+		t.Fatal("known circuit count can accompany close-loop and style")
+	}
+	for _, invalid := range []string{`{"laps":0}`, `{"laps":51}`, `{"laps":2.5}`, `{"laps":null}`} {
+		p.Changes[2].Values = actionValues(invalid)
+		if validProposal(p, ctx) {
+			t.Fatal("invalid lap count accepted")
+		}
+	}
+	p.Changes[2].Values = actionValues(`{"laps":10}`)
+	p.Changes[2].Target = "missing"
+	if validProposal(p, ctx) {
+		t.Fatal("unknown circuit must not be guessed")
+	}
+}

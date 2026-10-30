@@ -2,9 +2,10 @@ import {
   RouteEditor, lineDistanceMeters, routeOffsetAnchor,
   type RouteDocument, type RouteEditorCommand, type RouteLineStyle,
 } from '@the-mapper/engine';
+import { circuitLaps, circuitSections, circuitPlan } from './circuit';
 
 export type AssistantChange = { type: string; target?: string; values: Record<string, unknown> };
-export type AssistantProposal = { message: string; changes: AssistantChange[] };
+export type AssistantProposal = { message: string; changes: AssistantChange[]; question?: string; deferred?: string[] };
 export type AssistantTurn = { request: string; response: string };
 
 const kinds = new Set(['regroup','cafe','water','food','viewpoint','photo','repair','first-aid','toilets','hazard','parking','lodging']);
@@ -38,6 +39,9 @@ export function assistantRouteContext(doc: RouteDocument) {
     activeVariantId: doc.activeVariantId || '',
     distanceKm: baseDistanceKM(doc),
     closed: doc.closed,
+    circuits: circuitSections(doc).length
+      ? circuitSections(doc).map(c => ({id:c.id,name:c.name || 'Circuit',laps:c.laps}))
+      : [{id:'whole-route',name:'Whole route',laps:circuitLaps(doc)}],
     style: Object.fromEntries(Object.entries(doc.style).filter(([key,value]) =>
       ['color','casingColor'].includes(key) ? hex(value) : key === 'width' ? bounded(value,0,30) : key === 'opacity' && bounded(value,0,1))),
     labels: doc.labels || {},
@@ -115,6 +119,21 @@ export function compileAssistantChanges(doc: RouteDocument, changes: AssistantCh
         if (!target || !doc.markers.some(m => m.id === target)) throw new Error('That stop is no longer available.');
         if (v.kind !== undefined && (typeof v.kind !== 'string' || !kinds.has(v.kind))) throw new Error('Choose a supported stop type.');
         commands.push({type:'marker.update',markerId:target,...(v.label !== undefined ? {label:text(v.label)} : {}),...(v.kind !== undefined ? {kind:v.kind as string} : {})}); break;
+      case 'circuit.laps': {
+        if (!Number.isInteger(v.laps) || !bounded(v.laps,target === 'whole-route' ? 1 : 2,50)) throw new Error('Choose 1–50 whole-route laps or 2–50 circuit laps.');
+        const key = doc.activeVariantId || 'primary';
+        if (target === 'whole-route') {
+          if (circuitSections(doc).length) throw new Error('This route uses individual circuits. Choose one of those to update.');
+          if (!doc.closed && !changes.some(c => c.type === 'route.closeLoop')) throw new Error('Include “finish at the start” to close this route before repeating it.');
+          commands.push({type:'route.extension.set',pluginId:'retki.circuit',value:{...(doc.extensions?.['retki.circuit'] || {}),[key]:v.laps}});
+        } else {
+          if (!circuitSections(doc).some(c => c.id === target)) throw new Error('That circuit is no longer available.');
+          const prior = commands.findLast(c => c.type === 'route.extension.set' && c.pluginId === 'retki.circuitSections');
+          const entries = prior?.type === 'route.extension.set' ? prior.value?.[key] as unknown as ReturnType<typeof circuitSections> : circuitSections(doc);
+          commands.push({type:'route.extension.set',pluginId:'retki.circuitSections',value:{...(doc.extensions?.['retki.circuitSections'] || {}),[key]:(entries || []).map(c => c.id === target ? {...c,laps:v.laps as number} : c)}});
+        }
+        break;
+      }
       case 'route.reverse': case 'route.closeLoop': case 'route.openLoop':
         if (doc.geometryLocked || doc.waypoints.length < 2) throw new Error('This route cannot be reshaped yet.');
         geometry = true; commands.push({type:change.type}); break;
@@ -124,7 +143,14 @@ export function compileAssistantChanges(doc: RouteDocument, changes: AssistantCh
   if (geometry && annotations) throw new Error('Change the route shape first, then add sections or stops.');
   if (duplicate && changes.at(-1)?.type !== 'variant.duplicate') throw new Error('Duplicate the variant as the last step, then edit its copy.');
   // executeAll is atomic; dry-run first for useful errors without changing the real editor.
-  new RouteEditor(doc).executeAll(commands);
+  const checked = new RouteEditor(doc).executeAll(commands);
+  if (changes.some(c => c.type === 'circuit.laps')) {
+    if (changes.some(c => c.type === 'route.reverse' || c.type === 'route.openLoop')) throw new Error('Change the route direction first, then adjust circuit laps.');
+    // A new closing leg arrives asynchronously from the routing engine. Existing
+    // circuits can be checked immediately; a new whole-route loop is checked on save.
+    const pendingWholeLoop = !doc.closed && changes.some(c => c.type === 'route.closeLoop') && !circuitSections(checked).length;
+    if (!pendingWholeLoop) circuitPlan(checked);
+  }
   return commands;
 }
 
@@ -132,12 +158,17 @@ const names: Record<string,string> = {
   'route.rename':'Rename route', 'route.style':'Line appearance', 'route.labels':'Map labels',
   'variant.rename':'Rename variant', 'variant.duplicate':'Duplicate current variant',
   'section.add':'Add section', 'section.update':'Update section', 'marker.add':'Add stop',
-  'marker.update':'Update stop', 'route.reverse':'Reverse route', 'route.closeLoop':'Close loop', 'route.openLoop':'Open loop',
+  'marker.update':'Update stop', 'circuit.laps':'Circuit laps', 'route.reverse':'Reverse route', 'route.closeLoop':'Close loop', 'route.openLoop':'Open loop',
 };
 export function describeAssistantChange(change: AssistantChange, doc: RouteDocument) {
-  const items = [...(doc.variants || []),...doc.sections,...doc.markers];
+  const items = [...(doc.variants || []),...doc.sections,...doc.markers,...circuitSections(doc)];
   const target = change.target ? items.find(item => item.id === change.target) : undefined;
   const label = target && ('name' in target ? target.name : 'label' in target ? target.label : undefined);
+  if (change.type === 'circuit.laps') {
+    const prior = change.target === 'whole-route' ? circuitLaps(doc) : circuitSections(doc).find(c => c.id === change.target)?.laps;
+    return `${label || 'Whole route'}: ${prior} → ${change.values.laps} total laps`;
+  }
+  if (change.type === 'route.closeLoop') return 'Finish at the start · route the return leg along roads';
   const details = Object.entries(change.values).map(([key,value]) => {
     if (key === 'annotationTypeId') return doc.annotationTypes.find(t => t.id === value)?.label || 'Section type';
     return `${key.replace(/([A-Z])/g,' $1').toLowerCase()}: ${String(value)}`;
