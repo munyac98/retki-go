@@ -52,7 +52,7 @@ func (h authHandlers) planRoute(w http.ResponseWriter, r *http.Request) {
 	}
 	candidates, err := h.routePlanner.PlanWithSources(r.Context(), input, sources)
 	if errors.Is(err, routes.ErrNoRoute) {
-		writeJSONError(w, 422, "No route matched the distance and stops together. Try a longer distance, a closer stop, or another start.")
+		writeJSONError(w, 422, "No suitable route matched the distance and stops. Try a longer distance or a different stop. For parks, choose a cycling entrance rather than the park centre.")
 		return
 	}
 	if err != nil {

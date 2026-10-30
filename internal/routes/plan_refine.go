@@ -3,7 +3,6 @@ package routes
 import (
 	"context"
 	"math"
-	"time"
 )
 
 // A café detour changes only the necessary middle portion of a preview. Routing
@@ -56,23 +55,7 @@ func (p *RoundTripPlanner) refineBase(ctx context.Context, base SnappedRoute, r 
 		}
 	}
 	waypoints = append(waypoints, after[0])
-	started := time.Now()
-	var detour SnappedRoute
-	var err error
-	if engine, ok := p.engine.(interface {
-		SnapPreferred(context.Context, []Point, string, string) (SnappedRoute, error)
-	}); ok {
-		detour, err = engine.SnapPreferred(ctx, waypoints, r.RideType, r.Preference)
-	} else if engine, ok := p.engine.(interface {
-		Snap(context.Context, []Point, string) (SnappedRoute, error)
-	}); ok {
-		detour, err = engine.Snap(ctx, waypoints, r.RideType)
-	} else {
-		return SnappedRoute{}, nil, ErrUnsupported
-	}
-	if p.observe != nil {
-		p.observe(ctx, "brouter-plan", r.RideType, len(waypoints), time.Since(started), err)
-	}
+	detour, err := p.routeVia(ctx, waypoints, r)
 	if err != nil {
 		return SnappedRoute{}, nil, err
 	}

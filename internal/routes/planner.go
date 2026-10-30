@@ -125,7 +125,11 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 	var candidates []PlannedRoute
 	add := func(route SnappedRoute, stops []PlanStop, source string) {
 		deviation := math.Abs(float64(route.DistanceM)-target) / target
-		if !validPlannedLoop(route, *r.Start) || deviation > .15 || repeatedRouteFraction(route.Points) > .35 {
+		maxRepetition := .35
+		if r.RideType == "road" {
+			maxRepetition = .2
+		}
+		if !validPlannedLoop(route, *r.Start) || deviation > .15 || repeatedRouteFraction(route.Points) > maxRepetition {
 			return
 		}
 		candidate := PlannedRoute{SnappedRoute: route, Stops: stops, SourceName: source, DeviationPercent: int(math.Round((float64(route.DistanceM) - target) / target * 100))}
@@ -139,7 +143,20 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 	constrained := len(r.Stops) > 0 || len(r.Prefix) > 0
 	// At most two saved seeds, never cached across owners or sent to Claude.
 	for _, source := range sources[:min(len(sources), 2)] {
-		route, stops, err := p.constrain(ctx, source.Route, r)
+		var route SnappedRoute
+		var stops []PlanStop
+		var err error
+		if r.RideType == "road" && !constrained {
+			// Stored geometry has no access tags. Re-route its anchors through
+			// the checked road profile instead of bypassing suitability checks.
+			points := make([]Point, 13)
+			for i := range points {
+				points[i] = pointAlong(source.Route.Points, float64(i)/12)
+			}
+			route, err = p.routeVia(ctx, points, r)
+		} else {
+			route, stops, err = p.constrain(ctx, source.Route, r)
+		}
 		if err == nil {
 			add(route, stops, source.Name)
 		}
@@ -157,6 +174,9 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 		add(route, stops, "")
 	}
 	attempts := 4
+	if r.RideType == "road" && !constrained {
+		attempts -= min(len(sources), 2)
+	}
 	if constrained {
 		attempts = max(1, 2-min(len(sources), 2))
 	}

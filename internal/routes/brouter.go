@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -16,6 +17,10 @@ type BRouter struct {
 	surfaceObserver func(SurfaceReport)
 	baseURL         string
 	client          *http.Client
+	strictPlanning  bool
+	profileMu       sync.Mutex
+	roadProfile     string
+	profileExpires  time.Time
 }
 
 const maxRoutingAttempts = 2
@@ -24,8 +29,14 @@ func NewBRouter(baseURL string, client *http.Client) *BRouter {
 	return &BRouter{baseURL: strings.TrimRight(baseURL, "?"), client: client}
 }
 
+func NewPlanningBRouter(baseURL string, client *http.Client) *BRouter {
+	router := NewBRouter(baseURL, client)
+	router.strictPlanning = true
+	return router
+}
+
 func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType string) (SnappedRoute, error) {
-	return router.snap(ctx, waypoints, rideType, nil, maxRoutingAttempts)
+	return router.snap(ctx, waypoints, rideType, nil, maxRoutingAttempts, false)
 }
 
 // RoundTrip uses BRouter’s native loop search, with no retry multiplication.
@@ -40,16 +51,20 @@ func (router *BRouter) RoundTripPreferred(ctx context.Context, start Point, radi
 		return SnappedRoute{}, ErrInvalidInput
 	}
 	extra := url.Values{"lonlats": {strconv.FormatFloat(start.Longitude, 'f', 6, 64) + "," + strconv.FormatFloat(start.Latitude, 'f', 6, 64) + ",r"}, "roundTripDistance": {strconv.Itoa(radius)}, "roundTripStartDirection": {strconv.Itoa(heading)}, "roundTripPoints": {"5"}}
-	if preference == "quiet" && rideType == "road" {
-		extra.Set("profile", "fastbike-verylowtraffic")
-	} else if preference == "quiet" {
-		extra.Set("profile:avoid_unsafe", "1")
+	for key, values := range planningProfileOptions(rideType, preference) {
+		extra[key] = values
 	}
-	extra.Set("profile:allow_steps", "0")
-	return router.snap(ctx, []Point{start}, rideType, extra, 1)
+	return router.snap(ctx, []Point{start}, rideType, extra, 1, rideType == "road")
 }
 
-func (router *BRouter) snap(ctx context.Context, waypoints []Point, rideType string, extra url.Values, attempts int) (SnappedRoute, error) {
+func (router *BRouter) snap(ctx context.Context, waypoints []Point, rideType string, extra url.Values, attempts int, checkRoad bool) (SnappedRoute, error) {
+	if checkRoad && router.strictPlanning {
+		profile, err := router.planningRoadProfile(ctx)
+		if err != nil {
+			return SnappedRoute{}, err
+		}
+		extra.Set("profile", profile)
+	}
 	endpoint, err := url.Parse(router.baseURL)
 	if err != nil {
 		return SnappedRoute{}, ErrUnavailable
@@ -130,6 +145,9 @@ func (router *BRouter) snap(ctx context.Context, waypoints []Point, rideType str
 	if len(payload.Features) == 0 || len(payload.Features[0].Geometry.Coordinates) < 2 || len(payload.Features[0].Geometry.Coordinates) > 10000 {
 		return SnappedRoute{}, ErrNoRoute
 	}
+	if checkRoad && unsuitableRoadTags(payload.Features[0].Properties.Messages) {
+		return SnappedRoute{}, ErrNoRoute
+	}
 	points := make([]Point, 0, len(payload.Features[0].Geometry.Coordinates))
 	elevationAvailable := true
 	for _, coordinate := range payload.Features[0].Geometry.Coordinates {
@@ -186,11 +204,23 @@ func routingRetryDelay(response *http.Response, fallback time.Duration) time.Dur
 }
 
 func (router *BRouter) SnapPreferred(ctx context.Context, points []Point, rideType, preference string) (SnappedRoute, error) {
-	extra := url.Values{"profile:allow_steps": {"0"}}
-	if preference == "quiet" && rideType == "road" {
-		extra.Set("profile", "fastbike-verylowtraffic")
+	return router.snap(ctx, points, rideType, planningProfileOptions(rideType, preference), 1, rideType == "road")
+}
+
+func planningProfileOptions(rideType, preference string) url.Values {
+	extra := url.Values{"profile:allow_steps": {"0"}, "profile:allow_ferries": {"0"}}
+	if rideType == "road" {
+		// These apply to loop generation AND subsequent stop/detour routing.
+		extra.Set("profile:consider_town", "1")
+		extra.Set("profile:consider_traffic", "0.5")
+		extra.Set("profile:correctMisplacedViaPoints", "1")
+		extra.Set("profile:correctMisplacedViaPointsDistance", "400")
+		if preference == "quiet" {
+			extra.Set("profile", "fastbike-verylowtraffic")
+			extra.Set("profile:consider_traffic", "1")
+		}
 	} else if preference == "quiet" {
 		extra.Set("profile:avoid_unsafe", "1")
 	}
-	return router.snap(ctx, points, rideType, extra, 1)
+	return extra
 }

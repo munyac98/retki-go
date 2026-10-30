@@ -68,25 +68,7 @@ func (p *RoundTripPlanner) constrain(ctx context.Context, base SnappedRoute, r P
 		waypoints = append(waypoints, a.point)
 	}
 	waypoints = append(waypoints, base.Points[0])
-	engine, ok := p.engine.(interface {
-		Snap(context.Context, []Point, string) (SnappedRoute, error)
-	})
-	if !ok {
-		return SnappedRoute{}, nil, ErrUnsupported
-	}
-	started := time.Now()
-	var routed SnappedRoute
-	var err error
-	if preferred, ok := p.engine.(interface {
-		SnapPreferred(context.Context, []Point, string, string) (SnappedRoute, error)
-	}); ok {
-		routed, err = preferred.SnapPreferred(ctx, waypoints, r.RideType, r.Preference)
-	} else {
-		routed, err = engine.Snap(ctx, waypoints, r.RideType)
-	}
-	if p.observe != nil {
-		p.observe(ctx, "brouter-plan", r.RideType, len(waypoints), time.Since(started), err)
-	}
+	routed, err := p.routeVia(ctx, waypoints, r)
 	if err != nil {
 		return SnappedRoute{}, nil, err
 	}
@@ -200,4 +182,26 @@ func nearbyInsertionFraction(base SnappedRoute, stop PlanStop, minimum, maximum 
 		}
 	}
 	return result
+}
+
+// Share profile enforcement, request limits and metrics across seeds, stops and detours.
+func (p *RoundTripPlanner) routeVia(ctx context.Context, points []Point, r PlanRequest) (SnappedRoute, error) {
+	started := time.Now()
+	var route SnappedRoute
+	var err error
+	if engine, ok := p.engine.(interface {
+		SnapPreferred(context.Context, []Point, string, string) (SnappedRoute, error)
+	}); ok {
+		route, err = engine.SnapPreferred(ctx, points, r.RideType, r.Preference)
+	} else if engine, ok := p.engine.(interface {
+		Snap(context.Context, []Point, string) (SnappedRoute, error)
+	}); ok {
+		route, err = engine.Snap(ctx, points, r.RideType)
+	} else {
+		return SnappedRoute{}, ErrUnsupported
+	}
+	if p.observe != nil {
+		p.observe(ctx, "brouter-plan", r.RideType, len(points), time.Since(started), err)
+	}
+	return route, err
 }

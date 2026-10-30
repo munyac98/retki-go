@@ -71,6 +71,7 @@ func TestPlanningKeepsFixedPrefixGeometryExactly(t *testing.T) {
 }
 func TestSavedRouteSeedsNeverLeakThroughGlobalCache(t *testing.T) {
 	input, route := loopPlanFixture()
+	input.RideType = "gravel"
 	engine := &loopFixture{routes: []SnappedRoute{route}}
 	p := NewRoundTripPlanner(engine, nil)
 	for _, name := range []string{"Owner one private loop", "Owner two private loop"} {
