@@ -1888,7 +1888,9 @@ function Yt(e) {
 	}))), [a, o] = (0, P.useState)(), [s, c] = (0, P.useState)(null), [l, u] = (0, P.useState)(0), [d, f] = (0, P.useState)(!1), [p, m] = (0, P.useState)(""), [h, g] = (0, P.useState)(""), _ = (0, P.useRef)(null), y = (0, P.useRef)(Math.floor(Math.random() * 360)), b = (0, P.useRef)(e);
 	b.current = e, (0, P.useEffect)(() => () => {
 		_.current?.abort(), b.current.onPreview(void 0);
-	}, []);
+	}, []), (0, P.useEffect)(() => {
+		e.disabled && _.current && (T(), g("Routing cancelled. Your route is unchanged."));
+	}, [e.disabled]);
 	let x = s?.routes[l], S = t.useCurrentStart ? L.document.waypoints[0]?.coordinate : r[Bt(t.startQuery || "")], C = !S || t.stops.some((e) => !r[Bt(e.query)]), w = !!x?.stops?.some((e) => e.kind === "cafe" && e.label === a?.label), ee = t.cafe && !w;
 	function T() {
 		_.current?.abort(), _.current = null, f(!1);
@@ -2016,9 +2018,10 @@ function Yt(e) {
 		}
 	}
 	let O = x ? qt(x.points, t.cafeFraction) : void 0;
-	return /* @__PURE__ */ (0, F.jsxs)("section", {
+	return /* @__PURE__ */ (0, F.jsxs)("fieldset", {
 		className: "trip-review",
 		"aria-label": "Ride plan",
+		disabled: e.disabled,
 		children: [
 			/* @__PURE__ */ (0, F.jsxs)("div", {
 				className: "assistant-summary",
@@ -2362,7 +2365,7 @@ function Xt({ onPreview: e }) {
 			ne();
 			return;
 		}
-		te(), _(null), h({});
+		te();
 		let e = new AbortController(), t = L.document, i = ft(), o = n.trim();
 		v.current = e, a(!0), p(!1), s("Preparing changes…");
 		try {
@@ -2403,7 +2406,7 @@ function Xt({ onPreview: e }) {
 				let e = a.changes.filter((e) => !wt(e) && e.type !== "route.plan");
 				e.length && Mt(t, e);
 				let n = a.changes.find((e) => e.type === "route.plan");
-				n && (C.current = Ht(n.values)), _({
+				n && (C.current = Ht(n.values)), h({}), _({
 					proposal: a,
 					document: L.document,
 					revision: i
@@ -2411,7 +2414,7 @@ function Xt({ onPreview: e }) {
 			}
 			r("");
 		} catch (t) {
-			e.signal.aborted || (p(!0), s(t instanceof Error ? t.message : "Couldn’t prepare those changes."));
+			e.signal.aborted || (p(!0), s((t instanceof Error ? t.message : "Couldn’t prepare those changes.") + (g ? " Your previous proposal is unchanged." : "")));
 		} finally {
 			v.current === e && (v.current = null, a(!1));
 		}
@@ -2426,6 +2429,7 @@ function Xt({ onPreview: e }) {
 					children: o
 				}),
 				g && T && /* @__PURE__ */ (0, F.jsx)(Yt, {
+					disabled: i,
 					intent: Ht(T.values),
 					places: ee.current,
 					previousPoints: w.current?.points,

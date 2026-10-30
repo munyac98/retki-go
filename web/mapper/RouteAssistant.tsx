@@ -108,7 +108,9 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
     if (!prompt.trim()) return;
     // Accepting a visible proposal is a local action, not another paid model call.
     if (draft && /^(yes|yes please|apply|apply it|do it|go ahead)[.!]?$/i.test(prompt.trim())) { if(planChange){setMessage('Choose matching places, find routes, then use the route preview to accept.');return} apply(); return; }
-    cancel(); setDraft(null); setPlaces({});
+    // Keep the current requirements and map preview while a refinement is
+    // pending. A provider error must not erase a usable plan.
+    cancel();
     const request = new AbortController();
     const base = editor.document;
     const revision=getEditRevision();
@@ -131,11 +133,12 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
         if (ready.length) compileAssistantChanges(base,ready);
         const plan=result.changes.find(change=>change.type==='route.plan');
         if(plan)planning.current=tripPlan(plan.values);
+        setPlaces({});
         setDraft({proposal:result,document:editor.document,revision});
       }
       setPrompt('');
     } catch (error) {
-      if (!request.signal.aborted) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Couldn’t prepare those changes.'); }
+      if (!request.signal.aborted) { setFailed(true); setMessage((error instanceof Error ? error.message : 'Couldn’t prepare those changes.') + (draft ? ' Your previous proposal is unchanged.' : '')); }
     } finally {
       if (pending.current === request) { pending.current = null; setBusy(false); }
     }
@@ -145,7 +148,7 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
       <summary>Plan or edit a ride</summary>
       <div className="control-body assistant-panel__body">
         {message && <p role={failed ? 'alert' : 'status'}>{message}</p>}
-        {draft && planChange && <TripPlanReview key={JSON.stringify(planChange.values)} intent={tripPlan(planChange.values)} places={confirmed.current} previousPoints={candidate.current?.points} onPreview={onPreview} onIntent={intent=>{planning.current=intent}} onCandidate={route=>{candidate.current=route}} onApplied={planApplied}/>}
+        {draft && planChange && <TripPlanReview key={JSON.stringify(planChange.values)} disabled={busy} intent={tripPlan(planChange.values)} places={confirmed.current} previousPoints={candidate.current?.points} onPreview={onPreview} onIntent={intent=>{planning.current=intent}} onCandidate={route=>{candidate.current=route}} onApplied={planApplied}/>}
         {draft && !planChange && <div className="assistant-review">
           <h3>{question || deferred.length ? 'Ready to apply' : 'Proposed changes'}</h3>
           <ul>{draft.proposal.changes.map((change,index) => <li key={index}>{describeAssistantChange(change,draft.document,places[index])}{isPlaceChange(change) && <AssistantPlacePicker change={change} document={draft.document} selected={places[index]} onSelect={place => setPlaces(current => { const next = {...current}; if (place) next[index] = place; else delete next[index]; return next; })} />}</li>)}</ul>

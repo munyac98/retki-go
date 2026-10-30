@@ -10,6 +10,7 @@ type Preview = {
     routes: PlannedRide[];
 };
 type Props = {
+    disabled?: boolean;
     intent: TripPlan;
     places: ConfirmedPlaces;
     previousPoints?: PlannedRide['points'];
@@ -28,6 +29,12 @@ export function TripPlanReview(props: Props) {
     const callbacks = useRef(props);
     callbacks.current = props;
     useEffect(() => () => { pending.current?.abort(); callbacks.current.onPreview(undefined); }, []);
+    useEffect(() => {
+        if (props.disabled && pending.current) {
+            cancel();
+            setStatus('Routing cancelled. Your route is unchanged.');
+        }
+    }, [props.disabled]);
     const current = preview?.routes[selected];
     const start = intent.useCurrentStart ? editor.document.waypoints[0]?.coordinate : resolved[placeKey(intent.startQuery || '')];
     const missing = !start || intent.stops.some(stop => !resolved[placeKey(stop.query)]);
@@ -139,7 +146,7 @@ export function TripPlanReview(props: Props) {
         setError(cause instanceof Error ? cause.message : 'Couldn’t add this route.');
     } }
     const cafeBias = current ? pointAtFraction(current.points, intent.cafeFraction) : undefined;
-    return <section className="trip-review" aria-label="Ride plan">
+    return <fieldset className="trip-review" aria-label="Ride plan" disabled={props.disabled}>
   <div className="assistant-summary"><h3>{intent.distanceKm} km · {intent.rideType === 'road' ? 'Road' : intent.rideType === 'gravel' ? 'Mixed surfaces' : 'Mountain bike'}</h3><p>Start and finish: {intent.useCurrentStart ? 'Current route’s start' : intent.startQuery || 'Choose a place'}</p>{intent.stops.map((stop, index) => <p key={index}>{Math.round(stop.fraction * 100)}% into ride · {stop.query}</p>)}{intent.cafe && <p>Café stop · around {Math.round(intent.cafeFraction * 100)}% into the ride</p>}{intent.keepFirstKm > 0 && <p>Keep the first {intent.keepFirstKm.toFixed(1).replace(/\.0$/, '')} km unchanged</p>}<p>{intent.preference === 'less_climbing' ? 'Prefer less climbing' : intent.preference === 'quiet' ? 'Prefer quieter roads' : 'Balanced route'} · {intent.useExisting ? 'Include eligible saved routes' : 'Generate new routes'}</p></div>
   {!intent.useCurrentStart && <AssistantPlacePicker title="Confirm the start" change={{ type: 'route.startAt', values: { query: intent.startQuery || '' } }} document={editor.document} selected={resolved[placeKey(intent.startQuery || '')]} onSelect={chooseStart}/>}
   {intent.stops.map((stop, index) => <div className="trip-stop-review" key={stop.query + index}><button className="trip-stop-remove" type="button" aria-label={`Remove ${stop.query} from plan`} title="Remove stop" onClick={()=>update({stops:intent.stops.filter((_,i)=>i!==index)})}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button><AssistantPlacePicker title={`Confirm stop ${index + 1}`} category={stop.kind === 'cafe' ? 'cafe' : undefined} named={stop.kind === 'cafe'} change={{ type: 'route.via', values: { query: stop.query } }} document={editor.document} bias={start} selected={resolved[placeKey(stop.query)]} onSelect={place => choose(stop.query, place)}/></div>)}
@@ -159,5 +166,5 @@ export function TripPlanReview(props: Props) {
   <div className="assistant-actions"><button type="button" disabled={busy || missing} onClick={() => void generate()}>{busy ? 'Finding routes…' : preview ? 'Generate again' : 'Find routes'}</button>{current && <button type="button" disabled={busy || needsCafe} onClick={accept}>Use this route</button>}{busy && <button type="button" onClick={() => { cancel(); setStatus('Cancelled. Your route is unchanged.'); }}>Cancel routing</button>}</div>
   {missing && <p className="field-help">Select matching places above before finding routes.</p>}
   <p className="field-help">Distance and surface coverage are estimates. Review the preview, then use Save route to keep it.</p>
- </section>;
+ </fieldset>;
 }

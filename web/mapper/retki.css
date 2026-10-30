@@ -321,6 +321,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .editor-panel .ride-planner__choices button[aria-pressed="true"] { background:#e8f1ed; color:#254b3d; border-color:#355c50; }
 .ride-planner__choices small { display:block; margin-top:4px; color:#52645c; }
 .trip-review, .trip-review__settings { display:grid; gap:12px; min-width:0; }
+.trip-review { border:0; padding:0; margin:0; }
 .trip-review .assistant-summary h3 { margin:0; font-size:16px; font-weight:500; }
 .trip-review label { display:grid; gap:6px; min-width:0; }
 .trip-review input[type="range"] { margin:0; width:100%; accent-color:#355c50; }
