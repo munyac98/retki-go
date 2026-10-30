@@ -15,9 +15,9 @@ const geocoder: GeocodingProvider|undefined = mapboxToken && geocodingPermanent 
  return [{id:String(feature.id||label),label,coordinate:coordinate(coords[0],coords[1])}];
 });
 } } : undefined;
-const createRoutingProvider = (): RoutingProvider => ({ get id(){return `retki-${currentRideType()}`;},capabilities:{maximumWaypoints:50,elevation:true,alternatives:false},async route(request,context){
+const createRoutingProvider = (document?:RouteDocument): RoutingProvider => ({ get id(){return `retki-${currentRideType(document)}`;},capabilities:{maximumWaypoints:50,elevation:true,alternatives:false},async route(request,context){
  if(request.waypoints.length>50) throw new Error('A route can contain up to 50 stops.');
- const response=await fetch(snapUrl,{method:'POST',headers:{'Content-Type':'application/json'},signal:context?.signal,body:JSON.stringify({points:request.waypoints.map(c=>point(c)),rideType:currentRideType()})});
+ const response=await fetch(snapUrl,{method:'POST',headers:{'Content-Type':'application/json'},signal:context?.signal,body:JSON.stringify({points:request.waypoints.map(c=>point(c)),rideType:currentRideType(document)})});
  const result=await response.json();if(!response.ok) throw new Error(result.error || 'A cycling route could not be found.');
  rememberSurfaceReport(result.surface);
  const points=result.points.map((p:any)=>({coordinate:coordinate(p.lng,p.lat),elevation:p.elevation}));

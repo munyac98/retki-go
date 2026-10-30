@@ -30,6 +30,7 @@ export type RouteEditorCommand =
   }>
   | Readonly<{
     type: "route.closeLoop";
+    returnLeg?: RouteLeg;
   }>
   | Readonly<{
     type: "route.openLoop";

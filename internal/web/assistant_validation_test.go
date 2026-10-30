@@ -145,3 +145,20 @@ func TestAssistantPlaceChanges(t *testing.T) {
 		t.Fatal("multiple unresolved destinations accepted")
 	}
 }
+
+func TestAssistantCanCloseNamedVariantsTogether(t *testing.T) {
+	ctx := assistant.Context{Scope: "route", Route: &assistant.RouteContext{DistanceKM: 30, ActiveVariantID: "easy", Variants: []assistant.Entity{{ID: "easy", Name: "Less climbing"}, {ID: "hard", Name: "More climbing"}}}}
+	p := assistant.Proposal{Message: "Return both options to their start", Changes: []assistant.Change{{Type: "route.closeLoop", Target: "easy", Values: actionValues(`{}`)}, {Type: "route.closeLoop", Target: "hard", Values: actionValues(`{}`)}}}
+	if !validProposal(p, ctx) {
+		t.Fatal("known variant loop closures rejected")
+	}
+	p.Changes[1].Target = "all"
+	if validProposal(p, ctx) {
+		t.Fatal("invented target accepted")
+	}
+	p.Changes[1].Target = "hard"
+	p.Changes[1].Values = actionValues(`{"longitude":-79.9}`)
+	if validProposal(p, ctx) {
+		t.Fatal("model supplied geometry accepted")
+	}
+}

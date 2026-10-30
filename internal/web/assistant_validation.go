@@ -370,7 +370,13 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 			if change.Target != "" || placeEdits > 1 {
 				return false
 			}
-		case "route.reverse", "route.closeLoop", "route.openLoop":
+		case "route.closeLoop":
+			geometry = true
+			shapeEdits++
+			if (change.Target != "" && !entityExists(r.Variants, change.Target)) || len(change.Values) != 0 {
+				return false
+			}
+		case "route.reverse", "route.openLoop":
 			geometry = true
 			shapeEdits++
 			if change.Target != "" || len(change.Values) != 0 {

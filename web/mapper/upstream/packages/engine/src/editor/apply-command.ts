@@ -130,7 +130,7 @@ function applyChange(
     case "route.reverse":
       return reverseRoute(document);
     case "route.closeLoop":
-      return closeLoop(document);
+      return closeLoop(document, command, context);
     case "route.openLoop":
       return openLoop(document);
     case "route.clear":
@@ -663,7 +663,7 @@ function reverseRoute(document: Draft<RouteDocument>) {
   return true;
 }
 
-function closeLoop(document: Draft<RouteDocument>) {
+function closeLoop(document: Draft<RouteDocument>, command: CommandOf<"route.closeLoop">, context: CommandContext) {
   ensureGeometryEditable(document);
   if (document.closed) return false;
   if (document.waypoints.length < 2) {
@@ -673,6 +673,10 @@ function closeLoop(document: Draft<RouteDocument>) {
     );
   }
   document.closed = true;
+  if (command.returnLeg) {
+    const first = document.waypoints[0]!, last = document.waypoints.at(-1)!;
+    document.segments.push(castDraft({id:context.createId(),startWaypointId:last.id,endWaypointId:first.id,...command.returnLeg}));
+  }
   return true;
 }
 

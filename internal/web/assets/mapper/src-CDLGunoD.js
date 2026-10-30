@@ -1062,7 +1062,7 @@ function gt(e, t, n) {
 		case "route.labels.update": return Ft(e, t);
 		case "route.extension.set": return _t(e, t);
 		case "route.reverse": return It(e);
-		case "route.closeLoop": return Lt(e);
+		case "route.closeLoop": return Lt(e, t, n);
 		case "route.openLoop": return Rt(e);
 		case "route.clear": return zt(e);
 		case "route.geometryLock": return Bt(e, t);
@@ -1343,10 +1343,19 @@ function Ft(e, t) {
 function It(e) {
 	return $(e), e.waypoints.length < 2 ? !1 : (e.waypoints.reverse(), Sn(e, new Set(e.segments.map(({ id: e }) => e))), !0);
 }
-function Lt(e) {
+function Lt(e, t, n) {
 	if ($(e), e.closed) return !1;
 	if (e.waypoints.length < 2) throw new l("insufficient_waypoints", "A loop requires at least two waypoints.");
-	return e.closed = !0, !0;
+	if (e.closed = !0, t.returnLeg) {
+		let r = e.waypoints[0], i = e.waypoints.at(-1);
+		e.segments.push(U({
+			id: n.createId(),
+			startWaypointId: i.id,
+			endWaypointId: r.id,
+			...t.returnLeg
+		}));
+	}
+	return !0;
 }
 function Rt(e) {
 	if ($(e), !e.closed) return !1;

@@ -68,7 +68,8 @@ select the correct match, then apply. The cycling router recalculates the path;
 choose an entrance for parks. Place lookup uses the configurable `PLACE_SEARCH_URL`
 (Photon’s public demo by default, for light experimentation). No extra Claude call
 is needed to select a result. Whole-route repeated loops must become circuit sections
-before moving their finish.
+before moving their finish. Asking to return both/all variants to the start calculates
+each return leg before applying the batch; a routing failure leaves every option unchanged.
 
 Route changes apply together and undo together. Partially resolved route requests
 show **Apply ready changes** alongside the remaining question; accepting a visible

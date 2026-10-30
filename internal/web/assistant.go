@@ -92,7 +92,7 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if !resolveRepeatDates(&proposal, input.Context) || !validProposal(proposal, input.Context) {
-		writeJSONError(w, http.StatusUnprocessableEntity, "That suggestion could not be safely applied. Try a more specific request.")
+		writeJSONError(w, http.StatusUnprocessableEntity, "The AI proposed an unsupported edit. Nothing changed. Try one operation at a time, or use the route controls.")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

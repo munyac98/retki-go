@@ -1,6 +1,6 @@
 import {
   RouteEditor, lineDistanceMeters, routeOffsetAnchor, nearestRouteAnchor,
-  type RouteDocument, type RouteEditorCommand, type RouteLineStyle,
+  type RouteDocument, type RouteEditorCommand, type RouteLineStyle, type RouteLeg, type Coordinate, coordinateDistanceMeters,
 } from '@the-mapper/engine';
 import { circuitLaps, circuitSections, circuitPlan } from './circuit';
 
@@ -57,7 +57,7 @@ export function assistantRouteContext(doc: RouteDocument) {
 
 // Compile the small public capability set into existing editor commands. No model-supplied
 // engine commands, selectors, coordinates, extension data, or executable code are accepted.
-export function compileAssistantChanges(doc: RouteDocument, changes: AssistantChange[], places: ResolvedPlaces = {}): RouteEditorCommand[] {
+export function compileAssistantChanges(doc: RouteDocument, changes: AssistantChange[], places: ResolvedPlaces = {}, returnLegs: Readonly<Record<number,RouteLeg>> = {}): RouteEditorCommand[] {
   if (!Array.isArray(changes) || changes.length === 0 || changes.length > 12) throw new Error('No supported changes were proposed.');
   const commands: RouteEditorCommand[] = [];
   let geometry = false, annotations = false, duplicate = false;
@@ -127,7 +127,7 @@ export function compileAssistantChanges(doc: RouteDocument, changes: AssistantCh
         const key = doc.activeVariantId || 'primary';
         if (target === 'whole-route') {
           if (circuitSections(doc).length) throw new Error('This route uses individual circuits. Choose one of those to update.');
-          if (!doc.closed && !changes.some(c => c.type === 'route.closeLoop')) throw new Error('Include “finish at the start” to close this route before repeating it.');
+          if (!doc.closed && !changes.some(c => c.type === 'route.closeLoop' && (!c.target || c.target === doc.activeVariantId))) throw new Error('Include “finish at the start” to close this route before repeating it.');
           commands.push({type:'route.extension.set',pluginId:'retki.circuit',value:{...(doc.extensions?.['retki.circuit'] || {}),[key]:v.laps}});
         } else {
           if (!circuitSections(doc).some(c => c.id === target)) throw new Error('That circuit is no longer available.');
@@ -155,7 +155,16 @@ export function compileAssistantChanges(doc: RouteDocument, changes: AssistantCh
         }
         break;
       }
-      case 'route.reverse': case 'route.closeLoop': case 'route.openLoop':
+      case 'route.closeLoop': {
+        geometry = true;
+        const selected = closeLoopDocument(doc,change);
+        if (selected.geometryLocked || selected.waypoints.length < 2) throw new Error('Select a completed, editable variant to close.');
+        if (!current) commands.push({type:'variant.select',variantId:target!});
+        commands.push({type:'route.closeLoop',...(returnLegs[index] ? {returnLeg:returnLegs[index]} : {})});
+        if (!current) commands.push({type:'variant.select',variantId:doc.activeVariantId!});
+        break;
+      }
+      case 'route.reverse': case 'route.openLoop':
         if (doc.geometryLocked || doc.waypoints.length < 2) throw new Error('This route cannot be reshaped yet.');
         geometry = true; commands.push({type:change.type}); break;
       default: throw new Error('That edit is not supported by this experiment.');
@@ -170,7 +179,7 @@ export function compileAssistantChanges(doc: RouteDocument, changes: AssistantCh
     if (changes.some(c => c.type === 'route.reverse' || c.type === 'route.openLoop')) throw new Error('Change the route direction first, then adjust circuit laps.');
     // A new closing leg arrives asynchronously from the routing engine. Existing
     // circuits can be checked immediately; a new whole-route loop is checked on save.
-    const pendingWholeLoop = !doc.closed && changes.some(c => c.type === 'route.closeLoop') && !circuitSections(checked).length;
+    const pendingWholeLoop = !doc.closed && changes.some(c => c.type === 'route.closeLoop' && (!c.target || c.target === doc.activeVariantId)) && !circuitSections(checked).length;
     if (!pendingWholeLoop) circuitPlan(checked);
   }
   return commands;
@@ -191,10 +200,37 @@ export function describeAssistantChange(change: AssistantChange, doc: RouteDocum
     const prior = change.target === 'whole-route' ? circuitLaps(doc) : circuitSections(doc).find(c => c.id === change.target)?.laps;
     return `${label || 'Whole route'}: ${prior} → ${change.values.laps} total laps`;
   }
-  if (change.type === 'route.closeLoop') return 'Finish at the start · route the return leg along roads';
+  if (change.type === 'route.closeLoop') return `${label || doc.variants?.find(v => v.id === doc.activeVariantId)?.name || doc.name}: finish at the start · add a cycling return leg`;
   const details = Object.entries(change.values).map(([key,value]) => {
     if (key === 'annotationTypeId') return doc.annotationTypes.find(t => t.id === value)?.label || 'Section type';
     return `${key.replace(/([A-Z])/g,' $1').toLowerCase()}: ${String(value)}`;
   });
   return `${names[change.type] || change.type}${label ? ` · ${label}` : ''}${details.length ? ` — ${details.join(', ')}` : ''}`;
+}
+
+function closeLoopDocument(doc: RouteDocument, change: AssistantChange): RouteDocument {
+  if (!change.target || change.target === doc.activeVariantId) return doc;
+  if (!doc.activeVariantId || !doc.variants?.some(v => v.id === change.target)) throw new Error('That route option is no longer available.');
+  return new RouteEditor(doc).execute({type:'variant.select',variantId:change.target});
+}
+
+// Calculate every requested return leg before changing the real document. One
+// failed route or an intervening edit leaves all variants untouched.
+export async function prepareAssistantReturnLegs(doc: RouteDocument, changes: AssistantChange[], route: (doc:RouteDocument,points:readonly Coordinate[],signal:AbortSignal)=>Promise<RouteLeg>, signal:AbortSignal) {
+  const legs:Record<number,RouteLeg> = {};
+  const selected = changes.flatMap((change,index) => change.type === 'route.closeLoop' ? [{index,doc:closeLoopDocument(doc,change)}] : []);
+  if (selected.length > 1) {
+    const start = selected[0].doc.waypoints[0]?.coordinate;
+    if (!start || selected.some(item => !item.doc.waypoints[0] || coordinateDistanceMeters(start,item.doc.waypoints[0].coordinate)>20)) throw new Error('These options start in different places. Choose a shared start before closing them together.');
+  }
+  for (const item of selected) {
+    if (signal.aborted) throw new Error('Cancelled. Nothing changed.');
+    if (item.doc.closed) continue;
+    if (item.doc.geometryLocked || item.doc.waypoints.length < 2) throw new Error('Select completed, editable route options before closing them.');
+    const first=item.doc.waypoints[0].coordinate,last=item.doc.waypoints.at(-1)!.coordinate;
+    const leg=await route(item.doc,[last,first],signal);
+    if (!leg?.geometry?.coordinates?.length || coordinateDistanceMeters(leg.geometry.coordinates[0],last)>100 || coordinateDistanceMeters(leg.geometry.coordinates.at(-1)!,first)>100) throw new Error('The router could not return this option to its start. Nothing changed.');
+    legs[item.index]=leg;
+  }
+  return legs;
 }

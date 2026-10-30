@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouteEditor } from '@the-mapper/react';
 import type { RouteDocument } from '@the-mapper/engine';
-import { editor, root } from './host';
-import { assistantRouteContext, compileAssistantChanges, describeAssistantChange, isPlaceChange, type ResolvedPlaces, type AssistantProposal, type AssistantTurn } from './assistant-actions';
+import { editor, root, createRoutingProvider } from './host';
+import { assistantRouteContext, compileAssistantChanges, prepareAssistantReturnLegs, describeAssistantChange, isPlaceChange, type ResolvedPlaces, type AssistantProposal, type AssistantTurn } from './assistant-actions';
 
 import { AssistantPlacePicker } from './AssistantPlacePicker';
 
@@ -37,14 +37,25 @@ export function RouteAssistant() {
   useEffect(() => () => pending.current?.abort(),[]);
   function cancel() { pending.current?.abort(); pending.current = null; setBusy(false); }
   const needsPlace = !!draft?.proposal.changes.some((change,index) => isPlaceChange(change) && !places[index]);
-  function apply() {
+  async function apply() {
     if (!draft) return;
     if (needsPlace) { setMessage('Choose a place from the search results first.'); return; }
+    const request = new AbortController();
+    pending.current = request; setBusy(true);
     try {
       if (editor.document !== draft.document) throw new Error('The route changed. Review a fresh draft before applying.');
-      const commands = compileAssistantChanges(editor.document,draft.proposal.changes,places);
+      if (draft.proposal.changes.some(c => c.type === 'route.closeLoop')) setMessage('Calculating return legs…');
+      const legs = await prepareAssistantReturnLegs(draft.document,draft.proposal.changes,async (doc,points,signal) => {
+        const result = await createRoutingProvider(doc).route({waypoints:points},{signal});
+        const leg = result.routes[0]?.legs[0];
+        if (!leg) throw new Error('No cycling return leg could be found. Nothing changed.');
+        return leg;
+      },request.signal);
+      if (request.signal.aborted) return;
+      if (editor.document !== draft.document) throw new Error('The route changed while calculating. Review a fresh draft.');
+      const commands = compileAssistantChanges(editor.document,draft.proposal.changes,places,legs);
       const descriptions = draft.proposal.changes.map((c,index) => describeAssistantChange(c,draft.document,places[index]));
-      setDraft(null);
+      setDraft(null); pending.current = null;
       editor.executeAll(commands);
       const remaining = !!question || deferred.length > 0;
       if (remaining) {
@@ -54,7 +65,8 @@ export function RouteAssistant() {
       } else conversation.current = [];
       setMessage(remaining ? 'Ready changes applied. Unresolved items remain below. Undo reverses these edits; Save route keeps them.' : 'Changes applied. Undo reverses the whole request; Save route keeps it.');
       setFailed(false); setPrompt('');
-    } catch (error) { setDraft(null); setFailed(true); setMessage(error instanceof Error ? error.message : 'Couldn’t apply this draft.'); }
+    } catch (error) { if (!request.signal.aborted) { setDraft(null); setFailed(true); setMessage(error instanceof Error ? error.message : 'Couldn’t apply this draft.'); } }
+    finally { if (pending.current === request) pending.current = null; setBusy(false); }
   }
   async function ask() {
     if (!prompt.trim()) return;
@@ -98,7 +110,7 @@ export function RouteAssistant() {
           <h3>{question || deferred.length ? 'Ready to apply' : 'Proposed changes'}</h3>
           <ul>{draft.proposal.changes.map((change,index) => <li key={index}>{describeAssistantChange(change,draft.document,places[index])}{isPlaceChange(change) && <AssistantPlacePicker change={change} document={draft.document} selected={places[index]} onSelect={place => setPlaces(current => { const next = {...current}; if (place) next[index] = place; else delete next[index]; return next; })} />}</li>)}</ul>
           <p className="field-help">{needsPlace ? 'Choose a matching place before applying.' : 'Applying recalculates the route. Save route keeps your changes.'}</p>
-          <div className="assistant-actions"><button type="button" disabled={needsPlace} onClick={apply}>{question || deferred.length ? 'Apply ready changes' : 'Apply changes'}</button><button type="button" onClick={() => { setDraft(null); setMessage('Proposal discarded.'); }}>Discard</button></div>
+          <div className="assistant-actions"><button type="button" disabled={needsPlace || busy} onClick={() => void apply()}>{question || deferred.length ? 'Apply ready changes' : 'Apply changes'}</button><button type="button" onClick={() => { cancel(); setDraft(null); setMessage('Proposal discarded.'); }}>Discard</button></div>
         </div>}
         {deferred.length > 0 && <div className="assistant-review"><h3>Still to resolve</h3><ul>{deferred.map((part,index) => <li key={index}>{part}</li>)}</ul></div>}
         {question && <p className="assistant-question">{question}</p>}
