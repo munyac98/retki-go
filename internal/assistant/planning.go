@@ -31,7 +31,8 @@ type TripPlan struct {
 
 func (p TripPlan) Valid(hasStart bool) bool {
 	finite := func(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
-	if !finite(p.DistanceKM) || p.DistanceKM < 5 || p.DistanceKM > 150 || len(p.StartQuery) > 150 || p.UseCurrentStart && (!hasStart || p.StartQuery != "") || !p.UseCurrentStart && len(strings.TrimSpace(p.StartQuery)) < 2 {
+	automatic := p.DistanceKM == 0 && len(p.Stops) > 0 && p.KeepFirstKM == 0
+	if !finite(p.DistanceKM) || (!automatic && (p.DistanceKM < 5 || p.DistanceKM > 150)) || len(p.StartQuery) > 150 || p.UseCurrentStart && (!hasStart || p.StartQuery != "") || !p.UseCurrentStart && len(strings.TrimSpace(p.StartQuery)) < 2 {
 		return false
 	}
 	if p.RideType != "road" && p.RideType != "gravel" && p.RideType != "mountain_bike" {
@@ -40,7 +41,7 @@ func (p TripPlan) Valid(hasStart bool) bool {
 	if p.Preference != "balanced" && p.Preference != "less_climbing" && p.Preference != "more_climbing" && p.Preference != "quiet" {
 		return false
 	}
-	if !finite(p.CafeFraction) || p.CafeFraction < .1 || p.CafeFraction > .9 || !finite(p.KeepFirstKM) || p.KeepFirstKM < 0 || p.KeepFirstKM >= p.DistanceKM*.8 || (len(p.Stops) > 4 || len(p.Stops) == 4 && p.Cafe) {
+	if !finite(p.CafeFraction) || p.CafeFraction < .1 || p.CafeFraction > .9 || !finite(p.KeepFirstKM) || p.KeepFirstKM < 0 || (!automatic && p.KeepFirstKM >= p.DistanceKM*.8) || (len(p.Stops) > 4 || len(p.Stops) == 4 && p.Cafe) {
 		return false
 	}
 	last := 0.

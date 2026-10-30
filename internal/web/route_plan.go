@@ -41,7 +41,7 @@ func (h authHandlers) planRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var sources []routes.PlanSource
-	if input.UseExisting && len(input.Base) == 0 && h.routeService != nil {
+	if input.UseExisting && input.DistanceKM > 0 && len(input.Base) == 0 && h.routeService != nil {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		sources, err = h.routeService.PlanSources(ctx, user.ID, input)
 		cancel()

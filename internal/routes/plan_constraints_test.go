@@ -184,3 +184,25 @@ func TestDistantStopShapesLoopWithoutLocalLoopDetour(t *testing.T) {
 		}
 	}
 }
+
+func TestDestinationDistanceIsCalculatedWithoutPaddingToTarget(t *testing.T) {
+	input, route := loopPlanFixture()
+	input.DistanceKM = 0
+	input.Stops = []PlanStop{{Point: route.Points[1], Label: "Nearby cafe", Fraction: .5}}
+	engine := &constrainedFixture{loopFixture: loopFixture{routes: []SnappedRoute{route}}}
+	got, err := NewRoundTripPlanner(engine, nil).Plan(context.Background(), input)
+	if err != nil || len(got) == 0 || got[0].DistanceM >= 5000 || len(got[0].Stops) != 1 || got[0].DeviationPercent != 0 || engine.calls != 0 || engine.snapCalls != 4 {
+		t.Fatalf("automatic distance failed: %+v %v", got, err)
+	}
+	// An ordered destination may be near the beginning; no invented halfway
+	// requirement should reject it when there is no distance target.
+	input.Stops = []PlanStop{{Point: route.Points[1], Label: "Early stop", Fraction: .9}}
+	_, ok := inspectPlanStops(route, input.Stops, true)
+	if !ok {
+		t.Fatal("automatic trip imposed an invented stop stage")
+	}
+	input.Stops = nil
+	if ValidPlanRequest(input) {
+		t.Fatal("distance-free loop accepted without destinations")
+	}
+}

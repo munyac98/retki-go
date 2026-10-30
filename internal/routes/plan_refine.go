@@ -23,14 +23,14 @@ func (p *RoundTripPlanner) refineBase(ctx context.Context, base SnappedRoute, r 
 			return SnappedRoute{}, nil, ErrNoRoute
 		}
 	}
-	if stops, ok := inspectPlanStops(base, r.Stops); ok {
+	if stops, ok := inspectPlanStops(base, r.Stops, r.DistanceKM == 0); ok {
 		return base, stops, nil
 	}
 	prefixMeters, _ := routeMetrics(r.Prefix)
 	minimum, maximum := 1., 0.
 	positions := make([]float64, len(r.Stops))
 	for index, stop := range r.Stops {
-		if matched, ok := inspectPlanStops(base, []PlanStop{stop}); ok {
+		if matched, ok := inspectPlanStops(base, []PlanStop{stop}, r.DistanceKM == 0); ok {
 			positions[index] = matched[0].AtKM * 1000 / float64(base.DistanceM)
 			continue
 		}
@@ -65,7 +65,7 @@ func (p *RoundTripPlanner) refineBase(ctx context.Context, base SnappedRoute, r 
 	points := append(append(append([]Point{}, before...), detour.Points[1:]...), after[1:]...)
 	route := SnappedRoute{Points: points, ElevationAvailable: base.ElevationAvailable && detour.ElevationAvailable}
 	route.DistanceM, route.ElevationGain = routeMetrics(points)
-	stops, ok := inspectPlanStops(route, r.Stops)
+	stops, ok := inspectPlanStops(route, r.Stops, r.DistanceKM == 0)
 	if !ok {
 		return SnappedRoute{}, nil, ErrNoRoute
 	}

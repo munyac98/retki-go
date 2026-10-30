@@ -57,6 +57,10 @@ In the builder, open **Plan or edit a ride**. For example:
 > Plan a 50 km road loop from Durand Coffee in Hamilton, through Dundas Driving
 > Park outbound, with a café halfway and Bayfront Park on the return.
 
+You can name destinations without knowing the distance: “Ride from Hamilton
+to this café and back.” The router calculates the kilometres. A distance target
+is optional when named stops determine the trip; controls offer **Let the stops
+determine distance**.
 Review the requirements, select the matching places, and choose **Find routes**.
 For an unnamed café, choose a real mapped café near the requested part of the
 preview, then include it and recalculate. Revise with requests such as “make it
@@ -78,7 +82,8 @@ Climbing preferences sample uphill-penalized and elevation-neutral routes within
 the same request budget, then rank their measured climbing per kilometre. Neither guarantees a
 specific elevation total or zero climbing. Both combine with quieter roads.
 
-Distances must be within 15% of the target. Requirements that cannot fit together
+When a distance target is given, routes must be within 15% of it. Without one,
+the planner favours a direct trip through the selected stops, up to 150 km. Requirements that cannot fit together
 produce an error rather than a route with missing stops. Café hours, road safety
 and gravel coverage are not guaranteed. Point-to-point trip generation and
 arbitrary road-by-road instructions are outside the planner's current scope.

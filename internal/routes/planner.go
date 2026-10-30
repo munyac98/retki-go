@@ -79,7 +79,8 @@ func ValidPlanRequest(r PlanRequest) bool {
 			return false
 		}
 	}
-	return r.Start != nil && validPoint(*r.Start) && !math.IsNaN(r.DistanceKM) && r.DistanceKM >= 5 && r.DistanceKM <= 150 && validRideType(r.RideType) && r.Heading >= 0 && r.Heading < 360
+	automatic := r.DistanceKM == 0 && len(r.Stops) > 0 && len(r.Prefix) == 0
+	return r.Start != nil && validPoint(*r.Start) && !math.IsNaN(r.DistanceKM) && (automatic || (r.DistanceKM >= 5 && r.DistanceKM <= 150)) && validRideType(r.RideType) && r.Heading >= 0 && r.Heading < 360
 }
 
 // Plan is deliberately bounded: one active planner, four upstream calls, two
@@ -94,6 +95,10 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 	if !ValidPlanRequest(r) {
 		return nil, ErrInvalidInput
 	}
+	automatic := r.DistanceKM == 0
+	if automatic {
+		sources = nil
+	} // No target-distance lookup for destination-led trips.
 	minimum := 0.
 	previous := *r.Start
 	for _, stop := range r.Stops {
@@ -101,7 +106,7 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 		previous = stop.Point
 	}
 	minimum += HaversineMeters(previous, *r.Start)
-	if minimum > r.DistanceKM*1150 {
+	if (!automatic && minimum > r.DistanceKM*1150) || (automatic && minimum > 150000) {
 		return nil, ErrNoRoute
 	}
 	raw, _ := json.Marshal(r)
@@ -122,6 +127,10 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 	target := r.DistanceKM * 1000
+	if automatic {
+		// Scale for ranking, never a promised ride length.
+		target = max(minimum, 1000)
+	}
 	radius := int(target / 8)
 	var candidates []PlannedRoute
 	add := func(route SnappedRoute, stops []PlanStop, source string) {
@@ -130,10 +139,17 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 		if r.RideType == "road" {
 			maxRepetition = .2
 		}
-		if !validPlannedLoop(route, *r.Start) || deviation > .15 || repeatedRouteFraction(route.Points) > maxRepetition {
+		if automatic {
+			// Returning along the same road is valid when visiting destinations.
+			maxRepetition = 1
+		}
+		if !validPlannedLoop(route, *r.Start) || (!automatic && deviation > .15) || (automatic && route.DistanceM > 150000) || repeatedRouteFraction(route.Points) > maxRepetition {
 			return
 		}
 		candidate := PlannedRoute{SnappedRoute: route, Stops: stops, SourceName: source, DeviationPercent: int(math.Round((float64(route.DistanceM) - target) / target * 100))}
+		if automatic {
+			candidate.DeviationPercent = 0
+		}
 		step := max(1, (len(route.Points)-1)/12)
 		for j := 0; j < len(route.Points)-1; j += step {
 			candidate.Waypoints = append(candidate.Waypoints, route.Points[j])
@@ -198,7 +214,7 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 				unavailable = unavailable || !errors.Is(err, ErrNoRoute)
 				continue
 			}
-			stops, ok := inspectPlanStops(route, r.Stops)
+			stops, ok := inspectPlanStops(route, r.Stops, automatic)
 			if ok {
 				add(route, stops, "")
 			}
@@ -274,7 +290,14 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 		add(route, stops, "")
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
-		score := func(c PlannedRoute) float64 { return planCandidateScore(c, target, r.Preference) }
+		score := func(c PlannedRoute) float64 {
+			if automatic {
+				// Favour a direct trip; avoid padding it to an invented kilometre target.
+				elevation := planCandidateScore(c, target, r.Preference) - math.Abs(float64(c.DistanceM)-target)/target - repeatedRouteFraction(c.Points)
+				return float64(c.DistanceM)/target + repeatedRouteFraction(c.Points)*.15 + elevation
+			}
+			return planCandidateScore(c, target, r.Preference)
+		}
 		return score(candidates[i]) < score(candidates[j])
 	})
 	result := make([]PlannedRoute, 0, 2)

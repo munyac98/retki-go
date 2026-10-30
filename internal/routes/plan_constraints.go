@@ -130,7 +130,8 @@ func distanceToPath(points []Point, p Point) float64 {
 	}
 	return best
 }
-func inspectPlanStops(route SnappedRoute, stops []PlanStop) ([]PlanStop, bool) {
+func inspectPlanStops(route SnappedRoute, stops []PlanStop, anyStage ...bool) ([]PlanStop, bool) {
+	flexible := len(anyStage) > 0 && anyStage[0]
 	result := make([]PlanStop, 0, len(stops))
 	lastKM := -1.
 	for _, stop := range stops {
@@ -143,13 +144,16 @@ func inspectPlanStops(route SnappedRoute, stops []PlanStop) ([]PlanStop, bool) {
 			if position/1000 < lastKM || distance > 100 {
 				continue
 			}
-			score := distance + math.Abs(position/float64(route.DistanceM)-stop.Fraction)*1000
+			score := distance
+			if !flexible {
+				score += math.Abs(position/float64(route.DistanceM)-stop.Fraction) * 1000
+			}
 			if score < best {
 				best = score
 				at = position
 			}
 		}
-		if math.IsInf(best, 1) || math.Abs(at/float64(route.DistanceM)-stop.Fraction) > .25 {
+		if math.IsInf(best, 1) || (!flexible && math.Abs(at/float64(route.DistanceM)-stop.Fraction) > .25) {
 			return nil, false
 		}
 		stop.AtKM = at / 1000
@@ -225,6 +229,9 @@ func stopLoopWaypoints(r PlanRequest, attempt int) []Point {
 		required = append(required, stop.Point)
 	}
 	required = append(required, *r.Start)
+	if r.DistanceKM == 0 && attempt == 0 {
+		return required
+	}
 	minimum := 0.
 	for i := 1; i < len(required); i++ {
 		minimum += HaversineMeters(required[i-1], required[i])

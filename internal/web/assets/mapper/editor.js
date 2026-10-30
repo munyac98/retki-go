@@ -1836,7 +1836,8 @@ function Vt(e) {
 	return t.preference === "quiet" && (t.preference = "balanced", t.quietRoads = !0), t;
 }
 function Ht(e, t) {
-	return Number.isFinite(e.distanceKm) && e.distanceKm >= 5 && e.distanceKm <= 150 && (e.useCurrentStart ? t && !e.startQuery : typeof e.startQuery == "string" && e.startQuery.trim().length >= 2 && e.startQuery.length <= 150) && [
+	let n = e.distanceKm === 0 && Array.isArray(e.stops) && e.stops.length > 0 && e.keepFirstKm === 0;
+	return Number.isFinite(e.distanceKm) && (n || e.distanceKm >= 5 && e.distanceKm <= 150) && (e.useCurrentStart ? t && !e.startQuery : typeof e.startQuery == "string" && e.startQuery.trim().length >= 2 && e.startQuery.length <= 150) && [
 		"road",
 		"gravel",
 		"mountain_bike"
@@ -1844,7 +1845,7 @@ function Ht(e, t) {
 		"balanced",
 		"less_climbing",
 		"more_climbing"
-	].includes(e.preference) && Number.isFinite(e.keepFirstKm) && e.keepFirstKm >= 0 && e.keepFirstKm < e.distanceKm * .8 && Number.isFinite(e.cafeFraction) && e.cafeFraction >= .1 && e.cafeFraction <= .9 && typeof e.quietRoads == "boolean" && typeof e.cafe == "boolean" && typeof e.useExisting == "boolean" && Array.isArray(e.stops) && e.stops.length + +!!e.cafe <= 4 && e.stops.every((t, n) => typeof t.query == "string" && t.query.trim().length >= 2 && t.query.length <= 150 && (!t.kind || t.kind === "cafe") && Number.isFinite(t.fraction) && t.fraction >= .05 && t.fraction <= .95 && (n === 0 || t.fraction >= e.stops[n - 1].fraction));
+	].includes(e.preference) && Number.isFinite(e.keepFirstKm) && e.keepFirstKm >= 0 && (n || e.keepFirstKm < e.distanceKm * .8) && Number.isFinite(e.cafeFraction) && e.cafeFraction >= .1 && e.cafeFraction <= .9 && typeof e.quietRoads == "boolean" && typeof e.cafe == "boolean" && typeof e.useExisting == "boolean" && Array.isArray(e.stops) && e.stops.length + +!!e.cafe <= 4 && e.stops.every((t, n) => typeof t.query == "string" && t.query.trim().length >= 2 && t.query.length <= 150 && (!t.kind || t.kind === "cafe") && Number.isFinite(t.fraction) && t.fraction >= .05 && t.fraction <= .95 && (n === 0 || t.fraction >= e.stops[n - 1].fraction));
 }
 function Ut(e) {
 	return {
@@ -2047,16 +2048,16 @@ function Yt(e) {
 				className: "assistant-summary",
 				children: [
 					/* @__PURE__ */ (0, I.jsxs)("h3", { children: [
-						t.distanceKm,
-						" km loop · ",
+						t.distanceKm === 0 ? "Loop through your stops" : `${t.distanceKm} km loop`,
+						" · ",
 						t.rideType === "road" ? "Road" : t.rideType === "gravel" ? "Mixed surfaces" : "Mountain bike"
 					] }),
 					/* @__PURE__ */ (0, I.jsxs)("p", { children: ["Start and finish: ", t.useCurrentStart ? "Current route’s start" : t.startQuery || "Choose a place"] }),
-					t.stops.map((e, t) => /* @__PURE__ */ (0, I.jsxs)("p", { children: [
-						Math.round(e.fraction * 100),
-						"% into ride · ",
+					t.stops.map((e, n) => /* @__PURE__ */ (0, I.jsxs)("p", { children: [
+						t.distanceKm === 0 ? `Stop ${n + 1}` : `${Math.round(e.fraction * 100)}% into ride`,
+						" · ",
 						e.query
-					] }, t)),
+					] }, n)),
 					t.cafe && /* @__PURE__ */ (0, I.jsxs)("p", { children: [
 						"Café stop · around ",
 						Math.round(t.cafeFraction * 100),
@@ -2092,7 +2093,10 @@ function Yt(e) {
 					type: "button",
 					"aria-label": `Remove ${e.query} from plan`,
 					title: "Remove stop",
-					onClick: () => D({ stops: t.stops.filter((e, t) => t !== n) }),
+					onClick: () => D({
+						stops: t.stops.filter((e, t) => t !== n),
+						...t.stops.length === 1 && t.distanceKm === 0 ? { distanceKm: 50 } : {}
+					}),
 					children: /* @__PURE__ */ (0, I.jsx)("svg", {
 						viewBox: "0 0 24 24",
 						width: "16",
@@ -2136,8 +2140,14 @@ function Yt(e) {
 							onClick: () => D({ keepFirstKm: 0 }),
 							children: "Allow changes to the whole route"
 						}),
-						/* @__PURE__ */ (0, I.jsxs)("label", { children: [
-							"Distance · ",
+						/* @__PURE__ */ (0, I.jsxs)("label", { children: [/* @__PURE__ */ (0, I.jsx)("input", {
+							type: "checkbox",
+							checked: t.distanceKm === 0,
+							disabled: !t.stops.length || t.keepFirstKm > 0,
+							onChange: (e) => D({ distanceKm: e.target.checked ? 0 : Math.max(5, Math.min(150, Math.round(x ? x.distanceMeters / 1e3 : 50))) })
+						}), "Let the stops determine distance"] }),
+						t.distanceKm > 0 && /* @__PURE__ */ (0, I.jsxs)("label", { children: [
+							"Approximate distance · ",
 							t.distanceKm,
 							" km",
 							/* @__PURE__ */ (0, I.jsx)("input", {
@@ -2217,33 +2227,27 @@ function Yt(e) {
 				className: "ride-planner__choices",
 				role: "group",
 				"aria-label": "Suggested routes",
-				children: s.routes.map((t, n) => /* @__PURE__ */ (0, I.jsxs)("button", {
+				children: s.routes.map((n, r) => /* @__PURE__ */ (0, I.jsxs)("button", {
 					type: "button",
-					"aria-pressed": l === n,
+					"aria-pressed": l === r,
 					onClick: () => {
-						u(n), Jt(t, a) || o(void 0), e.onPreview(t.points), e.onCandidate(t);
+						u(r), Jt(n, a) || o(void 0), e.onPreview(n.points), e.onCandidate(n);
 					},
 					children: [
 						/* @__PURE__ */ (0, I.jsxs)("span", { children: [
-							(t.distanceMeters / 1e3).toFixed(1),
+							(n.distanceMeters / 1e3).toFixed(1),
 							" km · ",
-							t.elevationAvailable ? `${t.elevationGainMeters} m climbing` : "Elevation unavailable"
+							n.elevationAvailable ? `${n.elevationGainMeters} m climbing` : "Elevation unavailable"
 						] }),
-						/* @__PURE__ */ (0, I.jsxs)("small", { children: [
-							t.sourceName ? `Based on ${t.sourceName}` : "New route",
-							" · ",
-							t.deviationPercent > 0 ? "+" : "",
-							t.deviationPercent,
-							"% from target"
-						] }),
-						t.stops?.map((e, t) => /* @__PURE__ */ (0, I.jsxs)("small", { children: [
+						/* @__PURE__ */ (0, I.jsxs)("small", { children: [n.sourceName ? `Based on ${n.sourceName}` : "New route", t.distanceKm > 0 ? ` · ${n.deviationPercent > 0 ? "+" : ""}${n.deviationPercent}% from target` : " · Through your selected stops"] }),
+						n.stops?.map((e, t) => /* @__PURE__ */ (0, I.jsxs)("small", { children: [
 							e.label,
 							" · ",
 							e.atKm?.toFixed(1),
 							" km"
 						] }, t))
 					]
-				}, n))
+				}, r))
 			}),
 			x && t.cafe && /* @__PURE__ */ (0, I.jsxs)("div", {
 				className: "trip-cafe",
@@ -2301,6 +2305,10 @@ function Yt(e) {
 			C && /* @__PURE__ */ (0, I.jsx)("p", {
 				className: "field-help",
 				children: "Select matching places above before finding routes."
+			}),
+			t.distanceKm === 0 && /* @__PURE__ */ (0, I.jsx)("p", {
+				className: "field-help",
+				children: "Distance will be calculated from your selected stops. Trips up to 150 km are supported."
 			}),
 			/* @__PURE__ */ (0, I.jsx)("p", {
 				className: "field-help",

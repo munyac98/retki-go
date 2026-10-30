@@ -94,3 +94,21 @@ func TestTripClimbingAndQuietRoadsAreIndependent(t *testing.T) {
 		t.Fatal("existing quiet plan lost its intent")
 	}
 }
+
+func TestDestinationPlanningDoesNotRequireDistance(t *testing.T) {
+	var fields map[string]json.RawMessage
+	_ = json.Unmarshal([]byte(`{"startQuery":"Hamilton","stops":[{"query":"Cambridge","fraction":0.5}]}`), &fields)
+	plan, err := DecodeTripPlan(fields)
+	if err != nil || !plan.Valid(false) || plan.DistanceKM != 0 {
+		t.Fatalf("distance unexpectedly required: %+v %v", plan, err)
+	}
+	plan.KeepFirstKM = 1
+	if plan.Valid(false) {
+		t.Fatal("fixed prefix accepted without a target")
+	}
+	plan.KeepFirstKM = 0
+	plan.Stops = nil
+	if plan.Valid(false) {
+		t.Fatal("unbounded loop without stops accepted")
+	}
+}

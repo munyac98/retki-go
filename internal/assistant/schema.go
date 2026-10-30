@@ -79,8 +79,8 @@ func routeSchema() json.RawMessage {
 	fraction := map[string]any{"type": "number", "minimum": .05, "maximum": .95}
 	plan := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"type", "values"}, "properties": map[string]any{
 		"type": map[string]any{"type": "string", "enum": []string{"route.plan"}},
-		"values": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"useCurrentStart", "distanceKm", "rideType", "stops", "cafe", "cafeFraction", "preference", "quietRoads", "useExisting", "keepFirstKm"}, "properties": map[string]any{
-			"startQuery": text, "useCurrentStart": map[string]any{"type": "boolean"}, "distanceKm": map[string]any{"type": "number", "minimum": 5, "maximum": 150},
+		"values": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"useCurrentStart", "rideType", "stops", "cafe", "cafeFraction", "preference", "quietRoads", "useExisting", "keepFirstKm"}, "properties": map[string]any{
+			"startQuery": text, "useCurrentStart": map[string]any{"type": "boolean"}, "distanceKm": map[string]any{"type": "number", "minimum": 0, "maximum": 150, "description": "Use 0 or omit when named stops determine the length. Otherwise an approximate 5–150 km target."},
 			"rideType": map[string]any{"type": "string", "enum": []string{"road", "gravel", "mountain_bike"}},
 			"stops":    map[string]any{"type": "array", "maxItems": 4, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"query", "fraction"}, "properties": map[string]any{"query": text, "fraction": fraction, "kind": map[string]any{"type": "string", "enum": []string{"cafe"}}}}},
 			"cafe":     map[string]any{"type": "boolean"}, "cafeFraction": map[string]any{"type": "number", "minimum": .1, "maximum": .9},
