@@ -10,6 +10,7 @@ import type {PlannedRide} from './ride-plan';
 import { AssistantPlacePicker } from './AssistantPlacePicker';
 
 type Draft = { proposal: AssistantProposal; document: RouteDocument; revision:number };
+const boundedReply = (text:string) => new TextDecoder().decode(new TextEncoder().encode(text).slice(0,600),{stream:true});
 export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points']|undefined,restore?:boolean):void}) {
   const document = useRouteEditor(editor);
   const [prompt,setPrompt] = useState('');
@@ -24,7 +25,6 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
   const conversation = useRef<AssistantTurn[]>([]);
   const previous = useRef(document);
   const previousRevision=useRef(getEditRevision());
-  const appliedRevision=useRef(-1);
   const planning=useRef<TripPlan|null>(planningFromDocument(document));
   const candidate=useRef<PlannedRide|null>(null);
   const confirmed=useRef<ConfirmedPlaces>(new Map());
@@ -42,9 +42,7 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
       if(edited)candidate.current=null;
       if (previous.current.activeVariantId !== document.activeVariantId) {
         planning.current=planningFromDocument(document);
-        if(appliedRevision.current!==getEditRevision()){conversation.current = []; setQuestion(''); setDeferred([]);}
       }
-      appliedRevision.current=-1;
       previous.current = document;
     }
   },[document,draft]);
@@ -71,28 +69,21 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
       const descriptions = draft.proposal.changes.map((c,index) => describeAssistantChange(c,draft.document,places[index]));
       setDraft(null); pending.current = null;
       editor.executeAll(commands);
-      appliedRevision.current=getEditRevision();
       const remaining = !!question || deferred.length > 0;
-      if (remaining) {
-        // Keep the unresolved request, with an explicit record of what was applied.
-        const last = conversation.current.at(-1);
-        if (last) last.response = `Applied: ${descriptions.join('; ')}. Still pending: ${question || deferred.join('; ')}`.slice(0,600);
-      } else conversation.current = [];
+      const last = conversation.current.at(-1);
+      if (last) last.response = boundedReply(`${remaining ? `Still pending: ${question || deferred.join('; ')}. ` : ''}Applied: ${descriptions.join('; ')}.`);
       setMessage(remaining ? 'Ready changes applied. Unresolved items remain below. Undo reverses these edits; Save route keeps them.' : 'Changes applied. Undo reverses the whole request; Save route keeps it.');
       setFailed(false); setPrompt('');
     } catch (error) { if (!request.signal.aborted) { setDraft(null); setFailed(true); setMessage(error instanceof Error ? error.message : 'Couldn’t apply this draft.'); } }
     finally { if (pending.current === request) pending.current = null; setBusy(false); }
   }
   function planApplied(){
-    appliedRevision.current=getEditRevision();
     setDraft(null);
     const remaining=!!question||deferred.length>0;
     setMessage(remaining?'Route option added. Other requested changes remain below. Save route keeps it.':'Route option added. Undo reverses it; Save route keeps it.');
     setPrompt('');
-    if(remaining){
-      const last=conversation.current.at(-1);
-      if(last)last.response=('Applied planned route. Still pending: '+(question||deferred.join('; '))).slice(0,600);
-    }else conversation.current=[];
+    const last=conversation.current.at(-1);
+    if(last)last.response=boundedReply((remaining?'Still pending: '+(question||deferred.join('; '))+'. ':'')+'Applied planned route.');
   }
   function newRequest(){
     cancel();setDraft(null);conversation.current=[];setPrompt('');setMessage('');setQuestion('');setDeferred([]);
@@ -107,7 +98,7 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
   async function ask() {
     if (!prompt.trim()) return;
     // Accepting a visible proposal is a local action, not another paid model call.
-    if (draft && /^(yes|yes please|apply|apply it|do it|go ahead)[.!]?$/i.test(prompt.trim())) { if(planChange){setMessage('Choose matching places, find routes, then use the route preview to accept.');return} apply(); return; }
+    if (draft && !question && !deferred.length && /^(yes|yes please|apply|apply it|do it|go ahead)[.!]?$/i.test(prompt.trim())) { if(planChange){setMessage('Choose matching places, find routes, then use the route preview to accept.');return} apply(); return; }
     // Keep the current requirements and map preview while a refinement is
     // pending. A provider error must not erase a usable plan.
     cancel();
@@ -127,7 +118,9 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
       if (getEditRevision() !== revision) throw new Error('The route changed. Ask again for the current route.');
       const nextQuestion = result.question || (!result.changes?.length ? result.message : '');
       setMessage(nextQuestion === result.message ? '' : result.message); setQuestion(nextQuestion); setDeferred(result.deferred || []);
-      conversation.current = [...conversation.current,{request:requestText,response:[result.message,result.question,...(result.deferred || [])].filter(Boolean).join(' ').slice(0,600)}].slice(-4);
+      const turns = [...conversation.current,{request:requestText,response:boundedReply([result.question,result.message,...(result.deferred || [])].filter(Boolean).join(' '))}];
+      if (turns.length > 4) turns.splice(1, turns.length - 4);
+      conversation.current = turns;
       if (result.changes?.length) {
         const ready = result.changes.filter(change => !isPlaceChange(change)&&change.type!=='route.plan');
         if (ready.length) compileAssistantChanges(base,ready);
@@ -157,13 +150,13 @@ export function RouteAssistant({onPreview}:{onPreview(points:PlannedRide['points
         </div>}
         {deferred.length > 0 && <div className="assistant-review"><h3>Still to resolve</h3><ul>{deferred.map((part,index) => <li key={index}>{part}</li>)}</ul></div>}
         {question && <p className="assistant-question">{question}</p>}
-        <label htmlFor="assistant-route-prompt">{question ? 'Your answer' : planChange ? 'Refine this plan' : 'What would you like to plan or change?'}</label>
-        <textarea id="assistant-route-prompt" rows={3} maxLength={2000} value={prompt}
-          placeholder={question ? 'Answer here, or accept the ready changes above.' : planChange ? 'Make it 40 km, keep the café, and prefer less climbing.' : 'Plan a 50 km road ride from Durand Coffee in Hamilton, with a café halfway.'}
+        <label htmlFor="assistant-route-prompt">{question ? 'Your answer' : planChange ? 'Refine this plan' : conversation.current.length ? 'What would you like to change next?' : 'What would you like to plan or change?'}</label>
+        <textarea id="assistant-route-prompt" rows={3} maxLength={2000} value={prompt} disabled={busy}
+          placeholder={question ? 'Answer the question here.' : planChange ? 'Make it 40 km, keep the café, and prefer less climbing.' : conversation.current.length ? 'Make it shorter, change the colour, or keep refining this route.' : 'Plan a 50 km road ride from Durand Coffee in Hamilton, with a café halfway.'}
           onChange={event => { cancel(); setPrompt(event.target.value); if (!question && !draft) setMessage(''); }} />
-        <p className="field-help">Plan a loop, revise a preview, or edit this route. Places and routes are confirmed before anything is added.</p>
+        <p className="field-help">{conversation.current.length ? 'Your earlier request is kept. Use New request to start over.' : 'Plan a loop, revise a preview, or edit this route. Places and routes are confirmed before anything is added.'}</p>
         <div className="assistant-actions">
-          <button type="button" disabled={busy || !prompt.trim()} onClick={() => void ask()}>{busy ? 'Thinking…' : question || planChange ? 'Continue' : 'Review request'}</button>
+          <button type="button" disabled={busy || !prompt.trim()} onClick={() => void ask()}>{busy ? 'Thinking…' : question || planChange || conversation.current.length ? 'Continue' : 'Review request'}</button>
           {busy && <button type="button" onClick={() => { cancel(); setMessage('Cancelled. Nothing changed.'); }}>Cancel</button>}
           <button type="button" onClick={newRequest}>New request</button>
           <button type="button" disabled={busy} onClick={manualPlan}>Plan using controls</button>

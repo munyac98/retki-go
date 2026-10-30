@@ -36,13 +36,19 @@ func New(key, model string, client *http.Client) *Client {
 
 // One bounded call; no automatic retries that could silently double provider spend.
 func (c *Client) Propose(ctx context.Context, prompt string, info Context) (Proposal, error) {
+	messages := make([]map[string]any, 0, len(info.Conversation)*2+1)
+	for _, turn := range info.Conversation {
+		messages = append(messages, map[string]any{"role": "user", "content": turn.Request}, map[string]any{"role": "assistant", "content": turn.Response})
+	}
+	info.Conversation = nil // History is sent once, as conversation turns.
 	data, _ := json.Marshal(struct {
 		Context Context `json:"context"`
 		Request string  `json:"request"`
 	}{info, prompt})
+	messages = append(messages, map[string]any{"role": "user", "content": string(data)})
 	body, _ := json.Marshal(map[string]any{
 		"model": c.model, "max_tokens": 1800, "system": instructions,
-		"messages":    []any{map[string]any{"role": "user", "content": string(data)}},
+		"messages":    messages,
 		"tools":       []any{map[string]any{"name": "propose_action", "description": "Propose a reviewable group of supported edits, or ask for clarification.", "input_schema": schemaFor(info)}},
 		"tool_choice": map[string]any{"type": "tool", "name": "propose_action", "disable_parallel_tool_use": true},
 	})

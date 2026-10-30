@@ -24,6 +24,7 @@
   const changeDetails = root.querySelector('[data-assistant-change-details]');
   let pending, draft, awaitingAnswer = false;
   let conversation = [];
+  const boundedReply = text => new TextDecoder().decode(new TextEncoder().encode(text).slice(0,600),{stream:true});
 
   function show(text, error = false) {
     status.hidden = false;
@@ -32,7 +33,8 @@
   }
   function resetRequest() {
     pending?.abort(); pending = undefined;
-    send.disabled = false; send.textContent = awaitingAnswer ? 'Continue' : 'Review changes'; cancel.hidden = true;
+    prompt.disabled = false;
+    send.disabled = false; send.textContent = conversation.length ? 'Continue' : 'Review changes'; cancel.hidden = true;
   }
   function discard() { draft = undefined; review.hidden = true; }
   function fieldsFor(form) {
@@ -148,11 +150,11 @@
     }
   }
 
-  prompt.addEventListener('input', () => { resetRequest(); discard(); if (!awaitingAnswer) status.hidden = true; });
+  prompt.addEventListener('input', () => { resetRequest(); if (!awaitingAnswer) status.hidden = true; });
   cancel.addEventListener('click', () => { resetRequest(); discard(); show('Cancelled. Nothing changed.'); });
   root.querySelector('[data-assistant-discard]').addEventListener('click', () => { discard(); show('Draft discarded.'); });
   root.querySelector('[data-assistant-reset]').addEventListener('click', () => {
-    awaitingAnswer = false; resetRequest(); discard(); conversation = []; prompt.value = ''; promptLabel.textContent = 'What would you like to change?'; prompt.placeholder = 'Describe the change…'; status.hidden = true; prompt.focus();
+    awaitingAnswer = false; conversation = []; resetRequest(); discard(); prompt.value = ''; promptLabel.textContent = 'What would you like to change?'; prompt.placeholder = 'Describe the change…'; status.hidden = true; prompt.focus();
   });
   for (const form of forms) {
     const changed = () => {
@@ -163,23 +165,34 @@
   send.addEventListener('click', async () => {
     const requestText = prompt.value.trim();
     if (!requestText) { prompt.focus(); return; }
+    const previousDraft = draft;
     resetRequest(); discard(); awaitingAnswer = false; promptLabel.textContent = 'What would you like to change?';
     const request = new AbortController();
     const state = snapshot();
-    pending = request; send.disabled = true; send.textContent = 'Thinking…'; cancel.hidden = false;
+    const restorePreviousDraft = () => {
+      if (previousDraft?.state === state && snapshot() === state) { draft = previousDraft; review.hidden = false; applyButton.disabled = false; }
+    };
+    const formContext = JSON.parse(state);
+    if (previousDraft?.state === state) {
+      const form = formContext.find(f => f.id === previousDraft.change.target);
+      if (form) Object.assign(form.fields, previousDraft.change.values);
+    }
+    pending = request; prompt.disabled = true; send.disabled = true; send.textContent = 'Thinking…'; cancel.hidden = false;
     show('Preparing a draft…');
     try {
       const response = await fetch(root.dataset.assistantUrl, {
         method:'POST', headers:{'Content-Type':'application/json'}, signal:request.signal,
-        body:JSON.stringify({prompt:requestText,context:{scope:'form',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,forms:JSON.parse(state),conversation}}),
+        body:JSON.stringify({prompt:requestText,context:{scope:'form',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,forms:formContext,conversation}}),
       });
       const result = await response.json();
       if (request.signal.aborted || pending !== request) return;
       if (!response.ok) throw new Error(result.error || 'Couldn’t prepare these changes.');
       if (snapshot() !== state) throw new Error('The form changed. Ask again with the current details.');
-      conversation = [...conversation,{request:requestText,response:[result.message,result.question,...(result.deferred || [])].filter(Boolean).join(' ').slice(0,600)}].slice(-4);
+      conversation = [...conversation,{request:requestText,response:boundedReply([result.question,result.message,...(result.deferred || [])].filter(Boolean).join(' '))}];
+      if (conversation.length > 4) conversation.splice(1,conversation.length-4);
       show([result.message,result.question].filter(Boolean).join(' '));
       if (!result.changes?.length) {
+        restorePreviousDraft();
         awaitingAnswer = true;
         promptLabel.textContent = 'Your answer';
         prompt.value = ''; prompt.placeholder = 'Type your answer to continue…';
@@ -187,9 +200,11 @@
         return;
       }
       if (result.changes.length !== 1) throw new Error('Review one form at a time.');
-      const change = result.changes[0];
-      const form = forms.find(f => f.dataset.aiForm === change.target);
-      if (change.type !== 'form.update' || !form || !change.values || Object.keys(change.values).some(k => !fieldsFor(form).includes(k))) throw new Error('That draft contains an unsupported change.');
+      const incoming = result.changes[0];
+      const form = forms.find(f => f.dataset.aiForm === incoming.target);
+      if (incoming.type !== 'form.update' || !form || !incoming.values || Object.keys(incoming.values).some(k => !fieldsFor(form).includes(k))) throw new Error('That draft contains an unsupported change.');
+      const change = previousDraft?.state === state && previousDraft.change.target === incoming.target
+        ? {...incoming,values:{...previousDraft.change.values,...incoming.values}} : incoming;
       const dates = repeatDates(form,change);
       renderSummary(form,change,dates);
       changes.replaceChildren();
@@ -208,11 +223,15 @@
       changeDetails.open = false;
       changeDetails.querySelector('summary').textContent = editing ? 'See what changes' : 'More details';
       draft = {change,form,state}; review.hidden = false; applyButton.disabled = false;
+      prompt.value = ''; promptLabel.textContent = 'What would you like to adjust?'; prompt.placeholder = 'Refine this draft…';
       if (!result.question) status.hidden = true;
       applyButton.textContent = readForm(form).mode === 'edit' ? 'Save changes'
         : change.target === 'repeat' ? (dates && !dates.unlimited ? `Create ${dates.count} rides` : 'Create repeat') : 'Create ride';
     } catch (error) {
-      if (!request.signal.aborted) show(error instanceof Error ? error.message : 'Couldn’t prepare these changes.',true);
+      if (!request.signal.aborted) {
+        restorePreviousDraft();
+        show(error instanceof Error ? error.message : 'Couldn’t prepare these changes.',true);
+      }
     } finally { if (pending === request) resetRequest(); }
   });
   function applyDraft(save) {
@@ -238,7 +257,11 @@
     form.scrollIntoView({block:'start',behavior:'smooth'});
     const submit = form.querySelector('button[type="submit"]');
     submit?.focus({preventScroll:true});
-    conversation = [];
+    const last = conversation.at(-1);
+    if (last) last.response = boundedReply(`Applied to ${form.dataset.aiLabel}: ${Object.keys(change.values).join(', ')}. Current form fields include these edits.`);
+    awaitingAnswer = false;
+    promptLabel.textContent = 'What would you like to change next?';
+    prompt.placeholder = 'Keep refining these details…';
     show(`Draft applied to ${form.dataset.aiLabel}. Review the form and ${submit?.textContent.trim() || 'save'}.`);
     if (save && submit && form.reportValidity()) {
       applyButton.disabled = true;

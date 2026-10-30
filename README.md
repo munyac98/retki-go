@@ -64,6 +64,8 @@ preview, then include it and recalculate. Revise with requests such as “make i
 Café detours preserve the unaffected portions of the preview.
 **Use this route** adds a new option; **Undo** removes it; **Save route** persists
 it. The original stays intact. **Plan using controls** skips Claude entirely.
+**Continue** keeps the original request and recent replies, including after
+applying edits or switching route options. **New request** starts over.
 
 Planning supports 5–150 km loops, road/mixed-surface/MTB preferences, up to four
 ordered stops (including one unnamed café), quieter-road and less-climbing

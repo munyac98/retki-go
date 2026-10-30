@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -11,6 +12,37 @@ import (
 type transport func(*http.Request) (*http.Response, error)
 
 func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestFollowUpsUseConversationTurnsAndCurrentState(t *testing.T) {
+	calls := 0
+	client := New("key", "model", &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		var body struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		if json.NewDecoder(r.Body).Decode(&body) != nil || len(body.Messages) != 5 {
+			t.Fatal("missing conversation turns")
+		}
+		if body.Messages[0].Role != "user" || body.Messages[0].Content != "Plan a 50 km loop with a café" || body.Messages[1].Role != "assistant" || body.Messages[1].Content != "Where should it start?" || body.Messages[2].Content != "Durand Coffee, Hamilton" || body.Messages[3].Content != "Prefer less climbing?" || body.Messages[4].Role != "user" {
+			t.Fatal("follow-up lost the original request or pending question")
+		}
+		var current struct {
+			Context Context `json:"context"`
+			Request string  `json:"request"`
+		}
+		if json.Unmarshal([]byte(body.Messages[4].Content), &current) != nil || current.Request != "yes" || len(current.Context.Conversation) != 0 || current.Context.Planning == nil || current.Context.Planning.DistanceKM != 50 {
+			t.Fatal("current state missing or history duplicated in context")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"propose_action","input":{"message":"Review","changes":[]}}]}`))}, nil
+	})})
+	_, err := client.Propose(context.Background(), "yes", Context{Scope: "route", Planning: &TripPlan{DistanceKM: 50}, Conversation: []Turn{{Request: "Plan a 50 km loop with a café", Response: "Where should it start?"}, {Request: "Durand Coffee, Hamilton", Response: "Prefer less climbing?"}}})
+	if err != nil || calls != 1 {
+		t.Fatal("follow-up must use one bounded model request")
+	}
+}
 func TestProposalIsOneBoundedServerSideToolCall(t *testing.T) {
 	calls := 0
 	client := New("private-test-key", "claude-haiku-5-5", &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
