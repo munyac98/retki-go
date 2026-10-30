@@ -114,8 +114,8 @@ func main() {
 		})
 		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
-		routePlanner = routelib.NewRoundTripPlanner(routelib.NewPlanningBRouter(cfg.BRouterURL, routingClient), metrics.RecordRoutingAttempt)
-		brouterProvider := routelib.NewBRouter(cfg.BRouterURL, routingClient)
+		brouterProvider := routelib.NewPlanningBRouter(cfg.BRouterURL, routingClient)
+		routePlanner = routelib.NewRoundTripPlanner(brouterProvider, metrics.RecordRoutingAttempt)
 		if cfg.SurfaceURL == "" {
 			surfaceAnalyzer = routelib.NewBRouterSurfaceAnalyzer(brouterProvider)
 		}

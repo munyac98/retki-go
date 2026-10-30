@@ -116,7 +116,10 @@ func TestStrictPlanningProfileIsUploadedOnceAndReused(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if uploads != 1 || routes != 2 {
+	if _, err := router.Snap(context.Background(), []Point{*input.Start}, "road"); err != nil {
+		t.Fatal("editing a planned road route lost its routing profile")
+	}
+	if uploads != 1 || routes != 3 {
 		t.Fatalf("uploads=%d routes=%d", uploads, routes)
 	}
 }
@@ -138,5 +141,67 @@ func TestStrictProfileFailureBacksOffWithoutUnsafeFallback(t *testing.T) {
 		if calls != 1 {
 			t.Fatal("profile failure caused repeated uploads")
 		}
+	}
+}
+
+func TestExpiredRoutingProfileIsReplacedWithoutUploadLoop(t *testing.T) {
+	for _, recover := range []bool{false, true} {
+		uploads, requests := 0, 0
+		client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodPost {
+				uploads++
+				id := "custom_first"
+				if uploads == 2 {
+					id = "custom_replacement"
+				}
+				return response(200, `{"profileid":"`+id+`"}`, nil), nil
+			}
+			requests++
+			if recover && requests > 1 {
+				return response(200, `{"features":[{"geometry":{"coordinates":[[-79.9,43.25],[-79.89,43.25]]}}]}`, nil), nil
+			}
+			return response(400, "profile file not found: private-provider-detail", nil), nil
+		})}
+		router := NewPlanningBRouter("https://router.example/brouter", client)
+		input, _ := loopPlanFixture()
+		for i := 0; i < 4; i++ {
+			_, err := router.SnapPreferred(context.Background(), []Point{*input.Start}, "road", "balanced")
+			if recover && i > 0 {
+				if err != nil {
+					t.Fatal("replacement profile did not restore routing")
+				}
+			} else if !errors.Is(err, ErrUnavailable) || strings.Contains(err.Error(), "private-provider-detail") {
+				t.Fatal("missing profile reported as an impossible route or leaked provider details")
+			}
+		}
+		wantRequests := 2
+		if recover {
+			wantRequests = 4
+		}
+		if uploads != 2 || requests != wantRequests {
+			t.Fatalf("recover=%v uploads=%d requests=%d", recover, uploads, requests)
+		}
+	}
+}
+
+func TestCancellingProfileSetupDoesNotBlockTheNextPlan(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	calls := 0
+	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		calls++
+		if calls == 1 {
+			cancel()
+			return nil, context.Canceled
+		}
+		return response(200, `{"profileid":"custom_after_cancel"}`, nil), nil
+	})}
+	router := NewPlanningBRouter("https://router.example/brouter", client)
+	if _, err := router.planningRoadProfile(ctx); !errors.Is(err, ErrUnavailable) {
+		t.Fatal("cancelled setup should fail")
+	}
+	id, err := router.planningRoadProfile(context.Background())
+	if err != nil || id != "custom_after_cancel" || calls != 2 {
+		t.Fatal("a cancelled preview activated provider failure backoff")
 	}
 }

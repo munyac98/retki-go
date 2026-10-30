@@ -85,17 +85,18 @@ Each chat request makes one bounded Claude call, without automatic retries.
 Selecting places and generating/rerouting previews make no additional Claude
 calls. Geometry and saved-route data stay out of model context. Credentials stay
 on the server. Public Photon place lookup is configurable with `PLACE_SEARCH_URL`.
-Routing has a concurrency limit and at most four upstream calls per generation;
+Routing has a concurrency limit and at most four routing requests per generation;
 unconstrained public results have a small 10-minute cache. Private saved-route
 results are never shared through that cache. Run `make migrate` for the planning
 lookup index. No AI SDK or new infrastructure is required.
 
-Road planning uses a stricter BRouter profile to exclude walking sections,
+Road planning and subsequent map edits share a stricter BRouter profile to exclude walking sections,
 wrong-way riding and unsuitable trails, with preferences for less urban traffic.
 Returned map tags are checked too, and loops with excessive backtracking are
 rejected. Missing map tags and current conditions still require rider judgment.
 The app uploads only the bundled routing rules to BRouter's `/profile` endpoint
-and caches the temporary profile for six hours. This adds one setup request;
+and caches the temporary profile for six hours, replacing rejected profiles and
+backing off persistent failures. This normally adds one setup request;
 each generation still makes at most four routing requests. A custom BRouter
 server must support profile uploads. The adapted profile and upstream MIT
 license are in `internal/routes/profiles`.

@@ -19,6 +19,10 @@ type Props = {
     onCandidate(candidate: PlannedRide): void;
     onApplied(): void;
 };
+function includesCafe(route: PlannedRide | undefined, cafe: ResolvedPlace | undefined) {
+    return !!cafe && !!route?.stops?.some(stop => stop.kind === 'cafe'
+        && stop.label === cafe.label && coordinateDistanceMeters(coordinateOf(stop.point), cafe) <= 10);
+}
 export function TripPlanReview(props: Props) {
     const [intent, setIntent] = useState(props.intent);
     const [resolved, setResolved] = useState<Record<string, ResolvedPlace>>(() => Object.fromEntries([props.intent.startQuery, ...props.intent.stops.map(s => s.query)].filter((q): q is string => !!q).flatMap(q => { const place = props.places.get(placeKey(q)); return place && (!props.intent.stops.some(s => placeKey(s.query) === placeKey(q) && s.kind === 'cafe') || place.category === 'cafe') ? [[placeKey(q), place]] : []; })));
@@ -38,7 +42,7 @@ export function TripPlanReview(props: Props) {
     const current = preview?.routes[selected];
     const start = intent.useCurrentStart ? editor.document.waypoints[0]?.coordinate : resolved[placeKey(intent.startQuery || '')];
     const missing = !start || intent.stops.some(stop => !resolved[placeKey(stop.query)]);
-    const cafeIncluded = !!current?.stops?.some(stop => stop.kind === 'cafe' && stop.label === cafe?.label);
+    const cafeIncluded = includesCafe(current, cafe);
     const needsCafe = intent.cafe && !cafeIncluded;
     function cancel() { pending.current?.abort(); pending.current = null; setBusy(false); }
     function invalidate() { cancel(); setPreview(null); props.onPreview(undefined); setError(''); setStatus(''); }
@@ -121,8 +125,10 @@ export function TripPlanReview(props: Props) {
             }
         }
         catch (cause) {
-            if (!request.signal.aborted)
+            if (!request.signal.aborted) {
                 setError(cause instanceof Error ? cause.message : 'Couldn’t plan this ride.');
+                setStatus(preview ? 'Your previous preview is unchanged.' : '');
+            }
         }
         finally {
             if (pending.current === request) {
@@ -160,7 +166,7 @@ export function TripPlanReview(props: Props) {
    <label><input type="checkbox" checked={intent.useExisting} onChange={e => update({ useExisting: e.target.checked })}/>Include eligible saved routes</label>
   </div></details>
   {error && <p role="alert">{error}</p>}{status && <p role="status">{status}</p>}
-  {preview && <div className="ride-planner__choices" role="group" aria-label="Suggested routes">{preview.routes.map((route, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => { setSelected(index); if (!cafe || !route.stops?.some(s => s.label === cafe.label))
+  {preview && <div className="ride-planner__choices" role="group" aria-label="Suggested routes">{preview.routes.map((route, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => { setSelected(index); if (!includesCafe(route, cafe))
         setCafe(undefined); props.onPreview(route.points); props.onCandidate(route); }}><span>{(route.distanceMeters / 1000).toFixed(1)} km · {route.elevationAvailable ? `${route.elevationGainMeters} m climbing` : 'Elevation unavailable'}</span><small>{route.sourceName ? `Based on ${route.sourceName}` : 'New route'} · {route.deviationPercent > 0 ? '+' : ''}{route.deviationPercent}% from target</small>{route.stops?.map((stop, i) => <small key={i}>{stop.label} · {stop.atKm?.toFixed(1)} km</small>)}</button>)}</div>}
   {current && intent.cafe && <div className="trip-cafe"><AssistantPlacePicker key={selected} title={`Cafés near ${Math.round(intent.cafeFraction * 100)}% into this route`} category="cafe" bias={cafeBias} change={{ type: 'route.via', values: { query: '' } }} document={editor.document} selected={cafe} onSelect={place => { cancel(); setCafe(place); setError(''); }}/>{cafe && !cafeIncluded && <button type="button" disabled={busy} onClick={() => void generate(true)}>Include café and update route</button>}<p className="field-help">Opening hours aren’t verified. A café is included only after the route is recalculated.</p></div>}
   <div className="assistant-actions"><button type="button" disabled={busy || missing} onClick={() => void generate()}>{busy ? 'Finding routes…' : preview ? 'Generate again' : 'Find routes'}</button>{current && <button type="button" disabled={busy || needsCafe} onClick={accept}>Use this route</button>}{busy && <button type="button" onClick={() => { cancel(); setStatus('Cancelled. Your route is unchanged.'); }}>Cancel routing</button>}</div>

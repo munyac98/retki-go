@@ -21,6 +21,7 @@ type BRouter struct {
 	profileMu       sync.Mutex
 	roadProfile     string
 	profileExpires  time.Time
+	profileRejected time.Time
 }
 
 const maxRoutingAttempts = 2
@@ -36,6 +37,9 @@ func NewPlanningBRouter(baseURL string, client *http.Client) *BRouter {
 }
 
 func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType string) (SnappedRoute, error) {
+	if router.strictPlanning && rideType == "road" {
+		return router.snap(ctx, waypoints, rideType, planningProfileOptions(rideType, "balanced"), maxRoutingAttempts, true)
+	}
 	return router.snap(ctx, waypoints, rideType, nil, maxRoutingAttempts, false)
 }
 
@@ -120,6 +124,15 @@ func (router *BRouter) snap(ctx context.Context, waypoints []Point, rideType str
 	}
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusNotFound || response.StatusCode == http.StatusBadRequest {
+		if checkRoad && router.strictPlanning {
+			body, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
+			// Custom profiles can be removed upstream before our local TTL.
+			// Forget the rejected ID so the next bounded attempt can restore it.
+			if strings.Contains(strings.ToLower(string(body)), "profile") {
+				router.forgetRoadProfile(query.Get("profile"))
+				return SnappedRoute{}, ErrUnavailable
+			}
+		}
 		return SnappedRoute{}, ErrNoRoute
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {

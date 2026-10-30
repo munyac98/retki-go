@@ -33,6 +33,7 @@ func (router *BRouter) planningRoadProfile(ctx context.Context) (string, error) 
 		return "", ErrUnavailable
 	}
 	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/profile"
+	parentContext := ctx
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), strings.NewReader(roadPlanningProfile))
@@ -44,6 +45,10 @@ func (router *BRouter) planningRoadProfile(ctx context.Context) (string, error) 
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	response, err := client.Do(request)
 	if err != nil {
+		if parentContext.Err() != nil {
+			// Cancelling a preview is not a provider outage.
+			router.profileExpires = time.Time{}
+		}
 		return "", ErrUnavailable
 	}
 	defer response.Body.Close()
@@ -69,4 +74,19 @@ func validCustomProfileID(id string) bool {
 		}
 	}
 	return true
+}
+
+func (router *BRouter) forgetRoadProfile(id string) {
+	router.profileMu.Lock()
+	defer router.profileMu.Unlock()
+	if router.roadProfile == id {
+		router.roadProfile = ""
+		router.profileExpires = time.Time{}
+		if time.Since(router.profileRejected) < time.Minute {
+			// One replacement is enough to recover expiry. Persistent provider
+			// errors must not cause an upload on every routing attempt.
+			router.profileExpires = time.Now().Add(time.Minute)
+		}
+		router.profileRejected = time.Now()
+	}
 }
