@@ -37,8 +37,7 @@ func (point Point) MarshalJSON() ([]byte, error) {
 
 // MarshalJSON preserves sea-level zero when the provider returned heights, and
 // omits unknown heights rather than turning an unavailable profile into a flat one.
-func (route SnappedRoute) MarshalJSON() ([]byte, error) {
-	type plain SnappedRoute
+func routeJSONPoints(route SnappedRoute) []Point {
 	points := append([]Point{}, route.Points...)
 	for index := range points {
 		points[index].hasElevation = route.ElevationAvailable
@@ -46,8 +45,24 @@ func (route SnappedRoute) MarshalJSON() ([]byte, error) {
 			points[index].Elevation = 0
 		}
 	}
+	return points
+}
+func (route SnappedRoute) MarshalJSON() ([]byte, error) {
+	type plain SnappedRoute
 	return json.Marshal(struct {
 		plain
 		Points []Point `json:"points"`
-	}{plain(route), points})
+	}{plain(route), routeJSONPoints(route)})
+}
+
+// Defining this explicitly avoids promoting SnappedRoute.MarshalJSON and losing
+// the planner's waypoints and distance comparison from the response.
+func (plan PlannedRoute) MarshalJSON() ([]byte, error) {
+	type plain SnappedRoute
+	return json.Marshal(struct {
+		plain
+		Points           []Point `json:"points"`
+		Waypoints        []Point `json:"waypoints"`
+		DeviationPercent int     `json:"deviationPercent"`
+	}{plain(plan.SnappedRoute), routeJSONPoints(plan.SnappedRoute), plan.Waypoints, plan.DeviationPercent})
 }

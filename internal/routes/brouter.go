@@ -25,6 +25,19 @@ func NewBRouter(baseURL string, client *http.Client) *BRouter {
 }
 
 func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType string) (SnappedRoute, error) {
+	return router.snap(ctx, waypoints, rideType, nil, maxRoutingAttempts)
+}
+
+// RoundTrip uses BRouter’s native loop search, with no retry multiplication.
+func (router *BRouter) RoundTrip(ctx context.Context, start Point, radius, heading int, rideType string) (SnappedRoute, error) {
+	if !validPoint(start) || radius < 100 || radius > 50000 || heading < 0 || heading >= 360 || !validRideType(rideType) {
+		return SnappedRoute{}, ErrInvalidInput
+	}
+	extra := url.Values{"lonlats": {strconv.FormatFloat(start.Longitude, 'f', 6, 64) + "," + strconv.FormatFloat(start.Latitude, 'f', 6, 64) + ",r"}, "roundTripDistance": {strconv.Itoa(radius)}, "roundTripStartDirection": {strconv.Itoa(heading)}, "roundTripPoints": {"5"}}
+	return router.snap(ctx, []Point{start}, rideType, extra, 1)
+}
+
+func (router *BRouter) snap(ctx context.Context, waypoints []Point, rideType string, extra url.Values, attempts int) (SnappedRoute, error) {
 	endpoint, err := url.Parse(router.baseURL)
 	if err != nil {
 		return SnappedRoute{}, ErrUnavailable
@@ -39,10 +52,13 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 	query.Set("profile", brouterProfile(rideType))
 	query.Set("alternativeidx", "0")
 	query.Set("format", "geojson")
+	for key, values := range extra {
+		query[key] = values
+	}
 	endpoint.RawQuery = query.Encode()
 
 	var response *http.Response
-	for attempt := 0; attempt < maxRoutingAttempts; attempt++ {
+	for attempt := 0; attempt < attempts; attempt++ {
 		request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
 		if err != nil {
 			return SnappedRoute{}, ErrUnavailable
@@ -54,7 +70,7 @@ func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType str
 		if err != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
 			return SnappedRoute{}, ErrUnavailable
 		}
-		if attempt == maxRoutingAttempts-1 {
+		if attempt == attempts-1 {
 			if err != nil {
 				return SnappedRoute{}, ErrUnavailable
 			}

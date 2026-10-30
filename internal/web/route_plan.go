@@ -1,0 +1,53 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/munyac98/retki-go/internal/ratelimit"
+	"github.com/munyac98/retki-go/internal/routes"
+)
+
+func (h authHandlers) planRoute(w http.ResponseWriter, r *http.Request) {
+	user := h.currentUser(r)
+	if user == nil {
+		writeJSONError(w, 401, "Sign in to plan a ride.")
+		return
+	}
+	if _, err := h.rideService.GetForUser(r.Context(), user.ID, chi.URLParam(r, "rideID"), user.IsPlatformAdmin()); err != nil {
+		writeJSONError(w, 404, "Ride not found.")
+		return
+	}
+	input, err := decodeJSONBody[routes.PlanRequest](w, r, 2048)
+	if err != nil || !routes.ValidPlanRequest(input) {
+		writeJSONError(w, 400, "Choose a start, 5–150 km, and road or mixed-surface riding.")
+		return
+	}
+	if h.routePlanner == nil {
+		writeJSONError(w, 503, "Ride planning is not configured.")
+		return
+	}
+	allowed, retry, err := h.allow(r, limitCheck{scope: "route-plan:user", identifier: user.ID, policy: ratelimit.Policy{Rate: 4, Burst: 2, Period: time.Minute}}, limitCheck{scope: "route-plan:global", identifier: "global", policy: ratelimit.Policy{Rate: 6, Burst: 2, Period: time.Minute}})
+	if err != nil {
+		writeJSONError(w, 503, "Ride planning is temporarily unavailable.")
+		return
+	}
+	if !allowed {
+		setRetryAfter(w, retry)
+		writeJSONError(w, 429, "Please wait before generating more rides.")
+		return
+	}
+	candidates, err := h.routePlanner.Plan(r.Context(), input)
+	if errors.Is(err, routes.ErrNoRoute) {
+		writeJSONError(w, 422, "No suitable loop was found near that distance. Try another start or distance.")
+		return
+	}
+	if err != nil {
+		writeJSONError(w, 503, "Ride planning is busy or unavailable. Please try again shortly.")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, 200, map[string]any{"routes": candidates})
+}

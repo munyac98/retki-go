@@ -315,3 +315,13 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .assistant-place-results { display: grid; gap: 6px; margin-top: 10px; }
 .assistant-place-results button { height: auto; white-space: normal; text-align: left; padding: 9px; overflow-wrap: anywhere; }
 .assistant-place-results button[aria-pressed="true"] { background: #e8f1ed; border-color: #355c50; }
+
+.ride-planner .control-body { display:grid; gap:12px; }
+.ride-planner label { display:grid; gap:6px; min-width:0; }
+.ride-planner select { width:100%; min-width:0; }
+.ride-planner input[type="range"] { margin:0; width:100%; accent-color:#355c50; }
+.ride-planner output { font-variant-numeric:tabular-nums; }
+.ride-planner__choices { display:grid; gap:8px; }
+.ride-planner__choices button { height:auto; white-space:normal; text-align:left; padding:10px; }
+.editor-panel .ride-planner__choices button[aria-pressed="true"] { background:#e8f1ed; color:#254b3d; border-color:#355c50; }
+.ride-planner__choices small { display:block; margin-top:4px; color:#52645c; }

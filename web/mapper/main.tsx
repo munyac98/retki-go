@@ -1,4 +1,6 @@
 import '../../internal/web/assets/assistant.css';
+import {RidePlanner} from './RidePlanner';
+import {createRangeHighlight} from './range-highlight';
 import {RouteAssistant} from './RouteAssistant';
 import {circuitVisuals} from './circuit-visuals';
 import {circuitAtPoint} from './circuit-selection';
@@ -95,6 +97,17 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
+ const planningPreview=useRef<ReturnType<typeof createRangeHighlight>|null>(null);
+ useEffect(()=>()=>planningPreview.current?.destroy(),[]);
+ const planningCamera=useRef<any>(null);
+ const previewPlan=(points:{lng:number;lat:number}[]|undefined,restore=true)=>{
+  if(!activeMap)return;
+  planningPreview.current ??= createRangeHighlight(activeMap,'retki-planned-ride');
+  if(points){
+   planningCamera.current ??= {center:activeMap.getCenter(),zoom:activeMap.getZoom(),bearing:activeMap.getBearing(),pitch:activeMap.getPitch()};
+   planningPreview.current.show(points.map(p=>[p.lng,p.lat]),'#4169b5',{padding:fitPadding(),duration:350});
+  } else {planningPreview.current.clear();if(restore && planningCamera.current)activeMap.jumpTo(planningCamera.current);planningCamera.current=null;}
+ };
  const [pendingDraft,setPendingDraft]=useState(recoverableNewDraft);
  const [draftError,setDraftError]=useState('');
  const [saveConflict,setSaveConflict]=useState(false);
@@ -226,7 +239,7 @@ function App(){
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');
-  }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} assistantPanel={<RouteAssistant/>} panelActions={panelActions} mapTools={mapTools}/>
+  }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} assistantPanel={<><RidePlanner onPreview={previewPlan}/><RouteAssistant/></>} panelActions={panelActions} mapTools={mapTools}/>
   {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
   {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);

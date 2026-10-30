@@ -1,4 +1,4 @@
-import { a as e } from "./src-CDLGunoD.js";
+import { a as e } from "./src-DogzMRB5.js";
 //#region web/mapper/route-flyover.ts
 function t(t, n) {
 	let r = document.createElement("details");

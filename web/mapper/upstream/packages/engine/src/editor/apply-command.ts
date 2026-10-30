@@ -227,7 +227,14 @@ function addVariant(
   }
   document.variants ??= [];
   ensureVariantNetwork(document);
-  const sourceVariantId = document.activeVariantId;
+  const sourceVariantId = command.path ? undefined : document.activeVariantId;
+  if (command.path) {
+    const path = command.path;
+    if (path.waypoints.length<2 || path.waypoints.length>50 || !path.segments.length) throw new RouteEditorError("invalid_route_segment","A route option needs a complete path.");
+    document.closed=path.closed; document.geometryLocked=path.geometryLocked;
+    document.waypoints=castDraft([...path.waypoints]); document.segments=castDraft([...path.segments]);
+    document.sections=castDraft([...path.sections]); document.markers=castDraft([...path.markers]);
+  }
   const id = context.createId();
   document.variants.push({
     id,

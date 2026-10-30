@@ -80,3 +80,13 @@ planning and automatic terrain claims are outside the experiment.
 Requests use one bounded API call, no automatic retries, short conversation history,
 and per-user/server rate limits. Claude receives the current form values or a
 compact route summary; route geometry is not sent to Claude. The key stays on the server. No database migrations or AI SDK.
+
+The builder’s **Plan a ride · Experimental** panel is the first planning step:
+choose a start, 5–150 km and road/mixed-surface preference, then preview a loop
+before adding it as a new option. Existing routes are preserved and Undo removes
+the addition. Save is still explicit. This uses BRouter’s native round-trip search,
+with at most four routing calls, two results, one active planning job and a small
+10-minute cache. It makes no Claude calls. Distance is approximate (candidates
+must fall within 15% of the target); mixed-surface preference does not guarantee
+gravel. Café stops, natural-language trip planning and saved-route reuse are not
+implemented yet.

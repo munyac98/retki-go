@@ -14,7 +14,7 @@ export function AssistantPlacePicker({change,document,selected,onSelect}: {
  async function search() {
   pending.current?.abort();const request=new AbortController();pending.current=request;
   setBusy(true);setError('');setResults([]);onSelect(undefined);
-  const point=change.type==='route.finishAt'?document.waypoints.at(-1)?.coordinate:document.waypoints[Math.floor(document.waypoints.length/2)]?.coordinate;
+  const point=change.type==='route.startAt'?document.waypoints[0]?.coordinate:change.type==='route.finishAt'?document.waypoints.at(-1)?.coordinate:document.waypoints[Math.floor(document.waypoints.length/2)]?.coordinate;
   try {
    const response=await fetch(root.dataset.placeSearchUrl!,{method:'POST',headers:{'Content-Type':'application/json'},signal:request.signal,
     body:JSON.stringify({query,longitude:point?.longitude || 0,latitude:point?.latitude || 0})});
@@ -25,14 +25,14 @@ export function AssistantPlacePicker({change,document,selected,onSelect}: {
   } catch(cause) {if(!request.signal.aborted)setError(cause instanceof Error?cause.message:'Place search failed.');}
   finally {if(pending.current===request){pending.current=null;setBusy(false);}}
  }
- return <section className="assistant-place-picker" aria-label={change.type==='route.finishAt'?'Choose the new finish':'Choose a place to route through'}>
-  <label>{change.type==='route.finishAt'?'New finish':'Place to route through'}
+ return <section className="assistant-place-picker" aria-label={change.type==='route.startAt'?'Choose the start':change.type==='route.finishAt'?'Choose the new finish':'Choose a place to route through'}>
+  <label>{change.type==='route.startAt'?'Starting place':change.type==='route.finishAt'?'New finish':'Place to route through'}
    <input aria-label="Place name or address" maxLength={150} value={query} onChange={event=>{pending.current?.abort();pending.current=null;setBusy(false);setQuery(event.target.value);setResults([]);setError('');onSelect(undefined);}} />
   </label>
   <button type="button" disabled={busy||query.trim().length<2} onClick={()=>void search()}>{busy?'Searching…':'Find places'}</button>
   {error&&<p role="alert">{error}</p>}
   {results.length>0&&<div className="assistant-place-results" role="group" aria-label="Matching places">{results.map(place=><button type="button" key={place.id} aria-pressed={selected?.id===place.id} onClick={()=>onSelect(place)}>{place.label}{selected?.id===place.id?' ✓':''}</button>)}</div>}
-  {selected&&<p role="status">Selected: {selected.label}. The cycling router will calculate the path.</p>}
+  {selected&&<p role="status">Selected: {selected.label}. {change.type==='route.startAt'?'Loops will start and finish nearby.':'The cycling router will calculate the path.'}</p>}
   <p className="field-help">Choose the exact place or park entrance. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>
  </section>;
 }

@@ -4,6 +4,7 @@ import type { RouteMapLabels } from "../document/route-document.js";
 import type { RouteAnchor, RouteLineStyle } from "../document/style.js";
 import type { RouteSegment } from "../document/geometry.js";
 import type { Coordinate } from "../geo/coordinate.js";
+import type { RouteVariantPath } from "../document/variant.js";
 import type { RouteLeg } from "../routing/provider.js";
 import type { JsonObject } from "../extensions/extension-data.js";
 
@@ -44,6 +45,7 @@ export type RouteEditorCommand =
   }>
   | Readonly<{
     type: "variant.add";
+    path?: RouteVariantPath;
     name: string;
     color?: string;
   }>

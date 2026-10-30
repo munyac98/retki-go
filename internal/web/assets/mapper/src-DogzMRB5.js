@@ -1103,7 +1103,13 @@ function vt(e, t, n) {
 	let r = t.name.trim();
 	if (!r) throw new l("invalid_variant_name", "Variant name cannot be empty.");
 	e.variants ??= [], Y(e);
-	let i = e.activeVariantId, a = n.createId();
+	let i = t.path ? void 0 : e.activeVariantId;
+	if (t.path) {
+		let n = t.path;
+		if (n.waypoints.length < 2 || n.waypoints.length > 50 || !n.segments.length) throw new l("invalid_route_segment", "A route option needs a complete path.");
+		e.closed = n.closed, e.geometryLocked = n.geometryLocked, e.waypoints = U([...n.waypoints]), e.segments = U([...n.segments]), e.sections = U([...n.sections]), e.markers = U([...n.markers]);
+	}
+	let a = n.createId();
 	return e.variants.push({
 		id: a,
 		name: r,

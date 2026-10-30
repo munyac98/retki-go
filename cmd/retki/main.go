@@ -102,6 +102,7 @@ func main() {
 	} else {
 		logger.Warn("Redis is not configured; abuse-sensitive actions will be unavailable")
 	}
+	var routePlanner *routelib.RoundTripPlanner
 	if databasePool != nil {
 		var sender auth.Sender = auth.NewDevelopmentSender(logger)
 		if cfg.ResendAPIKey != "" {
@@ -113,6 +114,7 @@ func main() {
 		})
 		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
+		routePlanner = routelib.NewRoundTripPlanner(routelib.NewBRouter(cfg.BRouterURL, routingClient), metrics.RecordRoutingAttempt)
 		brouterProvider := routelib.NewBRouter(cfg.BRouterURL, routingClient)
 		if cfg.SurfaceURL == "" {
 			surfaceAnalyzer = routelib.NewBRouterSurfaceAnalyzer(brouterProvider)
@@ -154,6 +156,7 @@ func main() {
 		surfaceAnalyzer = routelib.NewSurfaceAnalyzer(cfg.SurfaceURL, &http.Client{Timeout: 12 * time.Second})
 	}
 	applicationHandler := web.NewHandler(web.Dependencies{
+		RoutePlanner:              routePlanner,
 		SurfaceAnalyzer:           surfaceAnalyzer,
 		PlaceSearch:               geocoding.NewPhoton(cfg.PlaceSearchURL, &http.Client{Timeout: 5 * time.Second}),
 		Assistant:                 assistant.New(cfg.AnthropicAPIKey, cfg.AnthropicModel, &http.Client{Timeout: 20 * time.Second}),

@@ -36,6 +36,7 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
+	routePlanner          *routelib.RoundTripPlanner
 	placeSearch           *geocoding.Photon
 	development           bool
 	assistant             *assistant.Client

@@ -100,7 +100,8 @@ export class RoutePlanner {
         ? [change.command]
         : change.type === "commands" ? change.commands : [];
       if (commands.some((command) => (
-        command.type === "variant.select"
+        (command.type === "variant.add" && !!command.path)
+        || command.type === "variant.select"
         || command.type === "variant.remove"
         || command.type === "variant.branch.add"
       ))) {
