@@ -61,8 +61,10 @@ func (plan PlannedRoute) MarshalJSON() ([]byte, error) {
 	type plain SnappedRoute
 	return json.Marshal(struct {
 		plain
-		Points           []Point `json:"points"`
-		Waypoints        []Point `json:"waypoints"`
-		DeviationPercent int     `json:"deviationPercent"`
-	}{plain(plan.SnappedRoute), routeJSONPoints(plan.SnappedRoute), plan.Waypoints, plan.DeviationPercent})
+		Points           []Point    `json:"points"`
+		Waypoints        []Point    `json:"waypoints"`
+		DeviationPercent int        `json:"deviationPercent"`
+		Stops            []PlanStop `json:"stops,omitempty"`
+		SourceName       string     `json:"sourceName,omitempty"`
+	}{plain(plan.SnappedRoute), routeJSONPoints(plan.SnappedRoute), plan.Waypoints, plan.DeviationPercent, plan.Stops, plan.SourceName})
 }

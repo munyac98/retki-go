@@ -162,3 +162,21 @@ func TestAssistantCanCloseNamedVariantsTogether(t *testing.T) {
 		t.Fatal("model supplied geometry accepted")
 	}
 }
+
+func TestAssistantTripPlanningIsExclusiveAndRequiresKnownStart(t *testing.T) {
+	ctx := assistant.Context{Scope: "route", Route: &assistant.RouteContext{HasStart: true}}
+	plan := assistant.Change{Type: "route.plan", Values: actionValues(`{"useCurrentStart":true,"distanceKm":50,"cafe":true,"preference":"less_climbing"}`)}
+	p := assistant.Proposal{Message: "Review 50 km with coffee", Changes: []assistant.Change{plan}}
+	if !validProposal(p, ctx) {
+		t.Fatal("complete trip plan rejected")
+	}
+	ctx.Route.HasStart = false
+	if validProposal(p, ctx) {
+		t.Fatal("missing start silently accepted")
+	}
+	ctx.Route.HasStart = true
+	p.Changes = append(p.Changes, assistant.Change{Type: "route.closeLoop", Values: actionValues(`{}`)})
+	if validProposal(p, ctx) {
+		t.Fatal("planning mixed with edits to existing route")
+	}
+}

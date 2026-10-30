@@ -15,6 +15,7 @@ import (
 )
 
 type Place struct {
+	Category  string  `json:"category,omitempty"`
 	ID        string  `json:"id"`
 	Label     string  `json:"label"`
 	Longitude float64 `json:"longitude"`
@@ -50,11 +51,20 @@ func NewPhoton(endpoint string, client *http.Client) *Photon {
 	return &Photon{endpoint: endpoint, client: &bounded, cache: map[string]placeCacheEntry{}}
 }
 func (p *Photon) Search(ctx context.Context, query string, longitude, latitude float64) ([]Place, error) {
+	return p.search(ctx, query, longitude, latitude, "")
+}
+func (p *Photon) SearchCafes(ctx context.Context, query string, longitude, latitude float64) ([]Place, error) {
+	return p.search(ctx, query, longitude, latitude, "cafe")
+}
+func (p *Photon) Cafes(ctx context.Context, longitude, latitude float64) ([]Place, error) {
+	return p.search(ctx, "", longitude, latitude, "cafe")
+}
+func (p *Photon) search(ctx context.Context, query string, longitude, latitude float64, category string) ([]Place, error) {
 	query = strings.Join(strings.Fields(query), " ")
-	if query == "" || len(query) > 150 || math.IsNaN(longitude) || math.IsNaN(latitude) || math.Abs(longitude) > 180 || math.Abs(latitude) > 90 {
+	if (query == "" && category != "cafe") || len(query) > 150 || math.IsNaN(longitude) || math.IsNaN(latitude) || math.Abs(longitude) > 180 || math.Abs(latitude) > 90 {
 		return nil, ErrNotFound
 	}
-	key := fmt.Sprintf("%s:%.2f:%.2f", strings.ToLower(query), longitude, latitude)
+	key := fmt.Sprintf("%s:%s:%.3f:%.3f", category, strings.ToLower(query), longitude, latitude)
 	p.mu.Lock()
 	if cached, ok := p.cache[key]; ok && time.Now().Before(cached.expires) {
 		p.mu.Unlock()
@@ -72,7 +82,20 @@ func (p *Photon) Search(ctx context.Context, query string, longitude, latitude f
 		return nil, ErrUnavailable
 	}
 	params := parsed.Query()
-	params.Set("q", query)
+	if category == "cafe" {
+		params.Set("include", "osm.amenity.cafe")
+		params.Set("osm_tag", "amenity:cafe")
+		if query != "" {
+			params.Set("q", query)
+		}
+		params.Set("location_bias_scale", "0")
+		lonRadius := min(180., .045/max(.01, math.Cos(latitude*math.Pi/180)))
+		if query == "" {
+			params.Set("bbox", fmt.Sprintf("%f,%f,%f,%f", max(-180., longitude-lonRadius), max(-90., latitude-.045), min(180., longitude+lonRadius), min(90., latitude+.045)))
+		}
+	} else {
+		params.Set("q", query)
+	}
 	params.Set("limit", "5")
 	params.Set("lon", strconv.FormatFloat(longitude, 'f', 5, 64))
 	params.Set("lat", strconv.FormatFloat(latitude, 'f', 5, 64))
@@ -109,6 +132,8 @@ func (p *Photon) Search(ctx context.Context, query string, longitude, latitude f
 				Country string `json:"country"`
 				ID      int64  `json:"osm_id"`
 				Type    string `json:"osm_type"`
+				Key     string `json:"osm_key"`
+				Value   string `json:"osm_value"`
 			} `json:"properties"`
 		} `json:"features"`
 	}
@@ -123,6 +148,9 @@ func (p *Photon) Search(ctx context.Context, query string, longitude, latitude f
 			continue
 		}
 		info := feature.Properties
+		if category == "cafe" && (info.Key != "amenity" || info.Value != "cafe" || (query == "" && placeDistance(longitude, latitude, c[0], c[1]) > 5000)) {
+			continue
+		}
 		parts := []string{}
 		for _, part := range []string{info.Name, strings.TrimSpace(info.Number + " " + info.Street), info.City, info.State, info.Country} {
 			if part != "" {
@@ -138,7 +166,11 @@ func (p *Photon) Search(ctx context.Context, query string, longitude, latitude f
 			continue
 		}
 		seen[id] = true
-		places = append(places, Place{ID: id, Label: label, Longitude: c[0], Latitude: c[1]})
+		place := Place{ID: id, Label: label, Longitude: c[0], Latitude: c[1]}
+		if info.Key == "amenity" && info.Value == "cafe" {
+			place.Category = "cafe"
+		}
+		places = append(places, place)
 		if len(places) == 5 {
 			break
 		}
@@ -152,3 +184,11 @@ func (p *Photon) Search(ctx context.Context, query string, longitude, latitude f
 	return places, nil
 }
 func finite(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) }
+
+func placeDistance(lon, lat, otherLon, otherLat float64) float64 {
+	radians := math.Pi / 180
+	dlat := (otherLat - lat) * radians
+	dlon := (otherLon - lon) * radians
+	a := math.Sin(dlat/2)*math.Sin(dlat/2) + math.Cos(lat*radians)*math.Cos(otherLat*radians)*math.Sin(dlon/2)*math.Sin(dlon/2)
+	return 6371000 * 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))
+}

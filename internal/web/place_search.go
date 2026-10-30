@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/munyac98/retki-go/internal/geocoding"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 )
 
@@ -23,10 +24,11 @@ func (h authHandlers) searchRoutePlaces(w http.ResponseWriter, r *http.Request) 
 	}
 	input, err := decodeJSONBody[struct {
 		Query     string  `json:"query"`
+		Category  string  `json:"category,omitempty"`
 		Longitude float64 `json:"longitude"`
 		Latitude  float64 `json:"latitude"`
 	}](w, r, 2048)
-	if err != nil || len(strings.TrimSpace(input.Query)) < 2 || len(input.Query) > 150 || math.Abs(input.Longitude) > 180 || math.Abs(input.Latitude) > 90 {
+	if err != nil || (input.Category != "cafe" && len(strings.TrimSpace(input.Query)) < 2) || (input.Category != "" && input.Category != "cafe") || len(input.Query) > 150 || math.Abs(input.Longitude) > 180 || math.Abs(input.Latitude) > 90 {
 		writeJSONError(w, 400, "Enter a place name or address.")
 		return
 	}
@@ -46,7 +48,12 @@ func (h authHandlers) searchRoutePlaces(w http.ResponseWriter, r *http.Request) 
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
-	places, err := h.placeSearch.Search(ctx, input.Query, input.Longitude, input.Latitude)
+	var places []geocoding.Place
+	if input.Category == "cafe" {
+		places, err = h.placeSearch.SearchCafes(ctx, input.Query, input.Longitude, input.Latitude)
+	} else {
+		places, err = h.placeSearch.Search(ctx, input.Query, input.Longitude, input.Latitude)
+	}
 	if err != nil {
 		writeJSONError(w, 503, "Place search is unavailable. Try again, or use an address.")
 		return

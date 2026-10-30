@@ -33,7 +33,19 @@ func (router *BRouter) RoundTrip(ctx context.Context, start Point, radius, headi
 	if !validPoint(start) || radius < 100 || radius > 50000 || heading < 0 || heading >= 360 || !validRideType(rideType) {
 		return SnappedRoute{}, ErrInvalidInput
 	}
+	return router.RoundTripPreferred(ctx, start, radius, heading, rideType, "")
+}
+func (router *BRouter) RoundTripPreferred(ctx context.Context, start Point, radius, heading int, rideType, preference string) (SnappedRoute, error) {
+	if !validPoint(start) || radius < 100 || radius > 50000 || heading < 0 || heading >= 360 || !validRideType(rideType) || !listedPlanPreference(preference) {
+		return SnappedRoute{}, ErrInvalidInput
+	}
 	extra := url.Values{"lonlats": {strconv.FormatFloat(start.Longitude, 'f', 6, 64) + "," + strconv.FormatFloat(start.Latitude, 'f', 6, 64) + ",r"}, "roundTripDistance": {strconv.Itoa(radius)}, "roundTripStartDirection": {strconv.Itoa(heading)}, "roundTripPoints": {"5"}}
+	if preference == "quiet" && rideType == "road" {
+		extra.Set("profile", "fastbike-verylowtraffic")
+	} else if preference == "quiet" {
+		extra.Set("profile:avoid_unsafe", "1")
+	}
+	extra.Set("profile:allow_steps", "0")
 	return router.snap(ctx, []Point{start}, rideType, extra, 1)
 }
 
@@ -171,4 +183,14 @@ func routingRetryDelay(response *http.Response, fallback time.Duration) time.Dur
 		return min(max(time.Until(retryAt), 0), time.Second)
 	}
 	return fallback
+}
+
+func (router *BRouter) SnapPreferred(ctx context.Context, points []Point, rideType, preference string) (SnappedRoute, error) {
+	extra := url.Values{"profile:allow_steps": {"0"}}
+	if preference == "quiet" && rideType == "road" {
+		extra.Set("profile", "fastbike-verylowtraffic")
+	} else if preference == "quiet" {
+		extra.Set("profile:avoid_unsafe", "1")
+	}
+	return router.snap(ctx, points, rideType, extra, 1)
 }

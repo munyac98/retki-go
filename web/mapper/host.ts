@@ -11,6 +11,13 @@ export const surfaceAnalysisAvailable=root.dataset.surfaceAnalysisEnabled==='tru
 export const initial:(SavedRoute & {ID:string;Revision:number})|null=JSON.parse(document.getElementById('route-initial')?.textContent||'null');
 let rideType=initial?.RideType||'road';
 export const editor=new RouteEditor(documentFromSavedRoute(initial));
+let editRevision=0;
+export const getEditRevision=()=>editRevision;
+editor.subscribe((_document,change)=>{
+ const commands=change.type==='command'?[change.command]:change.type==='commands'?change.commands:[];
+ if(commands.length&&commands.every(c=>c.type==='route.extension.set'&&c.pluginId==='retki.surfaces'))return;
+ editRevision++;
+});
 export function currentRideType(doc:RouteDocument=editor.document):string {
  const profiles=doc.extensions?.['retki.routing'] as any;let active=doc.activeVariantId;
  for(let i=0;active && i<12;i++){if(['road','gravel','mountain_bike'].includes(profiles?.[active]))return profiles[active];active=doc.variants?.find(v=>v.id===active)?.sourceVariantId;}

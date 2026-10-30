@@ -63,6 +63,12 @@ func entityExists(items []assistant.Entity, id string) bool {
 }
 
 func validAssistantContext(ctx assistant.Context) bool {
+	if ctx.Planning != nil && (ctx.Scope != "route" || !ctx.Planning.Valid(true)) {
+		return false
+	}
+	if ctx.Preview != nil && (ctx.Scope != "route" || !numberFinite(ctx.Preview.DistanceKM, 0, 300) || ctx.Preview.ElevationM < 0 || ctx.Preview.ElevationM > 30000) {
+		return false
+	}
 	if len(ctx.Conversation) > 4 {
 		return false
 	}
@@ -104,6 +110,9 @@ func validAssistantContext(ctx assistant.Context) bool {
 		return false
 	}
 	r := ctx.Route
+	if r.RideType != "" && !listed("road gravel mountain_bike", r.RideType) {
+		return false
+	}
 	if len(r.Circuits) > 8 {
 		return false
 	}
@@ -294,6 +303,10 @@ func validProposal(p assistant.Proposal, ctx assistant.Context) bool {
 		r := ctx.Route
 		if r == nil {
 			return false
+		}
+		if change.Type == "route.plan" {
+			plan, err := assistant.DecodeTripPlan(change.Values)
+			return len(p.Changes) == 1 && change.Target == "" && err == nil && plan.Valid(r.HasStart)
 		}
 		keys := ""
 		switch change.Type {
@@ -551,4 +564,8 @@ func resolveRepeatDates(p *assistant.Proposal, ctx assistant.Context) bool {
 		c.Values["ends_on"], _ = json.Marshal(end)
 	}
 	return true
+}
+
+func numberFinite(value, min, max float64) bool {
+	return !math.IsNaN(value) && !math.IsInf(value, 0) && value >= min && value <= max
 }

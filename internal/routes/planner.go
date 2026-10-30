@@ -2,10 +2,13 @@ package routes
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -14,12 +17,19 @@ type LoopEngine interface {
 	RoundTrip(context.Context, Point, int, int, string) (SnappedRoute, error)
 }
 type PlanRequest struct {
-	Start      *Point  `json:"start"`
-	DistanceKM float64 `json:"distanceKm"`
-	RideType   string  `json:"rideType"`
-	Heading    int     `json:"heading"`
+	Stops       []PlanStop `json:"stops,omitempty"`
+	Prefix      []Point    `json:"prefix,omitempty"`
+	Base        []Point    `json:"base,omitempty"`
+	Preference  string     `json:"preference,omitempty"`
+	UseExisting bool       `json:"useExisting"`
+	Start       *Point     `json:"start"`
+	DistanceKM  float64    `json:"distanceKm"`
+	RideType    string     `json:"rideType"`
+	Heading     int        `json:"heading"`
 }
 type PlannedRoute struct {
+	Stops      []PlanStop `json:"stops,omitempty"`
+	SourceName string     `json:"sourceName,omitempty"`
 	SnappedRoute
 	Waypoints        []Point `json:"waypoints"`
 	DeviationPercent int     `json:"deviationPercent"`
@@ -40,23 +50,66 @@ func NewRoundTripPlanner(engine LoopEngine, observe SnapObserver) *RoundTripPlan
 	return &RoundTripPlanner{engine: engine, observe: observe, slots: make(chan struct{}, 1), cache: map[string]planCacheEntry{}}
 }
 func ValidPlanRequest(r PlanRequest) bool {
-	return r.Start != nil && validPoint(*r.Start) && !math.IsNaN(r.DistanceKM) && r.DistanceKM >= 5 && r.DistanceKM <= 150 && (r.RideType == "road" || r.RideType == "gravel") && r.Heading >= 0 && r.Heading < 360
+	if len(r.Stops) > 4 || len(r.Prefix) > 10000 || len(r.Base) > 10000 || !listedPlanPreference(r.Preference) {
+		return false
+	}
+	last := 0.
+	for _, stop := range r.Stops {
+		if !validPoint(stop.Point) || len(strings.TrimSpace(stop.Label)) < 1 || len(stop.Label) > 500 || math.IsNaN(stop.Fraction) || stop.Fraction < .05 || stop.Fraction > .95 || stop.Fraction < last || (stop.Kind != "" && stop.Kind != "cafe") {
+			return false
+		}
+		last = stop.Fraction
+	}
+	for _, path := range [][]Point{r.Prefix, r.Base} {
+		for _, point := range path {
+			if !validPoint(point) || math.IsNaN(point.Elevation) || math.IsInf(point.Elevation, 0) {
+				return false
+			}
+		}
+	}
+	if len(r.Prefix) > 0 {
+		distance, _ := routeMetrics(r.Prefix)
+		if len(r.Prefix) < 2 || r.Start == nil || HaversineMeters(*r.Start, r.Prefix[0]) > 300 || distance <= 0 || float64(distance) >= r.DistanceKM*800 {
+			return false
+		}
+	}
+	if len(r.Base) > 0 {
+		if len(r.Base) < 3 || r.Start == nil || HaversineMeters(*r.Start, r.Base[0]) > 300 || HaversineMeters(r.Base[0], r.Base[len(r.Base)-1]) > 1 {
+			return false
+		}
+	}
+	return r.Start != nil && validPoint(*r.Start) && !math.IsNaN(r.DistanceKM) && r.DistanceKM >= 5 && r.DistanceKM <= 150 && validRideType(r.RideType) && r.Heading >= 0 && r.Heading < 360
 }
 
 // Plan is deliberately bounded: one active planner, four upstream calls, two
 // candidates, and a tiny expiring cache. It never reads or writes saved routes.
 func (p *RoundTripPlanner) Plan(ctx context.Context, r PlanRequest) ([]PlannedRoute, error) {
+	return p.PlanWithSources(ctx, r, nil)
+}
+func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, sources []PlanSource) ([]PlannedRoute, error) {
 	if p.engine == nil {
 		return nil, ErrUnavailable
 	}
 	if !ValidPlanRequest(r) {
 		return nil, ErrInvalidInput
 	}
-	key := fmt.Sprintf("%.6f:%.6f:%.1f:%s:%d", r.Start.Longitude, r.Start.Latitude, r.DistanceKM, r.RideType, r.Heading)
+	minimum := 0.
+	previous := *r.Start
+	for _, stop := range r.Stops {
+		minimum += HaversineMeters(previous, stop.Point)
+		previous = stop.Point
+	}
+	minimum += HaversineMeters(previous, *r.Start)
+	if minimum > r.DistanceKM*1150 {
+		return nil, ErrNoRoute
+	}
+	raw, _ := json.Marshal(r)
+	key := fmt.Sprintf("%x", sha256.Sum256(raw))
+	cacheable := len(sources) == 0 && len(r.Base) == 0 && len(r.Prefix) == 0
 	p.mu.Lock()
 	cached, ok := p.cache[key]
 	p.mu.Unlock()
-	if ok && time.Now().Before(cached.expires) {
+	if cacheable && ok && time.Now().Before(cached.expires) {
 		return cached.routes, nil
 	}
 	select {
@@ -65,26 +118,66 @@ func (p *RoundTripPlanner) Plan(ctx context.Context, r PlanRequest) ([]PlannedRo
 	default:
 		return nil, ErrUnavailable
 	}
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 	target := r.DistanceKM * 1000
 	radius := int(target / 8)
 	var candidates []PlannedRoute
+	add := func(route SnappedRoute, stops []PlanStop, source string) {
+		deviation := math.Abs(float64(route.DistanceM)-target) / target
+		if !validPlannedLoop(route, *r.Start) || deviation > .15 || repeatedRouteFraction(route.Points) > .35 {
+			return
+		}
+		candidate := PlannedRoute{SnappedRoute: route, Stops: stops, SourceName: source, DeviationPercent: int(math.Round((float64(route.DistanceM) - target) / target * 100))}
+		step := max(1, (len(route.Points)-1)/12)
+		for j := 0; j < len(route.Points)-1; j += step {
+			candidate.Waypoints = append(candidate.Waypoints, route.Points[j])
+		}
+		candidate.Waypoints = append(candidate.Waypoints, route.Points[len(route.Points)-1])
+		candidates = append(candidates, candidate)
+	}
+	constrained := len(r.Stops) > 0 || len(r.Prefix) > 0
+	// At most two saved seeds, never cached across owners or sent to Claude.
+	for _, source := range sources[:min(len(sources), 2)] {
+		route, stops, err := p.constrain(ctx, source.Route, r)
+		if err == nil {
+			add(route, stops, source.Name)
+		}
+	}
+	if len(r.Base) > 0 {
+		base := SnappedRoute{Points: r.Base, ElevationAvailable: true}
+		base.DistanceM, base.ElevationGain = routeMetrics(base.Points)
+		for _, point := range base.Points {
+			base.ElevationAvailable = base.ElevationAvailable && knownElevation(point)
+		}
+		route, stops, err := p.refineBase(ctx, base, r)
+		if err != nil {
+			return nil, err
+		}
+		add(route, stops, "")
+	}
+	attempts := 4
+	if constrained {
+		attempts = max(1, 2-min(len(sources), 2))
+	}
+	if len(r.Base) > 0 {
+		attempts = 0
+	}
 	unavailable := false
 	bestHeading, bestRadius, bestDistance := r.Heading, radius, 0
 	bestDeviation := math.Inf(1)
-	for i := 0; i < 4; i++ {
+	for i := 0; i < attempts; i++ {
 		if ctx.Err() != nil {
 			break
 		}
 		heading := (r.Heading + (i%3)*120) % 360
-		if i == 3 && bestDistance > 0 {
+		if i == attempts-1 && i > 0 && bestDistance > 0 {
 			heading = bestHeading
 			radius = int(float64(bestRadius) * target / float64(bestDistance))
 		}
 		searchRadius := max(100, min(radius, 50000))
 		started := time.Now()
-		route, err := p.engine.RoundTrip(ctx, *r.Start, searchRadius, heading, r.RideType)
+		route, err := p.roundTrip(ctx, *r.Start, searchRadius, heading, r.RideType, r.Preference)
 		if p.observe != nil {
 			p.observe(ctx, "brouter-plan", r.RideType, 1, time.Since(started), err)
 		}
@@ -103,26 +196,43 @@ func (p *RoundTripPlanner) Plan(ctx context.Context, r PlanRequest) ([]PlannedRo
 		if repeatedRouteFraction(route.Points) > .35 {
 			continue
 		}
-		if deviation < bestDeviation {
+		if !constrained && deviation < bestDeviation {
 			bestDeviation = deviation
 			bestHeading = heading
 			bestRadius = searchRadius
 			bestDistance = route.DistanceM
 		}
-		if deviation > .15 {
+		if deviation > .35 && !constrained {
 			continue
 		}
-		candidate := PlannedRoute{SnappedRoute: route, DeviationPercent: int(math.Round((float64(route.DistanceM) - target) / target * 100))}
-		step := max(1, (len(route.Points)-1)/12)
-		for j := 0; j < len(route.Points)-1; j += step {
-			candidate.Waypoints = append(candidate.Waypoints, route.Points[j])
+		route, stops, err := p.constrain(ctx, route, r)
+		if err != nil {
+			unavailable = unavailable || !errors.Is(err, ErrNoRoute)
+			continue
 		}
-		candidate.Waypoints = append(candidate.Waypoints, route.Points[len(route.Points)-1])
-		candidates = append(candidates, candidate)
+		if constrained && validPlannedLoop(route, *r.Start) {
+			actualDeviation := math.Abs(float64(route.DistanceM)-target) / target
+			if actualDeviation < bestDeviation {
+				bestDeviation = actualDeviation
+				bestHeading = heading
+				bestRadius = searchRadius
+				bestDistance = route.DistanceM
+			}
+			radius = int(float64(searchRadius) * max(.5, min(target/float64(route.DistanceM), 1.8)))
+		}
+		add(route, stops, "")
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
 		score := func(c PlannedRoute) float64 {
-			return math.Abs(float64(c.DistanceM)-target)/target + repeatedRouteFraction(c.Points)
+			score := math.Abs(float64(c.DistanceM)-target)/target + repeatedRouteFraction(c.Points)
+			if r.Preference == "less_climbing" {
+				if c.ElevationAvailable {
+					score += float64(c.ElevationGain) / max(target, 1) * 40
+				} else {
+					score += 10
+				}
+			}
+			return score
 		}
 		return score(candidates[i]) < score(candidates[j])
 	})
@@ -148,12 +258,14 @@ func (p *RoundTripPlanner) Plan(ctx context.Context, r PlanRequest) ([]PlannedRo
 		}
 		return nil, ErrNoRoute
 	}
-	p.mu.Lock()
-	if len(p.cache) >= 8 {
-		clear(p.cache)
+	if cacheable {
+		p.mu.Lock()
+		if len(p.cache) >= 8 {
+			clear(p.cache)
+		}
+		p.cache[key] = planCacheEntry{result, time.Now().Add(10 * time.Minute)}
+		p.mu.Unlock()
 	}
-	p.cache[key] = planCacheEntry{result, time.Now().Add(10 * time.Minute)}
-	p.mu.Unlock()
 	return result, nil
 }
 func validPlannedLoop(r SnappedRoute, start Point) bool {
@@ -210,4 +322,16 @@ func routeOverlap(a, b []Point) float64 {
 		return 1
 	}
 	return shared / total
+}
+
+func listedPlanPreference(value string) bool {
+	return value == "" || value == "balanced" || value == "less_climbing" || value == "quiet"
+}
+func (p *RoundTripPlanner) roundTrip(ctx context.Context, start Point, radius, heading int, rideType, preference string) (SnappedRoute, error) {
+	if engine, ok := p.engine.(interface {
+		RoundTripPreferred(context.Context, Point, int, int, string, string) (SnappedRoute, error)
+	}); ok {
+		return engine.RoundTripPreferred(ctx, start, radius, heading, rideType, preference)
+	}
+	return p.engine.RoundTrip(ctx, start, radius, heading, rideType)
 }

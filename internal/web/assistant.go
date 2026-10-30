@@ -85,13 +85,14 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 		input.Context.NextWeekdays[strconv.Itoa(day)] = today.AddDate(0, 0, ahead).Format("2006-01-02")
 	}
 	input.Context.Ride = ride.Name
+	input.Context.City = ride.City
 	input.Context.Today = time.Now().In(zone).Format("2006-01-02")
 	proposal, err := handlers.assistant.Propose(ctx, input.Prompt, input.Context)
 	if err != nil {
 		writeJSONError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if !resolveRepeatDates(&proposal, input.Context) || !validProposal(proposal, input.Context) {
+	if !assistant.NormalizeTripPlanProposal(&proposal, input.Context.Planning) || !resolveRepeatDates(&proposal, input.Context) || !validProposal(proposal, input.Context) {
 		writeJSONError(w, http.StatusUnprocessableEntity, "The AI proposed an unsupported edit. Nothing changed. Try one operation at a time, or use the route controls.")
 		return
 	}

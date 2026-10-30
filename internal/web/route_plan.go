@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"time"
@@ -20,7 +21,7 @@ func (h authHandlers) planRoute(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, 404, "Ride not found.")
 		return
 	}
-	input, err := decodeJSONBody[routes.PlanRequest](w, r, 2048)
+	input, err := decodeJSONBody[routes.PlanRequest](w, r, maxRouteJSONBytes)
 	if err != nil || !routes.ValidPlanRequest(input) {
 		writeJSONError(w, 400, "Choose a start, 5–150 km, and road or mixed-surface riding.")
 		return
@@ -29,19 +30,29 @@ func (h authHandlers) planRoute(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, 503, "Ride planning is not configured.")
 		return
 	}
-	allowed, retry, err := h.allow(r, limitCheck{scope: "route-plan:user", identifier: user.ID, policy: ratelimit.Policy{Rate: 4, Burst: 2, Period: time.Minute}}, limitCheck{scope: "route-plan:global", identifier: "global", policy: ratelimit.Policy{Rate: 6, Burst: 2, Period: time.Minute}})
+	allowed, retry, err := h.allow(r, limitCheck{scope: "route-plan:user", identifier: user.ID, policy: ratelimit.Policy{Rate: 4, Burst: 3, Period: time.Minute}}, limitCheck{scope: "route-plan:global", identifier: "global", policy: ratelimit.Policy{Rate: 6, Burst: 3, Period: time.Minute}})
 	if err != nil {
 		writeJSONError(w, 503, "Ride planning is temporarily unavailable.")
 		return
 	}
 	if !allowed {
 		setRetryAfter(w, retry)
-		writeJSONError(w, 429, "Please wait before generating more rides.")
+		writeJSONError(w, 429, "Please wait "+assistantRetryLabel(retry)+" before generating more rides.")
 		return
 	}
-	candidates, err := h.routePlanner.Plan(r.Context(), input)
+	var sources []routes.PlanSource
+	if input.UseExisting && len(input.Base) == 0 && h.routeService != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		sources, err = h.routeService.PlanSources(ctx, user.ID, input)
+		cancel()
+		if err != nil {
+			h.logError(r, "load planning route seeds", err)
+			sources = nil
+		}
+	}
+	candidates, err := h.routePlanner.PlanWithSources(r.Context(), input, sources)
 	if errors.Is(err, routes.ErrNoRoute) {
-		writeJSONError(w, 422, "No suitable loop was found near that distance. Try another start or distance.")
+		writeJSONError(w, 422, "No route matched the distance and stops together. Try a longer distance, a closer stop, or another start.")
 		return
 	}
 	if err != nil {

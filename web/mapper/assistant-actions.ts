@@ -4,7 +4,7 @@ import {
 } from '@the-mapper/engine';
 import { circuitLaps, circuitSections, circuitPlan } from './circuit';
 
-export type ResolvedPlace = { id:string; label:string; longitude:number; latitude:number };
+export type ResolvedPlace = { category?:'cafe'; id:string; label:string; longitude:number; latitude:number };
 export type ResolvedPlaces = Readonly<Record<number,ResolvedPlace>>;
 export const isPlaceChange = (change: AssistantChange) => ['route.finishAt','route.via'].includes(change.type);
 export type AssistantChange = { type: string; target?: string; values: Record<string, unknown> };
@@ -39,6 +39,7 @@ function style(values: Record<string, unknown>): RouteLineStyle {
 export function assistantRouteContext(doc: RouteDocument) {
   return {
     name: doc.name,
+    hasStart: doc.waypoints.length>0,
     activeVariantId: doc.activeVariantId || '',
     distanceKm: baseDistanceKM(doc),
     closed: doc.closed,

@@ -48,45 +48,44 @@ Editing the map UI also requires Node.js 24+. Run `npm ci --ignore-scripts` and 
 
 ## Local AI experiment
 
-This branch experiments with Claude for editing rides and routes. Add
+This branch uses Claude to plan rides and edit existing rides/routes. Add
 `ANTHROPIC_API_KEY` to your ignored `.env.local` and restart the app.
-`ANTHROPIC_MODEL` defaults to `claude-haiku-5-5` and can be changed there too.
+`ANTHROPIC_MODEL` defaults to `claude-haiku-5-5`.
 
-Use **Try AI** in ride admin or the builder. Describe a change, review the proposed
-edits, then confirm Create/Save, or choose **Edit form** first. Route drafts still
-use the builder’s Save button. Follow-up questions have an inline answer field;
-**New request** clears the conversation. For a weekly repeat without a start date,
-the draft proposes the next matching weekday. A six-week repeat previews and
-creates exactly six dates after confirmation.
+In the builder, open **Plan or edit a ride**. For example:
 
-Supported: ride details, new or edited dates/repeats, route assignment, route and
-variant names, variant copies, line appearance, map labels, sections by kilometre,
-stops by kilometre, existing circuit lap counts, reversal and loop closure. Admin changes target forms on the
-current page; open the date or repeat editor to change an existing entry.
-To move a finish or route through a named place, review the draft, click **Find places**,
-select the correct match, then apply. The cycling router recalculates the path;
-choose an entrance for parks. Place lookup uses the configurable `PLACE_SEARCH_URL`
-(Photon’s public demo by default, for light experimentation). No extra Claude call
-is needed to select a result. Whole-route repeated loops must become circuit sections
-before moving their finish. Asking to return both/all variants to the start calculates
-each return leg before applying the batch; a routing failure leaves every option unchanged.
+> Plan a 50 km road loop from Durand Coffee in Hamilton, through Dundas Driving
+> Park outbound, with a café halfway and Bayfront Park on the return.
 
-Route changes apply together and undo together. Partially resolved route requests
-show **Apply ready changes** alongside the remaining question; accepting a visible
-proposal (including typing “yes”) uses no additional Claude call. Drafts expire if the underlying
-form or route changes. Deletion, publishing, visibility, accounts, arbitrary road
-planning and automatic terrain claims are outside the experiment.
+Review the requirements, select the matching places, and choose **Find routes**.
+For an unnamed café, choose a real mapped café near the requested part of the
+preview, then include it and recalculate. Revise with requests such as “make it
+60 km with less climbing, keep the stops” or “keep the first 20 km unchanged.”
+Café detours preserve the unaffected portions of the preview.
+**Use this route** adds a new option; **Undo** removes it; **Save route** persists
+it. The original stays intact. **Plan using controls** skips Claude entirely.
 
-Requests use one bounded API call, no automatic retries, short conversation history,
-and per-user/server rate limits. Claude receives the current form values or a
-compact route summary; route geometry is not sent to Claude. The key stays on the server. No database migrations or AI SDK.
+Planning supports 5–150 km loops, road/mixed-surface/MTB preferences, up to four
+ordered stops (including one unnamed café), quieter-road and less-climbing
+preferences, and preservation of an initial route portion. Eligible saved loops
+are additional candidates: only your own routes or published public rides,
+with duplicates removed. They are route examples, not popularity/heatmap data.
 
-The builder’s **Plan a ride · Experimental** panel is the first planning step:
-choose a start, 5–150 km and road/mixed-surface preference, then preview a loop
-before adding it as a new option. Existing routes are preserved and Undo removes
-the addition. Save is still explicit. This uses BRouter’s native round-trip search,
-with at most four routing calls, two results, one active planning job and a small
-10-minute cache. It makes no Claude calls. Distance is approximate (candidates
-must fall within 15% of the target); mixed-surface preference does not guarantee
-gravel. Café stops, natural-language trip planning and saved-route reuse are not
-implemented yet.
+Distances must be within 15% of the target. Requirements that cannot fit together
+produce an error rather than a route with missing stops. Café hours, road safety
+and gravel coverage are not guaranteed. Point-to-point trip generation and
+arbitrary road-by-road instructions are outside the planner's current scope.
+
+The existing AI editing controls cover route appearance/names, variants,
+sections, stops, circuit laps, reversal, loop closure and searched-place edits.
+In ride admin, **Try AI** drafts details and one-off/repeating dates on the page
+open. Every action is reviewed; AI cannot delete, publish or change access.
+
+Each chat request makes one bounded Claude call, without automatic retries.
+Selecting places and generating/rerouting previews make no additional Claude
+calls. Geometry and saved-route data stay out of model context. Credentials stay
+on the server. Public Photon place lookup is configurable with `PLACE_SEARCH_URL`.
+Routing has a concurrency limit and at most four upstream calls per generation;
+unconstrained public results have a small 10-minute cache. Private saved-route
+results are never shared through that cache. Run `make migrate` for the planning
+lookup index. No AI SDK or new infrastructure is required.

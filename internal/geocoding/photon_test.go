@@ -52,3 +52,17 @@ func TestPhotonBoundsAndRedirects(t *testing.T) {
 		t.Fatal("upstream redirect followed")
 	}
 }
+
+func TestCafeLookupRequiresRealCafeTagsAndNearbyCoordinates(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("osm_tag") != "amenity:cafe" || r.URL.Query().Get("include") != "osm.amenity.cafe" || r.URL.Query().Get("bbox") == "" {
+			t.Error("cafe lookup is not constrained")
+		}
+		fmt.Fprint(w, `{"features":[{"geometry":{"type":"Point","coordinates":[-79.9,43.25]},"properties":{"osm_id":1,"osm_type":"N","name":"Real coffee","osm_key":"amenity","osm_value":"cafe"}},{"geometry":{"type":"Point","coordinates":[-79.9,43.25]},"properties":{"osm_id":2,"osm_type":"N","name":"Not a cafe","osm_key":"shop","osm_value":"bicycle"}},{"geometry":{"type":"Point","coordinates":[0,0]},"properties":{"osm_id":3,"osm_type":"N","name":"Far cafe","osm_key":"amenity","osm_value":"cafe"}}]}`)
+	}))
+	defer server.Close()
+	places, err := NewPhoton(server.URL, server.Client()).Cafes(context.Background(), -79.9, 43.25)
+	if err != nil || len(places) != 1 || places[0].Label != "Real coffee" {
+		t.Fatalf("invalid cafe evidence: %v %v", places, err)
+	}
+}
