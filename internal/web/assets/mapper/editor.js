@@ -1824,14 +1824,16 @@ var zt = (e) => e.trim().toLowerCase().replace(/\s+/g, " "), Bt = (e) => ({
 	cafe: !1,
 	cafeFraction: .5,
 	preference: "balanced",
+	quietRoads: !1,
 	useExisting: !0,
 	keepFirstKm: 0
 });
 function Vt(e) {
-	return {
+	let t = {
 		...Bt(!1),
 		...e
 	};
+	return t.preference === "quiet" && (t.preference = "balanced", t.quietRoads = !0), t;
 }
 function Ht(e, t) {
 	return Number.isFinite(e.distanceKm) && e.distanceKm >= 5 && e.distanceKm <= 150 && (e.useCurrentStart ? t && !e.startQuery : typeof e.startQuery == "string" && e.startQuery.trim().length >= 2 && e.startQuery.length <= 150) && [
@@ -1841,8 +1843,8 @@ function Ht(e, t) {
 	].includes(e.rideType) && [
 		"balanced",
 		"less_climbing",
-		"quiet"
-	].includes(e.preference) && Number.isFinite(e.keepFirstKm) && e.keepFirstKm >= 0 && e.keepFirstKm < e.distanceKm * .8 && Number.isFinite(e.cafeFraction) && e.cafeFraction >= .1 && e.cafeFraction <= .9 && typeof e.cafe == "boolean" && typeof e.useExisting == "boolean" && Array.isArray(e.stops) && e.stops.length + +!!e.cafe <= 4 && e.stops.every((t, n) => typeof t.query == "string" && t.query.trim().length >= 2 && t.query.length <= 150 && (!t.kind || t.kind === "cafe") && Number.isFinite(t.fraction) && t.fraction >= .05 && t.fraction <= .95 && (n === 0 || t.fraction >= e.stops[n - 1].fraction));
+		"more_climbing"
+	].includes(e.preference) && Number.isFinite(e.keepFirstKm) && e.keepFirstKm >= 0 && e.keepFirstKm < e.distanceKm * .8 && Number.isFinite(e.cafeFraction) && e.cafeFraction >= .1 && e.cafeFraction <= .9 && typeof e.quietRoads == "boolean" && typeof e.cafe == "boolean" && typeof e.useExisting == "boolean" && Array.isArray(e.stops) && e.stops.length + +!!e.cafe <= 4 && e.stops.every((t, n) => typeof t.query == "string" && t.query.trim().length >= 2 && t.query.length <= 150 && (!t.kind || t.kind === "cafe") && Number.isFinite(t.fraction) && t.fraction >= .05 && t.fraction <= .95 && (n === 0 || t.fraction >= e.stops[n - 1].fraction));
 }
 function Ut(e) {
 	return {
@@ -1970,6 +1972,7 @@ function Yt(e) {
 					distanceKm: t.distanceKm,
 					rideType: t.rideType,
 					preference: t.preference,
+					quietRoads: t.quietRoads,
 					useExisting: t.useExisting,
 					heading: y.current,
 					stops: s,
@@ -2051,7 +2054,8 @@ function Yt(e) {
 						" km unchanged"
 					] }),
 					/* @__PURE__ */ (0, I.jsxs)("p", { children: [
-						t.preference === "less_climbing" ? "Prefer less climbing" : t.preference === "quiet" ? "Prefer quieter roads" : "Balanced route",
+						t.preference === "less_climbing" ? "Prefer less climbing" : t.preference === "more_climbing" ? "Prefer more climbing" : "Balanced climbing",
+						t.quietRoads ? " · Prefer quieter roads" : "",
 						" · ",
 						t.useExisting ? "Include eligible saved routes" : "Generate new routes"
 					] })
@@ -2150,7 +2154,7 @@ function Yt(e) {
 								})
 							]
 						})] }),
-						/* @__PURE__ */ (0, I.jsxs)("label", { children: ["Route preference", /* @__PURE__ */ (0, I.jsxs)("select", {
+						/* @__PURE__ */ (0, I.jsxs)("label", { children: ["Climbing preference", /* @__PURE__ */ (0, I.jsxs)("select", {
 							value: t.preference,
 							onChange: (e) => D({ preference: e.target.value }),
 							children: [
@@ -2163,11 +2167,16 @@ function Yt(e) {
 									children: "Less climbing"
 								}),
 								/* @__PURE__ */ (0, I.jsx)("option", {
-									value: "quiet",
-									children: "Quieter roads"
+									value: "more_climbing",
+									children: "More climbing"
 								})
 							]
 						})] }),
+						/* @__PURE__ */ (0, I.jsxs)("label", { children: [/* @__PURE__ */ (0, I.jsx)("input", {
+							type: "checkbox",
+							checked: t.quietRoads,
+							onChange: (e) => D({ quietRoads: e.target.checked })
+						}), "Prefer quieter roads"] }),
 						/* @__PURE__ */ (0, I.jsxs)("label", { children: [/* @__PURE__ */ (0, I.jsx)("input", {
 							type: "checkbox",
 							disabled: !t.cafe && t.stops.length >= 4,
@@ -2281,7 +2290,7 @@ function Yt(e) {
 			}),
 			/* @__PURE__ */ (0, I.jsx)("p", {
 				className: "field-help",
-				children: "Distance and surface coverage are estimates. Review the preview, then use Save route to keep it."
+				children: "Climbing depends on the roads nearby; a completely flat route or exact elevation total isn’t guaranteed. Distance and surface coverage are estimates. Review the preview, then use Save route to keep it."
 			})
 		]
 	});

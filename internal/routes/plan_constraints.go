@@ -190,9 +190,9 @@ func (p *RoundTripPlanner) routeVia(ctx context.Context, points []Point, r PlanR
 	var route SnappedRoute
 	var err error
 	if engine, ok := p.engine.(interface {
-		SnapPreferred(context.Context, []Point, string, string) (SnappedRoute, error)
+		SnapPreferred(context.Context, []Point, string, string, bool) (SnappedRoute, error)
 	}); ok {
-		route, err = engine.SnapPreferred(ctx, points, r.RideType, r.Preference)
+		route, err = engine.SnapPreferred(ctx, points, r.RideType, r.Preference, r.QuietRoads)
 	} else if engine, ok := p.engine.(interface {
 		Snap(context.Context, []Point, string) (SnappedRoute, error)
 	}); ok {

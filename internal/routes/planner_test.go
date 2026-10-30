@@ -124,3 +124,57 @@ func TestPlannedRouteJSONIncludesWaypointsAndComparison(t *testing.T) {
 		t.Fatal("sea-level height lost")
 	}
 }
+
+func TestClimbingRanksKnownElevationWithoutRelaxingDistanceLimits(t *testing.T) {
+	input, route := loopPlanFixture()
+	flat, hilly, unknown := route, route, route
+	flat.ElevationAvailable, flat.ElevationGain = true, 25
+	hilly.ElevationAvailable, hilly.ElevationGain = true, 150
+	for _, tc := range []struct {
+		preference string
+		gain       int
+	}{{"less_climbing", 25}, {"more_climbing", 150}} {
+		input.Preference, input.QuietRoads = tc.preference, true
+		engine := &loopFixture{routes: []SnappedRoute{unknown, hilly, flat}}
+		got, err := NewRoundTripPlanner(engine, nil).Plan(context.Background(), input)
+		if err != nil || len(got) != 1 || !got[0].ElevationAvailable || got[0].ElevationGain != tc.gain || engine.calls != 4 {
+			t.Fatalf("%s: routes=%+v error=%v calls=%d", tc.preference, got, err, engine.calls)
+		}
+	}
+	hilly.DistanceM = 6500
+	input.Preference = "more_climbing"
+	got, err := NewRoundTripPlanner(&loopFixture{routes: []SnappedRoute{hilly, flat}}, nil).Plan(context.Background(), input)
+	if err != nil || len(got) != 1 || got[0].ElevationGain != 25 {
+		t.Fatal("climbing preference bypassed target distance limit")
+	}
+}
+
+type preferenceLoopFixture struct {
+	loopFixture
+	preferences []string
+	quiet       []bool
+}
+
+func (f *preferenceLoopFixture) RoundTripPreferred(ctx context.Context, start Point, radius, heading int, rideType, preference string, quiet bool) (SnappedRoute, error) {
+	f.preferences = append(f.preferences, preference)
+	f.quiet = append(f.quiet, quiet)
+	return f.RoundTrip(ctx, start, radius, heading, rideType)
+}
+func TestClimbingSamplesBothProfilesWithinExistingBudget(t *testing.T) {
+	input, route := loopPlanFixture()
+	input.Preference, input.QuietRoads = "more_climbing", true
+	engine := &preferenceLoopFixture{loopFixture: loopFixture{routes: []SnappedRoute{route}}}
+	_, err := NewRoundTripPlanner(engine, nil).Plan(context.Background(), input)
+	if err != nil || len(engine.preferences) != 4 {
+		t.Fatalf("unexpected search budget: %v %v", engine.preferences, err)
+	}
+	for i, preference := range engine.preferences {
+		want := "less_climbing"
+		if i%2 == 1 {
+			want = "more_climbing"
+		}
+		if preference != want || !engine.quiet[i] {
+			t.Fatal("search lost shared profile sampling or quiet-road preference")
+		}
+	}
+}

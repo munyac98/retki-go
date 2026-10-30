@@ -21,6 +21,7 @@ type PlanRequest struct {
 	Prefix      []Point    `json:"prefix,omitempty"`
 	Base        []Point    `json:"base,omitempty"`
 	Preference  string     `json:"preference,omitempty"`
+	QuietRoads  bool       `json:"quietRoads,omitempty"`
 	UseExisting bool       `json:"useExisting"`
 	Start       *Point     `json:"start"`
 	DistanceKM  float64    `json:"distanceKm"`
@@ -197,7 +198,17 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 		}
 		searchRadius := max(100, min(radius, 50000))
 		started := time.Now()
-		route, err := p.roundTrip(ctx, *r.Start, searchRadius, heading, r.RideType, r.Preference)
+		// Uphill penalties can send the search into a different area entirely.
+		// Sample both profiles within the same call budget, then compare actual
+		// climbing. A hill-seeking profile alone can produce a flatter loop.
+		searchPreference := r.Preference
+		if r.Preference == "less_climbing" || r.Preference == "more_climbing" {
+			searchPreference = "less_climbing"
+			if i%2 == 1 {
+				searchPreference = "more_climbing"
+			}
+		}
+		route, err := p.roundTrip(ctx, *r.Start, searchRadius, heading, r.RideType, searchPreference, r.QuietRoads)
 		if p.observe != nil {
 			p.observe(ctx, "brouter-plan", r.RideType, 1, time.Since(started), err)
 		}
@@ -243,17 +254,7 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 		add(route, stops, "")
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
-		score := func(c PlannedRoute) float64 {
-			score := math.Abs(float64(c.DistanceM)-target)/target + repeatedRouteFraction(c.Points)
-			if r.Preference == "less_climbing" {
-				if c.ElevationAvailable {
-					score += float64(c.ElevationGain) / max(target, 1) * 40
-				} else {
-					score += 10
-				}
-			}
-			return score
-		}
+		score := func(c PlannedRoute) float64 { return planCandidateScore(c, target, r.Preference) }
 		return score(candidates[i]) < score(candidates[j])
 	})
 	result := make([]PlannedRoute, 0, 2)
@@ -345,13 +346,31 @@ func routeOverlap(a, b []Point) float64 {
 }
 
 func listedPlanPreference(value string) bool {
-	return value == "" || value == "balanced" || value == "less_climbing" || value == "quiet"
+	return value == "" || value == "balanced" || value == "less_climbing" || value == "more_climbing" || value == "quiet"
 }
-func (p *RoundTripPlanner) roundTrip(ctx context.Context, start Point, radius, heading int, rideType, preference string) (SnappedRoute, error) {
+func (p *RoundTripPlanner) roundTrip(ctx context.Context, start Point, radius, heading int, rideType, preference string, quiet bool) (SnappedRoute, error) {
 	if engine, ok := p.engine.(interface {
-		RoundTripPreferred(context.Context, Point, int, int, string, string) (SnappedRoute, error)
+		RoundTripPreferred(context.Context, Point, int, int, string, string, bool) (SnappedRoute, error)
 	}); ok {
-		return engine.RoundTripPreferred(ctx, start, radius, heading, rideType, preference)
+		return engine.RoundTripPreferred(ctx, start, radius, heading, rideType, preference, quiet)
 	}
 	return p.engine.RoundTrip(ctx, start, radius, heading, rideType)
+}
+
+// Compare climbing per kilometre so a longer candidate does not win just by
+// being longer. Unknown elevation must never look like a flat or hilly route.
+// The bounded hill reward cannot overcome access, distance or repetition gates.
+func planCandidateScore(c PlannedRoute, target float64, preference string) float64 {
+	score := math.Abs(float64(c.DistanceM)-target)/target + repeatedRouteFraction(c.Points)
+	if preference != "less_climbing" && preference != "more_climbing" {
+		return score
+	}
+	if !c.ElevationAvailable {
+		return score + 10
+	}
+	climbing := max(0, float64(c.ElevationGain)) / max(float64(c.DistanceM), 1)
+	if preference == "less_climbing" {
+		return score + climbing*40
+	}
+	return score - climbing/(climbing+.01)
 }

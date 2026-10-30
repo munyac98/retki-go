@@ -79,12 +79,12 @@ func routeSchema() json.RawMessage {
 	fraction := map[string]any{"type": "number", "minimum": .05, "maximum": .95}
 	plan := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"type", "values"}, "properties": map[string]any{
 		"type": map[string]any{"type": "string", "enum": []string{"route.plan"}},
-		"values": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"useCurrentStart", "distanceKm", "rideType", "stops", "cafe", "cafeFraction", "preference", "useExisting", "keepFirstKm"}, "properties": map[string]any{
+		"values": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"useCurrentStart", "distanceKm", "rideType", "stops", "cafe", "cafeFraction", "preference", "quietRoads", "useExisting", "keepFirstKm"}, "properties": map[string]any{
 			"startQuery": text, "useCurrentStart": map[string]any{"type": "boolean"}, "distanceKm": map[string]any{"type": "number", "minimum": 5, "maximum": 150},
 			"rideType": map[string]any{"type": "string", "enum": []string{"road", "gravel", "mountain_bike"}},
 			"stops":    map[string]any{"type": "array", "maxItems": 4, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"query", "fraction"}, "properties": map[string]any{"query": text, "fraction": fraction, "kind": map[string]any{"type": "string", "enum": []string{"cafe"}}}}},
 			"cafe":     map[string]any{"type": "boolean"}, "cafeFraction": map[string]any{"type": "number", "minimum": .1, "maximum": .9},
-			"preference": map[string]any{"type": "string", "enum": []string{"balanced", "less_climbing", "quiet"}}, "useExisting": map[string]any{"type": "boolean"}, "keepFirstKm": map[string]any{"type": "number", "minimum": 0, "maximum": 119},
+			"quietRoads": map[string]any{"type": "boolean"}, "preference": map[string]any{"type": "string", "enum": []string{"balanced", "less_climbing", "more_climbing"}}, "useExisting": map[string]any{"type": "boolean"}, "keepFirstKm": map[string]any{"type": "number", "minimum": 0, "maximum": 119},
 		}},
 	}}
 	changes["items"] = map[string]any{"anyOf": []any{generic, plan}}

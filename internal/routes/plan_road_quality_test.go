@@ -64,11 +64,11 @@ func TestRoadPlanChecksApplyToNativeLoopsAndStopRouting(t *testing.T) {
 	})}
 	router := NewBRouter("https://router.example/", client)
 	input, _ := loopPlanFixture()
-	_, err := router.RoundTripPreferred(context.Background(), *input.Start, 2000, 20, "road", "balanced")
+	_, err := router.RoundTripPreferred(context.Background(), *input.Start, 2000, 20, "road", "balanced", false)
 	if !errors.Is(err, ErrNoRoute) {
 		t.Fatal("walking-only loop accepted")
 	}
-	_, err = router.SnapPreferred(context.Background(), []Point{*input.Start}, "road", "balanced")
+	_, err = router.SnapPreferred(context.Background(), []Point{*input.Start}, "road", "balanced", false)
 	if !errors.Is(err, ErrNoRoute) || calls != 2 {
 		t.Fatal("stop routing bypassed road checks or retried the rejected route")
 	}
@@ -79,7 +79,7 @@ type rejectedRoadSeed struct {
 	seedCalls int
 }
 
-func (f *rejectedRoadSeed) SnapPreferred(context.Context, []Point, string, string) (SnappedRoute, error) {
+func (f *rejectedRoadSeed) SnapPreferred(context.Context, []Point, string, string, bool) (SnappedRoute, error) {
 	f.seedCalls++
 	return SnappedRoute{}, ErrNoRoute
 }
@@ -112,7 +112,7 @@ func TestStrictPlanningProfileIsUploadedOnceAndReused(t *testing.T) {
 	router := NewPlanningBRouter("https://router.example/brouter", client)
 	input, _ := loopPlanFixture()
 	for i := 0; i < 2; i++ {
-		if _, err := router.RoundTripPreferred(context.Background(), *input.Start, 2000, 20, "road", "quiet"); err != nil {
+		if _, err := router.RoundTripPreferred(context.Background(), *input.Start, 2000, 20, "road", "quiet", false); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -165,7 +165,7 @@ func TestExpiredRoutingProfileIsReplacedWithoutUploadLoop(t *testing.T) {
 		router := NewPlanningBRouter("https://router.example/brouter", client)
 		input, _ := loopPlanFixture()
 		for i := 0; i < 4; i++ {
-			_, err := router.SnapPreferred(context.Background(), []Point{*input.Start}, "road", "balanced")
+			_, err := router.SnapPreferred(context.Background(), []Point{*input.Start}, "road", "balanced", false)
 			if recover && i > 0 {
 				if err != nil {
 					t.Fatal("replacement profile did not restore routing")
@@ -203,5 +203,37 @@ func TestCancellingProfileSetupDoesNotBlockTheNextPlan(t *testing.T) {
 	id, err := router.planningRoadProfile(context.Background())
 	if err != nil || id != "custom_after_cancel" || calls != 2 {
 		t.Fatal("a cancelled preview activated provider failure backoff")
+	}
+}
+
+func TestElevationAndQuietPreferencesReachLoopsAndStopDetours(t *testing.T) {
+	for _, tc := range []struct{ preference, cost, cutoff, elevation string }{
+		{"less_climbing", "100", "0.5", "1"}, {"more_climbing", "0", "", "0"},
+	} {
+		t.Run(tc.preference, func(t *testing.T) {
+			calls := 0
+			router := NewPlanningBRouter("https://router.example/", &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.Method == http.MethodPost {
+					return response(200, `{"profileid":"custom_preferences"}`, nil), nil
+				}
+				calls++
+				q := r.URL.Query()
+				if q.Get("profile") != "custom_preferences" || q.Get("profile:consider_traffic") != "1" || q.Get("profile:uphillcost") != tc.cost || q.Get("profile:uphillcutoff") != tc.cutoff || q.Get("profile:consider_elevation") != tc.elevation || q.Get("profile:allow_steps") != "0" {
+					t.Fatalf("lost routing preferences: %v", q)
+				}
+				return response(200, `{"features":[{"properties":{"messages":[["WayTags"],["highway=footway bicycle=dismount"]]},"geometry":{"coordinates":[[-79.9,43.25],[-79.89,43.25]]}}]}`, nil), nil
+			})})
+			input, _ := loopPlanFixture()
+			input.Preference, input.QuietRoads = tc.preference, true
+			planner := NewRoundTripPlanner(router, nil)
+			_, err := planner.roundTrip(context.Background(), *input.Start, 2000, 20, input.RideType, input.Preference, input.QuietRoads)
+			if !errors.Is(err, ErrNoRoute) {
+				t.Fatal("unsuitable loop accepted")
+			}
+			_, err = planner.routeVia(context.Background(), []Point{*input.Start}, input)
+			if !errors.Is(err, ErrNoRoute) || calls != 2 {
+				t.Fatal("detour lost access checks or exceeded call budget")
+			}
+		})
 	}
 }

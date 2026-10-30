@@ -15,20 +15,21 @@ export type TripPlan = {
     cafe: boolean;
     cafeFraction: number;
     preference: string;
+    quietRoads: boolean;
     useExisting: boolean;
     keepFirstKm: number;
 };
 export const placeKey = (query: string) => query.trim().toLowerCase().replace(/\s+/g, ' ');
-export const defaultTrip = (hasStart: boolean): TripPlan => ({ useCurrentStart: hasStart, startQuery: '', distanceKm: 50, rideType: 'road', stops: [], cafe: false, cafeFraction: .5, preference: 'balanced', useExisting: true, keepFirstKm: 0 });
-export function tripPlan(values: Record<string, unknown>): TripPlan { return { ...defaultTrip(false), ...values } as TripPlan; }
+export const defaultTrip = (hasStart: boolean): TripPlan => ({ useCurrentStart: hasStart, startQuery: '', distanceKm: 50, rideType: 'road', stops: [], cafe: false, cafeFraction: .5, preference: 'balanced', quietRoads: false, useExisting: true, keepFirstKm: 0 });
+export function tripPlan(values: Record<string, unknown>): TripPlan { const plan = { ...defaultTrip(false), ...values } as TripPlan; if (plan.preference === 'quiet') { plan.preference = 'balanced'; plan.quietRoads = true; } return plan; }
 export function validTrip(plan: TripPlan, hasStart: boolean) {
     return Number.isFinite(plan.distanceKm) && plan.distanceKm >= 5 && plan.distanceKm <= 150
         && (plan.useCurrentStart ? hasStart && !plan.startQuery : typeof plan.startQuery === 'string' && plan.startQuery.trim().length >= 2 && plan.startQuery.length <= 150)
         && ['road', 'gravel', 'mountain_bike'].includes(plan.rideType)
-        && ['balanced', 'less_climbing', 'quiet'].includes(plan.preference)
+        && ['balanced', 'less_climbing', 'more_climbing'].includes(plan.preference)
         && Number.isFinite(plan.keepFirstKm) && plan.keepFirstKm >= 0 && plan.keepFirstKm < plan.distanceKm * .8
         && Number.isFinite(plan.cafeFraction) && plan.cafeFraction >= .1 && plan.cafeFraction <= .9
-        && typeof plan.cafe === 'boolean' && typeof plan.useExisting === 'boolean'
+        && typeof plan.quietRoads === 'boolean' && typeof plan.cafe === 'boolean' && typeof plan.useExisting === 'boolean'
         && Array.isArray(plan.stops) && plan.stops.length + (plan.cafe ? 1 : 0) <= 4
         && plan.stops.every((s, i) => typeof s.query === 'string' && s.query.trim().length >= 2 && s.query.length <= 150
             && (!s.kind || s.kind === 'cafe') && Number.isFinite(s.fraction) && s.fraction >= .05 && s.fraction <= .95

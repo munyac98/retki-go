@@ -76,3 +76,21 @@ func TestRefinementCannotRetypeAnUnchangedParkAsCafe(t *testing.T) {
 		t.Fatal("stop meaning changed during unrelated refinement")
 	}
 }
+
+func TestTripClimbingAndQuietRoadsAreIndependent(t *testing.T) {
+	for _, preference := range []string{"balanced", "less_climbing", "more_climbing"} {
+		raw := []byte(`{"startQuery":"Hamilton","distanceKm":50,"quietRoads":true,"preference":"` + preference + `"}`)
+		var values map[string]json.RawMessage
+		_ = json.Unmarshal(raw, &values)
+		plan, err := DecodeTripPlan(values)
+		if err != nil || !plan.Valid(false) || !plan.QuietRoads || plan.Preference != preference {
+			t.Fatalf("lost independent preference: %+v %v", plan, err)
+		}
+	}
+	var old map[string]json.RawMessage
+	_ = json.Unmarshal([]byte(`{"startQuery":"Hamilton","distanceKm":50,"preference":"quiet"}`), &old)
+	plan, err := DecodeTripPlan(old)
+	if err != nil || !plan.Valid(false) || plan.Preference != "balanced" || !plan.QuietRoads {
+		t.Fatal("existing quiet plan lost its intent")
+	}
+}

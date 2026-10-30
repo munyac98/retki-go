@@ -24,6 +24,7 @@ type TripPlan struct {
 	Cafe            bool       `json:"cafe"`
 	CafeFraction    float64    `json:"cafeFraction"`
 	Preference      string     `json:"preference"`
+	QuietRoads      bool       `json:"quietRoads"`
 	UseExisting     bool       `json:"useExisting"`
 	KeepFirstKM     float64    `json:"keepFirstKm"`
 }
@@ -36,7 +37,7 @@ func (p TripPlan) Valid(hasStart bool) bool {
 	if p.RideType != "road" && p.RideType != "gravel" && p.RideType != "mountain_bike" {
 		return false
 	}
-	if p.Preference != "balanced" && p.Preference != "less_climbing" && p.Preference != "quiet" {
+	if p.Preference != "balanced" && p.Preference != "less_climbing" && p.Preference != "more_climbing" && p.Preference != "quiet" {
 		return false
 	}
 	if !finite(p.CafeFraction) || p.CafeFraction < .1 || p.CafeFraction > .9 || !finite(p.KeepFirstKM) || p.KeepFirstKM < 0 || p.KeepFirstKM >= p.DistanceKM*.8 || (len(p.Stops) > 4 || len(p.Stops) == 4 && p.Cafe) {
@@ -60,6 +61,9 @@ func DecodeTripPlan(values map[string]json.RawMessage) (TripPlan, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	err = decoder.Decode(&p)
+	if p.Preference == "quiet" {
+		p.Preference, p.QuietRoads = "balanced", true
+	}
 	return p, err
 }
 

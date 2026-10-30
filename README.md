@@ -68,10 +68,13 @@ it. The original stays intact. **Plan using controls** skips Claude entirely.
 applying edits or switching route options. **New request** starts over.
 
 Planning supports 5–150 km loops, road/mixed-surface/MTB preferences, up to four
-ordered stops (including one unnamed café), quieter-road and less-climbing
+ordered stops (including one unnamed café), independent quieter-road and less/more-climbing
 preferences, and preservation of an initial route portion. Eligible saved loops
 are additional candidates: only your own routes or published public rides,
 with duplicates removed. They are route examples, not popularity/heatmap data.
+Climbing preferences sample uphill-penalized and elevation-neutral routes within
+the same request budget, then rank their measured climbing per kilometre. Neither guarantees a
+specific elevation total or zero climbing. Both combine with quieter roads.
 
 Distances must be within 15% of the target. Requirements that cannot fit together
 produce an error rather than a route with missing stops. Café hours, road safety
