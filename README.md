@@ -83,7 +83,10 @@ the same request budget, then rank their measured climbing per kilometre. Neithe
 specific elevation total or zero climbing. Both combine with quieter roads.
 
 When a distance target is given, routes must be within 15% of it. Without one,
-the planner favours a direct trip through the selected stops, up to 150 km. Requirements that cannot fit together
+the planner builds a loop through the selected stops, up to 150 km. Loops
+limit repeated roads by default. Unrequested out-and-return spurs are removed
+from new plans; required stops and preserved route portions stay intact. An out-and-back must be explicitly requested
+or enabled under **Adjust requirements**. Requirements that cannot fit together
 produce an error rather than a route with missing stops. Café hours, road safety
 and gravel coverage are not guaranteed. Point-to-point trip generation and
 arbitrary road-by-road instructions are outside the planner's current scope.

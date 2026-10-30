@@ -84,7 +84,7 @@ func routeSchema() json.RawMessage {
 			"rideType": map[string]any{"type": "string", "enum": []string{"road", "gravel", "mountain_bike"}},
 			"stops":    map[string]any{"type": "array", "maxItems": 4, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"query", "fraction"}, "properties": map[string]any{"query": text, "fraction": fraction, "kind": map[string]any{"type": "string", "enum": []string{"cafe"}}}}},
 			"cafe":     map[string]any{"type": "boolean"}, "cafeFraction": map[string]any{"type": "number", "minimum": .1, "maximum": .9},
-			"quietRoads": map[string]any{"type": "boolean"}, "preference": map[string]any{"type": "string", "enum": []string{"balanced", "less_climbing", "more_climbing"}}, "useExisting": map[string]any{"type": "boolean"}, "keepFirstKm": map[string]any{"type": "number", "minimum": 0, "maximum": 119},
+			"allowRetracing": map[string]any{"type": "boolean", "description": "False by default. True only for an explicitly requested out-and-back or same-road return."}, "quietRoads": map[string]any{"type": "boolean"}, "preference": map[string]any{"type": "string", "enum": []string{"balanced", "less_climbing", "more_climbing"}}, "useExisting": map[string]any{"type": "boolean"}, "keepFirstKm": map[string]any{"type": "number", "minimum": 0, "maximum": 119},
 		}},
 	}}
 	changes["items"] = map[string]any{"anyOf": []any{generic, plan}}

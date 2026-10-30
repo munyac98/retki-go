@@ -1825,6 +1825,7 @@ var zt = (e) => e.trim().toLowerCase().replace(/\s+/g, " "), Bt = (e) => ({
 	cafeFraction: .5,
 	preference: "balanced",
 	quietRoads: !1,
+	allowRetracing: !1,
 	useExisting: !0,
 	keepFirstKm: 0
 });
@@ -1845,7 +1846,7 @@ function Ht(e, t) {
 		"balanced",
 		"less_climbing",
 		"more_climbing"
-	].includes(e.preference) && Number.isFinite(e.keepFirstKm) && e.keepFirstKm >= 0 && (n || e.keepFirstKm < e.distanceKm * .8) && Number.isFinite(e.cafeFraction) && e.cafeFraction >= .1 && e.cafeFraction <= .9 && typeof e.quietRoads == "boolean" && typeof e.cafe == "boolean" && typeof e.useExisting == "boolean" && Array.isArray(e.stops) && e.stops.length + +!!e.cafe <= 4 && e.stops.every((t, n) => typeof t.query == "string" && t.query.trim().length >= 2 && t.query.length <= 150 && (!t.kind || t.kind === "cafe") && Number.isFinite(t.fraction) && t.fraction >= .05 && t.fraction <= .95 && (n === 0 || t.fraction >= e.stops[n - 1].fraction));
+	].includes(e.preference) && Number.isFinite(e.keepFirstKm) && e.keepFirstKm >= 0 && (n || e.keepFirstKm < e.distanceKm * .8) && Number.isFinite(e.cafeFraction) && e.cafeFraction >= .1 && e.cafeFraction <= .9 && typeof e.allowRetracing == "boolean" && typeof e.quietRoads == "boolean" && typeof e.cafe == "boolean" && typeof e.useExisting == "boolean" && Array.isArray(e.stops) && e.stops.length + +!!e.cafe <= 4 && e.stops.every((t, n) => typeof t.query == "string" && t.query.trim().length >= 2 && t.query.length <= 150 && (!t.kind || t.kind === "cafe") && Number.isFinite(t.fraction) && t.fraction >= .05 && t.fraction <= .95 && (n === 0 || t.fraction >= e.stops[n - 1].fraction));
 }
 function Ut(e) {
 	return {
@@ -1988,6 +1989,7 @@ function Yt(e) {
 					rideType: t.rideType,
 					preference: t.preference,
 					quietRoads: t.quietRoads,
+					allowRetracing: t.allowRetracing,
 					useExisting: t.useExisting,
 					heading: y.current,
 					stops: s,
@@ -2071,6 +2073,7 @@ function Yt(e) {
 					/* @__PURE__ */ (0, I.jsxs)("p", { children: [
 						t.preference === "less_climbing" ? "Prefer less climbing" : t.preference === "more_climbing" ? "Prefer more climbing" : "Balanced climbing",
 						t.quietRoads ? " · Prefer quieter roads" : "",
+						t.allowRetracing ? " · Out-and-back allowed" : "",
 						" · ",
 						t.useExisting ? "Include eligible saved routes" : "Generate new routes"
 					] })
@@ -2196,6 +2199,11 @@ function Yt(e) {
 								})
 							]
 						})] }),
+						/* @__PURE__ */ (0, I.jsxs)("label", { children: [/* @__PURE__ */ (0, I.jsx)("input", {
+							type: "checkbox",
+							checked: t.allowRetracing,
+							onChange: (e) => D({ allowRetracing: e.target.checked })
+						}), "Allow an out-and-back on the same roads"] }),
 						/* @__PURE__ */ (0, I.jsxs)("label", { children: [/* @__PURE__ */ (0, I.jsx)("input", {
 							type: "checkbox",
 							checked: t.quietRoads,

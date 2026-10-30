@@ -25,6 +25,7 @@ type TripPlan struct {
 	CafeFraction    float64    `json:"cafeFraction"`
 	Preference      string     `json:"preference"`
 	QuietRoads      bool       `json:"quietRoads"`
+	AllowRetracing  bool       `json:"allowRetracing"`
 	UseExisting     bool       `json:"useExisting"`
 	KeepFirstKM     float64    `json:"keepFirstKm"`
 }

@@ -206,3 +206,21 @@ func TestDestinationDistanceIsCalculatedWithoutPaddingToTarget(t *testing.T) {
 		t.Fatal("distance-free loop accepted without destinations")
 	}
 }
+
+func TestDistanceFreeLoopRejectsFullRetracingUnlessExplicitlyAllowed(t *testing.T) {
+	input, base := loopPlanFixture()
+	input.DistanceKM = 0
+	input.Stops = []PlanStop{{Point: base.Points[1], Label: "Cafe", Fraction: .5}}
+	backtrack := SnappedRoute{Points: []Point{*input.Start, base.Points[1], *input.Start}}
+	backtrack.DistanceM, backtrack.ElevationGain = routeMetrics(backtrack.Points)
+	engine := &constrainedFixture{loopFixture: loopFixture{routes: []SnappedRoute{backtrack}}, ignoreStops: true}
+	planner := NewRoundTripPlanner(engine, nil)
+	if _, err := planner.Plan(context.Background(), input); !errors.Is(err, ErrNoRoute) || engine.snapCalls != 4 {
+		t.Fatalf("ordinary loop accepted a U-turn route: error=%v calls=%d", err, engine.snapCalls)
+	}
+	input.AllowRetracing = true
+	got, err := planner.Plan(context.Background(), input)
+	if err != nil || len(got) != 1 || repeatedRouteFraction(got[0].Points) < .4 {
+		t.Fatalf("explicit out-and-back rejected: %+v %v", got, err)
+	}
+}

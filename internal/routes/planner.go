@@ -17,16 +17,17 @@ type LoopEngine interface {
 	RoundTrip(context.Context, Point, int, int, string) (SnappedRoute, error)
 }
 type PlanRequest struct {
-	Stops       []PlanStop `json:"stops,omitempty"`
-	Prefix      []Point    `json:"prefix,omitempty"`
-	Base        []Point    `json:"base,omitempty"`
-	Preference  string     `json:"preference,omitempty"`
-	QuietRoads  bool       `json:"quietRoads,omitempty"`
-	UseExisting bool       `json:"useExisting"`
-	Start       *Point     `json:"start"`
-	DistanceKM  float64    `json:"distanceKm"`
-	RideType    string     `json:"rideType"`
-	Heading     int        `json:"heading"`
+	Stops          []PlanStop `json:"stops,omitempty"`
+	Prefix         []Point    `json:"prefix,omitempty"`
+	Base           []Point    `json:"base,omitempty"`
+	Preference     string     `json:"preference,omitempty"`
+	QuietRoads     bool       `json:"quietRoads,omitempty"`
+	AllowRetracing bool       `json:"allowRetracing,omitempty"`
+	UseExisting    bool       `json:"useExisting"`
+	Start          *Point     `json:"start"`
+	DistanceKM     float64    `json:"distanceKm"`
+	RideType       string     `json:"rideType"`
+	Heading        int        `json:"heading"`
 }
 type PlannedRoute struct {
 	Stops      []PlanStop `json:"stops,omitempty"`
@@ -134,13 +135,23 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 	radius := int(target / 8)
 	var candidates []PlannedRoute
 	add := func(route SnappedRoute, stops []PlanStop, source string) {
+		if cleaned, changed := trimPlanSpurs(route, r); changed {
+			route = cleaned
+			if len(route.Points) < 3 {
+				return
+			}
+			var ok bool
+			stops, ok = inspectPlanStops(route, r.Stops, automatic)
+			if !ok {
+				return
+			}
+		}
 		deviation := math.Abs(float64(route.DistanceM)-target) / target
 		maxRepetition := .35
 		if r.RideType == "road" {
 			maxRepetition = .2
 		}
-		if automatic {
-			// Returning along the same road is valid when visiting destinations.
+		if r.AllowRetracing {
 			maxRepetition = 1
 		}
 		if !validPlannedLoop(route, *r.Start) || (!automatic && deviation > .15) || (automatic && route.DistanceM > 150000) || repeatedRouteFraction(route.Points) > maxRepetition {
@@ -260,7 +271,7 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 		ratio := target / float64(route.DistanceM)
 		radius = int(float64(radius) * max(.5, min(ratio, 1.8)))
 		deviation := math.Abs(float64(route.DistanceM)-target) / target
-		if repeatedRouteFraction(route.Points) > .35 {
+		if !r.AllowRetracing && repeatedRouteFraction(route.Points) > .35 {
 			continue
 		}
 		if !constrained && deviation < bestDeviation {
@@ -294,7 +305,7 @@ func (p *RoundTripPlanner) PlanWithSources(ctx context.Context, r PlanRequest, s
 			if automatic {
 				// Favour a direct trip; avoid padding it to an invented kilometre target.
 				elevation := planCandidateScore(c, target, r.Preference) - math.Abs(float64(c.DistanceM)-target)/target - repeatedRouteFraction(c.Points)
-				return float64(c.DistanceM)/target + repeatedRouteFraction(c.Points)*.15 + elevation
+				return float64(c.DistanceM)/target + repeatedRouteFraction(c.Points)*2 + elevation
 			}
 			return planCandidateScore(c, target, r.Preference)
 		}

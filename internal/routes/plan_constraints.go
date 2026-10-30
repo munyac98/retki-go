@@ -229,7 +229,7 @@ func stopLoopWaypoints(r PlanRequest, attempt int) []Point {
 		required = append(required, stop.Point)
 	}
 	required = append(required, *r.Start)
-	if r.DistanceKM == 0 && attempt == 0 {
+	if r.AllowRetracing && attempt == 0 {
 		return required
 	}
 	minimum := 0.
@@ -246,12 +246,18 @@ func stopLoopWaypoints(r PlanRequest, attempt int) []Point {
 	for i := 1; i < len(required); i++ {
 		a, b := required[i-1], required[i]
 		length := HaversineMeters(a, b)
-		if length > 1000 {
+		if length > 200 {
 			middle := interpolatePoint(a, b, .5)
 			scale := max(.01, math.Cos(middle.Latitude*math.Pi/180))
 			x, y := math.Remainder(b.Longitude-a.Longitude, 360)*scale, b.Latitude-a.Latitude
 			norm := math.Hypot(x, y)
-			width := max(1500., min(15000., length*.5*math.Sqrt(ratio*ratio-1))) * factors[attempt%4] * sign
+			baseWidth := max(1500., min(15000., length*.5*math.Sqrt(ratio*ratio-1)))
+			if r.DistanceKM == 0 {
+				// Scale the corridor to the journey, instead of probing roads
+				// just beside a long outbound leg and returning along it.
+				baseWidth = max(200., min(8000., length*.1))
+			}
+			width := baseWidth * factors[attempt%4] * sign
 			middle.Longitude = math.Remainder(middle.Longitude-y/norm*width/111195/scale, 360)
 			middle.Latitude += x / norm * width / 111195
 			if validPoint(middle) {
