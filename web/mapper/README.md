@@ -9,7 +9,7 @@ This is a source snapshot, so checkout and deployment never need that sibling.
 The editor and every public route preview use the same Mapbox renderer. Shared
 modules have explicit responsibilities:
 
-- `route-document.ts`: defines the saved-route JSON types and hydrates canonical saved graphs and legacy geometry into the editor view. It also compacts the active view before persistence; geometry helpers serve profile and export adapters.
+- `route-document.ts`: defines the saved-route JSON types and hydrates canonical saved graphs and GPX geometry into the editor view. It also compacts the active view before persistence; geometry helpers serve profile and export adapters.
 - `circuit-visuals.ts`: cached physical lap ranges shared by map, elevation profile and distance summaries. `map-circuits.ts` owns the repeat band, start/finish ring and lap badge; `route-circuits.css` is loaded by both page hosts.
 - `range-highlight.ts`: selection-layer lifecycle, style reload recovery and camera framing shared by builder/public inspection.
 - `route-renderer.ts`: common rendering defaults, directions and endpoint styling.
@@ -30,11 +30,10 @@ nearest-distance inspection and surface-summary helpers; route drawing belongs t
 the mapper. Reusable control styles live in `upstream/styles.css`; `retki.css`
 contains the app layout and Retki-specific tools. Neither needs a sibling checkout.
 
-Existing local routes remain editable without a database rewrite. Importing a
-stored route never calls the routing provider just to convert its representation.
+Opening stored routes never calls the routing provider just to convert their representation.
 The Go service validates graph size, depth, coordinates, references and styles.
-Modern writes store the shared graph once and derive primary geometry/metadata and
-variant summaries on the server. Legacy records remain readable and migrate on save.
+Writes store the shared graph once and derive primary geometry/metadata and
+variant summaries on the server. GPX geometry is adapted into an editable graph.
 See [architecture](../../docs/architecture.md) for the storage contract.
 
 Build with Node 22+ (24 recommended):
@@ -65,7 +64,7 @@ mock routing responses for interaction checks to avoid provider costs.
 
 Further adapter fixes: waypoint click/tap uses a movement threshold and emits
 selection separately from mouse/touch dragging; alternate-branch start actions
-are connected to the default route menu; legacy loops preserve a single loop
+are connected to the default route menu; imported loops preserve a single loop
 endpoint; SDK loading is awaited on public pages; shared elevation helpers are
 bundled explicitly. Routing preferences and geometry-bound surface reports use
 Retki extension data and remain scoped to their variant.
@@ -74,7 +73,5 @@ Retki keeps compact endpoint glyphs (start, finish and loop) and small via point
 
 Variant styles are authoritative for both active and comparison rendering. The
 engine snapshots style with each option, restores it on selection, and keeps
-route/variant edits synchronized through undo and saving. Legacy comparison-only
-styles are normalized when read. Routes use solid strokes with a route color
-and outline color per variant. Retired gradient and animation fields are ignored
-on old files; the renderer has no route animation loop or gradient paint layers.
+route/variant edits synchronized through undo and saving. Routes use solid strokes with a route color
+and outline color per variant.

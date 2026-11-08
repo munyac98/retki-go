@@ -2,7 +2,6 @@ package config
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -10,7 +9,6 @@ import (
 )
 
 type Config struct {
-	PlaceSearchURL           string        `env:"PLACE_SEARCH_URL" envDefault:"https://photon.komoot.io/api/"`
 	AnthropicAPIKey          string        `env:"ANTHROPIC_API_KEY"`
 	AnthropicModel           string        `env:"ANTHROPIC_MODEL" envDefault:"claude-haiku-5-5"`
 	Environment              string        `env:"APP_ENV" envDefault:"development"`
@@ -32,13 +30,10 @@ type Config struct {
 	SecureCookies            bool          `env:"SECURE_COOKIES" envDefault:"false"`
 	DevAuthBypass            bool          `env:"DEV_AUTH_BYPASS" envDefault:"false"`
 	MapboxPublicToken        string        `env:"MAPBOX_PUBLIC_TOKEN"`
-	MapboxRoutingToken       string        `env:"MAPBOX_ROUTING_TOKEN"`
 	MapboxGeocodingPermanent bool          `env:"MAPBOX_GEOCODING_PERMANENT" envDefault:"false"`
 	MapboxGeocodingToken     string        `env:"MAPBOX_GEOCODING_TOKEN"`
-	MapboxDirectionsURL      string        `env:"MAPBOX_DIRECTIONS_URL" envDefault:"https://api.mapbox.com/directions/v5/mapbox"`
 	MapboxGeocodingURL       string        `env:"MAPBOX_GEOCODING_URL" envDefault:"https://api.mapbox.com/search/geocode/v6/forward"`
 	GeocodingTimeout         time.Duration `env:"GEOCODING_TIMEOUT" envDefault:"3s"`
-	RoutingProvider          string        `env:"ROUTING_PROVIDER" envDefault:"brouter"`
 	BRouterURL               string        `env:"BROUTER_URL" envDefault:"https://brouter.de/brouter"`
 	RoutingTimeout           time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
 	SurfaceURL               string        `env:"SURFACE_ANALYSIS_URL"`
@@ -61,11 +56,6 @@ func Load() (Config, error) {
 	if cfg.HTTPAddress == "" {
 		return Config{}, fmt.Errorf("HTTP_ADDR must not be empty")
 	}
-	if cfg.Release == "local" {
-		if renderCommit := os.Getenv("RENDER_GIT_COMMIT"); renderCommit != "" {
-			cfg.Release = renderCommit
-		}
-	}
 	if cfg.Environment == "production" && cfg.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required in production")
 	}
@@ -84,7 +74,7 @@ func Load() (Config, error) {
 	if cfg.LoginCodeTTL <= 0 || cfg.SessionTTL <= 0 {
 		return Config{}, fmt.Errorf("authentication lifetimes must be positive")
 	}
-	if cfg.RoutingTimeout <= 0 || (cfg.RoutingProvider != "brouter" && cfg.RoutingProvider != "mapbox") {
+	if cfg.RoutingTimeout <= 0 {
 		return Config{}, fmt.Errorf("routing configuration is invalid")
 	}
 	// Browser map tokens are embedded in HTML. Reject known secret-token prefixes.
@@ -97,9 +87,6 @@ func Load() (Config, error) {
 	}
 	if cfg.BRouterURL == "" {
 		return Config{}, fmt.Errorf("BROUTER_URL must not be empty")
-	}
-	if cfg.RoutingProvider == "mapbox" && (cfg.MapboxDirectionsURL == "" || cfg.MapboxRoutingToken == "") {
-		return Config{}, fmt.Errorf("MAPBOX_ROUTING_TOKEN and MAPBOX_DIRECTIONS_URL are required for Mapbox routing")
 	}
 	if cfg.Environment == "production" && cfg.ResendAPIKey == "" {
 		return Config{}, fmt.Errorf("RESEND_API_KEY is required in production")

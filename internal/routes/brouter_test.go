@@ -21,7 +21,7 @@ func TestBRouterRetriesTransientResponse(t *testing.T) {
 	})}
 
 	router := NewBRouter("https://router.example/route", client)
-	result, err := router.Snap(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}}, "road")
+	result, err := router.Snap(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}}, "gravel")
 	if err != nil {
 		t.Fatalf("Snap() error = %v", err)
 	}
@@ -38,7 +38,7 @@ func TestBRouterDoesNotRetryInvalidRoute(t *testing.T) {
 	})}
 
 	router := NewBRouter("https://router.example/route", client)
-	_, err := router.Snap(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}}, "road")
+	_, err := router.Snap(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}}, "gravel")
 	if err != ErrNoRoute {
 		t.Fatalf("Snap() error = %v, want ErrNoRoute", err)
 	}
@@ -69,7 +69,7 @@ func TestBRouterTransportFailureDoesNotExposeRequest(t *testing.T) {
 		return nil, errors.New("transport failed for " + request.URL.String())
 	})}
 	router := NewBRouter("https://router.example/route?key=private-token-fixture", client)
-	_, err := router.Snap(context.Background(), []Point{{Longitude: -79.87, Latitude: 43.25}}, "road")
+	_, err := router.Snap(context.Background(), []Point{{Longitude: -79.87, Latitude: 43.25}}, "gravel")
 	if !errors.Is(err, ErrUnavailable) || strings.Contains(err.Error(), "private-token-fixture") || strings.Contains(err.Error(), "lonlats") {
 		t.Fatal("transport failure should expose only the unavailable classification")
 	}

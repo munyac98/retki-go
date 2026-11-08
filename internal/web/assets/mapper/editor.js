@@ -1,5 +1,5 @@
-import { $ as e, A as t, B as n, C as r, F as i, G as a, H as o, I as s, J as c, K as l, L as u, M as d, N as f, O as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, W as x, X as ee, Y as te, Z as S, _ as ne, a as re, b as ie, c as ae, d as oe, et as se, f as C, g as w, h as T, i as E, j as D, k as ce, l as le, m as O, n as k, nt as A, o as ue, p as de, q as fe, r as pe, rt as me, s as he, t as ge, tt as _e, u as ve, v as ye, w as be, x as xe, y as Se } from "./route-renderer-CxnmtQdG.js";
-import { a as Ce, c as we, i as Te, l as Ee, n as De, o as Oe, r as ke, s as j, t as Ae } from "./src-DogzMRB5.js";
+import { $ as e, A as t, B as n, C as r, F as i, G as a, H as o, I as s, J as c, K as l, L as u, M as d, N as f, O as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, W as x, X as ee, Y as te, Z as S, _ as ne, a as re, b as ie, c as ae, d as oe, et as se, f as C, g as w, h as T, i as E, j as D, k as ce, l as le, m as O, n as k, nt as A, o as ue, p as de, q as fe, r as pe, rt as me, s as he, t as ge, tt as _e, u as ve, v as ye, w as be, x as xe, y as Se } from "./route-renderer-DFRzJAO-.js";
+import { a as Ce, c as we, i as Te, l as Ee, n as De, o as Oe, r as ke, s as j, t as Ae } from "./src-CDhp6t1H.js";
 //#region \0rolldown/runtime.js
 var je = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), Me = class {
 	maximumEntries;
@@ -12649,7 +12649,7 @@ function wi(e) {
 	return ji(e) && typeof e.id == "string" && Di(e.offset) && Oi(e.kind) && Oi(e.annotationTypeId) && Oi(e.label) && (e.data === void 0 || ji(e.data));
 }
 function Ti(e) {
-	return ji(e) ? Oi(e.color) && Oi(e.casingColor) && (e.animation === void 0 || ji(e.animation) && (e.animation.enabled === void 0 || typeof e.animation.enabled == "boolean") && ki(e.animation.durationMs)) && (e.direction === void 0 || Ei(e.direction)) && ki(e.opacity) && ki(e.width) && ki(e.gradientRepeat) && (e.gradientAnimation === void 0 || ji(e.gradientAnimation) && (e.gradientAnimation.enabled === void 0 || typeof e.gradientAnimation.enabled == "boolean") && ki(e.gradientAnimation.durationMs)) && (e.dash === void 0 || Array.isArray(e.dash) && e.dash.every(Ai)) && (e.gradient === void 0 || Array.isArray(e.gradient) && e.gradient.every((e) => ji(e) && Di(e.offset) && typeof e.color == "string")) : !1;
+	return ji(e) ? Oi(e.color) && Oi(e.casingColor) && (e.direction === void 0 || Ei(e.direction)) && ki(e.opacity) && ki(e.width) && (e.dash === void 0 || Array.isArray(e.dash) && e.dash.every(Ai)) : !1;
 }
 function Ei(e) {
 	return ji(e) && (e.enabled === void 0 || typeof e.enabled == "boolean") && Oi(e.color) && Oi(e.haloColor) && ki(e.haloWidth) && Oi(e.icon);
@@ -14489,7 +14489,7 @@ La.register({
 		let n = d(e, Ia);
 		Aa = ve(e, "climbs"), ja = ve(e, "descents");
 		let r = !1, i, a;
-		ca.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-r_5Y4g2b.js").then(({ mountRouteFlyover: n }) => {
+		ca.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-CUFOE4qD.js").then(({ mountRouteFlyover: n }) => {
 			r || (a = n(e, () => w(t())));
 		});
 		let o = null, s = !1, c = (e) => {

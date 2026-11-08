@@ -1,9 +1,9 @@
 import { geometryKey } from "./surfaces";
 import { createRouteDocument, coordinate, coordinateDistanceMeters, lineDistanceMeters, routeDistanceMeters, routeOffsetAnchor, routeVariantSegments, type RouteDocument, type Coordinate, type RouteLineStyle, type RouteSegment } from '@the-mapper/engine';
 // One storage boundary for editor and public preview. Geometry-only uploads and
-// stored variant paths become the same graph; rendering never has a fallback engine.
+// imports become the same graph; rendering uses one engine.
 export type SavedPoint = {lng:number;lat:number;elevation?:number};
-type LegacyPoint = SavedPoint | readonly [number,number,number?];
+type GeometryPoint = SavedPoint | readonly [number,number,number?];
 type SavedAnnotations = {
  appearance?:{color?:string;width?:number;directionIcon?:string;pattern?:string};
  guides?:{id:string;label:string;color:string}[];
@@ -15,27 +15,26 @@ type SavedAnnotations = {
 };
 export type SavedRouteVariant = {
  id:string;name:string;sourceVariantId?:string;distanceMeters:number;elevationGainMeters:number;
- path?:{rideType?:string;points:SavedPoint[];waypoints?:SavedPoint[];annotations?:SavedAnnotations|null};
 };
-/** JSON projected by routes.SavedRoute, including legacy geometry-only imports. */
+/** JSON projected by routes.SavedRoute, including geometry-only GPX imports. */
 export type SavedRoute = {
  ID?:string;Name?:string;RideType?:string;DistanceM?:number;ElevationGainM?:number;VariantID?:string;
- Geometry?:LegacyPoint[]|null;Waypoints?:LegacyPoint[]|null;Annotations?:SavedAnnotations|null;
+ Geometry?:GeometryPoint[]|null;Waypoints?:GeometryPoint[]|null;Annotations?:SavedAnnotations|null;
  Variants?:{version:number;mapperDocument?:RouteDocument;activeVariantId?:string;variants:SavedRouteVariant[]}|null;
 };
 type RouteDraft = {-readonly [K in keyof RouteDocument]:RouteDocument[K]};
 const id = () => crypto.randomUUID();
-const isPoint = (p:LegacyPoint):p is SavedPoint => 'lng' in p;
-const toCoordinate = (p:LegacyPoint) => isPoint(p)?coordinate(p.lng,p.lat):coordinate(p[0],p[1]);
+const isPoint = (p:GeometryPoint):p is SavedPoint => 'lng' in p;
+const toCoordinate = (p:GeometryPoint) => isPoint(p)?coordinate(p.lng,p.lat):coordinate(p[0],p[1]);
 export const point = (c:Coordinate,elevation?:number):SavedPoint => ({lng:c.longitude,lat:c.latitude,...(Number.isFinite(elevation)?{elevation}:{})});
-function styleFromLegacy(a:SavedAnnotations|null|undefined):RouteLineStyle {
+function styleFromAnnotations(a:SavedAnnotations|null|undefined):RouteLineStyle {
     const style = a?.appearance || {};
     return { color: style.color || '#285b4d', width: style.width || 6, direction: { enabled: style.directionIcon !== 'none', icon: style.directionIcon || 'chevron', size: .95, spacing: 160 },
         ...(style.pattern === 'dashed' ? { dash: [2, 2] } : style.pattern === 'dotted' ? { dash: [.25, 1.5] } : {}),
     };
 }
-export function fromLegacy(source:SavedRoute, documentID: string): RouteDocument {
-    const doc:RouteDraft = { ...createRouteDocument({ id: documentID, name: source.Name || 'Untitled route' }), style: styleFromLegacy(source.Annotations) };
+export function fromGeometry(source:SavedRoute, documentID: string): RouteDocument {
+    const doc:RouteDraft = { ...createRouteDocument({ id: documentID, name: source.Name || 'Untitled route' }), style: styleFromAnnotations(source.Annotations) };
     const geometry = (source.Geometry || []).map(p => ({coordinate:toCoordinate(p),elevation:isPoint(p)?p.elevation:p[2]}));
     if (geometry.length < 2)
         return doc;
@@ -87,20 +86,10 @@ export function fromLegacy(source:SavedRoute, documentID: string): RouteDocument
 }
 export function documentFromSavedRoute(initial:SavedRoute|null|undefined, documentID = initial?.ID || "new"): RouteDocument {
     if (initial?.Variants?.mapperDocument)
-        return initial.Variants.version===2 ? hydrateRouteDocument(initial.Variants.mapperDocument) : {...initial.Variants.mapperDocument,name:initial.Name||initial.Variants.mapperDocument.name};
-    const key = documentID;
-    const doc:RouteDraft = fromLegacy(initial || {}, key);
-    if (initial?.Variants?.version === 1 && initial.Variants.variants?.length) {
-        const entries = initial.Variants.variants;
-        doc.variants = entries.map(v => {
-            const d = fromLegacy({ Name: v.name, RideType: v.path?.rideType, Geometry: v.path?.points, Waypoints: v.path?.waypoints, Annotations: v.path?.annotations }, key);
-            return { id: v.id, name: v.name, sourceVariantId: v.sourceVariantId, color: d.style.color, style: d.style, path: { closed: d.closed, geometryLocked: d.geometryLocked, waypoints: d.waypoints, segments: d.segments, sections: d.sections, markers: d.markers } };
-        });
-        doc.activeVariantId = initial.Variants.activeVariantId;
-        doc.extensions = { ...doc.extensions, "retki.routing": { ...(initial.RideType?{primary:initial.RideType}:{}), ...Object.fromEntries(entries.flatMap(v => v.path?.rideType?[[v.id,v.path.rideType]]:[])) } };
-    }
-    return doc;
+        return hydrateRouteDocument(initial.Variants.mapperDocument);
+    return fromGeometry(initial || {}, documentID);
 }
+
 export function flattened(doc: RouteDocument) {
     return doc.segments.flatMap((s, i) => s.geometry.coordinates.slice(i ? 1 : 0).map((c, j) => point(c, s.elevations?.[j + (i ? 1 : 0)])));
 }

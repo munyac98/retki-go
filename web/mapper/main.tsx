@@ -1,5 +1,3 @@
-// Route AI is paused; its implementation is isolated from the active builder.
-// import {useRouteAssistant} from './route-assistant';
 import {circuitVisuals} from './circuit-visuals';
 import {circuitAtPoint} from './circuit-selection';
 import {fitRangeCoordinates} from './range-highlight';
@@ -95,10 +93,6 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
- // To resume: re-register the prototype endpoints in internal/web/handler.go,
- // enable this hook, pass its panel to RouteBuilder's assistantPanel,
- // and add previewVisible to the Save button's disabled condition.
- // const {panel, previewVisible} = useRouteAssistant(() => activeMap, fitPadding);
  const [pendingDraft,setPendingDraft]=useState(recoverableNewDraft);
  const [draftError,setDraftError]=useState('');
  const [saveConflict,setSaveConflict]=useState(false);

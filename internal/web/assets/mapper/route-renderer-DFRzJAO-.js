@@ -1,4 +1,4 @@
-import { a as e, c as t, i as n, n as r, o as i, r as a, s as o, u as s } from "./src-DogzMRB5.js";
+import { a as e, c as t, i as n, n as r, o as i, r as a, s as o, u as s } from "./src-CDhp6t1H.js";
 //#region web/mapper/upstream/packages/engine/src/document/route-document.ts
 function c({ id: e, name: t = "Untitled route", now: n = /* @__PURE__ */ new Date() }) {
 	let r = n.toISOString();
@@ -3152,45 +3152,7 @@ function ln(t, n) {
 	}), r;
 }
 function un(e, t = e?.ID || "new") {
-	if (e?.Variants?.mapperDocument) return e.Variants.version === 2 ? pn(e.Variants.mapperDocument) : {
-		...e.Variants.mapperDocument,
-		name: e.Name || e.Variants.mapperDocument.name
-	};
-	let n = t, r = ln(e || {}, n);
-	if (e?.Variants?.version === 1 && e.Variants.variants?.length) {
-		let t = e.Variants.variants;
-		r.variants = t.map((e) => {
-			let t = ln({
-				Name: e.name,
-				RideType: e.path?.rideType,
-				Geometry: e.path?.points,
-				Waypoints: e.path?.waypoints,
-				Annotations: e.path?.annotations
-			}, n);
-			return {
-				id: e.id,
-				name: e.name,
-				sourceVariantId: e.sourceVariantId,
-				color: t.style.color,
-				style: t.style,
-				path: {
-					closed: t.closed,
-					geometryLocked: t.geometryLocked,
-					waypoints: t.waypoints,
-					segments: t.segments,
-					sections: t.sections,
-					markers: t.markers
-				}
-			};
-		}), r.activeVariantId = e.Variants.activeVariantId, r.extensions = {
-			...r.extensions,
-			"retki.routing": {
-				...e.RideType ? { primary: e.RideType } : {},
-				...Object.fromEntries(t.flatMap((e) => e.path?.rideType ? [[e.id, e.path.rideType]] : []))
-			}
-		};
-	}
-	return r;
+	return e?.Variants?.mapperDocument ? pn(e.Variants.mapperDocument) : ln(e || {}, t);
 }
 function dn(e) {
 	return e.segments.flatMap((e, t) => e.geometry.coordinates.slice(+!!t).map((n, r) => sn(n, e.elevations?.[r + +!!t])));

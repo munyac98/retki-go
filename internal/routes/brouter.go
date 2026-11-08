@@ -17,7 +17,6 @@ type BRouter struct {
 	surfaceObserver func(SurfaceReport)
 	baseURL         string
 	client          *http.Client
-	strictPlanning  bool
 	profileMu       sync.Mutex
 	roadProfile     string
 	profileExpires  time.Time
@@ -30,40 +29,16 @@ func NewBRouter(baseURL string, client *http.Client) *BRouter {
 	return &BRouter{baseURL: strings.TrimRight(baseURL, "?"), client: client}
 }
 
-func NewPlanningBRouter(baseURL string, client *http.Client) *BRouter {
-	router := NewBRouter(baseURL, client)
-	router.strictPlanning = true
-	return router
-}
-
 func (router *BRouter) Snap(ctx context.Context, waypoints []Point, rideType string) (SnappedRoute, error) {
-	if router.strictPlanning && rideType == "road" {
-		return router.snap(ctx, waypoints, rideType, planningProfileOptions(rideType, "balanced", false), maxRoutingAttempts, true)
+	if rideType == "road" {
+		return router.snap(ctx, waypoints, rideType, roadProfileOptions(), maxRoutingAttempts, true)
 	}
 	return router.snap(ctx, waypoints, rideType, nil, maxRoutingAttempts, false)
 }
 
-// RoundTrip uses BRouter’s native loop search, with no retry multiplication.
-func (router *BRouter) RoundTrip(ctx context.Context, start Point, radius, heading int, rideType string) (SnappedRoute, error) {
-	if !validPoint(start) || radius < 100 || radius > 50000 || heading < 0 || heading >= 360 || !validRideType(rideType) {
-		return SnappedRoute{}, ErrInvalidInput
-	}
-	return router.RoundTripPreferred(ctx, start, radius, heading, rideType, "", false)
-}
-func (router *BRouter) RoundTripPreferred(ctx context.Context, start Point, radius, heading int, rideType, preference string, quiet bool) (SnappedRoute, error) {
-	if !validPoint(start) || radius < 100 || radius > 50000 || heading < 0 || heading >= 360 || !validRideType(rideType) || !listedPlanPreference(preference) {
-		return SnappedRoute{}, ErrInvalidInput
-	}
-	extra := url.Values{"lonlats": {strconv.FormatFloat(start.Longitude, 'f', 6, 64) + "," + strconv.FormatFloat(start.Latitude, 'f', 6, 64) + ",r"}, "roundTripDistance": {strconv.Itoa(radius)}, "roundTripStartDirection": {strconv.Itoa(heading)}, "roundTripPoints": {"5"}}
-	for key, values := range planningProfileOptions(rideType, preference, quiet) {
-		extra[key] = values
-	}
-	return router.snap(ctx, []Point{start}, rideType, extra, 1, rideType == "road")
-}
-
 func (router *BRouter) snap(ctx context.Context, waypoints []Point, rideType string, extra url.Values, attempts int, checkRoad bool) (SnappedRoute, error) {
-	if checkRoad && router.strictPlanning {
-		profile, err := router.planningRoadProfile(ctx)
+	if checkRoad {
+		profile, err := router.roadRoutingProfile(ctx)
 		if err != nil {
 			return SnappedRoute{}, err
 		}
@@ -124,7 +99,7 @@ func (router *BRouter) snap(ctx context.Context, waypoints []Point, rideType str
 	}
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusNotFound || response.StatusCode == http.StatusBadRequest {
-		if checkRoad && router.strictPlanning {
+		if checkRoad {
 			body, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
 			// Custom profiles can be removed upstream before our local TTL.
 			// Forget the rejected ID so the next bounded attempt can restore it.
@@ -216,39 +191,6 @@ func routingRetryDelay(response *http.Response, fallback time.Duration) time.Dur
 	return fallback
 }
 
-func (router *BRouter) SnapPreferred(ctx context.Context, points []Point, rideType, preference string, quiet bool) (SnappedRoute, error) {
-	if !validRideType(rideType) || !listedPlanPreference(preference) {
-		return SnappedRoute{}, ErrInvalidInput
-	}
-	return router.snap(ctx, points, rideType, planningProfileOptions(rideType, preference, quiet), 1, rideType == "road")
-}
-
-func planningProfileOptions(rideType, preference string, quiet bool) url.Values {
-	extra := url.Values{"profile:allow_steps": {"0"}, "profile:allow_ferries": {"0"}}
-	if rideType == "road" {
-		// These apply to loop generation AND subsequent stop/detour routing.
-		extra.Set("profile:consider_town", "1")
-		extra.Set("profile:consider_traffic", "0.5")
-		extra.Set("profile:correctMisplacedViaPoints", "1")
-		extra.Set("profile:correctMisplacedViaPointsDistance", "400")
-		if quiet || preference == "quiet" {
-			extra.Set("profile", "fastbike-verylowtraffic")
-			extra.Set("profile:consider_traffic", "1")
-		}
-	} else if quiet || preference == "quiet" {
-		extra.Set("profile:avoid_unsafe", "1")
-	}
-
-	// Never use negative elevation costs: they can reward artificial detours.
-	// These native overrides apply to loop search, saved seeds and stop detours.
-	if preference == "less_climbing" {
-		extra.Set("profile:consider_elevation", "1")
-		extra.Set("profile:uphillcost", "100")
-		extra.Set("profile:uphillcutoff", "0.5")
-	} else if preference == "more_climbing" {
-		extra.Set("profile:consider_elevation", "0")
-		extra.Set("profile:uphillcost", "0")
-		extra.Set("profile:downhillcost", "0")
-	}
-	return extra
+func roadProfileOptions() url.Values {
+	return url.Values{"profile:allow_steps": {"0"}, "profile:allow_ferries": {"0"}, "profile:consider_town": {"1"}, "profile:consider_traffic": {"0.5"}, "profile:correctMisplacedViaPoints": {"1"}, "profile:correctMisplacedViaPointsDistance": {"400"}}
 }

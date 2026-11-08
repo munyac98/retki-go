@@ -1,5 +1,5 @@
 import {coordinate,type RouteEditor,type RouteDocument,type RoutingProvider,type GeocodingProvider,type RouteEnrichmentProvider} from '@the-mapper/engine';
-import {fromLegacy,flattened,point} from './route-document';
+import {fromGeometry,flattened,point} from './route-document';
 import {geometryKey,rememberSurfaceReport,routedSurfaceReport,hashedSurfaceReport,reportFacts} from './surfaces';
 
 export function createRouteProviders({editor,mapboxToken,geocodingPermanent=false,snapUrl,library,surfaceAnalysisAvailable,currentRideType}:Readonly<{
@@ -25,7 +25,7 @@ const createRoutingProvider = (document?:RouteDocument): RoutingProvider => ({ g
  const geometry={type:'LineString' as const,coordinates:points.map((p:any)=>p.coordinate)};
  const elevations=points.every((p:any)=>Number.isFinite(p.elevation))?points.map((p:any)=>p.elevation):undefined;
  const leg={geometry,distanceMeters:result.distanceMeters,...(elevations?{elevations}:{})};
- const split=fromLegacy({Geometry:result.points.map((p:any)=>[p.lng,p.lat,p.elevation]),Waypoints:request.waypoints.map(c=>point(c))},'routed');
+ const split=fromGeometry({Geometry:result.points.map((p:any)=>[p.lng,p.lat,p.elevation]),Waypoints:request.waypoints.map(c=>point(c))},'routed');
  const legs=split.segments.map(s=>({geometry:s.geometry,distanceMeters:s.distanceMeters,elevations:s.elevations}));
  return {routes:[{...leg,legs}]};
 } });

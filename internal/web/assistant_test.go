@@ -32,7 +32,7 @@ func TestAssistantRequiresOwnershipAndAvailableRateLimits(t *testing.T) {
 				store = rides.NewService(assistantOwnerStore{})
 			}
 			h := authHandlers{rideService: store, assistant: assistant.New("test-only", "test-model", nil)}
-			r := httptest.NewRequest("POST", "/api/manage/rides/owned/assistant", strings.NewReader(`{"prompt":"make green","context":{"scope":"route","timezone":"America/Toronto","route":{"name":"Test","distanceKm":20}}}`))
+			r := httptest.NewRequest("POST", "/api/manage/rides/owned/assistant", strings.NewReader(`{"prompt":"Rename this ride","context":{"scope":"form","timezone":"America/Toronto","forms":[{"id":"ride","mode":"edit","fields":{"name":"Test"}}]}}`))
 			route := chi.NewRouteContext()
 			route.URLParams.Add("rideID", "owned")
 			ctx := context.WithValue(r.Context(), chi.RouteCtxKey, route)

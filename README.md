@@ -55,8 +55,3 @@ In ride admin, **Try AI** drafts ride details and one-off or repeating dates.
 Review the proposal, apply it to the form, then save. **Continue** keeps the
 conversation; **New request** starts over. Each request makes one bounded
 Claude call without automatic retries. Credentials stay on the server.
-
-AI route planning is paused. The prototype is kept in
-`web/mapper/route-assistant`; its integration is commented out in `main.tsx`
-and its HTTP endpoints are unregistered in `internal/web/handler.go`.
-Manual route drawing and editing remain available.

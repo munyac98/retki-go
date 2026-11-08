@@ -1,5 +1,5 @@
-import { A as e, D as t, E as n, F as r, J as i, M as a, N as o, P as s, R as c, S as l, U as u, V as ee, a as te, d as ne, et as d, f, g as p, h as m, i as re, j as ie, k as ae, l as oe, n as h, p as se, r as ce, s as le, t as ue, u as g, z as de } from "./route-renderer-CxnmtQdG.js";
-import { c as _, t as fe } from "./src-DogzMRB5.js";
+import { A as e, D as t, E as n, F as r, J as i, M as a, N as o, P as s, R as c, S as l, U as u, V as ee, a as te, d as ne, et as d, f, g as p, h as m, i as re, j as ie, k as ae, l as oe, n as h, p as se, r as ce, s as le, t as ue, u as g, z as de } from "./route-renderer-DFRzJAO-.js";
+import { c as _, t as fe } from "./src-CDhp6t1H.js";
 //#region web/mapper/variant-tabs.ts
 function pe(e) {
 	if (!e) return () => {};
@@ -55,8 +55,8 @@ if (v && y) {
 			}).catch(() => {});
 		}, B = () => {
 			if (!T) return;
-			let e = y.find((e) => e.id === C.activeVariantId), r = n(C) || e?.path?.annotations?.surface, a = document.getElementById("public-route-surface-summary");
-			V.setRouteAlternatives?.(le(C, l(C, r) || [])), t(r, a, { repeats: u(C) > 1 || i(C).length > 0 }), a && (a.hidden = !r);
+			let e = n(C), r = document.getElementById("public-route-surface-summary");
+			V.setRouteAlternatives?.(le(C, l(C, e) || [])), t(e, r, { repeats: u(C) > 1 || i(C).length > 0 }), r && (r.hidden = !e);
 		};
 		w.register({
 			id: "retki-public",
@@ -67,7 +67,7 @@ if (v && y) {
 				let n = (e) => (t, n) => {
 					Y(e), J(`${e}:${n}`, t.startM, t.endM);
 				};
-				M = g(T, "climbs", n("climbs")), N = g(T, "descents", n("descents")), v.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-r_5Y4g2b.js").then(({ mountRouteFlyover: e }) => {
+				M = g(T, "climbs", n("climbs")), N = g(T, "descents", n("descents")), v.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-CUFOE4qD.js").then(({ mountRouteFlyover: e }) => {
 					T && (I = e(T, () => p(C)));
 				}), M.update(W, P), N.update(W, F), T.scrollZoom.disable(), B(), z();
 				let i = f(T, () => C, () => A ?? null);

@@ -319,6 +319,13 @@ func validMapperStyle(value any) bool {
 	if !ok {
 		return false
 	}
+	for key := range style {
+		switch key {
+		case "color", "casingColor", "width", "opacity", "direction", "dash", "pattern":
+		default:
+			return false
+		}
+	}
 	for _, key := range []string{"color", "casingColor"} {
 		if style[key] == nil {
 			continue
@@ -328,34 +335,16 @@ func validMapperStyle(value any) bool {
 			return false
 		}
 	}
-	for key, bounds := range map[string][2]float64{"width": {1, 18}, "opacity": {0, 1}, "gradientRepeat": {1, 64}} {
+	for key, bounds := range map[string][2]float64{"width": {1, 18}, "opacity": {0, 1}} {
 		if style[key] != nil && !mapperNumber(style[key], bounds[0], bounds[1]) {
 			return false
 		}
 	}
-	if style["gradient"] != nil {
-		stops, ok := style["gradient"].([]any)
-		if !ok || len(stops) > 16 || len(stops) == 1 {
-			return false
-		}
-		previous := -1.0
-		for _, item := range stops {
-			stop, ok := item.(map[string]any)
-			if !ok || !mapperNumber(stop["offset"], 0, 1) {
-				return false
-			}
-			offset := stop["offset"].(float64)
-			color, ok := stop["color"].(string)
-			if !ok || !routeGuideColor.MatchString(color) || offset < previous {
-				return false
-			}
-			previous = offset
-		}
-	}
+
 	return true
 }
 
-// Marker/label offsets are pixel pairs; route anchors and gradient stops use a
+// Marker/label offsets are pixel pairs; route anchors use a
 // fractional number. Both forms belong to the upstream document schema.
 func mapperOffset(value any) bool {
 	if pair, ok := value.([]any); ok {

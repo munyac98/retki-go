@@ -154,8 +154,15 @@ function s(e, t) {
 	return e.startWaypointId === t.startWaypointId && e.endWaypointId === t.endWaypointId && JSON.stringify(e.geometry) === JSON.stringify(t.geometry);
 }
 function c(e) {
-	let { gradient: t, gradientRepeat: n, gradientAnimation: r, animation: i, ...a } = e;
-	return a;
+	return Object.fromEntries([
+		"color",
+		"casingColor",
+		"dash",
+		"direction",
+		"opacity",
+		"pattern",
+		"width"
+	].filter((t) => e[t] !== void 0).map((t) => [t, e[t]]));
 }
 //#endregion
 //#region web/mapper/upstream/packages/engine/src/editor/error.ts

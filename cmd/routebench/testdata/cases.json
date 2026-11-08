@@ -1,7 +1,0 @@
-[
- {"id":"hamilton-urban","rideType":"road","points":[{"lng":-79.87,"lat":43.256},{"lng":-79.85,"lat":43.26}]},
- {"id":"dundas-rural","rideType":"road","points":[{"lng":-79.957,"lat":43.267},{"lng":-80.005,"lat":43.3}]},
- {"id":"dundas-trail","rideType":"gravel","points":[{"lng":-79.986,"lat":43.243},{"lng":-80.045,"lat":43.242}]},
- {"id":"berlin-urban","rideType":"road","points":[{"lng":13.377485,"lat":52.516247},{"lng":13.351221,"lat":52.515004}]},
- {"id":"helsinki-urban","rideType":"road","points":[{"lng":24.94,"lat":60.17},{"lng":24.97,"lat":60.19}]}
-]

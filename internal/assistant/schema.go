@@ -5,9 +5,6 @@ import "encoding/json"
 // Give Claude the actual form contracts, rather than hoping free-form JSON matches
 // HTML field names and types. Validation still runs independently on the server.
 func schemaFor(ctx Context) json.RawMessage {
-	if ctx.Scope != "form" {
-		return routeSchema()
-	}
 	variants := make([]any, 0, len(ctx.Forms))
 	for _, form := range ctx.Forms {
 		fields := map[string]any{}
@@ -59,35 +56,5 @@ func schemaFor(ctx Context) json.RawMessage {
 			"changes":  map[string]any{"type": "array", "maxItems": 1, "items": map[string]any{"anyOf": variants}},
 		},
 	})
-	return raw
-}
-
-func routeSchema() json.RawMessage {
-	var schema map[string]any
-	_ = json.Unmarshal(proposalSchema, &schema)
-	changes := schema["properties"].(map[string]any)["changes"].(map[string]any)
-	generic := changes["items"].(map[string]any)
-	types := generic["properties"].(map[string]any)["type"].(map[string]any)
-	var edits []any
-	for _, value := range types["enum"].([]any) {
-		if value != "route.plan" && value != "form.update" {
-			edits = append(edits, value)
-		}
-	}
-	types["enum"] = edits
-	text := map[string]any{"type": "string", "minLength": 2, "maxLength": 150}
-	fraction := map[string]any{"type": "number", "minimum": .05, "maximum": .95}
-	plan := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"type", "values"}, "properties": map[string]any{
-		"type": map[string]any{"type": "string", "enum": []string{"route.plan"}},
-		"values": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"useCurrentStart", "rideType", "stops", "cafe", "cafeFraction", "preference", "quietRoads", "useExisting", "keepFirstKm"}, "properties": map[string]any{
-			"startQuery": text, "useCurrentStart": map[string]any{"type": "boolean"}, "distanceKm": map[string]any{"type": "number", "minimum": 0, "maximum": 150, "description": "Use 0 or omit when named stops determine the length. Otherwise an approximate 5–150 km target."},
-			"rideType": map[string]any{"type": "string", "enum": []string{"road", "gravel", "mountain_bike"}},
-			"stops":    map[string]any{"type": "array", "maxItems": 4, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"query", "fraction"}, "properties": map[string]any{"query": text, "fraction": fraction, "kind": map[string]any{"type": "string", "enum": []string{"cafe"}}}}},
-			"cafe":     map[string]any{"type": "boolean"}, "cafeFraction": map[string]any{"type": "number", "minimum": .1, "maximum": .9},
-			"allowRetracing": map[string]any{"type": "boolean", "description": "False by default. True only for an explicitly requested out-and-back or same-road return."}, "quietRoads": map[string]any{"type": "boolean"}, "preference": map[string]any{"type": "string", "enum": []string{"balanced", "less_climbing", "more_climbing"}}, "useExisting": map[string]any{"type": "boolean"}, "keepFirstKm": map[string]any{"type": "number", "minimum": 0, "maximum": 119},
-		}},
-	}}
-	changes["items"] = map[string]any{"anyOf": []any{generic, plan}}
-	raw, _ := json.Marshal(schema)
 	return raw
 }

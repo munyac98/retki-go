@@ -102,7 +102,6 @@ func main() {
 	} else {
 		logger.Warn("Redis is not configured; abuse-sensitive actions will be unavailable")
 	}
-	var routePlanner *routelib.RoundTripPlanner
 	if databasePool != nil {
 		var sender auth.Sender = auth.NewDevelopmentSender(logger)
 		if cfg.ResendAPIKey != "" {
@@ -114,8 +113,7 @@ func main() {
 		})
 		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
-		brouterProvider := routelib.NewPlanningBRouter(cfg.BRouterURL, routingClient)
-		routePlanner = routelib.NewRoundTripPlanner(brouterProvider, metrics.RecordRoutingAttempt)
+		brouterProvider := routelib.NewBRouter(cfg.BRouterURL, routingClient)
 		if cfg.SurfaceURL == "" {
 			surfaceAnalyzer = routelib.NewBRouterSurfaceAnalyzer(brouterProvider)
 		}
@@ -124,30 +122,14 @@ func main() {
 			brouterProvider,
 			metrics.RecordRoutingAttempt,
 		)
-		var routingEngine routelib.Engine = brouter
-		if cfg.RoutingProvider == "mapbox" {
-			routingEngine = routelib.NewRideTypeEngine(
-				routelib.NewFallbackEngine(
-					routelib.NewObservedEngine(
-						"mapbox",
-						routelib.NewMapbox(cfg.MapboxDirectionsURL, cfg.MapboxRoutingToken, routingClient),
-						metrics.RecordRoutingAttempt,
-					),
-					brouter,
-				),
-				brouter,
-			)
-		}
-		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewConcurrentEngine(routingEngine, 4))
+
+		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewConcurrentEngine(brouter, 4))
 		placeService = places.NewService(places.NewPostgresStore(databasePool))
 		mapSettingsService = mapsettings.NewService(mapsettings.NewPostgresStore(databasePool))
 	}
 
 	var coordinateGeocoder web.CoordinateGeocoder
 	geocodingToken := cfg.MapboxGeocodingToken
-	if geocodingToken == "" {
-		geocodingToken = cfg.MapboxRoutingToken
-	}
 	if cfg.MapboxGeocodingPermanent && geocodingToken != "" {
 		coordinateGeocoder = geocoding.NewMapbox(cfg.MapboxGeocodingURL, geocodingToken, &http.Client{Timeout: cfg.GeocodingTimeout})
 	}
@@ -156,9 +138,7 @@ func main() {
 		surfaceAnalyzer = routelib.NewSurfaceAnalyzer(cfg.SurfaceURL, &http.Client{Timeout: 12 * time.Second})
 	}
 	applicationHandler := web.NewHandler(web.Dependencies{
-		RoutePlanner:              routePlanner,
 		SurfaceAnalyzer:           surfaceAnalyzer,
-		PlaceSearch:               geocoding.NewPhoton(cfg.PlaceSearchURL, &http.Client{Timeout: 5 * time.Second}),
 		Assistant:                 assistant.New(cfg.AnthropicAPIKey, cfg.AnthropicModel, &http.Client{Timeout: 20 * time.Second}),
 		Logger:                    logger,
 		Release:                   cfg.Release,

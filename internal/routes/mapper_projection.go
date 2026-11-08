@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// MapperProjection contains derived compatibility data. MapperDocument remains
+// MapperProjection contains derived geometry and summary data. MapperDocument remains
 // authoritative; geometry columns are read-optimized projections, not inputs.
 type MapperProjection struct {
 	Name, RideType        string
@@ -88,7 +88,7 @@ func decodeMapper(raw json.RawMessage) (mapperDocumentValue, error) {
 }
 
 // ProjectMapperDocument is the single write boundary for modern builder saves.
-// All legacy paths and metrics are generated here, never trusted from a client.
+// All flattened paths and metrics are generated here, never trusted from a client.
 func ProjectMapperDocument(raw json.RawMessage, fallbackRideType string) (MapperProjection, error) {
 	document, err := decodeMapper(raw)
 	if err != nil {
@@ -232,7 +232,7 @@ func (document mapperDocumentValue) projectPath(id, fallbackRideType string) (Va
 			if pointIndex > 0 {
 				lengths[index] += HaversineMeters(segment.Geometry.Coordinates[pointIndex-1].point(), c.point())
 			}
-			// The mapper's flat compatibility path drops shared starts after the first leg.
+			// The mapper's active editing path drops shared starts after the first leg.
 			if index > 0 && pointIndex == 0 {
 				continue
 			}
@@ -339,7 +339,7 @@ func (document mapperDocumentValue) projectPath(id, fallbackRideType string) (Va
 	if len(style.Dash) > 0 {
 		pattern = "dashed"
 	}
-	annotations.Appearance = &RouteAppearance{Color: color, Width: width, DirectionIcon: icon, Pattern: pattern, Gradient: "none"}
+	annotations.Appearance = &RouteAppearance{Color: color, Width: width, DirectionIcon: icon, Pattern: pattern}
 	raw, err := json.Marshal(annotations)
 	if err != nil {
 		return result, err

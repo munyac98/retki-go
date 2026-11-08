@@ -18,8 +18,7 @@ dependencies without deleting their volumes.
 The Makefile loads `.env` and `.env.local`; neither belongs in Git. A public
 Mapbox token is visible in the browser by design: restrict its allowed origins.
 Keep routing, geocoding, email and other private credentials server-side.
-BRouter is the default router. To test Mapbox Directions, set
-`ROUTING_PROVIDER=mapbox` and `MAPBOX_ROUTING_TOKEN` separately.
+BRouter handles cycling directions and surface tags; Mapbox handles maps and search.
 
 Demo sign-in accounts:
 
@@ -31,7 +30,7 @@ Demo sign-in accounts:
 Development login codes appear in the app terminal. Do not run the development
 seed or enable auth bypass in production.
 
-Saved search results require permanent geocoding. Leave
+Saved search results require `MAPBOX_GEOCODING_TOKEN` and permanent geocoding. Leave
 `MAPBOX_GEOCODING_PERMANENT=false` until account eligibility and storage pricing
 are confirmed. Manual location/address entry works without it. See `.env.example`
 for the remaining configuration options.
@@ -52,7 +51,9 @@ Use tests appropriate to the change. Rebuild the Go app after asset changes;
 assets are embedded in the binary. Do not edit generated files directly.
 See [architecture](architecture.md) for module boundaries and saved-map contracts.
 
-Add numbered SQL files under `internal/migrations`. Keep migrations backward
+The pre-release schema is consolidated in `00032_initial_schema.sql`; version 32
+also upgrades existing local databases without clearing them. Add subsequent
+numbered SQL files under `internal/migrations`. Keep migrations backward
 compatible while the previous app runs, and separate destructive cleanup from
 behavior changes. Use concurrent index creation where needed on populated tables.
 A failed deployment can have applied earlier migrations; app rollback does not

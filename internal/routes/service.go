@@ -71,7 +71,6 @@ type RouteAppearance struct {
 	Width         int    `json:"width"`
 	DirectionIcon string `json:"directionIcon"`
 	Pattern       string `json:"pattern,omitempty"`
-	Gradient      string `json:"gradient,omitempty"`
 }
 
 type RouteAnnotations struct {
@@ -347,8 +346,7 @@ func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
 	if annotations.Appearance != nil && (!routeGuideColor.MatchString(annotations.Appearance.Color) ||
 		annotations.Appearance.Width < 3 || annotations.Appearance.Width > 9 ||
 		!validDirectionIcon(annotations.Appearance.DirectionIcon) ||
-		!validAppearanceChoice(annotations.Appearance.Pattern, "solid", "dashed", "dotted") ||
-		!validAppearanceChoice(annotations.Appearance.Gradient, "none", "sunset", "ocean", "forest")) {
+		!validAppearanceChoice(annotations.Appearance.Pattern, "solid", "dashed", "dotted")) {
 		return nil, ErrInvalidInput
 	}
 	for _, guide := range annotations.Guides {

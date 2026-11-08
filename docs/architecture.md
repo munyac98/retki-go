@@ -44,8 +44,8 @@ rendering implementation and shared elevation/surface analysis.
 
 Version-2 saved documents retain a shared graph and variant annotations without
 duplicating active geometry. The server validates sizes, coordinates, references
-and styles, then derives geometry and summary projections. Version-1 and
-geometry-only records remain readable and convert on their next builder save.
+and styles, then derives geometry and summary projections. Geometry-only GPX
+imports are converted to editable documents when opened.
 Keep reverse traversal, markers, circuit anchors, surfaces and zero elevations.
 Projection failure must not partially update a record.
 
@@ -61,10 +61,10 @@ committed mapper assets. Reuse existing primitives instead of appending override
 
 ## Routing and surface data
 
-The configurable Go adapter uses BRouter by default. Mapbox Directions is an
-optional road-routing provider. BRouter can supply heights and OSM surface tags;
-Mapbox does not provide a dedicated gravel profile. Production endpoint terms
-and capacity must be confirmed before launch.
+BRouter calculates cycling directions, heights and OSM surface tags. Road routing
+uses a bundled profile and rejects known prohibited access and unsuitable trails.
+Mapbox supplies maps and address search. Production endpoint terms and capacity
+must be confirmed before launch.
 
 Changed legs are recalculated; unchanged geometry, elevation and tagged edges
 are reused with bounded caches. Appearance changes should not rebuild unchanged
@@ -72,19 +72,6 @@ geometry. Keep cancellation and geometry-keyed invalidation so late responses
 cannot overwrite undo or a newly selected variant. Unknown surface evidence
 must not overwrite explicit tags or become assumed pavement. Nearby paths are
 not evidence that a route uses the same surface.
-
-To compare providers on public fixtures:
-
-```sh
-go run ./cmd/routebench -provider brouter
-# With MAPBOX_ROUTING_TOKEN configured:
-go run ./cmd/routebench -provider both
-```
-
-Fixtures live in `cmd/routebench/testdata/cases.json`. The command sends those
-public coordinates to the selected providers, so run it deliberately. It reports
-outcomes, latency and surface totals without logging tokens, URLs or geometry.
-It cannot establish route safety, provider permission or global coverage.
 
 ## Current limits
 

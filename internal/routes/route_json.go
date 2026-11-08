@@ -2,8 +2,8 @@ package routes
 
 import "encoding/json"
 
-// A supplied zero is a real height. Preserve its presence through saves and
-// legacy variant JSON without treating omitted heights as measured sea level.
+// A supplied zero is a real height. Preserve it without treating missing
+// heights as measured sea level.
 func (point *Point) UnmarshalJSON(data []byte) error {
 	type plain Point
 	var value struct {
@@ -35,7 +35,7 @@ func (point Point) MarshalJSON() ([]byte, error) {
 	}{plain(point), elevation})
 }
 
-// MarshalJSON preserves sea-level zero when the provider returned heights, and
+// routeJSONPoints preserves sea-level zero when the provider returned heights, and
 // omits unknown heights rather than turning an unavailable profile into a flat one.
 func routeJSONPoints(route SnappedRoute) []Point {
 	points := append([]Point{}, route.Points...)
@@ -53,18 +53,4 @@ func (route SnappedRoute) MarshalJSON() ([]byte, error) {
 		plain
 		Points []Point `json:"points"`
 	}{plain(route), routeJSONPoints(route)})
-}
-
-// Defining this explicitly avoids promoting SnappedRoute.MarshalJSON and losing
-// the planner's waypoints and distance comparison from the response.
-func (plan PlannedRoute) MarshalJSON() ([]byte, error) {
-	type plain SnappedRoute
-	return json.Marshal(struct {
-		plain
-		Points           []Point    `json:"points"`
-		Waypoints        []Point    `json:"waypoints"`
-		DeviationPercent int        `json:"deviationPercent"`
-		Stops            []PlanStop `json:"stops,omitempty"`
-		SourceName       string     `json:"sourceName,omitempty"`
-	}{plain(plan.SnappedRoute), routeJSONPoints(plan.SnappedRoute), plan.Waypoints, plan.DeviationPercent, plan.Stops, plan.SourceName})
 }

@@ -122,24 +122,11 @@ function isRouteStyle(value: unknown): value is RouteLineStyle {
   if (!isRecord(value)) return false;
   return optionalString(value.color)
     && optionalString(value.casingColor)
-    && (value.animation === undefined
-      || isRecord(value.animation)
-      && (value.animation.enabled === undefined || typeof value.animation.enabled === "boolean")
-      && optionalNumber(value.animation.durationMs))
     && (value.direction === undefined || isDirectionStyle(value.direction))
     && optionalNumber(value.opacity)
     && optionalNumber(value.width)
-    && optionalNumber(value.gradientRepeat)
-    && (value.gradientAnimation === undefined
-      || isRecord(value.gradientAnimation)
-      && (value.gradientAnimation.enabled === undefined
-        || typeof value.gradientAnimation.enabled === "boolean")
-      && optionalNumber(value.gradientAnimation.durationMs))
     && (value.dash === undefined
-      || Array.isArray(value.dash) && value.dash.every(isFiniteNumber))
-    && (value.gradient === undefined
-      || Array.isArray(value.gradient) && value.gradient.every((stop) =>
-        isRecord(stop) && isOffset(stop.offset) && typeof stop.color === "string"));
+      || Array.isArray(value.dash) && value.dash.every(isFiniteNumber));
 }
 
 function isDirectionStyle(value: unknown) {

@@ -230,8 +230,6 @@ func dayHeading(day time.Time) string {
 	}
 }
 
-func clockParts(value string) string { return formatClock(value) }
-
 func placeLabel(name string) string {
 	if name == "" {
 		return "your location"
@@ -276,13 +274,6 @@ func dropTagClass(policy string) string {
 	default:
 		return ""
 	}
-}
-
-func firstPlaces(items []places.Place, n int) []places.Place {
-	if len(items) > n {
-		return items[:n]
-	}
-	return items
 }
 
 func rowFacts(date rides.RideDate) string {

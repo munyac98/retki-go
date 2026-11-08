@@ -7,16 +7,14 @@ import (
 
 var variantIDPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
 
-// RouteVariant follows the-mapper's route-owned variant identity and copy lineage.
-// Paths are independent snapshots; shared-segment editing is deliberately absent.
+// RouteVariant holds display metadata for a path in the canonical route graph.
 type RouteVariant struct {
-	ID              string      `json:"id"`
-	Name            string      `json:"name"`
-	SourceVariantID string      `json:"sourceVariantId,omitempty"`
-	Path            VariantPath `json:"path,omitzero"`
-	RideType        string      `json:"rideType,omitempty"`
-	DistanceM       int         `json:"distanceMeters"`
-	ElevationGainM  int         `json:"elevationGainMeters"`
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	SourceVariantID string `json:"sourceVariantId,omitempty"`
+	RideType        string `json:"rideType,omitempty"`
+	DistanceM       int    `json:"distanceMeters"`
+	ElevationGainM  int    `json:"elevationGainMeters"`
 }
 type VariantPath struct {
 	Points      []Point         `json:"points"`
@@ -37,61 +35,26 @@ func normalizeVariants(inputs []json.RawMessage, name, rideType string, points, 
 		return nil, nil
 	}
 	var doc RouteVariants
-	if json.Unmarshal(inputs[0], &doc) != nil || (doc.Version != 1 && doc.Version != 2) || len(doc.Variants) < 1 || len(doc.Variants) > 12 {
+	if json.Unmarshal(inputs[0], &doc) != nil || doc.Version != 2 || len(doc.Variants) < 1 || len(doc.Variants) > 12 {
 		return nil, ErrInvalidInput
 	}
-	if doc.Version == 2 {
-		projection, err := ProjectMapperDocument(doc.MapperDocument, doc.RideType)
-		if err != nil {
-			return nil, err
-		}
-		// Cached primary data must be a projection of this very document.
-		left, _ := json.Marshal(VariantPath{Points: points, Waypoints: waypoints, RideType: rideType, Annotations: annotations})
-		right, _ := json.Marshal(VariantPath{Points: projection.Points, Waypoints: projection.Waypoints, RideType: projection.RideType, Annotations: projection.Annotations})
-		if name != projection.Name || string(left) != string(right) {
-			return nil, ErrInvalidInput
-		}
-		return projection.Variants, nil
+	projection, err := ProjectMapperDocument(doc.MapperDocument, doc.RideType)
+	if err != nil {
+		return nil, err
 	}
-	// Keep A consistent with the primary public route, regardless of the open variant.
-	doc.Variants[0].Name = name
-	doc.Variants[0].Path = VariantPath{Points: points, Waypoints: waypoints, RideType: rideType, Annotations: annotations}
-	if len(doc.MapperDocument) > 0 && !validMapperDocument(doc.MapperDocument) {
+	// Cached primary data must be a projection of this very document.
+	left, _ := json.Marshal(VariantPath{Points: points, Waypoints: waypoints, RideType: rideType, Annotations: annotations})
+	right, _ := json.Marshal(VariantPath{Points: projection.Points, Waypoints: projection.Waypoints, RideType: projection.RideType, Annotations: projection.Annotations})
+	if name != projection.Name || string(left) != string(right) {
 		return nil, ErrInvalidInput
 	}
-	seen := make(map[string]bool)
-	total := 0
-	for i := range doc.Variants {
-		v := &doc.Variants[i]
-		if !variantIDPattern.MatchString(v.ID) || seen[v.ID] || (v.SourceVariantID != "" && !seen[v.SourceVariantID]) {
-			return nil, ErrInvalidInput
-		}
-		seen[v.ID] = true
-		var err error
-		v.Name, v.Path.RideType, err = normalizeMetadata(v.Name, v.Path.RideType)
-		if err != nil || !validDrawnPoints(v.Path.Points, v.Path.Waypoints) {
-			return nil, ErrInvalidInput
-		}
-		total += len(v.Path.Points)
-		if total > 30000 {
-			return nil, ErrInvalidInput
-		}
-		v.Path.Annotations, err = normalizeDrawnAnnotations(v.Path.Annotations, v.Path.Points)
-		if err != nil {
-			return nil, err
-		}
-		v.DistanceM, v.ElevationGainM = circuitMetrics(v.Path.Points, v.Path.Annotations)
-	}
-	if !seen[doc.ActiveVariantID] {
-		return nil, ErrInvalidInput
-	}
-	return json.Marshal(doc)
+	return projection.Variants, nil
 }
 
-// VariantOptions ignores legacy alternatives, whose imported shape is different.
+// VariantOptions returns the route options without loading their geometry.
 func (route SavedRoute) VariantOptions() []RouteVariant {
 	var doc RouteVariants
-	if json.Unmarshal(route.Variants, &doc) != nil || (doc.Version != 1 && doc.Version != 2) || len(doc.Variants) > 12 {
+	if json.Unmarshal(route.Variants, &doc) != nil || doc.Version != 2 || len(doc.Variants) > 12 {
 		return nil
 	}
 	if len(doc.Variants) > 0 && (route.VariantID == "" || route.VariantID == doc.Variants[0].ID) {
@@ -111,25 +74,26 @@ func (route SavedRoute) WithVariant(id string) (SavedRoute, error) {
 			return route, nil
 		}
 		var envelope RouteVariants
-		if json.Unmarshal(route.Variants, &envelope) == nil && envelope.Version == 2 {
-			document, err := decodeMapper(envelope.MapperDocument)
-			if err != nil {
-				return SavedRoute{}, err
-			}
-			variant.Path, err = document.projectPath(variant.ID, envelope.RideType)
-			if err != nil {
-				return SavedRoute{}, err
-			}
+		if json.Unmarshal(route.Variants, &envelope) != nil {
+			return SavedRoute{}, ErrInvalidInput
 		}
-		geometry, err := encodeGeometry(variant.Path.Points)
+		document, err := decodeMapper(envelope.MapperDocument)
+		if err != nil {
+			return SavedRoute{}, err
+		}
+		path, err := document.projectPath(variant.ID, envelope.RideType)
+		if err != nil {
+			return SavedRoute{}, err
+		}
+		geometry, err := encodeGeometry(path.Points)
 		if err != nil {
 			return SavedRoute{}, ErrInvalidInput
 		}
 		route.Name = variant.Name
-		route.RideType = variant.Path.RideType
+		route.RideType = path.RideType
 		route.Geometry = geometry
-		route.Waypoints, _ = json.Marshal(variant.Path.Waypoints)
-		route.Annotations = variant.Path.Annotations
+		route.Waypoints, _ = json.Marshal(path.Waypoints)
+		route.Annotations = path.Annotations
 		route.DistanceM = variant.DistanceM
 		route.ElevationGainM = variant.ElevationGainM
 		route.VariantID = id

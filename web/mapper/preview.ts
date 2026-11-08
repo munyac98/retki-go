@@ -70,8 +70,7 @@ if (container && payload) {
         const renderSurfaces = () => {
             if (!map)
                 return;
-            const meta = variants.find(v => v.id === doc.activeVariantId);
-            const report = surfaceReport(doc) || meta?.path?.annotations?.surface;
+            const report = surfaceReport(doc);
             const summary = document.getElementById('public-route-surface-summary');
             session.setRouteAlternatives?.(surfaceOverlays(doc, reportFacts(doc, report) || []));
             renderSurfaceSummary(report, summary,{repeats:activeCircuitLaps(doc)>1||circuitSections(doc).length>0});

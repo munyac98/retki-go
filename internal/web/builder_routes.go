@@ -26,29 +26,19 @@ func (handlers authHandlers) saveBuilderRoute(response http.ResponseWriter, requ
 	}
 	routeRef := chi.URLParam(request, "routeID")
 	input, err := decodeJSONBody[struct {
-		Document    json.RawMessage  `json:"document"`
-		CreationKey string           `json:"creationKey"`
-		Revision    int64            `json:"revision"`
-		Name        string           `json:"name"`
-		RideType    string           `json:"rideType"`
-		Points      []routelib.Point `json:"points"`
-		Waypoints   []routelib.Point `json:"waypoints"`
-		Annotations json.RawMessage  `json:"annotations"`
-		Variants    json.RawMessage  `json:"variants"`
+		Document    json.RawMessage `json:"document"`
+		CreationKey string          `json:"creationKey"`
+		Revision    int64           `json:"revision"`
+		RideType    string          `json:"rideType"`
 	}](response, request, maxRouteJSONBytes)
 	if err != nil {
 		writeJSONError(response, http.StatusBadRequest, "Check the route and try again.")
 		return
 	}
-	if len(input.Document) > 0 && string(input.Document) != "null" {
-		projection, err := routelib.ProjectMapperDocument(input.Document, input.RideType)
-		if err != nil {
-			writeJSONError(response, http.StatusUnprocessableEntity, "Complete each route variant and repair any circuit ranges before saving.")
-			return
-		}
-		input.Name, input.RideType = projection.Name, projection.RideType
-		input.Points, input.Waypoints = projection.Points, projection.Waypoints
-		input.Annotations, input.Variants = projection.Annotations, projection.Variants
+	projection, err := routelib.ProjectMapperDocument(input.Document, input.RideType)
+	if err != nil {
+		writeJSONError(response, http.StatusUnprocessableEntity, "Complete each route variant and repair any circuit ranges before saving.")
+		return
 	}
 	var route routelib.SavedRoute
 	status := http.StatusCreated
@@ -62,10 +52,10 @@ func (handlers authHandlers) saveBuilderRoute(response http.ResponseWriter, requ
 			writeJSONError(response, http.StatusNotFound, "Route not found.")
 			return
 		}
-		route, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, ride.ID, existing.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, input.Revision, admin, input.Variants)
+		route, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, ride.ID, existing.ID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, input.Revision, admin, projection.Variants)
 		status = http.StatusOK
 	} else {
-		route, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, ride.ID, input.Name, input.RideType, input.Points, input.Waypoints, input.Annotations, input.CreationKey, admin, input.Variants)
+		route, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, ride.ID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, input.CreationKey, admin, projection.Variants)
 	}
 	if errors.Is(err, routelib.ErrConflict) {
 		writeJSONError(response, http.StatusConflict, "This route was changed in another tab or device. Your changes are still here. Download a GPX copy before reloading to review the latest saved version.")

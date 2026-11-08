@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestRoadPlanningRejectsKnownAccessAndSurfaceProblems(t *testing.T) {
+func TestRoadRoutingRejectsKnownAccessAndSurfaceProblems(t *testing.T) {
 	for _, tc := range []struct {
 		tags string
 		bad  bool
@@ -47,53 +47,7 @@ func TestRoadPlanningRejectsKnownAccessAndSurfaceProblems(t *testing.T) {
 	}
 }
 
-func TestRoadPlanChecksApplyToNativeLoopsAndStopRouting(t *testing.T) {
-	calls := 0
-	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-		calls++
-		q := r.URL.Query()
-		for _, key := range []string{"allow_steps", "allow_ferries"} {
-			if q.Get("profile:"+key) != "0" {
-				t.Fatalf("%s was enabled", key)
-			}
-		}
-		if q.Get("profile:consider_town") != "1" || q.Get("profile:consider_traffic") != "0.5" {
-			t.Fatal("road preferences were not applied")
-		}
-		return response(200, `{"features":[{"properties":{"messages":[["WayTags"],["highway=footway bicycle=dismount"]]},"geometry":{"coordinates":[[-79.9,43.25],[-79.89,43.25]]}}]}`, nil), nil
-	})}
-	router := NewBRouter("https://router.example/", client)
-	input, _ := loopPlanFixture()
-	_, err := router.RoundTripPreferred(context.Background(), *input.Start, 2000, 20, "road", "balanced", false)
-	if !errors.Is(err, ErrNoRoute) {
-		t.Fatal("walking-only loop accepted")
-	}
-	_, err = router.SnapPreferred(context.Background(), []Point{*input.Start}, "road", "balanced", false)
-	if !errors.Is(err, ErrNoRoute) || calls != 2 {
-		t.Fatal("stop routing bypassed road checks or retried the rejected route")
-	}
-}
-
-type rejectedRoadSeed struct {
-	loopFixture
-	seedCalls int
-}
-
-func (f *rejectedRoadSeed) SnapPreferred(context.Context, []Point, string, string, bool) (SnappedRoute, error) {
-	f.seedCalls++
-	return SnappedRoute{}, ErrNoRoute
-}
-
-func TestSavedRoadSeedsMustPassRoadChecksWithoutExceedingCallBudget(t *testing.T) {
-	input, route := loopPlanFixture()
-	engine := &rejectedRoadSeed{loopFixture: loopFixture{routes: []SnappedRoute{route}}}
-	got, err := NewRoundTripPlanner(engine, nil).PlanWithSources(context.Background(), input, []PlanSource{{Route: route, Name: "Unrideable seed"}, {Route: route, Name: "Another bad seed"}})
-	if err != nil || len(got) != 1 || got[0].SourceName != "" || engine.seedCalls != 2 || engine.calls != 2 {
-		t.Fatalf("unchecked seed or excessive calls: candidates=%+v error=%v seedCalls=%d loopCalls=%d", got, err, engine.seedCalls, engine.calls)
-	}
-}
-
-func TestStrictPlanningProfileIsUploadedOnceAndReused(t *testing.T) {
+func TestRoadRoutingProfileIsUploadedOnceAndReused(t *testing.T) {
 	uploads, routes := 0, 0
 	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		if r.Method == http.MethodPost {
@@ -105,18 +59,18 @@ func TestStrictPlanningProfileIsUploadedOnceAndReused(t *testing.T) {
 		}
 		routes++
 		if r.URL.Query().Get("profile") != "custom_123456" {
-			t.Fatal("planning bypassed the strict profile")
+			t.Fatal("road routing bypassed the strict profile")
 		}
 		return response(200, `{"features":[{"geometry":{"coordinates":[[-79.9,43.25],[-79.89,43.25]]}}]}`, nil), nil
 	})}
-	router := NewPlanningBRouter("https://router.example/brouter", client)
-	input, _ := loopPlanFixture()
+	router := NewBRouter("https://router.example/brouter", client)
+	start := Point{Longitude: -79.9, Latitude: 43.25}
 	for i := 0; i < 2; i++ {
-		if _, err := router.RoundTripPreferred(context.Background(), *input.Start, 2000, 20, "road", "quiet", false); err != nil {
+		if _, err := router.snap(context.Background(), []Point{start}, "road", roadProfileOptions(), 1, true); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := router.Snap(context.Background(), []Point{*input.Start}, "road"); err != nil {
+	if _, err := router.Snap(context.Background(), []Point{start}, "road"); err != nil {
 		t.Fatal("editing a planned road route lost its routing profile")
 	}
 	if uploads != 1 || routes != 3 {
@@ -131,9 +85,9 @@ func TestStrictProfileFailureBacksOffWithoutUnsafeFallback(t *testing.T) {
 			calls++
 			return response(200, body, nil), nil
 		})}
-		router := NewPlanningBRouter("https://router.example/brouter", client)
+		router := NewBRouter("https://router.example/brouter", client)
 		for i := 0; i < 2; i++ {
-			_, err := router.planningRoadProfile(context.Background())
+			_, err := router.roadRoutingProfile(context.Background())
 			if !errors.Is(err, ErrUnavailable) || strings.Contains(err.Error(), "provider detail") {
 				t.Fatal("unsafe profile response accepted or exposed")
 			}
@@ -162,10 +116,10 @@ func TestExpiredRoutingProfileIsReplacedWithoutUploadLoop(t *testing.T) {
 			}
 			return response(400, "profile file not found: private-provider-detail", nil), nil
 		})}
-		router := NewPlanningBRouter("https://router.example/brouter", client)
-		input, _ := loopPlanFixture()
+		router := NewBRouter("https://router.example/brouter", client)
+		start := Point{Longitude: -79.9, Latitude: 43.25}
 		for i := 0; i < 4; i++ {
-			_, err := router.SnapPreferred(context.Background(), []Point{*input.Start}, "road", "balanced", false)
+			_, err := router.snap(context.Background(), []Point{start}, "road", roadProfileOptions(), 1, true)
 			if recover && i > 0 {
 				if err != nil {
 					t.Fatal("replacement profile did not restore routing")
@@ -196,44 +150,12 @@ func TestCancellingProfileSetupDoesNotBlockTheNextPlan(t *testing.T) {
 		}
 		return response(200, `{"profileid":"custom_after_cancel"}`, nil), nil
 	})}
-	router := NewPlanningBRouter("https://router.example/brouter", client)
-	if _, err := router.planningRoadProfile(ctx); !errors.Is(err, ErrUnavailable) {
+	router := NewBRouter("https://router.example/brouter", client)
+	if _, err := router.roadRoutingProfile(ctx); !errors.Is(err, ErrUnavailable) {
 		t.Fatal("cancelled setup should fail")
 	}
-	id, err := router.planningRoadProfile(context.Background())
+	id, err := router.roadRoutingProfile(context.Background())
 	if err != nil || id != "custom_after_cancel" || calls != 2 {
 		t.Fatal("a cancelled preview activated provider failure backoff")
-	}
-}
-
-func TestElevationAndQuietPreferencesReachLoopsAndStopDetours(t *testing.T) {
-	for _, tc := range []struct{ preference, cost, cutoff, elevation string }{
-		{"less_climbing", "100", "0.5", "1"}, {"more_climbing", "0", "", "0"},
-	} {
-		t.Run(tc.preference, func(t *testing.T) {
-			calls := 0
-			router := NewPlanningBRouter("https://router.example/", &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-				if r.Method == http.MethodPost {
-					return response(200, `{"profileid":"custom_preferences"}`, nil), nil
-				}
-				calls++
-				q := r.URL.Query()
-				if q.Get("profile") != "custom_preferences" || q.Get("profile:consider_traffic") != "1" || q.Get("profile:uphillcost") != tc.cost || q.Get("profile:uphillcutoff") != tc.cutoff || q.Get("profile:consider_elevation") != tc.elevation || q.Get("profile:allow_steps") != "0" {
-					t.Fatalf("lost routing preferences: %v", q)
-				}
-				return response(200, `{"features":[{"properties":{"messages":[["WayTags"],["highway=footway bicycle=dismount"]]},"geometry":{"coordinates":[[-79.9,43.25],[-79.89,43.25]]}}]}`, nil), nil
-			})})
-			input, _ := loopPlanFixture()
-			input.Preference, input.QuietRoads = tc.preference, true
-			planner := NewRoundTripPlanner(router, nil)
-			_, err := planner.roundTrip(context.Background(), *input.Start, 2000, 20, input.RideType, input.Preference, input.QuietRoads)
-			if !errors.Is(err, ErrNoRoute) {
-				t.Fatal("unsuitable loop accepted")
-			}
-			_, err = planner.routeVia(context.Background(), []Point{*input.Start}, input)
-			if !errors.Is(err, ErrNoRoute) || calls != 2 {
-				t.Fatal("detour lost access checks or exceeded call budget")
-			}
-		})
 	}
 }

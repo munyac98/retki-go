@@ -12,12 +12,12 @@ import (
 )
 
 //go:embed profiles/retki-road.brf
-var roadPlanningProfile string
+var roadRoutingRules string
 
 // Upload routing rules only: no locations, saved routes, prompts or secrets.
 // BRouter supports temporary custom profiles. Share one per process for six
-// hours, and back off failures instead of uploading for every candidate.
-func (router *BRouter) planningRoadProfile(ctx context.Context) (string, error) {
+// hours, and back off failures instead of uploading for every route request.
+func (router *BRouter) roadRoutingProfile(ctx context.Context) (string, error) {
 	router.profileMu.Lock()
 	defer router.profileMu.Unlock()
 	if time.Now().Before(router.profileExpires) {
@@ -36,7 +36,7 @@ func (router *BRouter) planningRoadProfile(ctx context.Context) (string, error) 
 	parentContext := ctx
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), strings.NewReader(roadPlanningProfile))
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), strings.NewReader(roadRoutingRules))
 	if err != nil {
 		return "", ErrUnavailable
 	}

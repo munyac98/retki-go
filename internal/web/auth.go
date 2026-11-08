@@ -15,7 +15,6 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/assistant"
 	"github.com/munyac98/retki-go/internal/auth"
-	"github.com/munyac98/retki-go/internal/geocoding"
 	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/places"
@@ -35,8 +34,6 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
-	routePlanner          *routelib.RoundTripPlanner
-	placeSearch           *geocoding.Photon
 	development           bool
 	assistant             *assistant.Client
 	service               *auth.Service

@@ -11,10 +11,6 @@ import (
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
-func placeIconClass(category places.Category) string {
-	return "place-icon place-icon--" + string(category)
-}
-
 func formatClock(value string) string {
 	parsed, err := time.Parse("15:04", value)
 	if err != nil {
@@ -60,13 +56,6 @@ type PublicRideView struct {
 	MapboxToken  string
 }
 
-func routeCurrent(route *routelib.SavedRoute, routeID string) string {
-	if route != nil && route.ID == routeID {
-		return "page"
-	}
-	return "false"
-}
-
 func publicRideURL(slug string, date time.Time, routeID string, dateID ...string) string {
 
 	query := url.Values{"date": {date.Format("2006-01-02")}}
@@ -102,7 +91,7 @@ templ PublicRidePage(view PublicRideView) {
 						if view.Route != nil && len(view.Route.VariantOptions()) > 1 {
 							<nav class="public-route-options" aria-label="Route variants">
 								for index, variant := range view.Route.VariantOptions() {
-									<a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID, view.SelectedDate.ID) + "&variant=" + variant.ID + "#ride-route") } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ publicVariantName(variant.Name) }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
+									<a href={ templ.SafeURL(publicRideURL(view.Ride.Slug, view.SelectedDate.Date, view.Route.ID, view.SelectedDate.ID) + "&variant=" + variant.ID + "#ride-route") } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ variant.Name }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
 								}
 							</nav>
 						}
@@ -520,20 +509,4 @@ templ PublicRideDates(view PublicRideView) {
 		</nav>
 		<p class="public-dates-status" role="status"></p>
 	</details>
-}
-
-// Remove legacy generated labels without changing stored variant names or IDs.
-func publicVariantName(name string) string {
-	name = strings.TrimSpace(name)
-	for len(name) >= 2 && name[0] >= 'A' && name[0] <= 'Z' {
-		rest := strings.TrimSpace(name[1:])
-		if !strings.HasPrefix(rest, "·") {
-			break
-		}
-		name = strings.TrimSpace(strings.TrimPrefix(rest, "·"))
-	}
-	if name == "" {
-		return "Route option"
-	}
-	return name
 }

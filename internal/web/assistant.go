@@ -30,7 +30,7 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 		Context assistant.Context `json:"context"`
 	}](w, r, 32<<10)
 	if err != nil || len(strings.TrimSpace(input.Prompt)) == 0 || len(input.Prompt) > 2000 || !validAssistantContext(input.Context) {
-		writeJSONError(w, http.StatusBadRequest, "Describe a change to the ride or route you have open.")
+		writeJSONError(w, http.StatusBadRequest, "Describe a change to the form you have open.")
 		return
 	}
 	zone, err := time.LoadLocation(input.Context.Timezone)
@@ -92,8 +92,8 @@ func (handlers authHandlers) proposeAction(w http.ResponseWriter, r *http.Reques
 		writeJSONError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if !assistant.NormalizeTripPlanProposal(&proposal, input.Context.Planning) || !resolveRepeatDates(&proposal, input.Context) || !validProposal(proposal, input.Context) {
-		writeJSONError(w, http.StatusUnprocessableEntity, "The AI proposed an unsupported edit. Nothing changed. Try one operation at a time, or use the route controls.")
+	if !resolveRepeatDates(&proposal, input.Context) || !validProposal(proposal, input.Context) {
+		writeJSONError(w, http.StatusUnprocessableEntity, "The AI proposed an unsupported edit. Nothing changed. Try one operation at a time, or edit the form directly.")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

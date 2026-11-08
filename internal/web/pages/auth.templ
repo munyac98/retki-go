@@ -8,15 +8,6 @@ import (
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
-func routeIDSelected(routeIDs []string, routeID string) bool {
-	for _, selected := range routeIDs {
-		if selected == routeID {
-			return true
-		}
-	}
-	return false
-}
-
 templ Login(errorMessage string) {
 	@page("Sign in") {
 		<section class="auth-card">
@@ -214,7 +205,7 @@ templ RouteBuilder(rideID, rideSlug, rideName, mapboxToken string, geocodingPerm
  <script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
  <script type="module" src={ asset("/assets/mapper/editor.js") }></script>
  </head><body>
- <main id="route-builder" data-plan-url={ "/api/manage/rides/" + rideID + "/routes/plan" } data-place-search-url={ "/api/manage/rides/" + rideID + "/places/search" } data-assistant-url={ "/api/manage/rides/" + rideID + "/assistant" } data-geocoding-permanent={ fmt.Sprint(geocodingPermanent) } data-surface-analysis-enabled={ fmt.Sprint(surfaceAvailable) } data-preview-3d-enabled={ fmt.Sprint(preview3D) } data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" } data-ride-id={ rideID } data-draft-id={ routeBuilderDraftID(route) } data-routes-url={ "/manage/rides/" + rideSlug + "/routes" }><p role="status">Loading route builder…</p></main>
+ <main id="route-builder" data-geocoding-permanent={ fmt.Sprint(geocodingPermanent) } data-surface-analysis-enabled={ fmt.Sprint(surfaceAvailable) } data-preview-3d-enabled={ fmt.Sprint(preview3D) } data-mapbox-token={ mapboxToken } data-snap-url={ "/api/manage/rides/" + rideID + "/routes/snap" } data-ride-id={ rideID } data-draft-id={ routeBuilderDraftID(route) } data-routes-url={ "/manage/rides/" + rideSlug + "/routes" }><p role="status">Loading route builder…</p></main>
  if route != nil {
  @templ.JSONScript("route-initial", route)
  }
@@ -227,16 +218,6 @@ templ RouteBuilder(rideID, rideSlug, rideName, mapboxToken string, geocodingPerm
 func routeBuilderHeading(route *routelib.SavedRoute) string {
 	if route != nil { return "Edit route" }
 	return "Draw a route"
-}
-
-func routeBuilderName(route *routelib.SavedRoute) string {
-	if route != nil { return route.Name }
-	return ""
-}
-
-func routeBuilderType(route *routelib.SavedRoute) string {
-	if route != nil { return route.RideType }
-	return "road"
 }
 
 templ RideDateEditor(rideName string, date rides.RideDate, routes []routelib.SavedRoute, mapboxToken string, errorMessage string) {

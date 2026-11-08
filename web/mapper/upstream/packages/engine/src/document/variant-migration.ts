@@ -135,9 +135,8 @@ function sameSegment(left: RouteSegment, right: RouteSegment) {
     && JSON.stringify(left.geometry) === JSON.stringify(right.geometry);
 }
 
-/** Retired effects may exist in older saved routes or portable files. */
+/** Keep only supported appearance fields at document boundaries. */
 function simpleStyle(style: RouteLineStyle): RouteLineStyle {
-  const {gradient: _gradient, gradientRepeat: _repeat, gradientAnimation: _gradientAnimation,
-    animation: _animation, ...solid} = style;
-  return solid;
+  const fields: readonly (keyof RouteLineStyle)[] = ["color", "casingColor", "dash", "direction", "opacity", "pattern", "width"];
+  return Object.fromEntries(fields.filter(key => style[key] !== undefined).map(key => [key, style[key]]));
 }
