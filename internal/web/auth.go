@@ -7,7 +7,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -497,57 +496,6 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 	}
 }
 
-func (handlers authHandlers) saveDrawnRoute(response http.ResponseWriter, request *http.Request) {
-	user := handlers.currentUser(request)
-	if user == nil {
-		http.Redirect(response, request, "/login", http.StatusSeeOther)
-		return
-	}
-	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
-	if rideErr != nil {
-		handlers.notFound(response, request)
-		return
-	}
-	rideID := ride.ID
-	request.Body = http.MaxBytesReader(response, request.Body, maxRouteJSONBytes)
-	if err := request.ParseForm(); err != nil {
-		handlers.renderDrawnRouteError(response, request, user, rideID, "The route is too large or incomplete.")
-		return
-	}
-	points, waypoints, err := drawnRoutePoints(request)
-	if err != nil {
-		handlers.renderDrawnRouteError(response, request, user, rideID, "Draw a route before saving it.")
-		return
-	}
-	_, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, rideID, request.FormValue("name"),
-		request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), "", user.IsPlatformAdmin())
-	if errors.Is(err, routelib.ErrInvalidInput) {
-		handlers.renderDrawnRouteError(response, request, user, rideID, "Enter a route name, choose a ride type, and draw at least two points.")
-		return
-	}
-	if errors.Is(err, routelib.ErrForbidden) {
-		handlers.notFound(response, request)
-		return
-	}
-	if err != nil {
-		handlers.logError(request, "save drawn route", err)
-		handlers.renderDrawnRouteError(response, request, user, rideID, "The route could not be saved. Try again shortly.")
-		return
-	}
-	handlers.redirectSuccess(response, request, "/manage/rides/"+ride.Slug+"/routes", "route-saved")
-}
-
-func drawnRoutePoints(request *http.Request) ([]routelib.Point, []routelib.Point, error) {
-	var points, waypoints []routelib.Point
-	if err := json.Unmarshal([]byte(request.FormValue("points")), &points); err != nil {
-		return nil, nil, err
-	}
-	if err := json.Unmarshal([]byte(request.FormValue("waypoints")), &waypoints); err != nil {
-		return nil, nil, err
-	}
-	return points, waypoints, nil
-}
-
 func (handlers authHandlers) routeForReference(ctx context.Context, user *auth.User, rideID, routeRef string) (routelib.SavedRoute, error) {
 	return handlers.routeService.ResolveReference(ctx, user.ID, rideID, routeRef, user.IsPlatformAdmin())
 }
@@ -575,65 +523,6 @@ func (handlers authHandlers) editDrawnRoutePage(response http.ResponseWriter, re
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.route3DPreviewEnabled, &route, ""))
-}
-
-func (handlers authHandlers) updateDrawnRoute(response http.ResponseWriter, request *http.Request) {
-	user := handlers.currentUser(request)
-	if user == nil {
-		http.Redirect(response, request, "/login", http.StatusSeeOther)
-		return
-	}
-	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, chi.URLParam(request, "rideID"), user.IsPlatformAdmin())
-	if rideErr != nil {
-		handlers.notFound(response, request)
-		return
-	}
-	route, routeErr := handlers.routeForReference(request.Context(), user, ride.ID, chi.URLParam(request, "routeID"))
-	if routeErr != nil || route.SourceType != "drawn" {
-		handlers.notFound(response, request)
-		return
-	}
-	rideID, routeID := ride.ID, route.ID
-	request.Body = http.MaxBytesReader(response, request.Body, maxRouteJSONBytes)
-	if err := request.ParseForm(); err != nil {
-		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route is too large or incomplete.")
-		return
-	}
-
-	revision, revisionErr := strconv.ParseInt(request.FormValue("revision"), 10, 64)
-	if revisionErr != nil || revision < 1 {
-		writeJSONError(response, http.StatusPreconditionRequired, "Reload this route in the current builder before saving.")
-		return
-	}
-	points, waypoints, err := drawnRoutePoints(request)
-	if err == nil {
-		_, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, rideID, routeID, request.FormValue("name"),
-			request.FormValue("ride_type"), points, waypoints, json.RawMessage(request.FormValue("annotations")), revision, user.IsPlatformAdmin())
-	}
-	if err != nil {
-		handlers.renderEditedRouteError(response, request, user, rideID, routeID, "The route could not be updated. Check the route and try again.")
-		return
-	}
-	handlers.redirectSuccess(response, request, "/manage/rides/"+ride.Slug+"/routes", "route-saved")
-}
-
-func (handlers authHandlers) renderEditedRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, routeID, message string) {
-	ride, rideErr := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
-	route, routeErr := handlers.routeService.GetForRide(request.Context(), user.ID, rideID, routeID, user.IsPlatformAdmin())
-	if rideErr != nil || routeErr != nil {
-		handlers.unavailable(response, request, "The route builder could not be loaded.")
-		return
-	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.route3DPreviewEnabled, &route, message))
-}
-
-func (handlers authHandlers) renderDrawnRouteError(response http.ResponseWriter, request *http.Request, user *auth.User, rideID, message string) {
-	ride, err := handlers.rideService.GetForUser(request.Context(), user.ID, rideID, user.IsPlatformAdmin())
-	if err != nil {
-		handlers.unavailable(response, request, "The route builder could not be loaded.")
-		return
-	}
-	handlers.render(response, request, http.StatusUnprocessableEntity, pages.RouteBuilder(ride.ID, ride.Slug, ride.Name, handlers.mapboxToken, handlers.geocodingPermanent, handlers.surfaceAnalyzer != nil, handlers.route3DPreviewEnabled, nil, message))
 }
 
 func writeJSONError(response http.ResponseWriter, status int, message string) {

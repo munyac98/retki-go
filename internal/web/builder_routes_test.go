@@ -16,8 +16,8 @@ func (forbiddenBuilderRideStore) GetForUser(context.Context, string, string, boo
 	return rides.Ride{}, rides.ErrForbidden
 }
 
-func TestBuilderRoutesRejectsUnauthorizedAccessBeforeReadingOrWritingRoutes(t *testing.T) {
-	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut} {
+func TestBuilderRouteSavesRejectUnauthorizedAccess(t *testing.T) {
+	for _, method := range []string{http.MethodPost, http.MethodPut} {
 		for _, signedIn := range []bool{false, true} {
 			request := httptest.NewRequest(method, "/api/manage/rides/private/routes", nil)
 			want := http.StatusUnauthorized
@@ -27,7 +27,7 @@ func TestBuilderRoutesRejectsUnauthorizedAccessBeforeReadingOrWritingRoutes(t *t
 			}
 			handlers := authHandlers{rideService: rides.NewService(forbiddenBuilderRideStore{})}
 			response := httptest.NewRecorder()
-			handlers.builderRoutes(response, request)
+			handlers.saveBuilderRoute(response, request)
 			if response.Code != want {
 				t.Fatalf("%s signedIn=%v: status %d, want %d", method, signedIn, response.Code, want)
 			}

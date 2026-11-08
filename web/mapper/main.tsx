@@ -95,7 +95,8 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
- // To resume: enable this hook, pass its panel to RouteBuilder's assistantPanel,
+ // To resume: re-register the prototype endpoints in internal/web/handler.go,
+ // enable this hook, pass its panel to RouteBuilder's assistantPanel,
  // and add previewVisible to the Save button's disabled condition.
  // const {panel, previewVisible} = useRouteAssistant(() => activeMap, fitPadding);
  const [pendingDraft,setPendingDraft]=useState(recoverableNewDraft);

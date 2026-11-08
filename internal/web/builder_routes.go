@@ -9,9 +9,9 @@ import (
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
-// builderRoutes saves route documents with their variants atomically. Every
+// saveBuilderRoute saves route documents with their variants atomically. Every
 // request authorizes the parent ride before accessing its route library.
-func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request *http.Request) {
+func (handlers authHandlers) saveBuilderRoute(response http.ResponseWriter, request *http.Request) {
 	response.Header().Set("Cache-Control", "no-store")
 	user := handlers.currentUser(request)
 	if user == nil {
@@ -25,35 +25,6 @@ func (handlers authHandlers) builderRoutes(response http.ResponseWriter, request
 		return
 	}
 	routeRef := chi.URLParam(request, "routeID")
-	if request.Method == http.MethodGet {
-		if routeRef == "" {
-			routes, err := handlers.routeService.ListForRide(request.Context(), user.ID, ride.ID, admin)
-			if err != nil {
-				handlers.logError(request, "load route options", err)
-				writeJSONError(response, http.StatusServiceUnavailable, "Route options could not be loaded.")
-				return
-			}
-			type option struct {
-				routelib.SavedRoute
-				EditURL string `json:"editURL"`
-			}
-			options := make([]option, 0, len(routes))
-			for _, route := range routes {
-				if route.SourceType != "external" {
-					options = append(options, option{route, "/manage/rides/" + ride.Slug + "/routes/" + route.URLSlug() + "/draw"})
-				}
-			}
-			writeJSON(response, http.StatusOK, options)
-			return
-		}
-		route, err := handlers.routeForReference(request.Context(), user, ride.ID, routeRef)
-		if err != nil {
-			writeJSONError(response, http.StatusNotFound, "Route not found.")
-			return
-		}
-		writeJSON(response, http.StatusOK, route)
-		return
-	}
 	input, err := decodeJSONBody[struct {
 		Document    json.RawMessage  `json:"document"`
 		CreationKey string           `json:"creationKey"`

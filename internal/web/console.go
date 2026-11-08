@@ -15,26 +15,12 @@ import (
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
-// Ride setup and route library share a console. Legacy tab names remain valid for redirects and form errors.
+// Ride setup and route library share a console. Schedule/settings contexts
+// select which form section opens when re-rendering validation errors.
 var consoleTabs = map[string]bool{"overview": true, "schedule": true, "routes": true, "settings": true}
 
 func (handlers authHandlers) consoleTab(tab string) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
-		if tab == "schedule" || tab == "settings" {
-			target := "/manage/rides/" + chi.URLParam(request, "rideID")
-			if request.URL.RawQuery != "" {
-				target += "?" + request.URL.RawQuery
-			}
-			if tab == "settings" {
-				target += "#ride-details"
-			} else if request.URL.Query().Get("edit_repeat") != "" {
-				target += "#repeat-form"
-			} else {
-				target += "#upcoming-rides"
-			}
-			http.Redirect(response, request, target, http.StatusSeeOther)
-			return
-		}
 		user := handlers.currentUser(request)
 		if user == nil {
 			http.Redirect(response, request, "/login", http.StatusSeeOther)

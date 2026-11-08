@@ -83,7 +83,7 @@ templ consoleShell(view ConsoleView) {
 							@rideSwitchLink(ride, view.Ride.ID)
 						}
 						<a href="/manage?new=1">New ride</a>
-						<a href="/discover">View public site</a>
+						<a href="/">View public site</a>
 						<form method="post" action="/logout"><button type="submit">Sign out</button></form>
 					</nav>
 				</details>
@@ -107,7 +107,7 @@ templ consoleShell(view ConsoleView) {
 					<a class="console-ride-link console-ride-link--new" href="/manage?new=1"><i aria-hidden="true">+</i><span>New ride</span></a>
 				</nav>
 				<div class="management-sidebar__footer">
-					<a href="/discover">View public site</a>
+					<a href="/">View public site</a>
 					<form method="post" action="/logout"><button type="submit">Sign out</button></form>
 					<p class="console-user">{ view.Email }</p>
 				</div>
