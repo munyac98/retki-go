@@ -16,6 +16,7 @@ RUN apk add --no-cache ca-certificates tzdata && \
 WORKDIR /app
 COPY --from=build /out/retki /app/retki
 COPY --from=build /out/retki-migrate /app/retki-migrate
+COPY deploy/healthcheck.sh /app/healthcheck.sh
 
 ENV APP_ENV=production \
     HTTP_ADDR=:3001
@@ -23,6 +24,6 @@ ENV APP_ENV=production \
 USER retki
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD wget -q -O /dev/null "http://127.0.0.1:${HTTP_ADDR##*:}/api/health" || exit 1
+    CMD ["/bin/sh", "/app/healthcheck.sh"]
 
 CMD ["/app/retki"]
