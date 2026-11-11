@@ -1,6 +1,6 @@
 # Development setup
 
-You need Go 1.26.10+, Docker with Compose, and Node.js 24+ when editing the map UI.
+You need Go 1.27.4+, Docker with Compose, and Node.js 24+ when editing the map UI.
 
 ## Run locally
 
