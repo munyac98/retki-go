@@ -100,7 +100,6 @@ Retries are intentionally narrow:
 
 - BRouter GET requests retry once for network failures, HTTP 429, 502, 503, and
   504, with a short delay and bounded `Retry-After` handling.
-- VPS deployment polls readiness and verifies the expected release and Redis.
 - The Redis client performs its own bounded command retries.
 - Login-code email is not retried automatically because the provider may have
   accepted a request before the connection failed, causing duplicate codes.
@@ -111,8 +110,8 @@ Retries are intentionally narrow:
 ## Index and query review
 
 Migrations provide indexes for session lookup, active login codes, ownership,
-ride ownership, public ride/date ordering, route attachment, feedback
-ordering, trigram search, and place proximity. Public ride discovery uses one
+ride ownership, public ride/date ordering, route attachment,
+trigram search, and place proximity. Public ride discovery uses one
 lateral indexed lookup for the next scheduled date instead of an N+1 query.
 
 Before changing a production query:

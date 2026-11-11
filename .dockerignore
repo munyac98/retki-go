@@ -19,6 +19,6 @@ node_modules
 docs
 web
 
-# Host automation stays outside the runtime image; include only its health check.
+# Only the container health check belongs in the runtime image.
 deploy/*
 !deploy/healthcheck.sh

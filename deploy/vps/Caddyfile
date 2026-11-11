@@ -1,7 +1,0 @@
-{$DOMAIN} {
-    encode zstd gzip
-    reverse_proxy app:3001 {
-        # Caddy is the only public HTTP entry point. Never trust a caller's value.
-        header_up CF-Connecting-IP {remote_host}
-    }
-}

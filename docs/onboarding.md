@@ -68,4 +68,4 @@ reverse them. See [database performance](database-performance.md).
 - `docker compose down -v` deletes local database volumes; avoid it unless intended.
 
 For product controls, use [the route-builder guide](route-builder.md).
-For hosting, use [deployment](deploy-ovh.md) and [operations](operations.md).
+For hosting, use [deployment](deploy.md) and [operations](operations.md).

@@ -44,7 +44,7 @@ Editing the map UI also requires Node.js 24+. Run `npm ci --ignore-scripts` and 
 
 - [Development setup](docs/onboarding.md)
 - [Route builder](docs/route-builder.md)
-- [Deployment](docs/deploy-ovh.md)
+- [Deployment](docs/deploy.md)
 
 ## Local AI form assistant
 

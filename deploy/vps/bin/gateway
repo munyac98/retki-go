@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-case ${SSH_ORIGINAL_COMMAND:-} in
-  deploy|status) exec sudo -n /usr/local/sbin/retki-receive-release "$SSH_ORIGINAL_COMMAND" ;;
-  *) echo 'Only deploy and status commands are allowed.' >&2; exit 2 ;;
-esac

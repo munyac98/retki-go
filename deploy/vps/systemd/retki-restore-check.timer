@@ -1,8 +1,0 @@
-[Unit]
-Description=Weekly Retki restore verification
-[Timer]
-OnCalendar=Sun *-*-* 09:17:00 UTC
-RandomizedDelaySec=15m
-Persistent=true
-[Install]
-WantedBy=timers.target

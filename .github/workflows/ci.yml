@@ -42,11 +42,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check deployment scripts
+      - name: Check container health script
         run: >-
           docker run --rm --volume "$PWD:/mnt:ro"
           koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
-          -x -e SC1091,SC2034 deploy/healthcheck.sh deploy/vps/*.sh deploy/vps/bin/*
+          deploy/healthcheck.sh
 
       - name: Check migration versions
         run: ./scripts/check-migration-versions.sh
@@ -152,70 +152,3 @@ jobs:
           docker build --tag "retki:$GITHUB_SHA" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
-
-      - name: Save validated image for publication
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
-        run: docker save "retki:$GITHUB_SHA" | gzip -1 >"$RUNNER_TEMP/retki-image.tar.gz"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
-        with:
-          name: retki-image-${{ github.sha }}
-          path: ${{ runner.temp }}/retki-image.tar.gz
-          retention-days: 1
-
-  publish:
-    needs: [secrets, verify, mapper, migrations, container]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      image: ${{ steps.publish.outputs.image }}
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: retki-image-${{ github.sha }}
-          path: ${{ runner.temp }}
-      - name: Publish the validated image
-        id: publish
-        env:
-          GHCR_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
-          gzip -dc "$RUNNER_TEMP/retki-image.tar.gz" | docker load
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker tag "retki:$GITHUB_SHA" "$image"
-          docker push "$image"
-          digest=$(docker image inspect "$image" --format '{{index .RepoDigests 0}}')
-          [[ $digest == ghcr.io/*@sha256:* ]]
-          printf 'image=%s\n' "$digest" >>"$GITHUB_OUTPUT"
-
-  deploy:
-    needs: publish
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: production
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Deploy and verify readiness
-        env:
-          DEPLOY_IMAGE: ${{ needs.publish.outputs.image }}
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          GHCR_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          printf '%s\n' "$GITHUB_SHA" "$DEPLOY_IMAGE" "$GITHUB_RUN_NUMBER" "$GITHUB_ACTOR" "$GHCR_TOKEN" |
-            bash deploy/vps/ci-ssh.sh deploy
