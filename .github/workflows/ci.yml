@@ -46,7 +46,7 @@ jobs:
         run: >-
           docker run --rm --volume "$PWD:/mnt:ro"
           koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
-          -x -e SC1091,SC2034 deploy/vps/*.sh deploy/vps/bin/*
+          -x -e SC1091,SC2034 deploy/healthcheck.sh deploy/vps/*.sh deploy/vps/bin/*
 
       - name: Check migration versions
         run: ./scripts/check-migration-versions.sh
