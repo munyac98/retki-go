@@ -321,12 +321,12 @@ func validMapperStyle(value any) bool {
 	}
 	for key := range style {
 		switch key {
-		case "color", "casingColor", "width", "opacity", "direction", "dash", "pattern":
+		case "color", "casingColor", "gradientColor", "width", "opacity", "direction", "dash", "pattern":
 		default:
 			return false
 		}
 	}
-	for _, key := range []string{"color", "casingColor"} {
+	for _, key := range []string{"color", "casingColor", "gradientColor"} {
 		if style[key] == nil {
 			continue
 		}

@@ -1,6 +1,8 @@
 /* Retki's map-first shell; mapper controls retain their engine and handlers. */
 :root { color: #16181a; background: #f6f6f3; --retki-profile-base-height: 160px; }
-body { overflow: hidden; --retki-profile-extra-height: 0px; --retki-profile-height: calc(var(--retki-profile-base-height) + var(--retki-profile-extra-height)); }
+body { overflow: hidden; --retki-profile-extra-height: 0px; --retki-profile-height: 0px; }
+/* The elevation strip only takes space once there is a profile or a status to show. */
+body:has(.retki-elevation:not([hidden]), .retki-elevation-message) { --retki-profile-height: calc(var(--retki-profile-base-height) + var(--retki-profile-extra-height)); }
 body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-height: 24px; }
 #route-builder { width: 100%; margin: 0; padding: 0; }
 .editor-workspace { gap: 0; }
@@ -86,14 +88,14 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 /* The editor panel and guidance own the bottom-left corner, so the Mapbox logo sits above the attribution. */
 .route-map .mapboxgl-ctrl-bottom-left { right: 8px; bottom: 24px; left: auto; }
 .route-map .mapboxgl-ctrl-attrib-button { min-height: 0; padding: 0; }
-.route-legend { left: auto; right: 20px; bottom: 20px; max-width: 240px; }
+/* Sits above the Mapbox logo and attribution, which must stay visible. */
+.route-legend { left: auto; right: 20px; bottom: 52px; max-width: 240px; }
 .route-legend strong { font-weight: 500; }
 .editor-workspace > .notice { position: fixed; top: 132px; bottom: auto; left: 424px; z-index: 5; max-width: calc(100vw - 450px); margin: 0; font-size: 13px; }
 
 
 .retki-elevation { position: fixed; z-index: 4; bottom: 0; left: 0; right: 0; height: var(--retki-profile-height); border-top: 1px solid #dce6df; box-shadow: 0 -3px 16px #14322105; }
-.retki-elevation[hidden] { display: flex; align-items: center; justify-content: center; }
-.retki-elevation[hidden]::before { content: none; }
+.retki-elevation[hidden] { display: none; }
 .retki-elevation-message { position:fixed; z-index:5; bottom:0; left:0; right:0; height:var(--retki-profile-height); display:grid; grid-template-rows:28px 1fr; gap:8px; padding:7px 12px; border-top:1px solid #ced5cd; background:#fff; color:#626e68; font-size:12px; }
 .retki-elevation-status { display:flex; align-items:center; justify-content:center; gap:12px; }
 .retki-elevation-status p { margin:0; font-size:12px; font-weight:400; }
@@ -245,7 +247,6 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
   :root { --retki-profile-base-height: calc(180px + env(safe-area-inset-bottom, 0px)); --retki-landscape-inset: 0px; }
  .route-map-shell { bottom: var(--retki-profile-height); }
  .retki-elevation, .retki-elevation-message { height: var(--retki-profile-height); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
- .retki-elevation[hidden] { display: none; }
  .editor-panel { bottom: var(--retki-profile-height); max-height: min(55dvh, calc(100dvh - var(--retki-profile-height) - 140px)); background: #fff; }
  .editor-panel[data-collapsed="true"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(112px, 40%); align-items: stretch; border-radius: 12px 12px 0 0; }
  .editor-panel[data-collapsed="true"] .retki-mobile-drawer-toggle { border: 0; padding: 8px 12px; gap: 8px; }
@@ -310,3 +311,29 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .retki-publish { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid #e3e5df; font-size: 12px; color: #5d6058; }
 .retki-publish__toggle { min-height: 36px; padding: 6px 14px; }
 .retki-publish a { color: #285b4d; font-weight: 600; }
+
+/* Map chrome (desktop): one aligned column on the right — close, a segmented
+   tools pill, then zoom — sharing border, radius and shadow. */
+.route-map .mapboxgl-ctrl-group { overflow: hidden; border: 1px solid #dddcd5; border-radius: 10px; background: #fff; box-shadow: 0 4px 16px #0001; }
+.route-map .mapboxgl-ctrl-group:not(:empty) { box-shadow: 0 4px 16px #0001; }
+.route-map .mapboxgl-ctrl-group button { display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background-color: transparent; }
+.route-map .mapboxgl-ctrl-group button + button { border-top: 1px solid #ecebe6; }
+.route-map .mapboxgl-ctrl-group button:hover:not(:disabled) { border-color: #ecebe6; background-color: #f4f6f3; }
+.route-map .mapboxgl-ctrl-group button:focus-visible { outline: 2px solid #285b4d; outline-offset: -2px; }
+@media (min-width:761px) and (not ((max-height:500px) and (pointer:coarse))) {
+ .retki-editor-close { top: 20px; right: 20px; width: 44px; height: 44px; font-size: 24px; }
+ .retki-map-tools { top: 20px; right: 72px; gap: 0; height: 44px; padding: 0; overflow: visible; border-radius: 10px; }
+ body:not(:has(.retki-editor-close)) .retki-map-tools { right: 20px; }
+ .retki-map-tools > .retki-tool-toggle { min-height: 0; height: 42px; padding: 0 16px; border: 0; border-radius: 0; background: transparent; font-size: 13px; }
+ .retki-map-tools > .retki-tool-toggle:first-of-type { border-radius: 9px 0 0 9px; }
+ .retki-map-tools > .retki-tool-toggle + .retki-tool-toggle { border-left: 1px solid #ecebe6; border-radius: 0 9px 9px 0; }
+ .retki-map-tools > .retki-tool-toggle:hover:not(:disabled) { border-color: #ecebe6; background: #f4f6f3; }
+ .retki-map-tools > .retki-tool-toggle[aria-expanded="true"] { background: #e8f2ed; color: #285b4d; }
+ /* Zoom sits under the tools with the same 20px right edge. */
+ .route-map .mapboxgl-ctrl-top-right { top: 62px; right: 10px; }
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.control-optional { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #eef1ec; color: #5d6058; font-size: 11px; font-weight: 400; vertical-align: 1px; }
+.circuit-laps--intro { display: grid; gap: 10px; }
+.circuit-laps__part { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid #ecebe6; }
+.control-body.route-appearance > label.route-appearance__toggle { flex-direction: row; align-items: center; gap: 8px; }

@@ -801,6 +801,11 @@ class MapGlRendererSession implements RouteRendererSession {
     }
     this.renderedDocument = this.document;
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-color", this.document.style.color ?? "#285b4d");
+    const {color = "#285b4d", gradientColor} = this.document.style;
+    // line-gradient overrides line-color; clearing it restores the solid colour.
+    this.map.setPaintProperty(ROUTE_LAYER_ID, "line-gradient", gradientColor
+      ? ["interpolate", ["linear"], ["line-progress"], 0, color, 1, gradientColor]
+      : undefined);
     this.map.setPaintProperty(ROUTE_CASING_LAYER_ID, "line-color", this.document.style.casingColor ?? this.options.routeAppearance?.casingColor ?? "#ffffff");
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-opacity", this.document.style.opacity ?? 1);
     this.map.setPaintProperty(ROUTE_PATTERN_LAYER_ID, "line-opacity", this.document.style.opacity ?? 1);

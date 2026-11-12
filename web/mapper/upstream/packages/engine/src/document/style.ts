@@ -8,6 +8,8 @@ export type RouteAnchor = Readonly<{
 export type RouteLineStyle = Readonly<{
   color?: string;
   casingColor?: string;
+  /** End colour of an optional start-to-finish gradient; `color` is the start. */
+  gradientColor?: string;
   dash?: readonly number[];
   direction?: RouteDirectionStyle;
   opacity?: number;

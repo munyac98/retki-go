@@ -74,23 +74,24 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		const manageButton = button(sectionsLabel, sectionsText, '<path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/>', options.onManageSections);
 		attribute(manageButton,'aria-pressed', String(!!options.sectionsOpen));
 	}
-  if (options.onToggleMapClimbs) {
+  // Climb and descent tools only appear when there is something to show.
+  if (options.onToggleMapClimbs && analysis.climbs.length > 0) {
    const mapButton=button('Show climbs on map', 'Map climbs', '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/><path d="M17 3v5m-2-2 2 2 2-2"/>', options.onToggleMapClimbs);
    attribute(mapButton,'aria-pressed', String(!!options.mapClimbsVisible));
    mapButton.disabled = analysis.climbs.length === 0;
    mapButton.title = analysis.climbs.length ? (options.mapClimbsVisible ? 'Hide climb highlights and labels' : 'Show climb highlights and labels on the map') : 'No sustained climbs detected';
   }
 
-	if (options.onToggleClimbs) {
+	if (options.onToggleClimbs && analysis.climbs.length > 0) {
 		const climbsButton = button('Inspect climbs', `Climbs ${analysis.climbs.length}`, '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/>', options.onToggleClimbs);
 		attribute(climbsButton,'aria-pressed', String(!!options.climbsOpen));
 	}
-        if (options.onToggleMapDescents) {
+        if (options.onToggleMapDescents && analysis.descents.length > 0) {
             const mapButton = button('Show descents on map', 'Map descents', '<path d="M3 5h5l5 14h8M17 14l4 5-4 2"/>', options.onToggleMapDescents);
             attribute(mapButton,'aria-pressed', String(!!options.mapDescentsVisible));
             mapButton.disabled = analysis.descents.length === 0;
         }
-        if (options.onToggleDescents) {
+        if (options.onToggleDescents && analysis.descents.length > 0) {
             const descentsButton = button('Inspect descents', `Descents ${analysis.descents.length}`, '<path d="M3 5h5l5 14h8M17 14l4 5-4 2"/>', options.onToggleDescents);
             attribute(descentsButton,'aria-pressed', String(!!options.descentsOpen));
         }

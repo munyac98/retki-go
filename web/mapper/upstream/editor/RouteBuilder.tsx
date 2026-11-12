@@ -484,7 +484,7 @@ export function RouteBuilder({
           </details>
           <RouteStyleEditor editor={editor} route={route} />
           {route.waypoints.length>=2&&<details className="control-group">
-            <summary>Circuits</summary>
+            <summary>Laps for crits &amp; loops <span className="control-optional">Optional</span></summary>
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>
           </details>}
 

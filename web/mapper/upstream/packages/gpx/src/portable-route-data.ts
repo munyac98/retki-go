@@ -122,6 +122,7 @@ function isRouteStyle(value: unknown): value is RouteLineStyle {
   if (!isRecord(value)) return false;
   return optionalString(value.color)
     && optionalString(value.casingColor)
+    && optionalString(value.gradientColor)
     && (value.direction === undefined || isDirectionStyle(value.direction))
     && optionalNumber(value.opacity)
     && optionalNumber(value.width)

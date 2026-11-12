@@ -137,6 +137,6 @@ function sameSegment(left: RouteSegment, right: RouteSegment) {
 
 /** Keep only supported appearance fields at document boundaries. */
 function simpleStyle(style: RouteLineStyle): RouteLineStyle {
-  const fields: readonly (keyof RouteLineStyle)[] = ["color", "casingColor", "dash", "direction", "opacity", "pattern", "width"];
+  const fields: readonly (keyof RouteLineStyle)[] = ["color", "casingColor", "gradientColor", "dash", "direction", "opacity", "pattern", "width"];
   return Object.fromEntries(fields.filter(key => style[key] !== undefined).map(key => [key, style[key]]));
 }

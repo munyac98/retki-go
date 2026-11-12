@@ -43,5 +43,6 @@ export function legendTitle(route: RouteDocument): string {
 }
 
 export function routeBackground(route: RouteDocument): string {
-  return route.style.color ?? '#285b4d';
+  const color = route.style.color ?? '#285b4d';
+  return route.style.gradientColor ? `linear-gradient(90deg, ${color}, ${route.style.gradientColor})` : color;
 }

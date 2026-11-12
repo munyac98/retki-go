@@ -89,6 +89,8 @@ export function installRouteLayers({ map, document, options, defaultTextFont, al
     map.addSource(ROUTE_SOURCE_ID, {
         type: "geojson",
         data: routeData,
+        // line-progress drives the optional route gradient.
+        lineMetrics: true,
 
     });
     map.addLayer({

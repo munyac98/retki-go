@@ -157,6 +157,7 @@ function c(e) {
 	return Object.fromEntries([
 		"color",
 		"casingColor",
+		"gradientColor",
 		"dash",
 		"direction",
 		"opacity",

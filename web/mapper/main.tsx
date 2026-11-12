@@ -250,10 +250,6 @@ function App(){
    </div></div>
    <div className="retki-elevation-status"><p role="status">{elevation==='loading'?'Loading terrain elevation…':'No elevation data is available for this route yet.'}</p>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>
   </section>}
-  {document.segments.length===0 && <section className="retki-elevation-message" aria-label="Route elevation status">
-   <div className="elevation-profile__header"><span className="elevation-profile__title">Elevation</span></div>
-   <div className="retki-elevation-status"><p role="status">Add two or more stops to see the elevation profile.</p></div>
-  </section>}
   <div ref={profile} id="route-elevation-profile" className="elevation-profile retki-elevation" hidden role="region" aria-label="Route elevation profile"/>
  </>;
 }
