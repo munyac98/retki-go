@@ -304,3 +304,9 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
  .retki-map-tools { top: calc(8px + env(safe-area-inset-top, 0px)); right: 64px; left: auto; padding: 0; max-width: calc(100vw - 80px); }
  .retki-map-tools__body { right: -54px; max-height: calc(100dvh - 80px - env(safe-area-inset-top, 0px)); }
 }
+
+/* Anonymous "Sign in to save" link shares the save button's look. */
+a.retki-save { display: flex; align-items: center; justify-content: center; border-radius: 6px; font-weight: 600; text-decoration: none; }
+.retki-publish { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid #e3e5df; font-size: 12px; color: #5d6058; }
+.retki-publish__toggle { min-height: 36px; padding: 6px 14px; }
+.retki-publish a { color: #285b4d; font-weight: 600; }

@@ -8,6 +8,11 @@ export {flattened} from './route-document';
 
 export const root=document.getElementById('route-builder')!;
 export const surfaceAnalysisAvailable=root.dataset.surfaceAnalysisEnabled==='true';
+export const signedIn=root.dataset.signedIn==='true';
+export const routesURL=root.dataset.routesUrl||'/routes';
+const routesAPI=root.dataset.routesApi||'/api/routes';
+/** Sign-in link that returns to this page; the local draft is restored there. */
+export const signInURL=()=>`${root.dataset.loginUrl||'/login'}?next=${encodeURIComponent(location.pathname)}`;
 export const initial:(SavedRoute & {ID:string;Revision:number})|null=JSON.parse(document.getElementById('route-initial')?.textContent||'null');
 let rideType=initial?.RideType||'road';
 export const editor=new RouteEditor(documentFromSavedRoute(initial));
@@ -36,16 +41,20 @@ editor.subscribe((doc,change)=>{
 });
 
 
-export const session=new RouteSession({editor,rideID:root.dataset.rideId!,initial,encode:document=>encodeRoutePayload(document,currentRideType)});
+export const session=new RouteSession({editor,api:routesAPI,initial,encode:document=>encodeRoutePayload(document,currentRideType)});
 export const draftStore=session.draftStore;
 export const staleDraftPending=()=>session.recoveryIsStale;
 export const recoverableNewDraft=()=>session.recovery;
 export const resolveNewRouteDraft=(restore:boolean)=>session.resolveRecovery(restore);
 export const saveDocument=(asCopy=false)=>session.save(asCopy);
+export const publishRoute=(published:boolean)=>session.publish(published);
 window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
-window.addEventListener('beforeunload',event=>{if(session.dirty){event.preventDefault();event.returnValue='';}});
+let leavingToSignIn=false;
+/** Keeps the draft in this browser, then signs in and returns here to restore it. */
+export async function signInToSave(){leavingToSignIn=true;await draftStore.save(editor.document).catch(()=>{});location.assign(signInURL());}
+window.addEventListener('beforeunload',event=>{if(session.dirty&&!leavingToSignIn){event.preventDefault();event.returnValue='';}});
 export const {geocoder,createRoutingProvider,createEnrichmentProvider}=createRouteProviders({
  editor,mapboxToken:root.dataset.mapboxToken||'',geocodingPermanent:root.dataset.geocodingPermanent==='true',snapUrl:root.dataset.snapUrl!,
- library:`/api/manage/rides/${root.dataset.rideId}/routes`,surfaceAnalysisAvailable,currentRideType,
+ library:routesAPI,surfaceAnalysisAvailable,currentRideType,
 });
 export function setRideType(value:string){rideType=value;const doc=editor.document;editor.execute({type:'route.extension.set',pluginId:'retki.routing',value:{...(doc.extensions?.['retki.routing']||{}),[doc.activeVariantId||'primary']:value}});}

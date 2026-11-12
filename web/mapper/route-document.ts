@@ -19,6 +19,7 @@ export type SavedRouteVariant = {
 /** JSON projected by routes.SavedRoute, including geometry-only GPX imports. */
 export type SavedRoute = {
  ID?:string;Name?:string;RideType?:string;DistanceM?:number;ElevationGainM?:number;VariantID?:string;
+ Slug?:string;PublishedAt?:string|null;PublicURL?:string;
  Geometry?:GeometryPoint[]|null;Waypoints?:GeometryPoint[]|null;Annotations?:SavedAnnotations|null;
  Variants?:{version:number;mapperDocument?:RouteDocument;activeVariantId?:string;variants:SavedRouteVariant[]}|null;
 };

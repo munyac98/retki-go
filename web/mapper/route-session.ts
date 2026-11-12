@@ -1,6 +1,7 @@
 import type { RouteDocument, RouteDocumentStore, RouteEditor, RouteSegment } from '@the-mapper/engine';
 
-export type SavedRouteIdentity = Readonly<{ID:string;Revision:number}>;
+export type SavedRouteIdentity = Readonly<{ID:string;Revision:number;PublicURL?:string}>;
+export type RoutePublication = Readonly<{published:boolean;publicURL:string}>;
 export type RouteSaveResult = Readonly<{
  route: SavedRouteIdentity;
  editURL: string;
@@ -11,7 +12,7 @@ const baselineFor=(identity:SavedRouteIdentity|null)=>JSON.stringify(identity?{I
 type Draft = {baseline:string;document:RouteDocument;creationKey?:string;writer?:string};
 type SessionOptions = Readonly<{
  editor:RouteEditor;
- rideID:string;
+ api:string;
  initial:SavedRouteIdentity|null;
  encode(document:RouteDocument):object;
 }>;
@@ -36,11 +37,14 @@ export class RouteSession {
  private pendingKind:'new'|'stale'|undefined;
  private hasWrittenNewDraft=false;
  private inFlight:Promise<RouteSaveResult>|undefined;
+ publication:RoutePublication;
 
- constructor({editor,rideID,initial,encode}:SessionOptions){
+ constructor({editor,api,initial,encode}:SessionOptions){
   this.editor=editor;
-  this.library=`/api/manage/rides/${rideID}/routes`;
-  this.draftPrefix=`retki.mapper-draft.${rideID}.`;
+  this.library=api;
+  // Drafts are per route (or "new"), so an anonymous draft survives signing in.
+  this.draftPrefix=`retki.mapper-draft.`;
+  this.publication={published:!!initial?.PublicURL,publicURL:initial?.PublicURL||''};
   this.identity=initial;
   this.baseline=baselineFor(initial);
   this.savedDocument=editor.document;
@@ -115,9 +119,10 @@ export class RouteSession {
    if(response.status===409&&!updating)this.creationConflict=true;
    throw Object.assign(new Error(result.error||'The route could not be saved.'),{status:response.status});
   }
-  if(!result.route?.ID||!Number.isInteger(result.route.Revision)||!result.editURL?.startsWith('/manage/rides/'))throw new Error('The save response was incomplete. Retry to confirm your route was saved.');
+  if(!result.route?.ID||!Number.isInteger(result.route.Revision)||!result.editURL?.startsWith('/routes/'))throw new Error('The save response was incomplete. Retry to confirm your route was saved.');
   try{this.clearOwnedDraft(document);}catch{/* A successful server save must not fail because local storage is unavailable. */}
   this.identity=result.route;
+  this.publication={published:!!result.route.PublicURL,publicURL:result.route.PublicURL||''};
   this.baseline=baselineFor(result.route);
   this.savedDocument=document;
   this.savedJSON=JSON.stringify(document);
@@ -128,6 +133,17 @@ export class RouteSession {
   window.history.replaceState(null,'',result.editURL);
   await this.draftStore.save(this.editor.document).catch(()=>{});
   return {route:result.route,editURL:result.editURL,savedDocument:document,changedDuringSave:this.editor.document!==document};
+ }
+
+ /** Toggles the public page of the saved route; the slug is kept across unpublish. */
+ async publish(published:boolean):Promise<RoutePublication>{
+  if(!this.identity)throw new Error('Save the route before publishing it.');
+  const response=await fetch(`${this.library}/${this.identity.ID}/publish`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({published})});
+  let result:{published?:boolean;publicURL?:string;error?:string};
+  try{result=await response.json();}catch{throw new Error('The public page could not be updated. Try again.');}
+  if(!response.ok||typeof result.published!=='boolean')throw Object.assign(new Error(result.error||'The public page could not be updated. Try again.'),{status:response.status});
+  this.publication={published:result.published,publicURL:result.publicURL||''};
+  return this.publication;
  }
 
  private draftKey(){return this.draftPrefix+(this.identity?.ID||'new');}
