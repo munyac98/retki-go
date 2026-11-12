@@ -44,10 +44,10 @@ Never put actual credentials in the app specification or Git.
 | `GOMEMLIMIT` | `320MiB`, an initial Go memory target rather than a hard process limit |
 
 Set `RELEASE_SHA` to the deployed Git commit when available. See `.env.example`
-for optional permanent geocoding and form-assistant credentials. Retki currently
+for optional settings such as permanent geocoding. Retki currently
 requires Redis in production; it stores rate limits, not accounts or routes.
 
-PostgreSQL must support `cube`, `earthdistance` and `pg_trgm`. Aiven Free and
+Any supported PostgreSQL works; no extensions are needed. Aiven Free and
 Upstash Free are the initial database choices; provision them separately and
 choose nearby regions where available. Confirm current limits in their consoles.
 For Aiven, use its TLS connection details and CA verification settings. Use a
@@ -63,11 +63,11 @@ Its run command is:
 ```
 
 Run migrations before starting the new web release, not during the image build.
-Do not run the development seed in production. Start the app and verify:
+Start the app and verify:
 
 - `/api/health` and `/api/ready` return HTTP 200.
 - Email sign-in works, and an owner can create, save and reopen a route.
-- Public ride pages, routing and surface detection work.
+- Anonymous routing, a route save, publishing and the public `/r/{slug}` page work.
 - Memory remains below the instance limit during normal use.
 
 GitHub CI runs secret scanning, vulnerability checks, tests, template/map checks,

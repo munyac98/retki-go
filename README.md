@@ -1,13 +1,14 @@
 # Retki
 
-A side project for planning cycling routes and organizing group rides. Built with Go, PostgreSQL, Redis and Mapbox.
+A cycling route builder. Draw a route, add variants, style it, then share a public page or download GPX. Built with Go, PostgreSQL, Redis and Mapbox.
 
 ## Features
 
-- Draw routes, create alternative versions, and import or export GPX files
+- Draw routes on the map with no account needed, and import or export GPX
+- Add named variants, stops, sections and circuit laps
 - Explore elevation profiles, climbs, descents and estimated surfaces
-- Add stops, route sections and circuit laps
-- Schedule one-off and recurring group rides, then share a public ride page
+- Sign in with an emailed code to keep a route library
+- Publish a route to get a public page at `/r/{slug}`, with variant tabs and a GPX download
 
 Still a work in progress.
 
@@ -27,7 +28,7 @@ Add your public Mapbox token to `MAPBOX_PUBLIC_TOKEN` in `.env`, then run:
 make dev
 ```
 
-Open [localhost:3001](http://localhost:3001). This starts the database and Redis, runs migrations, and loads demo data. You can sign in as `admin@example.test`; development sign-in codes appear in the terminal.
+Open [localhost:3001](http://localhost:3001) to start drawing. `make dev` starts PostgreSQL and Redis, runs migrations and starts the app. To save routes, sign in with any email; development sign-in codes appear in the terminal.
 
 ## Development
 
@@ -44,14 +45,5 @@ Editing the map UI also requires Node.js 24+. Run `npm ci --ignore-scripts` and 
 
 - [Development setup](docs/onboarding.md)
 - [Route builder](docs/route-builder.md)
+- [Architecture](docs/architecture.md)
 - [Deployment](docs/deploy.md)
-
-## Local AI form assistant
-
-Add `ANTHROPIC_API_KEY` to your ignored `.env.local` and restart the app.
-`ANTHROPIC_MODEL` defaults to `claude-haiku-5-5`.
-
-In ride admin, **Try AI** drafts ride details and one-off or repeating dates.
-Review the proposal, apply it to the form, then save. **Continue** keeps the
-conversation; **New request** starts over. Each request makes one bounded
-Claude call without automatic retries. Credentials stay on the server.

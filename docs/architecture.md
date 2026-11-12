@@ -10,16 +10,15 @@ embedded browser assets; Node is a build tool, not a production service.
 | HTTP handlers and middleware | `internal/web` |
 | Server-rendered HTML | `internal/web/pages/*.templ` |
 | Accounts and passwordless email login | `internal/auth` |
-| Rides, dates and recurring schedules | `internal/rides` |
 | Route storage, providers and GPX | `internal/routes` |
-| Places and discovery | `internal/places` |
 | Database changes | `internal/migrations` |
 | Interactive map | `web/mapper` |
 
 Handlers call domain services; PostgreSQL adapters enforce ownership and
-soft-delete predicates. Ride owners and platform administrators manage rides.
-A date selects one saved route; alternatives belong to that route as named
-variants. Publication requires enough information for a rider to attend.
+soft-delete predicates. Each route belongs to one user; alternatives belong to
+that route as named variants. The builder works anonymously, but saving,
+the library and publishing need a session. A published route is readable by
+anyone at `/r/{slug}`; everything else is visible only to its owner.
 
 The HTTP server uses chi, templates use templ, database access uses pgx and
 migrations use goose. Redis stores disposable rate limits; sessions and user
@@ -35,11 +34,11 @@ rendering implementation and shared elevation/surface analysis.
 | `web/mapper/host.ts` | Editor bootstrap and adapters |
 | `route-session.ts` | Saved identity/revision, pending save and draft ownership |
 | `route-document.ts`, `route-payload.ts` | Read conversion and canonical writes |
-| `route-providers.ts` | Authenticated routing, geocoding and surface adapters |
+| `route-providers.ts` | Routing, geocoding and surface adapters |
 | `upstream/editor/RouteBuilder.tsx` | Editor interactions and layout |
 | `upstream/packages/map-gl/src` | Map lifecycle, geometry and layers |
 | `visuals/` | Shared elevation analysis, profile and surface summaries |
-| `preview.ts` | Public map and in-place variant selection |
+| `preview.ts` | Public route map (`/r/{slug}`) and in-place variant selection |
 | `internal/routes/mapper_projection.go` | Validated graph projections and totals |
 
 Version-2 saved documents retain a shared graph and variant annotations without

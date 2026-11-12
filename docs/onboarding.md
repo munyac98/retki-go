@@ -11,7 +11,7 @@ make dev
 ```
 
 Open [localhost:3001](http://localhost:3001). `make dev` starts PostgreSQL and
-Redis, applies migrations, seeds demo data and runs Go. The database uses port
+Redis, applies migrations and runs Go. The database uses port
 55432 and Redis uses 56379. Stop the app with Ctrl+C; `make db-down` stops its
 dependencies without deleting their volumes.
 
@@ -20,19 +20,13 @@ Mapbox token is visible in the browser by design: restrict its allowed origins.
 Keep routing, geocoding, email and other private credentials server-side.
 BRouter handles cycling directions and surface tags; Mapbox handles maps and search.
 
-Demo sign-in accounts:
+Drawing works without signing in. To test saving, the library and publishing,
+sign in with any email address; development login codes appear in the app
+terminal. Do not enable auth bypass in production.
 
-- `admin@example.test`: platform administrator
-- `owner@example.test`: ride owner
-- `manager@example.test`: ordinary account, without shared ride access
-- `empty@example.test`: empty workspace
-
-Development login codes appear in the app terminal. Do not run the development
-seed or enable auth bypass in production.
-
-Saved search results require `MAPBOX_GEOCODING_TOKEN` and permanent geocoding. Leave
+Saving place-search results as route stops requires permanent geocoding. Leave
 `MAPBOX_GEOCODING_PERMANENT=false` until account eligibility and storage pricing
-are confirmed. Manual location/address entry works without it. See `.env.example`
+are confirmed. See `.env.example`
 for the remaining configuration options.
 
 ## Making changes
@@ -69,3 +63,10 @@ reverse them. See [database performance](database-performance.md).
 
 For product controls, use [the route-builder guide](route-builder.md).
 For hosting, use [deployment](deploy.md) and [operations](operations.md).
+
+If `make dev` reports `relation "routes" does not exist`, your local database
+predates the routes-only baseline (goose version 32 or higher), so it never
+applies `00001`. Recreate it with
+`docker compose exec postgres sh -c 'dropdb -U postgres --force retki && createdb -U postgres retki'`
+(and the same for `retki_test`), then run `make dev` again. This deletes the
+local data in that database.

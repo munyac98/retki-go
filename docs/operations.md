@@ -13,7 +13,7 @@ and deploys the selected Git revision. There is no SSH release agent or separate
 image-publication workflow in this repository.
 
 Before deploying, confirm CI passes and the pre-deploy migration job succeeds.
-After deploying, check `/api/ready`, sign-in, a route save and a public ride page.
+After deploying, check `/api/ready`, sign-in, a route save and a published `/r/{slug}` page.
 Use App Platform logs and metrics to inspect failures and memory use.
 A previous app deployment can be redeployed through App Platform; restoring an
 older binary does not undo schema or data changes.
@@ -28,7 +28,7 @@ Configure deployment-failure notifications and billing alerts in your providers.
 
 ## Backups and recovery
 
-Accounts, rides and routes live in PostgreSQL. Redis contains disposable rate
+Accounts and routes live in PostgreSQL. Redis contains disposable rate
 limits; recreating it resets those limits. Do not disable rate limiting to work
 around a Redis outage.
 

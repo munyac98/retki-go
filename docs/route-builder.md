@@ -1,7 +1,9 @@
 # Route builder
 
-Open a ride's **Routes** tab to draw, upload or edit a route. Save before leaving;
-local drafts help recovery but are not server-side history or cross-device saves.
+Open the home page to draw a route; no account is needed. Sign in to save it to
+your library at `/routes`, where you can reopen, publish or delete it. Local
+drafts help recovery (an anonymous draft is restored after signing in) but are
+not server-side history or cross-device saves.
 
 ## Draw and edit
 
@@ -84,9 +86,11 @@ repair before export/save.
 
 ## Imports, sharing and recovery
 
-Import GPX through the route library or editor. Export GPX for the selected
-variant, including its circuit repetitions and available heights. Public ride
-pages let riders inspect named alternatives without editing the saved route.
+Import GPX in the builder. Export GPX for the selected variant, including its
+circuit repetitions and available heights. Publish a saved route from the
+builder or the library to get a public page at `/r/{slug}`, where anyone can
+switch between named variants (`?variant=`) and download GPX. Unpublishing
+hides the page; publishing again restores the same link.
 
 New-route recovery is explicit. Existing-route drafts can recover when their
 saved baseline matches; a stale draft requires a copy. If another device/tab
