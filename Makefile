@@ -5,9 +5,9 @@ DATABASE_URL ?= postgres://postgres:postgres@localhost:55432/retki?sslmode=disab
 REDIS_URL ?= redis://localhost:56379/0
 TEST_DATABASE_URL ?= postgres://postgres:postgres@localhost:55432/retki_test?sslmode=disable
 
-.PHONY: dev run db db-down db-logs migrate migrate-status seed generate test test-db
+.PHONY: dev run db db-down db-logs migrate migrate-status generate test test-db
 
-dev: db migrate seed
+dev: db migrate
 	go run ./cmd/retki
 
 run:
@@ -27,9 +27,6 @@ migrate:
 
 migrate-status:
 	go run ./cmd/migrate status
-
-seed:
-	go run ./cmd/devseed
 
 generate:
 	go tool templ generate

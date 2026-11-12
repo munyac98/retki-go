@@ -9,8 +9,6 @@ import (
 )
 
 type Config struct {
-	AnthropicAPIKey          string        `env:"ANTHROPIC_API_KEY"`
-	AnthropicModel           string        `env:"ANTHROPIC_MODEL" envDefault:"claude-haiku-5-5"`
 	Environment              string        `env:"APP_ENV" envDefault:"development"`
 	HTTPAddress              string        `env:"HTTP_ADDR" envDefault:":3001"`
 	Release                  string        `env:"RELEASE_SHA" envDefault:"local"`
@@ -31,9 +29,6 @@ type Config struct {
 	DevAuthBypass            bool          `env:"DEV_AUTH_BYPASS" envDefault:"false"`
 	MapboxPublicToken        string        `env:"MAPBOX_PUBLIC_TOKEN"`
 	MapboxGeocodingPermanent bool          `env:"MAPBOX_GEOCODING_PERMANENT" envDefault:"false"`
-	MapboxGeocodingToken     string        `env:"MAPBOX_GEOCODING_TOKEN"`
-	MapboxGeocodingURL       string        `env:"MAPBOX_GEOCODING_URL" envDefault:"https://api.mapbox.com/search/geocode/v6/forward"`
-	GeocodingTimeout         time.Duration `env:"GEOCODING_TIMEOUT" envDefault:"3s"`
 	BRouterURL               string        `env:"BROUTER_URL" envDefault:"https://brouter.de/brouter"`
 	RoutingTimeout           time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
 	SurfaceURL               string        `env:"SURFACE_ANALYSIS_URL"`
@@ -81,9 +76,6 @@ func Load() (Config, error) {
 	publicToken := strings.TrimSpace(cfg.MapboxPublicToken)
 	if strings.HasPrefix(publicToken, "sk.") || strings.HasPrefix(publicToken, "sk_") {
 		return Config{}, fmt.Errorf("MAPBOX_PUBLIC_TOKEN must use a public token")
-	}
-	if cfg.GeocodingTimeout <= 0 || cfg.MapboxGeocodingURL == "" {
-		return Config{}, fmt.Errorf("geocoding configuration is invalid")
 	}
 	if cfg.BRouterURL == "" {
 		return Config{}, fmt.Errorf("BROUTER_URL must not be empty")
