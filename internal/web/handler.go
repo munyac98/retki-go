@@ -9,20 +9,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/munyac98/retki-go/internal/assistant"
 	"github.com/munyac98/retki-go/internal/auth"
-	"github.com/munyac98/retki-go/internal/geocoding"
-	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
-	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
-	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/unrolled/secure"
 )
 
 type Dependencies struct {
-	Assistant                 *assistant.Client
 	Logger                    *slog.Logger
 	Release                   string
 	Readiness                 ReadinessChecker
@@ -30,26 +24,18 @@ type Dependencies struct {
 	ReadinessTimeout          time.Duration
 	RateLimitReadinessTimeout time.Duration
 	Auth                      *auth.Service
-	Rides                     *rides.Service
 	Routes                    *routelib.Service
-	Places                    *places.Service
-	MapSettings               *mapsettings.Service
 	Route3DPreviewEnabled     bool
 	RateLimits                *ratelimit.Service
 	Metrics                   observability.Metrics
 	MapboxPublicToken         string
 	GeocodingPermanent        bool
-	Geocoder                  CoordinateGeocoder
 	SurfaceAnalyzer           *routelib.SurfaceAnalyzer
 	SecureCookies             bool
 	SessionTTL                time.Duration
 	TrustProxyHeaders         bool
 	Environment               string
 	DevAuthBypass             bool
-}
-
-type CoordinateGeocoder interface {
-	Lookup(context.Context, string) (geocoding.Coordinates, error)
 }
 
 type ReadinessChecker interface {
@@ -96,21 +82,16 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(security.Handler)
 	router.Use(sameOrigin)
 
-	if dependencies.Auth != nil && dependencies.Rides != nil && dependencies.Routes != nil && dependencies.Places != nil {
-		authRoutes := authHandlers{
+	if dependencies.Auth != nil && dependencies.Routes != nil {
+		h := authHandlers{
 			development:           dependencies.Environment == "development",
 			service:               dependencies.Auth,
-			assistant:             dependencies.Assistant,
-			rideService:           dependencies.Rides,
 			routeService:          dependencies.Routes,
-			places:                dependencies.Places,
-			mapSettings:           dependencies.MapSettings,
 			route3DPreviewEnabled: dependencies.Route3DPreviewEnabled,
 			rateLimits:            dependencies.RateLimits,
 			metrics:               dependencies.Metrics,
 			mapboxToken:           dependencies.MapboxPublicToken,
 			geocodingPermanent:    dependencies.GeocodingPermanent,
-			geocoder:              dependencies.Geocoder,
 			surfaceAnalyzer:       dependencies.SurfaceAnalyzer,
 			logger:                dependencies.Logger,
 			secureCookies:         dependencies.SecureCookies,
@@ -118,56 +99,30 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			trustProxy:            dependencies.TrustProxyHeaders,
 			devAuthBypass:         dependencies.DevAuthBypass,
 		}
-		router.Use(authRoutes.loadUser)
-		router.Get("/login", authRoutes.loginPage)
-		router.Post("/login", authRoutes.requestCode)
-		router.Post("/login/verify", authRoutes.verifyCode)
-		router.Get("/manage", authRoutes.managePage)
-		router.Get("/", authRoutes.discoverPage)
-		router.Get("/places", authRoutes.discoverPage)
-		router.Get("/api/public/rides/map", authRoutes.publicRidesMap)
-		router.Get("/api/public/places/map", authRoutes.publicPlacesMap)
-		if dependencies.MapSettings != nil {
-			router.Get("/api/map-defaults", authRoutes.getMapDefaults)
-			router.Put("/api/admin/map-defaults", authRoutes.updateMapDefaults)
-		}
-		router.Get("/group-rides/{slug}", authRoutes.publicRidePage)
-		router.Get("/group-rides/{slug}/calendar.ics", authRoutes.rideCalendar)
-		router.Get("/group-rides/{slug}/dates/{dateID}.ics", authRoutes.rideDateCalendar)
-		router.Get("/group-rides/{slug}/routes/{routeID}.gpx", authRoutes.downloadRoute)
-		router.Post("/manage/rides", authRoutes.createRide)
-		router.Get("/manage/rides/{rideID}", authRoutes.consoleTab("overview"))
-		router.Get("/manage/rides/{rideID}/routes", authRoutes.consoleTab("routes"))
-		router.Post("/manage/rides/{rideID}/schedules", authRoutes.createScheduleForm)
-		router.Post("/manage/rides/{rideID}/schedules/{scheduleID}", authRoutes.createScheduleForm)
-		router.Post("/manage/rides/{rideID}/schedules/{scheduleID}/archive", authRoutes.archiveScheduleForm)
-		router.Post("/manage/rides/{rideID}/dates/{dateID}/cancel", authRoutes.setDateStatus("cancelled"))
-		router.Post("/manage/rides/{rideID}/dates/{dateID}/restore", authRoutes.setDateStatus("scheduled"))
-		router.Post("/manage/rides/{rideID}/edit", authRoutes.updateRide)
-		router.Get("/manage/rides/{rideID}/archive", authRoutes.archiveRidePage)
-		router.Post("/manage/rides/{rideID}/archive", authRoutes.archiveRide)
-		router.Post("/manage/rides/{rideID}/dates", authRoutes.createRideDate)
-		router.Get("/manage/rides/{rideID}/dates/{dateID}", authRoutes.editRideDatePage)
-		router.Post("/manage/rides/{rideID}/dates/{dateID}", authRoutes.updateRideDate)
-		router.Get("/manage/rides/{rideID}/dates/{dateID}/archive", authRoutes.archiveRideDatePage)
-		router.Post("/manage/rides/{rideID}/dates/{dateID}/archive", authRoutes.archiveRideDate)
-		router.Post("/api/manage/rides/{rideID}/assistant", authRoutes.proposeAction)
-		router.Get("/api/manage/rides/{rideID}/route-options", authRoutes.routePickerOptions)
-		router.Post("/manage/rides/{rideID}/routes", authRoutes.uploadRoute)
-		router.Get("/manage/rides/{rideID}/routes/new", authRoutes.routeBuilderPage)
-		router.Get("/manage/rides/{rideID}/routes/{routeID}/archive", authRoutes.archiveRoutePage)
-		router.Post("/manage/rides/{rideID}/routes/{routeID}/archive", authRoutes.archiveRoute)
-		router.Get("/manage/rides/{rideID}/routes/{routeID}/edit", authRoutes.editRoutePage)
-		router.Post("/manage/rides/{rideID}/routes/{routeID}/edit", authRoutes.updateRoute)
-		router.Get("/manage/rides/{rideID}/routes/{routeID}/preview.svg", authRoutes.routePreview)
-		router.Get("/manage/rides/{rideID}/routes/{routeID}/draw", authRoutes.editDrawnRoutePage)
-		router.Post("/api/manage/rides/{rideID}/routes/snap", authRoutes.snapRoute)
-		router.Post("/api/manage/rides/{rideID}/routes/surface", authRoutes.analyzeSurface)
-		router.Post("/api/manage/rides/{rideID}/routes", authRoutes.saveBuilderRoute)
-		router.Put("/api/manage/rides/{rideID}/routes/{routeID}", authRoutes.saveBuilderRoute)
-		router.Post("/manage/rides/{rideID}/dates/{dateID}/route", authRoutes.attachRoute)
-		router.Post("/logout", authRoutes.logout)
-		router.NotFound(authRoutes.notFound)
+		router.Use(h.loadUser)
+		router.Get("/login", h.loginPage)
+		router.Post("/login", h.requestCode)
+		router.Post("/login/verify", h.verifyCode)
+		router.Post("/logout", h.logout)
+		router.Get("/manage", http.RedirectHandler("/routes", http.StatusMovedPermanently).ServeHTTP)
+
+		router.Get("/", h.builderPage)
+		router.Get("/routes/new", http.RedirectHandler("/", http.StatusFound).ServeHTTP)
+		router.Get("/routes", h.libraryPage)
+		// {routeID} also matches "{uuid}.gpx"; routePage dispatches on the suffix.
+		router.Get("/routes/{routeID}", h.routePage)
+		router.Get("/routes/{routeID}/preview.svg", h.routePreview)
+		router.Get("/routes/{routeID}/delete", h.deleteRoutePage)
+		router.Post("/routes/{routeID}/delete", h.deleteRoute)
+		router.Post("/routes/{routeID}/publish", h.publishRouteForm)
+		router.Get("/r/{slug}", h.publicRoute)
+
+		router.Post("/api/routes/snap", h.snapRoute)
+		router.Post("/api/routes/surface", h.analyzeSurface)
+		router.Post("/api/routes", h.saveRoute)
+		router.Put("/api/routes/{routeID}", h.saveRoute)
+		router.Post("/api/routes/{routeID}/publish", h.publishRouteAPI)
+		router.NotFound(h.notFound)
 	}
 	assetHandler := http.FileServer(http.FS(assetFiles))
 	router.Handle("/assets/*", http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {

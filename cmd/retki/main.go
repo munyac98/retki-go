@@ -11,16 +11,11 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/munyac98/retki-go/internal/assistant"
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/config"
 	"github.com/munyac98/retki-go/internal/database"
-	"github.com/munyac98/retki-go/internal/geocoding"
-	"github.com/munyac98/retki-go/internal/mapsettings"
 	"github.com/munyac98/retki-go/internal/observability"
-	"github.com/munyac98/retki-go/internal/places"
 	"github.com/munyac98/retki-go/internal/ratelimit"
-	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/web"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
@@ -79,11 +74,8 @@ func main() {
 	}
 
 	var authService *auth.Service
-	var rideService *rides.Service
 	var routeService *routelib.Service
 	var surfaceAnalyzer *routelib.SurfaceAnalyzer
-	var placeService *places.Service
-	var mapSettingsService *mapsettings.Service
 	var rateLimits *ratelimit.Service
 	if cfg.RedisURL != "" {
 		rateLimits, err = ratelimit.Open(cfg.RedisURL, "retki:"+cfg.Environment)
@@ -111,7 +103,6 @@ func main() {
 			CodeTTL:    cfg.LoginCodeTTL,
 			SessionTTL: cfg.SessionTTL,
 		})
-		rideService = rides.NewService(rides.NewPostgresStore(databasePool))
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
 		brouterProvider := routelib.NewBRouter(cfg.BRouterURL, routingClient)
 		if cfg.SurfaceURL == "" {
@@ -124,14 +115,6 @@ func main() {
 		)
 
 		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewConcurrentEngine(brouter, 4))
-		placeService = places.NewService(places.NewPostgresStore(databasePool))
-		mapSettingsService = mapsettings.NewService(mapsettings.NewPostgresStore(databasePool))
-	}
-
-	var coordinateGeocoder web.CoordinateGeocoder
-	geocodingToken := cfg.MapboxGeocodingToken
-	if cfg.MapboxGeocodingPermanent && geocodingToken != "" {
-		coordinateGeocoder = geocoding.NewMapbox(cfg.MapboxGeocodingURL, geocodingToken, &http.Client{Timeout: cfg.GeocodingTimeout})
 	}
 
 	if cfg.SurfaceURL != "" {
@@ -139,23 +122,18 @@ func main() {
 	}
 	applicationHandler := web.NewHandler(web.Dependencies{
 		SurfaceAnalyzer:           surfaceAnalyzer,
-		Assistant:                 assistant.New(cfg.AnthropicAPIKey, cfg.AnthropicModel, &http.Client{Timeout: 20 * time.Second}),
 		Logger:                    logger,
 		Release:                   cfg.Release,
 		Readiness:                 databasePool,
 		ReadinessTimeout:          cfg.DatabasePingLimit,
 		RateLimitReadinessTimeout: cfg.RedisPingLimit,
 		Auth:                      authService,
-		Rides:                     rideService,
 		Routes:                    routeService,
-		Places:                    placeService,
-		MapSettings:               mapSettingsService,
 		Route3DPreviewEnabled:     cfg.Route3DPreviewEnabled,
 		RateLimits:                rateLimits,
 		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,
 		GeocodingPermanent:        cfg.MapboxGeocodingPermanent,
-		Geocoder:                  coordinateGeocoder,
 		SecureCookies:             cfg.SecureCookies || cfg.Environment == "production",
 		SessionTTL:                cfg.SessionTTL,
 		TrustProxyHeaders:         cfg.TrustProxyHeaders,

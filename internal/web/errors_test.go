@@ -9,91 +9,81 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/munyac98/retki-go/internal/auth"
-	"github.com/munyac98/retki-go/internal/places"
-	"github.com/munyac98/retki-go/internal/rides"
 	routelib "github.com/munyac98/retki-go/internal/routes"
+)
+
+const (
+	testRouteID = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"
+	testSession = "test-session"
 )
 
 // Embedded interfaces leave unused store methods unimplemented; calling one fails the test with a panic.
 type authStoreStub struct{ auth.Store }
-type routeStoreStub struct{ routelib.Store }
-type placeStoreStub struct{ places.Store }
 
-func (placeStoreStub) ListPublic(context.Context, places.Filter) (places.Page, error) {
-	return places.Page{}, nil
+// Any session cookie resolves to the same signed-in test user.
+func (authStoreStub) UserForSession(context.Context, []byte, time.Time) (auth.User, error) {
+	return auth.User{ID: "user-1", Email: "rider@example.test"}, nil
 }
 
-type rideStoreStub struct {
-	rides.Store
-	publicErr error
+type routeStoreStub struct {
+	routelib.Store
+	err error
 }
 
-func (stub rideStoreStub) GetPublicBySlug(context.Context, string, string, bool, ...rides.PublicDateQuery) (rides.PublicRide, error) {
-	return rides.PublicRide{}, stub.publicErr
+var testRoute = func() routelib.SavedRoute {
+	published := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	return routelib.SavedRoute{
+		ID: testRouteID, Name: "Harbour loop", RideType: "road", Revision: 1, DistanceM: 1200,
+		Geometry: []byte(`[[-79.87,43.25],[-79.85,43.26]]`), Slug: "harbour-loop-abc234", PublishedAt: &published, PublicURL: "/r/harbour-loop-abc234",
+	}
+}()
+
+func (stub routeStoreStub) Get(context.Context, string, string) (routelib.SavedRoute, error) {
+	return testRoute, stub.err
 }
 
-func (stub rideStoreStub) ListPublic(context.Context, rides.PublicFilter) ([]rides.PublicRide, error) {
-	return nil, nil
+func (stub routeStoreStub) GetPublicBySlug(_ context.Context, slug string) (routelib.SavedRoute, error) {
+	if stub.err != nil || slug != testRoute.Slug {
+		return routelib.SavedRoute{}, errors.Join(routelib.ErrForbidden, stub.err)
+	}
+	return testRoute, nil
 }
 
-func errorPageHandler(rideErr error) http.Handler {
+func testHandler(routeErr error) http.Handler {
 	return NewHandler(Dependencies{
-		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Auth:   auth.NewService(authStoreStub{}, nil, auth.Config{}),
-		Rides:  rides.NewService(rideStoreStub{publicErr: rideErr}),
-		Routes: routelib.NewService(routeStoreStub{}, nil),
-		Places: places.NewService(placeStoreStub{}),
+		Logger:            slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Auth:              auth.NewService(authStoreStub{}, nil, auth.Config{}),
+		Routes:            routelib.NewService(routeStoreStub{err: routeErr}, nil),
+		MapboxPublicToken: "pk.test",
 	})
 }
 
 func TestErrorPagesUseStyledLayout(t *testing.T) {
 	tests := []struct {
-		name    string
-		rideErr error
-		path    string
-		status  int
-		want    []string
+		name     string
+		path     string
+		signedIn bool
+		routeErr error
+		status   int
+		want     []string
 	}{
-		{
-			name:    "missing ride",
-			rideErr: rides.ErrForbidden,
-			path:    "/group-rides/missing-ride",
-			status:  http.StatusNotFound,
-			want:    []string{"Page not found", notFoundMessage, `Back to rides`, `class="site-header"`},
-		},
-		{
-			name:   "unknown page",
-			path:   "/no-such-page",
-			status: http.StatusNotFound,
-			want:   []string{"Page not found", `class="site-header"`},
-		},
-		{
-			name:   "invalid link",
-			path:   "/?lat=north&lng=1",
-			status: http.StatusBadRequest,
-			want:   []string{"This link isn&#39;t valid", `Back to rides`},
-		},
-		{
-			name:   "invalid day filter",
-			path:   "/?day=9",
-			status: http.StatusBadRequest,
-			want:   []string{"This link isn&#39;t valid"},
-		},
-		{
-			name:    "load failure",
-			rideErr: errors.New("database unavailable"),
-			path:    "/group-rides/breakfast-club",
-			status:  http.StatusServiceUnavailable,
-			want:    []string{"Something went wrong", "The ride could not be loaded.", `Back to rides`},
-		},
+		{name: "unknown public route", path: "/r/missing-route", status: http.StatusNotFound, want: []string{"Page not found", notFoundMessage, "Back to the route builder", `class="site-header"`}},
+		{name: "unknown page", path: "/no-such-page", status: http.StatusNotFound, want: []string{"Page not found", `class="site-header"`}},
+		{name: "malformed route id", path: "/routes/not-a-uuid", signedIn: true, status: http.StatusNotFound, want: []string{"Page not found", "Back to your routes"}},
+		{name: "other owner's route", path: "/routes/" + testRouteID, signedIn: true, routeErr: routelib.ErrForbidden, status: http.StatusNotFound, want: []string{"Page not found"}},
+		{name: "store failure", path: "/routes/" + testRouteID, signedIn: true, routeErr: errors.New("database down"), status: http.StatusServiceUnavailable, want: []string{"Something went wrong", "The route could not be loaded."}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, test.path, nil)
+			if test.signedIn {
+				request.AddCookie(&http.Cookie{Name: sessionCookieName, Value: testSession})
+			}
 			response := httptest.NewRecorder()
-			errorPageHandler(test.rideErr).ServeHTTP(response, httptest.NewRequest(http.MethodGet, test.path, nil))
-
+			testHandler(test.routeErr).ServeHTTP(response, request)
 			if response.Code != test.status {
 				t.Fatalf("status = %d, want %d", response.Code, test.status)
 			}

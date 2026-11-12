@@ -11,12 +11,12 @@ type ErrorView struct {
 
 templ ErrorPage(view ErrorView) {
 	if view.Management {
-		@managementPage(view.Heading, false) {
-			@errorCard(view, "/manage", "Back to your rides")
+		@libraryPage(view.Heading) {
+			@errorCard(view, "/routes", "Back to your routes")
 		}
 	} else {
-		@publicPage(view.Heading, "", "") {
-			@errorCard(view, "/", "Back to rides")
+		@publicPage(view.Heading, "") {
+			@errorCard(view, "/", "Back to the route builder")
 		}
 	}
 }

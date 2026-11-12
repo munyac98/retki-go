@@ -1,0 +1,328 @@
+package pages
+
+import (
+	"fmt"
+	"strings"
+
+	routelib "github.com/munyac98/retki-go/internal/routes"
+)
+
+type BuilderView struct {
+	MapboxToken        string
+	GeocodingPermanent bool
+	SurfaceAvailable   bool
+	Preview3D          bool
+	SignedIn           bool
+	Route              *routelib.SavedRoute
+}
+
+func builderDraftID(route *routelib.SavedRoute) string {
+	if route != nil {
+		return route.ID
+	}
+	return "new"
+}
+
+func builderTitle(route *routelib.SavedRoute) string {
+	if route != nil {
+		return route.Name + " · Retki"
+	}
+	return "Retki · Route builder"
+}
+
+templ RouteBuilder(view BuilderView) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			if view.Route != nil {
+				<meta name="robots" content="noindex"/>
+			} else {
+				@shareMeta("Retki route builder", "Draw cycling routes with variants, style them, and share a link or GPX file.")
+			}
+			<title>{ builderTitle(view.Route) }</title>
+			<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css"/>
+			<link rel="stylesheet" href={ asset("/assets/elevation-profile.css") }/>
+			<link rel="stylesheet" href={ asset("/assets/route-circuits.css") }/>
+			<link rel="stylesheet" href={ asset("/assets/mapper/style.css") }/>
+			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
+			<script type="module" src={ asset("/assets/mapper/editor.js") }></script>
+		</head>
+		<body>
+			<main
+				id="route-builder"
+				data-geocoding-permanent={ fmt.Sprint(view.GeocodingPermanent) }
+				data-surface-analysis-enabled={ fmt.Sprint(view.SurfaceAvailable) }
+				data-preview-3d-enabled={ fmt.Sprint(view.Preview3D) }
+				data-mapbox-token={ view.MapboxToken }
+				data-snap-url="/api/routes/snap"
+				data-routes-api="/api/routes"
+				data-routes-url="/routes"
+				data-signed-in={ fmt.Sprint(view.SignedIn) }
+				data-login-url="/login"
+				data-draft-id={ builderDraftID(view.Route) }
+			><p role="status">Loading route builder…</p></main>
+			if view.Route != nil {
+				@templ.JSONScript("route-initial", view.Route)
+			}
+		</body>
+	</html>
+}
+
+func routeEditURL(route routelib.SavedRoute) string { return "/routes/" + route.ID }
+
+func rideTypeLabel(rideType string) string {
+	switch rideType {
+	case "gravel":
+		return "Gravel"
+	case "mountain_bike":
+		return "Mountain bike"
+	default:
+		return "Road"
+	}
+}
+
+func routeDistance(route routelib.SavedRoute) string {
+	return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(route.DistanceM)/1000), ".0") + " km"
+}
+
+func routeClimbing(route routelib.SavedRoute) string {
+	if route.ElevationGainM <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%d m", route.ElevationGainM)
+}
+
+func routeLibraryFilterCount(q routelib.LibraryQuery) int {
+	count := 0
+	if q.Activity != "" {
+		count++
+	}
+	if q.MinKM > 0 || q.MaxKM > 0 {
+		count++
+	}
+	return count
+}
+
+func routeLibraryResultLabel(page routelib.LibraryPage) string {
+	count := len(page.Routes)
+	if count == 0 {
+		return "No routes"
+	}
+	first := (page.Query.Page-1)*routelib.LibraryPageSize + 1
+	if page.Query.Page > 1 || page.HasNext {
+		return fmt.Sprintf("Routes %d–%d", first, first+count-1)
+	}
+	if count == 1 {
+		return "1 route"
+	}
+	return fmt.Sprintf("%d routes", count)
+}
+
+func optionalDistanceKM(value int) string {
+	if value == 0 {
+		return ""
+	}
+	return fmt.Sprint(value)
+}
+
+templ Library(page routelib.LibraryPage, errorMessage string) {
+	@libraryPage("Your routes") {
+		<script src={ asset("/assets/route-library.js") } defer></script>
+		<link rel="stylesheet" href={ asset("/assets/route-library.css") }/>
+		<header class="route-library-header" data-route-library-page>
+			<div><h1>Your routes</h1></div>
+			<div class="route-library-header__actions">
+				<a class="button" href="/">Draw a route</a>
+			</div>
+		</header>
+		if errorMessage != "" {
+			<p class="route-library-error" role="alert">{ errorMessage }</p>
+		}
+		<section class="route-library" aria-label="Route library">
+			<form id="route-library-search" class="route-library-tools" method="get" role="search" aria-label="Find routes">
+				<label class="route-library-search"><span class="visually-hidden">Search routes</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5" stroke-linecap="round"></path></svg><input type="search" name="q" value={ page.Query.Search } maxlength="100" data-route-search placeholder="Search your routes…" autocomplete="off" aria-controls="route-library-results"/></label>
+				<details class="route-library-filters">
+					<summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" stroke-linecap="round"></path></svg>Filters <span data-route-filter-count hidden?={ routeLibraryFilterCount(page.Query)==0 }>{ fmt.Sprint(routeLibraryFilterCount(page.Query)) }</span></summary>
+					<div class="route-library-filters__panel">
+						<label>Ride type<select name="activity" data-route-activity><option value="" selected?={ page.Query.Activity == "" }>Any ride type</option><option value="road" selected?={ page.Query.Activity == "road" }>Road</option><option value="gravel" selected?={ page.Query.Activity == "gravel" }>Gravel</option><option value="mountain_bike" selected?={ page.Query.Activity == "mountain_bike" }>Mountain bike</option></select></label>
+						<fieldset class="route-distance" data-distance-range>
+							<legend>Distance</legend>
+							<div class="route-distance__bound">
+								<label for="route-min-km">At least</label><span><input id="route-min-km" name="min_km" type="number" min="0" max="10000" step="1" value={ fmt.Sprint(page.Query.MinKM) } aria-label="Minimum distance in kilometres"/> km</span>
+								<input class="route-distance__slider" type="range" min="0" max="500" step="1" value={ fmt.Sprint(min(500, page.Query.MinKM)) } aria-label="Minimum distance slider" data-distance-min hidden/>
+							</div>
+							<div class="route-distance__bound">
+								<label for="route-max-km">Up to</label><span><input id="route-max-km" name="max_km" type="number" min="0" max="10000" step="1" value={ optionalDistanceKM(page.Query.MaxKM) } placeholder="Any" aria-label="Maximum distance in kilometres"/> km</span>
+								<input class="route-distance__slider" type="range" min="0" max="500" step="1" value="500" aria-label="Maximum distance slider" data-distance-max hidden/>
+							</div>
+							<button type="button" class="route-distance__clear" data-distance-clear hidden>Any distance</button>
+						</fieldset>
+					</div>
+				</details>
+				<label class="route-library-sort"><span class="visually-hidden">Sort routes</span><select name="sort" data-route-sort><option value="recent" selected?={ page.Query.Sort == "recent" }>Newest first</option><option value="name" selected?={ page.Query.Sort == "name" }>Name A–Z</option><option value="distance" selected?={ page.Query.Sort == "distance" }>Shortest first</option><option value="climbing" selected?={ page.Query.Sort == "climbing" }>Least climbing</option></select></label>
+				<button class="route-library-submit" type="submit">Find routes</button>
+			</form>
+			<p class="route-library-error" role="alert" hidden>Couldn’t update routes. Previous results are still shown. <button type="button" class="button--ghost">Try again</button></p>
+			<p class="route-library-feedback" data-route-loading role="status" hidden>Updating routes…</p>
+			<div id="route-library-results" data-route-results>
+				<div class="route-library-result-heading">
+					<p data-route-count role="status">{ routeLibraryResultLabel(page) }</p>
+					<a class="route-library-reset" data-route-reset href="/routes" hidden?={ page.Query.Search=="" && routeLibraryFilterCount(page.Query)==0 && page.Query.Sort=="recent" }>Reset</a>
+				</div>
+				if len(page.Routes) == 0 {
+					if page.Query.Search!="" || routeLibraryFilterCount(page.Query)>0 {
+						<div class="console-empty"><h3>No matching routes</h3><p>Try another name or loosen the filters.</p><a data-route-reset href="/routes">Show all routes</a></div>
+					} else {
+						<div class="console-empty"><h3>Your routes start here</h3><p>Draw a route or import a GPX file in the builder, then save it to keep it here.</p></div>
+					}
+				}
+				<div class="console-routes">
+					for _, route := range page.Routes {
+						@libraryCard(route)
+					}
+				</div>
+				if page.HasNext || page.Query.Page>1 {
+					<nav class="route-library-pagination" aria-label="Route pages">
+						if page.Query.Page > 1 {
+							<a class="button button--secondary" rel="prev" href={ templ.SafeURL(page.Query.URL("/routes", page.Query.Page-1)) }>Previous</a>
+						} else {
+							<span class="button button--secondary" aria-disabled="true">Previous</span>
+						}
+						<span aria-current="page">{ fmt.Sprintf("Page %d", page.Query.Page) }</span>
+						if page.HasNext {
+							<a class="button button--secondary" rel="next" href={ templ.SafeURL(page.Query.URL("/routes", page.Query.Page+1)) }>Next</a>
+						} else {
+							<span class="button button--secondary" aria-disabled="true">Next</span>
+						}
+					</nav>
+				}
+			</div>
+		</section>
+	}
+}
+
+templ libraryCard(route routelib.SavedRoute) {
+	<article class="management-panel console-route" data-route-card>
+		<div class="console-route__visual">
+			<a class="console-route-preview" href={ templ.SafeURL(routeEditURL(route)) } tabindex="-1" aria-hidden="true"><img src={ "/routes/" + route.ID + "/preview.svg" } alt="" loading="lazy" decoding="async" width="320" height="160"/></a>
+			<div class="console-route__badges">
+				<span>{ rideTypeLabel(route.RideType) }</span>
+				if route.OptionCount > 1 {
+					<span>{ fmt.Sprintf("%d variants", route.OptionCount) }</span>
+				}
+				if route.Published() {
+					<span>Public</span>
+				}
+			</div>
+		</div>
+		<div class="console-route__body">
+			<div class="console-route__title"><h3><a href={ templ.SafeURL(routeEditURL(route)) } title={ route.Name }>{ route.Name }</a></h3></div>
+			<dl class="console-route__stats">
+				<div><dt>Distance</dt><dd>{ routeDistance(route) }</dd></div>
+				<div><dt>Climbing</dt><dd>{ routeClimbing(route) }</dd></div>
+			</dl>
+			<form class="console-route__schedule" method="post" action={ templ.SafeURL("/routes/" + route.ID + "/publish") }>
+				if route.Published() {
+					<input type="hidden" name="published" value="0"/>
+					<a href={ templ.SafeURL(route.PublicURL) }>View public page</a>
+					<button type="submit" class="button--ghost">Unpublish</button>
+				} else {
+					<input type="hidden" name="published" value="1"/>
+					<span>Private</span>
+					<button type="submit" class="button--ghost">Publish</button>
+				}
+			</form>
+			<div class="console-row-actions console-route__actions">
+				<a class="console-route__open" href={ templ.SafeURL(routeEditURL(route)) }>Open route <span aria-hidden="true">→</span></a>
+				<a class="console-route__icon" aria-label={ "Download GPX for " + route.Name } title="Download GPX" href={ templ.SafeURL("/routes/" + route.ID + ".gpx") }><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+				@deleteLink("/routes/"+route.ID+"/delete", "Delete route: "+route.Name)
+			</div>
+		</div>
+	</article>
+}
+
+templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
+	@libraryPage("Delete " + route.Name) {
+		<a class="back-link" href="/routes">← Back to your routes</a>
+		<section class="management-panel confirm-card">
+			<p class="eyebrow">Your routes</p>
+			<h1>Delete { route.Name }?</h1>
+			if route.Published() {
+				<p>This route is published. Deleting it also takes its public page offline.</p>
+			}
+			<p>This removes the route from your library. Download a GPX copy first if you want to keep it.</p>
+			if errorMessage != "" {
+				<p role="alert">{ errorMessage }</p>
+			}
+			<div class="confirm-actions"><form method="post" action={ templ.SafeURL("/routes/" + route.ID + "/delete") }><button type="submit" class="button--danger">Delete route</button></form><a class="button button--secondary" href="/routes">Keep route</a></div>
+		</section>
+	}
+}
+
+type PublicRouteView struct {
+	Route       routelib.SavedRoute
+	MapboxToken string
+	Preview3D   bool
+}
+
+func routeSummary(route routelib.SavedRoute) string {
+	summary := fmt.Sprintf("%.1f km", float64(route.DistanceM)/1000)
+	if route.ElevationGainM > 0 {
+		summary += fmt.Sprintf(" · %d m climbing", route.ElevationGainM)
+	}
+	return summary
+}
+
+func publicRouteDescription(route routelib.SavedRoute) string {
+	return rideTypeLabel(route.RideType) + " route · " + routeSummary(route)
+}
+
+templ PublicRoutePage(view PublicRouteView) {
+	@publicPage(view.Route.Name, publicRouteDescription(view.Route)) {
+		<header class="ride-head">
+			<div>
+				<p class="eyebrow">{ rideTypeLabel(view.Route.RideType) } route</p>
+				<h1>{ view.Route.Name }</h1>
+			</div>
+		</header>
+		<section id="route" class="management-panel ride-route" aria-label="Route">
+			if len(view.Route.VariantOptions()) > 1 {
+				<nav class="public-route-options" aria-label="Route variants">
+					for index, variant := range view.Route.VariantOptions() {
+						<a href={ templ.SafeURL("/r/" + view.Route.Slug + "?variant=" + variant.ID) } data-public-variant={ variant.ID } aria-current={ fmt.Sprint(view.Route.VariantID == variant.ID || (view.Route.VariantID == "" && index == 0)) }><strong>{ variant.Name }</strong><small>{ fmt.Sprintf("%.1f km · %d m climbing", float64(variant.DistanceM)/1000, variant.ElevationGainM) }</small></a>
+					}
+				</nav>
+			}
+			if view.MapboxToken != "" {
+				<div class="public-route-stage">
+					<div id="public-route-map" data-preview-3d-enabled={ fmt.Sprint(view.Preview3D) } data-mapbox-token={ view.MapboxToken } aria-label="Map of the selected route"></div>
+					<aside id="public-route-legend" class="public-route-legend" aria-label="Route legend" hidden></aside>
+					<section id="public-route-details" class="public-route-details" aria-label="Route climbs and sections" hidden></section>
+				</div>
+				<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
+				<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
+				@templ.JSONScript("public-route", view.Route)
+				<script type="module" src={ asset("/assets/mapper/preview.js") }></script>
+			} else {
+				<p class="ride-route__empty">The route map is unavailable right now. You can still download the GPX file.</p>
+			}
+			<p class="ride-route__foot"><strong data-public-route-name>{ view.Route.Name }</strong> <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
+			<div class="ride-ticket__actions">
+				<a class="button" data-public-gpx href={ templ.SafeURL("/r/" + view.Route.Slug + ".gpx?variant=" + view.Route.VariantID) }>Download GPX</a>
+				<button class="button button--secondary" type="button" data-share>Share</button>
+			</div>
+		</section>
+		<script src={ asset("/assets/public-route.js") } defer></script>
+		if view.MapboxToken != "" {
+			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
+			<link rel="stylesheet" href={ asset("/assets/elevation-profile.css") }/>
+			<link rel="stylesheet" href={ asset("/assets/route-circuits.css") }/>
+			if view.Preview3D {
+				<link rel="stylesheet" href={ asset("/assets/route-flyover.css") }/>
+			}
+			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
+		}
+	}
+}

@@ -1,0 +1,51 @@
+package pages
+
+templ Login(errorMessage, next string) {
+	@page("Sign in") {
+		<section class="auth-card">
+			<a class="auth-card__brand" href="/">@bikeMark()
+</a>
+			<p class="eyebrow">Route library</p>
+			<h1>Sign in</h1>
+			<p>Enter your email and we'll send you a sign-in code. You don't need an account to draw routes, only to save and publish them.</p>
+			if errorMessage != "" {
+				<p role="alert">{ errorMessage }</p>
+			}
+			<form method="post" action="/login">
+				if next != "" {
+					<input name="next" type="hidden" value={ next }/>
+				}
+				<label for="email">Email</label>
+				<input id="email" name="email" type="email" autocomplete="email" maxlength="254" required autofocus/>
+				<button type="submit">Send code</button>
+			</form>
+			<a class="back-link" href="/">← Back to the builder</a>
+		</section>
+	}
+}
+
+templ VerifyLogin(email, errorMessage, next string) {
+	@page("Enter your code") {
+		<section class="auth-card">
+			<a class="auth-card__brand" href="/">@bikeMark()
+</a>
+			<p class="eyebrow">Route library</p>
+			<h1>Check your email</h1>
+			<p>Enter the six-digit code sent to <strong>{ email }</strong>.</p>
+			if errorMessage != "" {
+				<p role="alert">{ errorMessage }</p>
+			}
+			<form method="post" action="/login/verify">
+				<input name="email" type="hidden" value={ email }/>
+				if next != "" {
+					<input name="next" type="hidden" value={ next }/>
+				}
+				<label for="code">Verification code</label>
+				<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus/>
+				<button type="submit">Sign in</button>
+			</form>
+			<a class="back-link" href="/login">← Use a different email</a>
+		</section>
+	}
+}
+

@@ -7,11 +7,7 @@ import (
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
-const (
-	notFoundMessage     = "This ride, route, or date may have been archived, or the link may be wrong."
-	badLinkHeading      = "This link isn't valid"
-	searchFailedHeading = "Search couldn't be completed"
-)
+const notFoundMessage = "This route may have been deleted or unpublished, or the link may be wrong."
 
 // notFound renders the styled 404 page in the layout that matches the request's area of the site.
 func (handlers authHandlers) notFound(response http.ResponseWriter, request *http.Request) {
@@ -33,6 +29,6 @@ func (handlers authHandlers) renderError(response http.ResponseWriter, request *
 		Status:     status,
 		Heading:    heading,
 		Message:    message,
-		Management: strings.HasPrefix(request.URL.Path, "/manage"),
+		Management: strings.HasPrefix(request.URL.Path, "/routes"),
 	}))
 }

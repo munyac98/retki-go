@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/go-chi/chi/v5"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
@@ -19,8 +18,12 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 		http.Error(response, "Sign in to view this route.", http.StatusUnauthorized)
 		return
 	}
-	geometry, err := handlers.routeService.PreviewGeometryForRide(request.Context(), user.ID,
-		chi.URLParam(request, "rideID"), chi.URLParam(request, "routeID"), user.IsPlatformAdmin())
+	routeID := routeIDParam(request, "")
+	if routeID == "" {
+		http.NotFound(response, request)
+		return
+	}
+	geometry, err := handlers.routeService.PreviewGeometry(request.Context(), user.ID, routeID)
 	if err != nil {
 		http.NotFound(response, request)
 		return
