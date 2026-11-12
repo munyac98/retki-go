@@ -63,6 +63,7 @@ export function RouteBuilder({
   createRenderer,
   panelHeader,
   routingPreferences,
+  ridePlan,
   assistantPanel,
   panelActions,
   mapTools,
@@ -72,6 +73,7 @@ export function RouteBuilder({
 }: Readonly<{
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
+  ridePlan?: ReactNode;
   assistantPanel?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
@@ -483,6 +485,7 @@ export function RouteBuilder({
             </div>
           </details>
           <RouteStyleEditor editor={editor} route={route} />
+          {ridePlan}
           {route.waypoints.length>=2&&<details className="control-group">
             <summary>Laps for crits &amp; loops <span className="control-optional">Optional</span></summary>
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>

@@ -356,3 +356,11 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .circuit-laps--intro { display: grid; gap: 10px; }
 .circuit-laps__part { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid #ecebe6; }
 .control-body.route-appearance > label.route-appearance__toggle { flex-direction: row; align-items: center; gap: 8px; }
+.control-summary-value { margin-left: auto; padding-left: 8px; color: #5d6058; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.ride-plan { display: grid; gap: 10px; }
+.ride-plan__estimate, .ride-plan__finish { margin: 0; font-size: 13px; color: #5d6058; }
+.ride-plan__estimate strong { color: #16181a; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ride-plan__finish strong { color: #16181a; font-weight: 600; }
+.ride-plan__unit { display: inline-flex; align-items: center; gap: 6px; }
+.ride-plan__unit input { width: 76px; }
+.ride-plan__warning { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 12px; }
