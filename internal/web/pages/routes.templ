@@ -223,15 +223,15 @@ templ libraryCard(route routelib.SavedRoute) {
 				<div><dt>Distance</dt><dd>{ routeDistance(route) }</dd></div>
 				<div><dt>Climbing</dt><dd>{ routeClimbing(route) }</dd></div>
 			</dl>
-			<form class="console-route__schedule" method="post" action={ templ.SafeURL("/routes/" + route.ID + "/publish") }>
+			<form class="console-route__publish" method="post" action={ templ.SafeURL("/routes/" + route.ID + "/publish") }>
 				if route.Published() {
 					<input type="hidden" name="published" value="0"/>
-					<a href={ templ.SafeURL(route.PublicURL) }>View public page</a>
-					<button type="submit" class="button--ghost">Unpublish</button>
+					<a class="console-route__public-link" href={ templ.SafeURL(route.PublicURL) }>View public page</a>
+					<button type="submit" class="button button--secondary console-route__publish-toggle">Unpublish</button>
 				} else {
 					<input type="hidden" name="published" value="1"/>
-					<span>Private</span>
-					<button type="submit" class="button--ghost">Publish</button>
+					<span class="console-route__private">Private</span>
+					<button type="submit" class="button button--secondary console-route__publish-toggle">Publish</button>
 				}
 			</form>
 			<div class="console-row-actions console-route__actions">
