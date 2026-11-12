@@ -10,6 +10,8 @@ export type RouteLineStyle = Readonly<{
   casingColor?: string;
   /** End colour of an optional start-to-finish gradient; `color` is the start. */
   gradientColor?: string;
+  /** Colour the line by steepness instead of `color`/`gradientColor`. */
+  colorBy?: "grade";
   dash?: readonly number[];
   direction?: RouteDirectionStyle;
   opacity?: number;

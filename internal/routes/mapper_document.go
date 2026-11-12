@@ -321,7 +321,7 @@ func validMapperStyle(value any) bool {
 	}
 	for key := range style {
 		switch key {
-		case "color", "casingColor", "gradientColor", "width", "opacity", "direction", "dash", "pattern":
+		case "color", "casingColor", "gradientColor", "colorBy", "width", "opacity", "direction", "dash", "pattern":
 		default:
 			return false
 		}
@@ -334,6 +334,9 @@ func validMapperStyle(value any) bool {
 		if !ok || !routeGuideColor.MatchString(c) {
 			return false
 		}
+	}
+	if style["colorBy"] != nil && style["colorBy"] != "grade" {
+		return false
 	}
 	for key, bounds := range map[string][2]float64{"width": {1, 18}, "opacity": {0, 1}} {
 		if style[key] != nil && !mapperNumber(style[key], bounds[0], bounds[1]) {

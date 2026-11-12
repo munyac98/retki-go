@@ -123,6 +123,7 @@ function isRouteStyle(value: unknown): value is RouteLineStyle {
   return optionalString(value.color)
     && optionalString(value.casingColor)
     && optionalString(value.gradientColor)
+    && (value.colorBy === undefined || value.colorBy === "grade")
     && (value.direction === undefined || isDirectionStyle(value.direction))
     && optionalNumber(value.opacity)
     && optionalNumber(value.width)

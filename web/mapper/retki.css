@@ -355,7 +355,6 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .control-optional { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #eef1ec; color: #5d6058; font-size: 11px; font-weight: 400; vertical-align: 1px; }
 .circuit-laps--intro { display: grid; gap: 10px; }
 .circuit-laps__part { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid #ecebe6; }
-.control-body.route-appearance > label.route-appearance__toggle { flex-direction: row; align-items: center; gap: 8px; }
 .control-summary-value { margin-left: auto; padding-left: 8px; color: #5d6058; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .ride-plan { display: grid; gap: 10px; }
 .ride-plan__estimate, .ride-plan__finish { margin: 0; font-size: 13px; color: #5d6058; }
@@ -364,3 +363,7 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .ride-plan__unit { display: inline-flex; align-items: center; gap: 6px; }
 .ride-plan__unit input { width: 76px; }
 .ride-plan__warning { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 12px; }
+.route-appearance__modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border: 1px solid #dddcd5; border-radius: 8px; background: #f4f5f2; }
+.editor-panel .route-appearance__modes button { min-height: 32px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: #5d6058; font-size: 12px; }
+.editor-panel .route-appearance__modes button:hover:not(:disabled) { border-color: transparent; background: #ebede8; }
+.editor-panel .route-appearance__modes button[aria-checked="true"] { background: #fff; color: #16181a; font-weight: 600; box-shadow: 0 1px 2px #0002; }
