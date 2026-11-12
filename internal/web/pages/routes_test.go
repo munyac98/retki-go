@@ -1,0 +1,47 @@
+package pages
+
+import (
+	"encoding/json"
+	"testing"
+
+	routelib "github.com/munyac98/retki-go/internal/routes"
+)
+
+func TestVariantRowsCompareOptionsAndBadgeOnlyStrictWinners(t *testing.T) {
+	variants, _ := json.Marshal(map[string]any{
+		"version": 2,
+		"variants": []map[string]any{
+			{"id": "primary", "name": "Main", "distanceMeters": 52000, "elevationGainMeters": 600},
+			{"id": "short", "name": "Short cut", "distanceMeters": 38000, "elevationGainMeters": 600},
+			{"id": "flat", "name": "Lakeshore", "distanceMeters": 61000, "elevationGainMeters": 120},
+		},
+	})
+	route := routelib.SavedRoute{Name: "Saturday loop", Slug: "saturday-loop-abc234", RideType: "road", DistanceM: 52000, ElevationGainM: 600, Variants: variants, VariantID: "short"}
+	rows := variantRows(route)
+	if len(rows) != 3 {
+		t.Fatalf("rows = %d, want 3", len(rows))
+	}
+	if !rows[1].Current || rows[0].Current {
+		t.Fatalf("current row = %+v, want the selected variant", rows)
+	}
+	if !rows[1].Shortest || rows[0].Shortest || !rows[2].LeastClimbing {
+		t.Fatalf("badges = %+v, want Short cut shortest and Lakeshore least climbing", rows)
+	}
+	if rows[0].ClimbRate != "12 m/km" || rows[1].Href != "/r/saturday-loop-abc234?variant=short" || rows[0].Time != routelib.FormatDuration(routelib.MovingMinutes(52000, 600, "road")) {
+		t.Fatalf("row details = %+v", rows[0])
+	}
+
+	// Equal climbing on two options means no "least climbing" badge for either.
+	tied, _ := json.Marshal(map[string]any{"version": 2, "variants": []map[string]any{
+		{"id": "a", "name": "A", "distanceMeters": 1000, "elevationGainMeters": 50},
+		{"id": "b", "name": "B", "distanceMeters": 2000, "elevationGainMeters": 50},
+	}})
+	for _, row := range variantRows(routelib.SavedRoute{Name: "A", DistanceM: 1000, ElevationGainM: 50, Variants: tied}) {
+		if row.LeastClimbing {
+			t.Fatalf("tie produced a least-climbing badge: %+v", row)
+		}
+	}
+	if variantRows(routelib.SavedRoute{Name: "Solo"}) != nil {
+		t.Fatal("a single-option route should not render a comparison")
+	}
+}

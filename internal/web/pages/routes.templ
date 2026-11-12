@@ -314,6 +314,7 @@ templ PublicRoutePage(view PublicRouteView) {
 				<button class="button button--secondary" type="button" data-share>Share</button>
 			</div>
 		</section>
+		@variantComparison(view.Route)
 		<script src={ asset("/assets/public-route.js") } defer></script>
 		if view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>
@@ -324,5 +325,104 @@ templ PublicRoutePage(view PublicRouteView) {
 			}
 			<script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
 		}
+	}
+}
+
+type variantRow struct {
+	ID, Name, Distance, Climbing, ClimbRate, Time, Href string
+	Current, Shortest, LeastClimbing                    bool
+}
+
+// variantRows compares every variant of a route; badges only appear when one
+// variant is strictly best, so ties don't produce misleading highlights.
+func variantRows(route routelib.SavedRoute) []variantRow {
+	options := route.VariantOptions()
+	if len(options) < 2 {
+		return nil
+	}
+	shortest, leastClimbing := 0, 0
+	for index, option := range options {
+		if option.DistanceM < options[shortest].DistanceM {
+			shortest = index
+		}
+		if option.ElevationGainM < options[leastClimbing].ElevationGainM {
+			leastClimbing = index
+		}
+	}
+	unique := func(best int, value func(routelib.RouteVariant) int) bool {
+		for index, option := range options {
+			if index != best && value(option) == value(options[best]) {
+				return false
+			}
+		}
+		return true
+	}
+	shortestUnique := unique(shortest, func(v routelib.RouteVariant) int { return v.DistanceM })
+	climbUnique := unique(leastClimbing, func(v routelib.RouteVariant) int { return v.ElevationGainM })
+	rows := make([]variantRow, 0, len(options))
+	for index, option := range options {
+		rideType := option.RideType
+		if rideType == "" {
+			rideType = route.RideType
+		}
+		rate := "—"
+		if option.DistanceM > 0 {
+			rate = fmt.Sprintf("%.0f m/km", float64(option.ElevationGainM)/(float64(option.DistanceM)/1000))
+		}
+		rows = append(rows, variantRow{
+			ID:            option.ID,
+			Name:          option.Name,
+			Distance:      strings.TrimSuffix(fmt.Sprintf("%.1f", float64(option.DistanceM)/1000), ".0") + " km",
+			Climbing:      fmt.Sprintf("%d m", option.ElevationGainM),
+			ClimbRate:     rate,
+			Time:          routelib.FormatDuration(routelib.MovingMinutes(option.DistanceM, option.ElevationGainM, rideType)),
+			Href:          "/r/" + route.Slug + "?variant=" + option.ID,
+			Current:       route.VariantID == option.ID || (route.VariantID == "" && index == 0),
+			Shortest:      index == shortest && shortestUnique,
+			LeastClimbing: index == leastClimbing && climbUnique,
+		})
+	}
+	return rows
+}
+
+func rowAttributes(row variantRow) templ.Attributes {
+	if row.Current {
+		return templ.Attributes{"aria-current": "true"}
+	}
+	return templ.Attributes{}
+}
+
+templ variantComparison(route routelib.SavedRoute) {
+	if rows := variantRows(route); len(rows) > 1 {
+		<section class="management-panel variant-compare" aria-labelledby="variant-compare-heading">
+			<h2 id="variant-compare-heading">Compare options</h2>
+			<div class="variant-compare__scroll">
+				<table>
+					<thead>
+						<tr><th scope="col">Option</th><th scope="col">Distance</th><th scope="col">Climbing</th><th scope="col"><abbr title="Metres of climbing per kilometre">Steepness</abbr></th><th scope="col">Est. time</th></tr>
+					</thead>
+					<tbody>
+						for _, row := range rows {
+							<tr { rowAttributes(row)... }>
+								<th scope="row">
+									<a href={ templ.SafeURL(row.Href) }>{ row.Name }</a>
+									if row.Shortest {
+										<span class="variant-compare__badge">Shortest</span>
+									}
+									if row.LeastClimbing {
+										<span class="variant-compare__badge">Least climbing</span>
+									}
+								</th>
+								<td>{ row.Distance }</td>
+								<td>{ row.Climbing }</td>
+								<td>{ row.ClimbRate }</td>
+								<td>{ row.Time }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<p class="variant-compare__note">Estimated moving time at a typical pace for the ride type, plus a climbing allowance.</p>
+		</section>
 	}
 }
