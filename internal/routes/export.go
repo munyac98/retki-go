@@ -2,9 +2,12 @@ package routes
 
 import (
 	"encoding/json"
+	"errors"
 
 	"github.com/tkrajina/gpxgo/gpx"
 )
+
+var ErrInvalidGPX = errors.New("GPX must contain a route or track with at least two points")
 
 func encodeGPX(route SavedRoute) ([]byte, error) {
 	var coordinates [][]float64

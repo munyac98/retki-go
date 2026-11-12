@@ -75,37 +75,6 @@ type LibraryPage struct {
 	Query   LibraryQuery
 }
 
-func (service *Service) ListLibrary(ctx context.Context, userID, rideID string, admin bool, q LibraryQuery) (LibraryPage, error) {
-	return service.store.ListLibrary(ctx, userID, rideID, admin, q.Normalize())
-}
-
-func (service *Service) ResolveReference(ctx context.Context, userID, rideID, reference string, admin bool) (SavedRoute, error) {
-	return service.store.ResolveReference(ctx, userID, rideID, reference, admin)
-}
-
-// IncludeReferenced keeps assigned routes visible beyond the initial picker cap.
-// One bounded metadata query covers all missing references; no graph reads or N+1.
-func (service *Service) IncludeReferenced(ctx context.Context, userID, rideID string, routes []SavedRoute, ids []string, admin bool) ([]SavedRoute, error) {
-	seen := make(map[string]bool, len(routes))
-	for _, route := range routes {
-		seen[route.ID] = true
-	}
-	missing := make([]string, 0)
-	for _, id := range ids {
-		if id != "" && !seen[id] {
-			missing = append(missing, id)
-			seen[id] = true
-		}
-	}
-	if len(missing) == 0 {
-		return routes, nil
-	}
-	if len(missing) > 1000 {
-		return nil, ErrInvalidInput
-	}
-	additional, err := service.store.ListMetadataByID(ctx, userID, rideID, missing, admin)
-	if err != nil {
-		return nil, err
-	}
-	return append(routes, additional...), nil
+func (service *Service) ListLibrary(ctx context.Context, userID string, q LibraryQuery) (LibraryPage, error) {
+	return service.store.ListLibrary(ctx, userID, q.Normalize())
 }

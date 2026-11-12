@@ -133,8 +133,8 @@ func (store *PostgresStore) Authenticate(ctx context.Context, email string, code
 		INSERT INTO users (email)
 		VALUES ($1)
 		ON CONFLICT ((lower(email))) DO UPDATE SET updated_at = now()
-		RETURNING id::text, email, platform_role
-	`, email).Scan(&user.ID, &user.Email, &user.PlatformRole); err != nil {
+		RETURNING id::text, email
+	`, email).Scan(&user.ID, &user.Email); err != nil {
 		return User{}, fmt.Errorf("create user: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE login_codes SET consumed_at = $2 WHERE id = $1`, codeID, now); err != nil {
@@ -155,14 +155,14 @@ func (store *PostgresStore) Authenticate(ctx context.Context, email string, code
 func (store *PostgresStore) UserForSession(ctx context.Context, tokenHash []byte, now time.Time) (User, error) {
 	var user User
 	err := store.pool.QueryRow(ctx, `
-		SELECT users.id::text, users.email, users.platform_role
+		SELECT users.id::text, users.email
 		FROM sessions
 		JOIN users ON users.id = sessions.user_id
 		WHERE sessions.token_hash = $1
 		  AND sessions.expires_at > $2
 		  AND sessions.revoked_at IS NULL
 		  AND users.deleted_at IS NULL
-	`, tokenHash, now).Scan(&user.ID, &user.Email, &user.PlatformRole)
+	`, tokenHash, now).Scan(&user.ID, &user.Email)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrInvalidSession
 	}

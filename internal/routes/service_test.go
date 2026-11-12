@@ -9,82 +9,109 @@ import (
 )
 
 type routeStoreStub struct {
-	created       SavedRoute
-	publicRoute   SavedRoute
-	publicSlug    string
-	publicRouteID string
-	managedRoute  SavedRoute
-	archivedID    string
-	updatedName   string
-	updatedType   string
+	created     SavedRoute
+	stored      SavedRoute
+	publicSlug  string
+	archivedID  string
+	publishSlug []string
+	slugTaken   int
 }
 
-func (*routeStoreStub) ListMetadataByID(context.Context, string, string, []string, bool) ([]SavedRoute, error) {
-	return nil, nil
-}
-
-func (*routeStoreStub) ListLibrary(context.Context, string, string, bool, LibraryQuery) (LibraryPage, error) {
+func (*routeStoreStub) ListLibrary(context.Context, string, LibraryQuery) (LibraryPage, error) {
 	return LibraryPage{}, nil
 }
-func (store *routeStoreStub) ResolveReference(context.Context, string, string, string, bool) (SavedRoute, error) {
-	return store.managedRoute, nil
+func (store *routeStoreStub) Get(context.Context, string, string) (SavedRoute, error) {
+	return store.stored, nil
 }
-func (*routeStoreStub) ListForRide(context.Context, string, string, bool) ([]SavedRoute, error) {
-	return nil, nil
+func (store *routeStoreStub) GetPublicBySlug(_ context.Context, slug string) (SavedRoute, error) {
+	store.publicSlug = slug
+	return store.stored, nil
 }
-func (*routeStoreStub) AttachRoute(context.Context, string, string, string, string, bool) error {
-	return nil
-}
-func (store *routeStoreStub) GetForRide(context.Context, string, string, string, bool) (SavedRoute, error) {
-	return store.managedRoute, nil
-}
-func (store *routeStoreStub) Create(_ context.Context, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
+func (store *routeStoreStub) Create(_ context.Context, _ string, route SavedRoute) (SavedRoute, error) {
 	store.created = route
 	return route, nil
 }
-func (store *routeStoreStub) Archive(_ context.Context, _, _, routeID string, _ bool) error {
+func (store *routeStoreStub) UpdateDrawn(_ context.Context, _, _ string, route SavedRoute) (SavedRoute, error) {
+	return route, nil
+}
+func (store *routeStoreStub) Archive(_ context.Context, _, routeID string) error {
 	store.archivedID = routeID
 	return nil
 }
-func (store *routeStoreStub) Update(_ context.Context, _, _, _ string, name, rideType string, _ bool) (SavedRoute, error) {
-	store.updatedName = name
-	store.updatedType = rideType
-	return SavedRoute{Name: name, RideType: rideType}, nil
-}
-func (store *routeStoreStub) UpdateGPX(_ context.Context, _, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
-	store.created = route
+func (store *routeStoreStub) SetPublished(_ context.Context, _, _ string, published bool, slug string) (SavedRoute, error) {
+	store.publishSlug = append(store.publishSlug, slug)
+	if store.slugTaken > 0 {
+		store.slugTaken--
+		return SavedRoute{}, ErrSlugTaken
+	}
+	route := store.stored
+	if slug != "" {
+		route.Slug = slug
+	}
+	if published {
+		route.PublicURL = "/r/" + route.Slug
+	}
 	return route, nil
-}
-func (store *routeStoreStub) UpdateDrawn(_ context.Context, _, _, _ string, route SavedRoute, _ bool) (SavedRoute, error) {
-	return route, nil
-}
-func (store *routeStoreStub) GetForDownload(_ context.Context, _, slug, routeID string, _ bool) (SavedRoute, error) {
-	store.publicSlug = slug
-	store.publicRouteID = routeID
-	return store.publicRoute, nil
 }
 
-func TestPreviewUsesPublicAccessBoundary(t *testing.T) {
-	store := &routeStoreStub{publicRoute: SavedRoute{ID: "route-1", Name: "Waterfront"}}
+func TestGetPublicBySlugTrimsAndRejectsEmpty(t *testing.T) {
+	store := &routeStoreStub{stored: SavedRoute{ID: "route-1", Name: "Waterfront"}}
 	service := NewService(store, nil)
 
-	route, err := service.Preview(context.Background(), "viewer", " morning-ride ", " route-1 ", false)
+	route, err := service.GetPublicBySlug(context.Background(), " waterfront-ab12cd ")
 	if err != nil {
-		t.Fatalf("Preview() error = %v", err)
+		t.Fatalf("GetPublicBySlug() error = %v", err)
 	}
-	if route.ID != "route-1" || store.publicSlug != "morning-ride" || store.publicRouteID != "route-1" {
-		t.Fatalf("preview route/store inputs = %#v, %q, %q", route, store.publicSlug, store.publicRouteID)
+	if route.ID != "route-1" || store.publicSlug != "waterfront-ab12cd" {
+		t.Fatalf("public route/store inputs = %#v, %q", route, store.publicSlug)
 	}
-	if _, err := service.Preview(context.Background(), "viewer", "", "route-1", false); !errors.Is(err, ErrInvalidInput) {
+	if _, err := service.GetPublicBySlug(context.Background(), ""); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("empty slug error = %v, want ErrInvalidInput", err)
 	}
 }
 
-func TestDownloadRejectsExternalRoute(t *testing.T) {
-	store := &routeStoreStub{publicRoute: SavedRoute{ID: "route-1", SourceType: "external", ExternalURL: "https://example.test/route"}}
+func TestGPXRejectsRouteWithoutGeometry(t *testing.T) {
+	if _, _, err := GPX(SavedRoute{ID: "route-1"}, ""); !errors.Is(err, ErrUnsupported) {
+		t.Fatalf("GPX() error = %v, want ErrUnsupported", err)
+	}
+}
+
+func TestSetPublishedAssignsSlugOnceAndRetriesCollisions(t *testing.T) {
+	store := &routeStoreStub{stored: SavedRoute{ID: "route-1", Name: "Morning Loop!"}, slugTaken: 1}
 	service := NewService(store, nil)
-	if _, _, err := service.DownloadGPX(context.Background(), "viewer", "ride", "route-1", false); !errors.Is(err, ErrUnsupported) {
-		t.Fatalf("DownloadGPX() error = %v, want ErrUnsupported", err)
+
+	route, err := service.SetPublished(context.Background(), "user", "route-1", true)
+	if err != nil {
+		t.Fatalf("SetPublished() error = %v", err)
+	}
+	if len(store.publishSlug) != 2 {
+		t.Fatalf("slug attempts = %v, want one retry after a collision", store.publishSlug)
+	}
+	if !strings.HasPrefix(route.Slug, "morning-loop-") || len(route.Slug) != len("morning-loop-")+6 || route.PublicURL != "/r/"+route.Slug {
+		t.Fatalf("published route = %#v, want readable slug with 6-char suffix", route)
+	}
+
+	// A route that already has a slug keeps it on re-publish (store receives "").
+	store.stored = route
+	store.publishSlug = nil
+	if _, err := service.SetPublished(context.Background(), "user", "route-1", true); err != nil {
+		t.Fatalf("re-publish error = %v", err)
+	}
+	if len(store.publishSlug) != 1 || store.publishSlug[0] != "" {
+		t.Fatalf("re-publish slug args = %v, want existing slug kept", store.publishSlug)
+	}
+	if _, err := service.SetPublished(context.Background(), "user", " ", true); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("blank id error = %v, want ErrInvalidInput", err)
+	}
+}
+
+func TestNewSlugFallsBackForUnsluggableNames(t *testing.T) {
+	value, err := newSlug("!!!")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(value, "route-") {
+		t.Fatalf("newSlug(\"!!!\") = %q, want route- prefix", value)
 	}
 }
 
@@ -122,15 +149,21 @@ func TestSaveDrawnPersistsCalculatedRoute(t *testing.T) {
 		{Latitude: 43.26, Longitude: -79.85, Elevation: 125},
 	}
 
-	if _, err := service.SaveDrawn(context.Background(), "user", "ride", " Waterfront ", "gravel", points, points, json.RawMessage(`{"version":2,"guides":[],"sections":[],"markers":[]}`), "", false); err != nil {
+	if _, err := service.SaveDrawn(context.Background(), "user", " Waterfront ", "gravel", points, points, json.RawMessage(`{"version":2,"guides":[],"sections":[],"markers":[]}`), ""); err != nil {
 		t.Fatalf("SaveDrawn() error = %v", err)
 	}
-	if store.created.Name != "Waterfront" || store.created.SourceType != "drawn" || store.created.DistanceM <= 0 || store.created.ElevationGainM != 25 {
+	if store.created.Name != "Waterfront" || store.created.DistanceM <= 0 || store.created.ElevationGainM != 25 {
 		t.Fatalf("created route = %#v, want calculated drawn route", store.created)
 	}
 	var coordinates [][]float64
 	if err := json.Unmarshal(store.created.Geometry, &coordinates); err != nil || len(coordinates) != 2 {
 		t.Fatalf("geometry = %s, error = %v", store.created.Geometry, err)
+	}
+	if _, err := service.SaveDrawn(context.Background(), "user", "Waterfront", "gravel", points, points, nil, "not-a-uuid"); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("bad creation key error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := service.SaveDrawn(context.Background(), "user", "Waterfront", "track", points, points, nil, ""); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("invalid ride type error = %v, want ErrInvalidInput", err)
 	}
 }
 
@@ -166,13 +199,13 @@ func TestNormalizeAnnotationsValidatesRouteAppearance(t *testing.T) {
 	}
 }
 
-func TestArchiveRequiresScopedIdentifiers(t *testing.T) {
+func TestArchiveRequiresRouteID(t *testing.T) {
 	store := &routeStoreStub{}
 	service := NewService(store, nil)
-	if err := service.Archive(context.Background(), "user", "", "route", false); !errors.Is(err, ErrInvalidInput) {
+	if err := service.Archive(context.Background(), "user", " "); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("Archive() error = %v, want ErrInvalidInput", err)
 	}
-	if err := service.Archive(context.Background(), "user", "ride", "route", false); err != nil {
+	if err := service.Archive(context.Background(), "user", "route"); err != nil {
 		t.Fatalf("Archive() error = %v", err)
 	}
 	if store.archivedID != "route" {
@@ -180,36 +213,11 @@ func TestArchiveRequiresScopedIdentifiers(t *testing.T) {
 	}
 }
 
-func TestUpdateNormalizesRouteMetadata(t *testing.T) {
-	store := &routeStoreStub{}
-	service := NewService(store, nil)
-	route, err := service.Update(context.Background(), "user", "ride", "route", "  Waterfront  ", " gravel ", false)
+func TestGPXExportPreservesNameAndPoints(t *testing.T) {
+	route := SavedRoute{Name: "Morning loop", RideType: "road", Geometry: json.RawMessage(`[[-79.87,43.25,100],[-79.85,43.26,125]]`)}
+	_, exported, err := GPX(route, "")
 	if err != nil {
-		t.Fatalf("Update() error = %v", err)
-	}
-	if route.Name != "Waterfront" || route.RideType != "gravel" || store.updatedName != "Waterfront" {
-		t.Fatalf("updated route = %#v, store name = %q", route, store.updatedName)
-	}
-	if _, err := service.Update(context.Background(), "user", "ride", "route", "Route", "track", false); !errors.Is(err, ErrInvalidInput) {
-		t.Fatalf("invalid type error = %v, want ErrInvalidInput", err)
-	}
-}
-
-func TestGPXUploadAndExportPreserveUsableGeometry(t *testing.T) {
-	store := &routeStoreStub{}
-	service := NewService(store, nil)
-	gpxData := []byte(`<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Test</name><trkseg><trkpt lat="43.2500" lon="-79.8700"><ele>100</ele></trkpt><trkpt lat="43.2600" lon="-79.8500"><ele>125</ele></trkpt></trkseg></trk></gpx>`)
-
-	route, err := service.UploadGPX(context.Background(), "user", "ride", "Morning loop", "road", "../unsafe.gpx", gpxData, false)
-	if err != nil {
-		t.Fatalf("UploadGPX() error = %v", err)
-	}
-	if route.Filename != "unsafe.gpx" || route.DistanceM <= 0 || route.ElevationGainM != 25 {
-		t.Fatalf("uploaded route = %#v, want sanitized, measured route", route)
-	}
-	exported, err := encodeGPX(route)
-	if err != nil {
-		t.Fatalf("encodeGPX() error = %v", err)
+		t.Fatalf("GPX() error = %v", err)
 	}
 	if !strings.Contains(string(exported), "Morning loop") || !strings.Contains(string(exported), "43.25") {
 		t.Fatalf("exported GPX did not preserve route metadata and points: %s", exported)

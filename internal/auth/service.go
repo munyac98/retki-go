@@ -16,12 +16,9 @@ var (
 )
 
 type User struct {
-	ID           string
-	Email        string
-	PlatformRole string
+	ID    string
+	Email string
 }
-
-func (user User) IsPlatformAdmin() bool { return user.PlatformRole == "admin" }
 
 type Store interface {
 	IssueLoginCode(context.Context, string, []byte, time.Time) (string, error)

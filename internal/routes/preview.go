@@ -6,17 +6,17 @@ import (
 	"strings"
 )
 
-// PreviewGeometryForRide avoids loading variant documents and annotations for
-// lazy route thumbnails. Alternative stores can reuse their authorized read.
-func (service *Service) PreviewGeometryForRide(ctx context.Context, userID, rideID, routeID string, admin bool) (json.RawMessage, error) {
-	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
+// PreviewGeometry avoids loading variant documents and annotations for lazy
+// route thumbnails. Alternative stores can reuse their authorized read.
+func (service *Service) PreviewGeometry(ctx context.Context, userID, routeID string) (json.RawMessage, error) {
+	if strings.TrimSpace(routeID) == "" {
 		return nil, ErrInvalidInput
 	}
 	if store, ok := service.store.(interface {
-		PreviewGeometryForRide(context.Context, string, string, string, bool) (json.RawMessage, error)
+		PreviewGeometry(context.Context, string, string) (json.RawMessage, error)
 	}); ok {
-		return store.PreviewGeometryForRide(ctx, userID, rideID, routeID, admin)
+		return store.PreviewGeometry(ctx, userID, routeID)
 	}
-	route, err := service.store.GetForRide(ctx, userID, rideID, routeID, admin)
+	route, err := service.store.Get(ctx, userID, routeID)
 	return route.Geometry, err
 }

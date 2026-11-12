@@ -2,11 +2,13 @@ package routes
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base32"
 	"encoding/json"
 	"errors"
-	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/gosimple/slug"
 )
@@ -20,6 +22,7 @@ var (
 	ErrNoRoute      = errors.New("routing engine found no route")
 	ErrUnavailable  = errors.New("routing engine unavailable")
 	ErrUnsupported  = errors.New("routing engine does not support this ride type")
+	ErrSlugTaken    = errors.New("public link is already taken")
 )
 
 type Point struct {
@@ -88,10 +91,8 @@ type SavedRoute struct {
 	CreationKey    string `json:"-"`
 	Revision       int64
 	ID             string
-	RideID         string
 	Name           string
 	RideType       string
-	SourceType     string
 	Geometry       json.RawMessage
 	Waypoints      json.RawMessage
 	Annotations    json.RawMessage
@@ -99,68 +100,33 @@ type SavedRoute struct {
 	VariantID      string `json:",omitempty"`
 	DistanceM      int
 	ElevationGainM int
-	Filename       string
-	ExternalURL    string
-	UsageCount     int
+	// Slug is assigned at first publish and kept afterwards so re-publishing
+	// restores the same public link. Empty until published once.
+	Slug        string
+	PublishedAt *time.Time
+	// PublicURL is the site-relative public page, "" unless published.
+	PublicURL string
 	// OptionCount is the number of route options (A/B variants), loaded only for route lists.
 	OptionCount int
 }
 
-// URLSlug keeps organizer links readable while retaining a short stable suffix
-// so two routes with the same name never collide.
-func (route SavedRoute) URLSlug() string {
-	base := slug.Make(route.Name)
-	if base == "" {
-		base = "route"
+func (route SavedRoute) Published() bool { return route.PublishedAt != nil }
+
+func publicURL(slug string, publishedAt *time.Time) string {
+	if publishedAt == nil || slug == "" {
+		return ""
 	}
-	suffix := strings.ReplaceAll(route.ID, "-", "")
-	if len(suffix) > 8 {
-		suffix = suffix[len(suffix)-8:]
-	}
-	return base + "-" + suffix
+	return "/r/" + slug
 }
 
 type Store interface {
-	ListMetadataByID(context.Context, string, string, []string, bool) ([]SavedRoute, error)
-	ListLibrary(context.Context, string, string, bool, LibraryQuery) (LibraryPage, error)
-	ResolveReference(context.Context, string, string, string, bool) (SavedRoute, error)
-	ListForRide(context.Context, string, string, bool) ([]SavedRoute, error)
-	GetForRide(context.Context, string, string, string, bool) (SavedRoute, error)
-	Create(context.Context, string, string, SavedRoute, bool) (SavedRoute, error)
-	Update(context.Context, string, string, string, string, string, bool) (SavedRoute, error)
-	UpdateGPX(context.Context, string, string, string, SavedRoute, bool) (SavedRoute, error)
-	UpdateDrawn(context.Context, string, string, string, SavedRoute, bool) (SavedRoute, error)
-	Archive(context.Context, string, string, string, bool) error
-	AttachRoute(context.Context, string, string, string, string, bool) error
-	GetForDownload(context.Context, string, string, string, bool) (SavedRoute, error)
-}
-
-func (service *Service) DownloadGPX(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool, variantID ...string) (SavedRoute, []byte, error) {
-	route, err := service.Preview(ctx, viewerID, rideSlug, routeID, platformAdmin)
-	if err != nil {
-		return SavedRoute{}, nil, err
-	}
-	if route.SourceType == "external" || len(route.Geometry) == 0 {
-		return SavedRoute{}, nil, ErrUnsupported
-	}
-	if len(variantID) > 0 && variantID[0] != "" {
-		route, err = route.WithVariant(variantID[0])
-		if err != nil {
-			return SavedRoute{}, nil, err
-		}
-	}
-	data, err := encodeGPX(route)
-	return route, data, err
-}
-
-func (service *Service) Preview(ctx context.Context, viewerID, rideSlug, routeID string, platformAdmin bool) (SavedRoute, error) {
-	rideSlug = strings.TrimSpace(rideSlug)
-	routeID = strings.TrimSpace(routeID)
-	if rideSlug == "" || routeID == "" {
-		return SavedRoute{}, ErrInvalidInput
-	}
-	route, err := service.store.GetForDownload(ctx, viewerID, rideSlug, routeID, platformAdmin)
-	return route, err
+	ListLibrary(context.Context, string, LibraryQuery) (LibraryPage, error)
+	Get(context.Context, string, string) (SavedRoute, error)
+	GetPublicBySlug(context.Context, string) (SavedRoute, error)
+	Create(context.Context, string, SavedRoute) (SavedRoute, error)
+	UpdateDrawn(context.Context, string, string, SavedRoute) (SavedRoute, error)
+	Archive(context.Context, string, string) error
+	SetPublished(context.Context, string, string, bool, string) (SavedRoute, error)
 }
 
 type Service struct {
@@ -172,95 +138,91 @@ func NewService(store Store, engine Engine) *Service {
 	return &Service{store: store, engine: engine}
 }
 
-func (service *Service) ListForRide(ctx context.Context, userID, rideID string, platformAdmin bool) ([]SavedRoute, error) {
-	return service.store.ListForRide(ctx, userID, rideID, platformAdmin)
-}
-
-func (service *Service) GetForRide(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) (SavedRoute, error) {
-	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
+func (service *Service) Get(ctx context.Context, userID, routeID string) (SavedRoute, error) {
+	if strings.TrimSpace(routeID) == "" {
 		return SavedRoute{}, ErrInvalidInput
 	}
-	return service.store.GetForRide(ctx, userID, rideID, routeID, platformAdmin)
+	return service.store.Get(ctx, userID, routeID)
 }
 
-func (service *Service) Archive(ctx context.Context, userID, rideID, routeID string, platformAdmin bool) error {
-	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
+// GetPublicBySlug returns a published route; unpublished or unknown slugs are
+// indistinguishable (ErrForbidden) so links never leak private routes.
+func (service *Service) GetPublicBySlug(ctx context.Context, slug string) (SavedRoute, error) {
+	slug = strings.TrimSpace(slug)
+	if slug == "" {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	return service.store.GetPublicBySlug(ctx, slug)
+}
+
+// GPX encodes one variant of a route for download. An empty variantID keeps
+// the primary path.
+func GPX(route SavedRoute, variantID string) (SavedRoute, []byte, error) {
+	if len(route.Geometry) == 0 {
+		return SavedRoute{}, nil, ErrUnsupported
+	}
+	if variantID != "" {
+		var err error
+		if route, err = route.WithVariant(variantID); err != nil {
+			return SavedRoute{}, nil, err
+		}
+	}
+	data, err := encodeGPX(route)
+	return route, data, err
+}
+
+func (service *Service) Archive(ctx context.Context, userID, routeID string) error {
+	if strings.TrimSpace(routeID) == "" {
 		return ErrInvalidInput
 	}
-	return service.store.Archive(ctx, userID, rideID, routeID, platformAdmin)
+	return service.store.Archive(ctx, userID, routeID)
 }
 
-func (service *Service) Update(ctx context.Context, userID, rideID, routeID, name, rideType string, platformAdmin bool) (SavedRoute, error) {
-	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
+const slugAttempts = 5
+
+// SetPublished toggles the public page. The slug is generated on first publish
+// and retried on the rare suffix collision.
+func (service *Service) SetPublished(ctx context.Context, userID, routeID string, published bool) (SavedRoute, error) {
+	if strings.TrimSpace(routeID) == "" {
 		return SavedRoute{}, ErrInvalidInput
 	}
-	name, rideType, err := normalizeMetadata(name, rideType)
+	route, err := service.store.Get(ctx, userID, routeID)
 	if err != nil {
 		return SavedRoute{}, err
 	}
-	existing, err := service.store.GetForRide(ctx, userID, rideID, routeID, platformAdmin)
-	if err != nil {
-		return SavedRoute{}, err
+	if !published || route.Slug != "" {
+		return service.store.SetPublished(ctx, userID, routeID, published, "")
 	}
-	var envelope RouteVariants
-	if json.Unmarshal(existing.Variants, &envelope) == nil && envelope.Version == 2 {
-		projection, err := updateMapperMetadata(envelope.MapperDocument, name, rideType)
+	for attempt := 0; attempt < slugAttempts; attempt++ {
+		candidate, err := newSlug(route.Name)
 		if err != nil {
 			return SavedRoute{}, err
 		}
-		return service.UpdateDrawn(ctx, userID, rideID, routeID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, existing.Revision, platformAdmin, projection.Variants)
+		published, err := service.store.SetPublished(ctx, userID, routeID, true, candidate)
+		if !errors.Is(err, ErrSlugTaken) {
+			return published, err
+		}
 	}
-	return service.store.Update(ctx, userID, rideID, routeID, name, rideType, platformAdmin)
+	return SavedRoute{}, ErrSlugTaken
 }
 
-func (service *Service) UploadGPX(ctx context.Context, userID, rideID, name, rideType, filename string, data []byte, platformAdmin bool) (SavedRoute, error) {
-	var err error
-	name, rideType, err = normalizeMetadata(name, rideType)
-	if err != nil {
-		return SavedRoute{}, err
-	}
-	filename = filepath.Base(filename)
-	if len(filename) > 255 {
-		return SavedRoute{}, ErrInvalidInput
-	}
-	parsed, err := parseGPX(data)
-	if err != nil {
-		return SavedRoute{}, err
-	}
-	return service.store.Create(ctx, userID, rideID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "gpx", Geometry: parsed.Geometry,
-		DistanceM: parsed.DistanceM, ElevationGainM: parsed.ElevationGain, Filename: filename,
-	}, platformAdmin)
-}
+var slugEncoding = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
 
-func (service *Service) ReplaceGPX(ctx context.Context, userID, rideID, routeID, name, rideType, filename string, data []byte, platformAdmin bool) (SavedRoute, error) {
-	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(routeID) == "" {
-		return SavedRoute{}, ErrInvalidInput
+// newSlug keeps links readable (slug of the name) with a short random suffix
+// so two routes with the same name never collide.
+func newSlug(name string) (string, error) {
+	base := slug.Make(name)
+	if base == "" {
+		base = "route"
 	}
-	name, rideType, err := normalizeMetadata(name, rideType)
-	if err != nil {
-		return SavedRoute{}, err
+	if len(base) > 60 {
+		base = strings.TrimRight(base[:60], "-")
 	}
-	filename = filepath.Base(filename)
-	if filename == "." || len(filename) > 255 {
-		return SavedRoute{}, ErrInvalidInput
+	var raw [4]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
 	}
-	parsed, err := parseGPX(data)
-	if err != nil {
-		return SavedRoute{}, err
-	}
-	return service.store.UpdateGPX(ctx, userID, rideID, routeID, SavedRoute{
-		Name: name, RideType: rideType, SourceType: "gpx", Geometry: parsed.Geometry,
-		DistanceM: parsed.DistanceM, ElevationGainM: parsed.ElevationGain, Filename: filename,
-	}, platformAdmin)
-}
-
-// AttachRoute assigns one saved route; alternatives are variants within that route.
-func (service *Service) AttachRoute(ctx context.Context, userID, rideID, dateID, routeID string, platformAdmin bool) error {
-	if strings.TrimSpace(rideID) == "" || strings.TrimSpace(dateID) == "" || strings.TrimSpace(routeID) == "" {
-		return ErrInvalidInput
-	}
-	return service.store.AttachRoute(ctx, userID, rideID, dateID, routeID, platformAdmin)
+	return base + "-" + slugEncoding.EncodeToString(raw[:])[:6], nil
 }
 
 func (service *Service) Snap(ctx context.Context, points []Point, rideType string) (SnappedRoute, error) {
@@ -275,39 +237,34 @@ func (service *Service) Snap(ctx context.Context, points []Point, rideType strin
 	return service.engine.Snap(ctx, points, rideType)
 }
 
-func (service *Service) SaveDrawn(ctx context.Context, userID, rideID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, creationKey string, platformAdmin bool, variants ...json.RawMessage) (SavedRoute, error) {
-	var err error
-	name, rideType, err = normalizeMetadata(name, rideType)
-	if err != nil || (creationKey != "" && !creationKeyPattern.MatchString(creationKey)) || !validDrawnPoints(points, waypoints) {
+func (service *Service) SaveDrawn(ctx context.Context, userID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, creationKey string, variants ...json.RawMessage) (SavedRoute, error) {
+	if creationKey != "" && !creationKeyPattern.MatchString(creationKey) {
 		return SavedRoute{}, ErrInvalidInput
 	}
-	geometry, err := encodeGeometry(points)
+	route, err := drawnRoute(name, rideType, points, waypoints, annotations, variants)
 	if err != nil {
 		return SavedRoute{}, err
 	}
-	waypointData, err := json.Marshal(waypoints)
-	if err != nil {
-		return SavedRoute{}, err
-	}
-	annotations, err = normalizeDrawnAnnotations(annotations, points)
-	if err != nil {
-		return SavedRoute{}, err
-	}
-	variantData, err := normalizeVariants(variants, name, rideType, points, waypoints, annotations)
-	if err != nil {
-		return SavedRoute{}, err
-	}
-	distance, elevation := circuitMetrics(points, annotations)
-	return service.store.Create(ctx, userID, rideID, SavedRoute{
-		CreationKey: creationKey,
-		Name:        name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
-		DistanceM: distance, ElevationGainM: elevation,
-	}, platformAdmin)
+	route.CreationKey = creationKey
+	return service.store.Create(ctx, userID, route)
 }
 
-func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, revision int64, platformAdmin bool, variants ...json.RawMessage) (SavedRoute, error) {
+func (service *Service) UpdateDrawn(ctx context.Context, userID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, revision int64, variants ...json.RawMessage) (SavedRoute, error) {
+	if strings.TrimSpace(routeID) == "" {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	route, err := drawnRoute(name, rideType, points, waypoints, annotations, variants)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	route.Revision = revision
+	return service.store.UpdateDrawn(ctx, userID, routeID, route)
+}
+
+// drawnRoute validates and measures a builder submission into a storable row.
+func drawnRoute(name, rideType string, points, waypoints []Point, annotations json.RawMessage, variants []json.RawMessage) (SavedRoute, error) {
 	name, rideType, err := normalizeMetadata(name, rideType)
-	if err != nil || strings.TrimSpace(routeID) == "" || !validDrawnPoints(points, waypoints) {
+	if err != nil || !validDrawnPoints(points, waypoints) {
 		return SavedRoute{}, ErrInvalidInput
 	}
 	geometry, err := encodeGeometry(points)
@@ -327,11 +284,10 @@ func (service *Service) UpdateDrawn(ctx context.Context, userID, rideID, routeID
 		return SavedRoute{}, err
 	}
 	distance, elevation := circuitMetrics(points, annotations)
-	return service.store.UpdateDrawn(ctx, userID, rideID, routeID, SavedRoute{
-		Revision: revision,
-		Name:     name, RideType: rideType, SourceType: "drawn", Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
+	return SavedRoute{
+		Name: name, RideType: rideType, Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
 		DistanceM: distance, ElevationGainM: elevation,
-	}, platformAdmin)
+	}, nil
 }
 
 func normalizeAnnotations(raw json.RawMessage) (json.RawMessage, error) {
