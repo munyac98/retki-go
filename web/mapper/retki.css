@@ -320,17 +320,36 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .route-map .mapboxgl-ctrl-group button + button { border-top: 1px solid #ecebe6; }
 .route-map .mapboxgl-ctrl-group button:hover:not(:disabled) { border-color: #ecebe6; background-color: #f4f6f3; }
 .route-map .mapboxgl-ctrl-group button:focus-visible { outline: 2px solid #285b4d; outline-offset: -2px; }
+/* Route tools are always visible: summary, icon commands, then a basemap menu. */
+.retki-map-tools { gap: 0; padding: 0; height: 44px; border-radius: 10px; }
+.retki-map-tools__stats { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 0 14px; height: 100%; align-items: center; border-right: 1px solid #ecebe6; font-size: 13px; color: #5d6058; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.retki-map-tools__stats strong { color: #16181a; font-weight: 600; }
+.retki-map-tools__group { display: flex; align-items: center; gap: 2px; padding: 0 4px; height: 100%; }
+.retki-map-tools__divider { width: 1px; height: 22px; margin: 0 4px; background: #ecebe6; }
+.retki-map-tools .retki-tool { display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #2c302b; }
+.retki-map-tools .retki-tool:hover:not(:disabled) { background: #f0f3ef; }
+.retki-map-tools .retki-tool:disabled { color: #b8bab3; }
+.retki-map-tools .retki-tool[aria-pressed="true"] { background: #e8f2ed; color: #285b4d; }
+.retki-map-tools .retki-tool--danger, .retki-map-tools .retki-tool--danger:hover:not(:disabled) { background: #fbe9e6; color: #b42318; }
+.retki-map-tools .retki-tool--menu { width: 44px; height: 42px; border-left: 1px solid #ecebe6; border-radius: 0 9px 9px 0; }
+.retki-map-tools .retki-tool--menu[aria-expanded="true"] { background: #e8f2ed; color: #285b4d; }
+.retki-map-tools .retki-tool--menu:hover:not(:disabled) { border-color: #ecebe6; }
+.retki-tool-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.retki-map-tools__confirm { position: absolute; top: calc(100% + 8px); right: 44px; margin: 0; padding: 6px 10px; border-radius: 8px; background: #16181a; color: #fff; font-size: 12px; white-space: nowrap; }
 @media (min-width:761px) and (not ((max-height:500px) and (pointer:coarse))) {
  .retki-editor-close { top: 20px; right: 20px; width: 44px; height: 44px; font-size: 24px; }
- .retki-map-tools { top: 20px; right: 72px; gap: 0; height: 44px; padding: 0; overflow: visible; border-radius: 10px; }
+ .retki-map-tools { top: 20px; right: 72px; }
  body:not(:has(.retki-editor-close)) .retki-map-tools { right: 20px; }
- .retki-map-tools > .retki-tool-toggle { min-height: 0; height: 42px; padding: 0 16px; border: 0; border-radius: 0; background: transparent; font-size: 13px; }
- .retki-map-tools > .retki-tool-toggle:first-of-type { border-radius: 9px 0 0 9px; }
- .retki-map-tools > .retki-tool-toggle + .retki-tool-toggle { border-left: 1px solid #ecebe6; border-radius: 0 9px 9px 0; }
- .retki-map-tools > .retki-tool-toggle:hover:not(:disabled) { border-color: #ecebe6; background: #f4f6f3; }
- .retki-map-tools > .retki-tool-toggle[aria-expanded="true"] { background: #e8f2ed; color: #285b4d; }
  /* Zoom sits under the tools with the same 20px right edge. */
  .route-map .mapboxgl-ctrl-top-right { top: 62px; right: 10px; }
+}
+@media (max-width:760px), (max-height:500px) and (pointer:coarse) {
+ .retki-map-tools { height: 44px; max-width: calc(100vw - 72px); overflow-x: auto; overflow-y: visible; scrollbar-width: none; }
+ .retki-map-tools__stats { display: none; }
+ .retki-map-tools .retki-tool { width: 36px; height: 40px; }
+ .retki-map-tools .retki-tool--menu { width: 40px; }
+ .retki-map-tools__divider { display: none; }
+ .retki-map-tools__body { position: fixed; top: calc(60px + env(safe-area-inset-top, 0px)); right: 12px; }
 }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .control-optional { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #eef1ec; color: #5d6058; font-size: 11px; font-weight: 400; vertical-align: 1px; }
