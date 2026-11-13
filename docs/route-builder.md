@@ -74,10 +74,13 @@ particular bike. Manual legs and loosely matched imports can have more gaps.
 
 ## Appearance
 
-Route appearance has three colour modes: **Solid**, **Fade** (a start colour
-blending into an end colour along the route) and **Steepness** (blue downhill,
-grey gentle, amber 3–6%, pink 6%+, matching the elevation profile). Steepness
-needs elevation data and falls back to the solid colour until it loads.
+Route appearance has three colour modes: **Solid**, **Colours** and
+**Steepness**. Colours takes 2–8 colours, with one-tap presets (Pride, Trans,
+Bi, Pan, Non-binary, Lesbian, Asexual, Sunset, Ocean), drawn as a **Blend**
+from start to finish, equal **Bands** along the route, or a **Ribbon** of
+stripes side by side across the line, like a flag (first colour on the left).
+Steepness colours the line by grade (blue downhill, grey gentle, amber 3–6%,
+pink 6%+), matching the elevation profile. It needs elevation data and falls back to the solid colour until it loads.
 
 ## Ride time, wind and weather
 
@@ -122,8 +125,10 @@ repair before export/save.
 Import GPX in the builder. Export GPX for the selected variant, including its
 circuit repetitions and available heights. Publish a saved route from the
 builder or the library to get a public page at `/r/{slug}`, where anyone can
-switch between named variants (`?variant=`) and download GPX. Unpublishing
-hides the page; publishing again restores the same link. Public pages with
+switch between named variants (`?variant=`) and download GPX. To share, save the route and choose **Share link** in the builder (or **Share**
+in your library): it makes the public page and copies the link, or opens the
+share sheet on a phone. **Stop sharing** hides the page; sharing again restores
+the same link. Public pages with
 several options show a comparison table (distance, climbing, climbing per km
 and estimated time), and **Print course** prints a clean course sheet with the
 map and elevation profile.

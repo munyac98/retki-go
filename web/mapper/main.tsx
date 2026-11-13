@@ -29,6 +29,7 @@ import {editor,root,session,flattened,saveDocument,publishRoute,signedIn,routesU
 import './upstream/styles.css';
 import './retki.css';
 import {RidePlan} from './RidePlan';
+import {ShareRoute} from './ShareRoute';
 import {StopsFinder} from './StopsFinder';
 
 let activeMap:any=null, hoverMarker:any=null, activeProfileControls:ProfileControls|null=null;
@@ -100,7 +101,6 @@ function App(){
  const [draftError,setDraftError]=useState('');
  const [saveConflict,setSaveConflict]=useState(false);
  const [publication,setPublication]=useState(session.publication);
- const [publishing,setPublishing]=useState(false);
  const [elevation,setElevation]=useState<ElevationState>(elevationState);
  useEffect(()=>{const listener=()=>setElevation(elevationState);elevationListeners.add(listener);listener();return()=>{elevationListeners.delete(listener);};},[]);
  const [message,setMessage]=useState('');const [saving,setSaving]=useState(false);const [type,changeType]=useState(currentRideType());
@@ -211,18 +211,13 @@ function App(){
    setSaveFeedback({kind:'error',title:'Route wasn’t saved',detail:(e as Error).message||'Please try again. Your edits are still here.'});
   }finally{setSaving(false);}
  }
- async function togglePublish(){
-  if(publishing)return;
-  setPublishing(true);setMessage('');
-  try{const next=await publishRoute(!publication.published);setPublication(next);setMessage(next.published?'Route published. Anyone with the link can view it.':'Route unpublished. Its public link no longer works.');}
-  catch(e){setMessage((e as Error).message||'The public page could not be updated. Try again.');}
-  finally{setPublishing(false);}
- }
  const saveIcon=saveFeedback&&<span className={`retki-save-icon retki-save-icon--${saveFeedback.kind}`} aria-hidden="true">{saveFeedback.kind==='saving'?<span className="retki-save-spinner"/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{saveFeedback.kind==='success'?<path d="m5 12 4 4L19 6"/>:<><path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></>}</svg>}</span>;
  const panelHeader=<header className="retki-editor-heading"><div><p className="eyebrow">Route builder</p><h1>{session.routeID?'Edit route':'Create route'}</h1></div>{signedIn?<a href={routesURL}>Your routes</a>:<a href={signInURL()} onClick={e=>{e.preventDefault();void signInToSave();}}>Sign in</a>}<p className="retki-editor-intro">Click the map to add stops. Drag the line to reshape it. Select a stop to edit it.</p></header>;
  const routingPreferences=<div className="routing-preferences"><label>Routing preference<select aria-label="Routing preference" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Prefer paved roads</option><option value="gravel">Mixed roads and trails</option><option value="mountain_bike">Mountain bike trails</option></select></label><p className="control-hint">Chooses roads for new or recalculated legs. Actual surfaces are detected from map data; missing tags stay unknown.</p></div>;
- const publishControls=signedIn&&session.routeID&&<div className="retki-publish"><button type="button" className="retki-publish__toggle" disabled={publishing} aria-busy={publishing} onClick={()=>void togglePublish()}>{publishing?'Updating…':publication.published?'Unpublish':'Publish'}</button>{publication.published&&publication.publicURL?<a href={publication.publicURL} target="_blank" rel="noopener">View public page</a>:<span>Private to you</span>}</div>;
- const panelActions=!signedIn?<><a className="retki-save" href={signInURL()} onClick={e=>{e.preventDefault();void signInToSave();}}>Sign in to save</a>{message?<p className="retki-save-status" role="status">{message}</p>:<p className="retki-save-status">Drawing, styling and GPX export work without an account. Your draft stays in this browser.</p>}</>:<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}{publishControls}</>;
+ const publishControls=signedIn&&(session.routeID
+  ?<ShareRoute publication={publication} publish={publishRoute} onChange={setPublication}/>
+  :<p className="retki-share__hint">Save the route to get a link you can share.</p>);
+ const panelActions=!signedIn?<><a className="retki-save" href={signInURL()} onClick={e=>{e.preventDefault();void signInToSave();}}>Sign in to save</a>{message?<p className="retki-save-status" role="status">{message}</p>:<p className="retki-save-status">Sign in to save the route and share a link. Drawing, styling and GPX export work without an account, and your draft stays in this browser.</p>}</>:<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}{publishControls}</>;
  const mapTools=<><label>Map<span className="map-theme-select"><select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
   {saveFeedback&&saveNoticeOpen&&<div className={`retki-save-notice retki-save-result--${saveFeedback.kind}`} role={saveFeedback.kind==='error'?'alert':'status'} aria-atomic="true">

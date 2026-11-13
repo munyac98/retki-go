@@ -857,12 +857,12 @@ func libraryCard(route routelib.SavedRoute) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "\">View public page</a> <button type=\"submit\" class=\"button button--secondary console-route__publish-toggle\">Unpublish</button>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "\">Open public page</a> <button type=\"submit\" class=\"button button--secondary console-route__publish-toggle\">Stop sharing</button>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<input type=\"hidden\" name=\"published\" value=\"1\"> <span class=\"console-route__private\">Private</span> <button type=\"submit\" class=\"button button--secondary console-route__publish-toggle\">Publish</button>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<input type=\"hidden\" name=\"published\" value=\"1\"> <span class=\"console-route__private\">Not shared</span> <button type=\"submit\" class=\"button button--secondary console-route__publish-toggle\">Share</button>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -12,8 +12,8 @@ const feedbackCookie = "retki_feedback"
 
 var feedbackMessages = map[string]string{
 	"route-deleted":     "Route deleted.",
-	"route-published":   "Route published. Anyone with the link can view it.",
-	"route-unpublished": "Route unpublished. Its public link no longer works.",
+	"route-published":   "Sharing on. Anyone with the link can view this route.",
+	"route-unpublished": "Sharing stopped. The old link no longer works; sharing again brings it back.",
 }
 
 // Carry only an allowlisted message code and destination, never submitted data.
