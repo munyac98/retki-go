@@ -78,7 +78,10 @@ Routing (`/api/routes/snap`) and surface checks (`/api/routes/surface`) work
 anonymously. Signed-in requests are limited per user (`routing:user`,
 `surface:user`) and anonymous ones per client IP (`routing:ip`, `surface:ip`).
 The client IP comes from `CF-Connecting-IP` only when `TRUST_PROXY_HEADERS=true`.
-Without Redis these endpoints answer 503.
+Without Redis these endpoints answer 503. Route saves, public route reads and
+GPX downloads also have shared Redis rate limits applied before full document
+work. Login emails have atomic application-wide UTC hour/day attempt budgets.
+See [the limits guide](scaling-and-cookies.md#limits-currently-enforced).
 
 ## Sync queries and retention
 

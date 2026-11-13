@@ -1,6 +1,8 @@
 # Operations
 
 Deployment and Supabase migrations are covered in [deployment](deploy.md).
+For the reasoning behind the protections and cookie inventory, see
+[scaling, spam and cookies](scaling-and-cookies.md).
 
 ## Observability for the first release
 
@@ -100,9 +102,21 @@ Restore PostgreSQL, configure its replacement URL and Redis connection, deploy
 a compatible revision, and verify the main flows before resuming traffic.
 Keep recovery credentials and the Strava encryption key in a password manager.
 
+## Email budget exhaustion
+
+`LOGIN_EMAIL_HOURLY_BUDGET` and `LOGIN_EMAIL_DAILY_BUDGET` cap login-email attempts
+across all instances in UTC clock-hour/day windows (defaults 100/500). Rejections
+record `retki.rate_limit.denials` with scope `login:budget` and show users a
+retry time. Check actual email-provider usage before increasing a cap; failed
+sends still consume their reservation. Never clear Redis merely to bypass the
+budget: it also resets abuse limits. These caps do not replace provider billing
+controls. Redis outages pause protected actions and should trigger readiness alerts.
+
 ## Remaining launch decisions
 
 - Choose the Redis service and configure actual monitor/notification accounts.
+- Verify proxy/client-IP handling and edge protection; finish the storage/consent
+  review described in [the guide](scaling-and-cookies.md).
 - Verify backup restore, real email delivery and real Strava OAuth/import recovery.
 - Decide account deletion and provider-derived data retention/publication rules;
   deleting a route or disconnecting Strava does not erase the entire account.

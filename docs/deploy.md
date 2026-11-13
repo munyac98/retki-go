@@ -46,6 +46,13 @@ using the root `Dockerfile`. Start with one 512 MB instance and manual deploymen
 | HTTP port | `3001` |
 | HTTP health-check path | `/api/ready` |
 
+For a custom domain, configure **Networking → Advanced networking and security**:
+keep **Edge caching off** for the Strava SSE progress connection, and review/enable
+**Enhanced threat protection** while testing normal app requests. DigitalOcean's
+current SSE guidance requires disabling edge caching. These switches do not
+replace our application rate limits.
+[Edge settings reference](https://docs.digitalocean.com/products/app-platform/how-to/configure-edge-settings/).
+
 App Platform handles HTTPS. The image contains the web app and migration binary;
 Node is only needed to rebuild committed map assets during development.
 Readiness checks PostgreSQL and Redis; `/api/health` only checks the web process.
@@ -65,6 +72,7 @@ or build arguments.
 | `DATABASE_MAX_CONNS` / `DATABASE_MIN_CONNS` | `3` / `0` |
 | `REDIS_URL` | Your Redis-compatible provider's `rediss://` URI |
 | `RESEND_API_KEY` | Login-email API key |
+| `LOGIN_EMAIL_HOURLY_BUDGET` / `LOGIN_EMAIL_DAILY_BUDGET` | `100` / `500` shared UTC send-attempt caps |
 | `EMAIL_FROM` | Sender on your verified email domain |
 | `MAPBOX_PUBLIC_TOKEN` | Public token restricted to the app's allowed origins |
 | `BROUTER_URL` | Routing endpoint approved for your production usage |
@@ -146,3 +154,8 @@ Production serves canonical links, `/robots.txt` and a homepage-only
 `/sitemap.xml`; it does not enumerate users' shared routes. Submit the sitemap in
 Google Search Console after deployment. Account pages and nonproduction
 deployments send `noindex`.
+
+For a plain-language explanation of limits, scaling and browser storage, read
+[scaling, spam and cookies](scaling-and-cookies.md). Proxy/IP verification, bot
+challenges, account storage allowances and the consent/privacy review remain
+launch tasks; do not treat the code-side limits as a completed abuse audit.

@@ -26,7 +26,7 @@ for an eligible Mapbox account. See `.env.example` for configuration.
 
 ```sh
 make test           # Go tests with race detection
-make test-db        # Tests against the separate retki_test database
+make test-db        # PostgreSQL and Redis integration tests
 make generate       # After changing .templ files
 make migrate-status # Check local schema migrations
 ```
@@ -56,3 +56,4 @@ and restart Go. `docker compose down -v` deletes local data.
 - [Strava setup, jobs and troubleshooting](docs/strava.md)
 - [Database queries and limits](docs/database-performance.md)
 - [Monitoring, releases and recovery](docs/operations.md)
+- [Scaling, spam controls and cookies explained](docs/scaling-and-cookies.md)
