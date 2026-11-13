@@ -214,3 +214,36 @@ func TestAmenityScopesQueryOnlyTheirSource(t *testing.T) {
 		t.Fatalf("bad scope error = %v", err)
 	}
 }
+
+func TestAmenityKindsAreWaterCafesAndFood(t *testing.T) {
+	cases := map[string]map[string]string{
+		"water": {"amenity": "drinking_water"},
+		"cafe":  {"shop": "bakery"},
+		"food":  {"amenity": "fast_food"},
+		"":      {"shop": "convenience"},
+	}
+	for want, tags := range cases {
+		if got := amenityKind(tags); got != want {
+			t.Errorf("amenityKind(%v) = %q, want %q", tags, got, want)
+		}
+	}
+	if amenityKind(map[string]string{"amenity": "fuel"}) != "" || amenityKind(map[string]string{"amenity": "restaurant"}) != "food" {
+		t.Error("fuel should be dropped and restaurants counted as food")
+	}
+}
+
+func TestSelectedStopQueriesExcludeUnrequestedKinds(t *testing.T) {
+	points := []Point{{Latitude: 60, Longitude: 24}, {Latitude: 60.01, Longitude: 24.01}}
+	for _, tc := range []struct {
+		kind         overpassKinds
+		want, absent string
+	}{
+		{overpassCafe, `"cafe"`, `"restaurant"`},
+		{overpassFood, `"restaurant"`, `"cafe"`},
+	} {
+		query := overpassQuery(points, tc.kind)
+		if !strings.Contains(query, tc.want) || strings.Contains(query, tc.absent) || strings.Contains(query, "drinking_water") {
+			t.Fatalf("selected stop query includes the wrong categories: %s", query)
+		}
+	}
+}

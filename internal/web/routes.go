@@ -403,9 +403,11 @@ func (handlers authHandlers) publishRouteAPI(response http.ResponseWriter, reque
 	}
 }
 
-var amenityPolicy = ratelimit.Policy{Rate: 6, Burst: 2, Period: time.Minute}
+// A stop search is two requests (places and water), and adding a stop refreshes
+// it, so the burst allows a search plus a couple of quick detours.
+var amenityPolicy = ratelimit.Policy{Rate: 20, Burst: 8, Period: time.Minute}
 
-// findAmenities lists water, cafés and shops along a route. It's an explicit
+// findAmenities lists the requested stops along a route. It's an explicit
 // action in the builder, rate-limited like surface checks.
 func (handlers authHandlers) findAmenities(response http.ResponseWriter, request *http.Request) {
 	response.Header().Set("Cache-Control", "no-store")

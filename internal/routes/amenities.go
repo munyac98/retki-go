@@ -17,7 +17,7 @@ import (
 
 // Amenity is a place to refill or eat near a route.
 type Amenity struct {
-	Kind           string  `json:"kind"` // water, cafe or shop
+	Kind           string  `json:"kind"` // water, cafe or food
 	Name           string  `json:"name,omitempty"`
 	Latitude       float64 `json:"latitude"`
 	Longitude      float64 `json:"longitude"`
@@ -56,14 +56,14 @@ const (
 // mapboxCategories maps Mapbox Search categories to stop kinds. Mapbox has
 // no drinking-water category, so water always comes from OpenStreetMap.
 var mapboxCategories = map[string]string{
-	"cafe":              "cafe",
-	"bakery":            "cafe",
-	"convenience_store": "shop",
-	"gas_station":       "shop",
+	"cafe":       "cafe",
+	"bakery":     "cafe",
+	"restaurant": "food",
+	"fast_food":  "food",
 }
 
-// AmenityFinder looks up water, cafés and shops along a route. Cafés and
-// shops come from Mapbox Search when a token is configured (fast and
+// AmenityFinder looks up water, cafés and food along a route. Cafés and
+// food come from Mapbox Search when a token is configured (fast and
 // reliable); water, and everything when Mapbox isn't configured, comes from
 // OpenStreetMap through Overpass. Requests run server-side so riders' IPs
 // aren't shared.
@@ -95,7 +95,7 @@ func NewAmenityFinder(endpoints string, client *http.Client) *AmenityFinder {
 	return finder
 }
 
-// WithMapbox uses Mapbox Search Box category search for cafés and shops.
+// WithMapbox uses Mapbox Search Box category search for cafés and food.
 func (finder *AmenityFinder) WithMapbox(endpoint, token string) *AmenityFinder {
 	finder.mapboxEndpoint = strings.TrimRight(endpoint, "/")
 	finder.mapboxToken = token
@@ -117,11 +117,13 @@ const (
 	AmenityScopeAll    AmenityScope = ""
 	AmenityScopeWater  AmenityScope = "water"
 	AmenityScopePlaces AmenityScope = "places"
+	AmenityScopeCafe   AmenityScope = "cafe"
+	AmenityScopeFood   AmenityScope = "food"
 )
 
 // Find returns stops near the route, ordered by how far along the route they are.
 func (finder *AmenityFinder) Find(ctx context.Context, points []Point, scope AmenityScope) (AmenityResult, error) {
-	if scope != AmenityScopeAll && scope != AmenityScopeWater && scope != AmenityScopePlaces {
+	if scope != AmenityScopeAll && scope != AmenityScopeWater && scope != AmenityScopePlaces && scope != AmenityScopeCafe && scope != AmenityScopeFood {
 		return AmenityResult{}, ErrInvalidInput
 	}
 	if len(points) < 2 || len(points) > 50000 {
@@ -146,6 +148,22 @@ func (finder *AmenityFinder) Find(ctx context.Context, points []Point, scope Ame
 		cancel()
 		if err != nil {
 			return AmenityResult{Amenities: []Amenity{}, WaterUnavailable: true}, nil
+		}
+		candidates = found
+	case scope == AmenityScopeCafe || scope == AmenityScopeFood:
+		var found []amenityCandidate
+		var err error
+		if finder.mapboxToken != "" {
+			found, err = finder.mapboxPlaces(ctx, points, string(scope))
+		} else {
+			kind := overpassCafe
+			if scope == AmenityScopeFood {
+				kind = overpassFood
+			}
+			found, err = finder.overpass(ctx, points, kind)
+		}
+		if err != nil {
+			return AmenityResult{Amenities: []Amenity{}, PlacesUnavailable: true}, nil
 		}
 		candidates = found
 	case scope == AmenityScopePlaces:
@@ -225,7 +243,7 @@ type overpassResponse struct {
 	} `json:"elements"`
 }
 
-// places finds cafés and shops: Mapbox when configured, otherwise OpenStreetMap.
+// places finds cafés and food: Mapbox when configured, otherwise OpenStreetMap.
 func (finder *AmenityFinder) places(ctx context.Context, points []Point) ([]amenityCandidate, error) {
 	if finder.mapboxToken != "" {
 		return finder.mapboxPlaces(ctx, points)
@@ -239,6 +257,8 @@ const (
 	overpassAll overpassKinds = iota
 	overpassWater
 	overpassPlaces
+	overpassCafe
+	overpassFood
 )
 
 // overpass queries OpenStreetMap, trying each endpoint in turn.
@@ -314,14 +334,17 @@ type mapboxCategoryResponse struct {
 // mapboxPlaces searches each category along the route, in chunks so long
 // routes stay within Mapbox's route and result limits. It succeeds when any
 // request does; a request that fails only leaves a gap.
-func (finder *AmenityFinder) mapboxPlaces(ctx context.Context, points []Point) ([]amenityCandidate, error) {
+func (finder *AmenityFinder) mapboxPlaces(ctx context.Context, points []Point, kinds ...string) ([]amenityCandidate, error) {
 	type job struct {
 		category, route string
 	}
 	var jobs []job
 	for _, chunk := range routeChunks(points, mapboxChunkMeters) {
 		route := encodePolyline6(resample(chunk, mapboxChunkPoints))
-		for category := range mapboxCategories {
+		for category, kind := range mapboxCategories {
+			if len(kinds) > 0 && kind != kinds[0] {
+				continue
+			}
 			jobs = append(jobs, job{category, route})
 		}
 	}
@@ -425,8 +448,8 @@ func amenityKind(tags map[string]string) string {
 		return "water"
 	case tags["amenity"] == "cafe", tags["shop"] == "bakery":
 		return "cafe"
-	case tags["shop"] == "convenience", tags["shop"] == "supermarket", tags["amenity"] == "fuel" && tags["shop"] != "no":
-		return "shop"
+	case tags["amenity"] == "restaurant", tags["amenity"] == "fast_food":
+		return "food"
 	}
 	return ""
 }
@@ -441,13 +464,20 @@ func overpassQuery(points []Point, kinds overpassKinds) string {
 	}
 	around := fmt.Sprintf("(around:%d,%s)", amenitySearchRadiusM, line.String())
 	water := []string{`["amenity"="drinking_water"]`, `["amenity"="water_point"]`, `["amenity"="fountain"]["drinking_water"="yes"]`}
-	places := []string{`["amenity"="cafe"]`, `["shop"="bakery"]`, `["shop"="convenience"]`, `["shop"="supermarket"]`, `["amenity"="fuel"]`}
+	places := []string{`["amenity"="cafe"]`, `["shop"="bakery"]`, `["amenity"="restaurant"]`, `["amenity"="fast_food"]`}
 	var filters []string
-	if kinds != overpassPlaces {
+	if kinds == overpassAll || kinds == overpassWater {
 		filters = append(filters, water...)
 	}
 	if kinds != overpassWater {
-		filters = append(filters, places...)
+		switch kinds {
+		case overpassCafe:
+			filters = append(filters, places[:2]...)
+		case overpassFood:
+			filters = append(filters, places[2:]...)
+		default:
+			filters = append(filters, places...)
+		}
 	}
 	var query strings.Builder
 	query.WriteString("[out:json][timeout:20];(")
