@@ -4,6 +4,8 @@ import { pointToSegmentDistance } from './renderer-math';
 export function builtInDirectionIcons(): readonly MapGlDirectionIcon[] {
     return [
         directionIcon("chevron", [[17, 16], [22, 16], [30, 24], [22, 32], [17, 32], [25, 24]]),
+        // Default: a thicker chevron that stays legible with a dark halo on any route colour.
+        directionIcon("bold", [[13, 12], [22, 12], [34, 24], [22, 36], [13, 36], [25, 24]]),
         directionIcon("arrow", [[14, 22], [24, 22], [24, 17], [32, 24], [24, 31], [24, 26], [14, 26]]),
         directionIcon("triangle", [[18, 17], [28, 24], [18, 31]]),
     ];

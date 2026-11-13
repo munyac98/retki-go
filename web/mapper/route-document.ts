@@ -30,7 +30,7 @@ const toCoordinate = (p:GeometryPoint) => isPoint(p)?coordinate(p.lng,p.lat):coo
 export const point = (c:Coordinate,elevation?:number):SavedPoint => ({lng:c.longitude,lat:c.latitude,...(Number.isFinite(elevation)?{elevation}:{})});
 function styleFromAnnotations(a:SavedAnnotations|null|undefined):RouteLineStyle {
     const style = a?.appearance || {};
-    return { color: style.color || '#285b4d', width: style.width || 6, direction: { enabled: style.directionIcon !== 'none', icon: style.directionIcon || 'chevron', size: .95, spacing: 160 },
+    return { color: style.color || '#285b4d', width: style.width || 6, direction: { enabled: style.directionIcon !== 'none', ...(style.directionIcon && style.directionIcon !== 'chevron' && style.directionIcon !== 'none' ? { icon: style.directionIcon } : {}) },
         ...(style.pattern === 'dashed' ? { dash: [2, 2] } : style.pattern === 'dotted' ? { dash: [.25, 1.5] } : {}),
     };
 }
@@ -87,7 +87,7 @@ export function fromGeometry(source:SavedRoute, documentID: string): RouteDocume
 }
 export function documentFromSavedRoute(initial:SavedRoute|null|undefined, documentID = initial?.ID || "new"): RouteDocument {
     if (initial?.Variants?.mapperDocument)
-        return hydrateRouteDocument(initial.Variants.mapperDocument);
+        return withCurrentArrowDefaults(hydrateRouteDocument(initial.Variants.mapperDocument));
     return fromGeometry(initial || {}, documentID);
 }
 
@@ -110,4 +110,24 @@ export function hydrateRouteDocument(document:RouteDocument):RouteDocument {
   segments:routeVariantSegments(active,document.variantNetwork),sections:active.sections||[],markers:active.markers||[],
   style:{...active.style,color:active.style?.color??active.color??document.style.color??'#285b4d'},
  };
+}
+
+/**
+ * Routes saved before the bolder arrows stored the old defaults explicitly
+ * (chevron, size 0.95, spacing 160). Treat exactly that trio as "unset" so
+ * those routes get the current, more visible arrows; anything a person
+ * customised is left alone.
+ */
+export function withCurrentArrowDefaults(document: RouteDocument): RouteDocument {
+    const legacy = (direction: RouteLineStyle['direction']) =>
+        direction?.icon === 'chevron' && direction.size === 0.95 && direction.spacing === 160;
+    const strip = (style: RouteLineStyle): RouteLineStyle => {
+        if (!legacy(style.direction)) return style;
+        const { icon: _icon, size: _size, spacing: _spacing, ...direction } = style.direction!;
+        return { ...style, direction };
+    };
+    const style = strip(document.style);
+    const variants = document.variants?.map(variant => variant.style && legacy(variant.style.direction) ? { ...variant, style: strip(variant.style) } : variant);
+    if (style === document.style && variants?.every((variant, index) => variant === document.variants![index]) !== false) return document;
+    return { ...document, style, ...(variants ? { variants } : {}) } as RouteDocument;
 }

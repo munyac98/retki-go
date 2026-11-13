@@ -216,6 +216,9 @@ export function installRouteLayers({ map, document, options, defaultTextFont, al
             "icon-rotation-alignment": "map",
             "icon-size": 0.95,
             "icon-padding": 2,
+            // Direction matters more than a street label; never drop arrows on collision.
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true,
         },
         paint: {
             "icon-color": "#ffffff",

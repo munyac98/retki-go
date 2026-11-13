@@ -859,22 +859,26 @@ class MapGlRendererSession implements RouteRendererSession {
       "visibility",
       direction?.enabled === false ? "none" : "visible",
     );
-    const requestedIcon = directionIconId(direction?.icon ?? "chevron");
+    const requestedIcon = directionIconId(direction?.icon ?? "bold");
     this.map.setLayoutProperty(
       ROUTE_ARROW_LAYER_ID,
       "icon-image",
-      this.map.hasImage(requestedIcon) ? requestedIcon : directionIconId("chevron"),
+      this.map.hasImage(requestedIcon) ? requestedIcon : directionIconId("bold"),
     );
     this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-color", direction?.color ?? "#ffffff");
     this.map.setPaintProperty(
       ROUTE_ARROW_LAYER_ID,
       "icon-halo-color",
-      direction?.haloColor ?? "rgba(0,0,0,0)",
+      // A dark outline keeps white arrows visible on light basemaps and multi-colour routes.
+      direction?.haloColor ?? "rgba(15,23,42,0.85)",
     );
-    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-halo-width", direction?.haloWidth ?? 0);
+    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-halo-width", direction?.haloWidth ?? 1.6);
     this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-opacity", direction?.opacity ?? 1);
-    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "icon-size", direction?.size ?? 0.95);
-    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "symbol-spacing", direction?.spacing ?? 160);
+    // Arrows grow with zoom and with wide lines (ribbons) unless a size is saved.
+    const arrowScale = Math.min(1.4, Math.max(1, lineWidth / 6));
+    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "icon-size", direction?.size
+      ?? ["interpolate", ["linear"], ["zoom"], 10, 1.1 * arrowScale, 14, 1.5 * arrowScale, 17, 1.9 * arrowScale]);
+    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "symbol-spacing", direction?.spacing ?? 130);
   }
 
   private emit(event: Parameters<RouteRendererListener>[0]): void {
