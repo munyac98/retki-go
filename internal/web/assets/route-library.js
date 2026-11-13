@@ -2,6 +2,21 @@
 (() => {
  const form = document.getElementById('route-library-search');
  if (!form) return;
+ // Keep the last view in this tab when the builder or sidebar links to /routes.
+ // Explicit query parameters, including browser-history entries, always win.
+ const viewKey = 'retki:route-library-view';
+ function rememberView(url) {
+  try { sessionStorage.setItem(viewKey, url.pathname + url.search); } catch { /* Filters still work when storage is unavailable. */ }
+ }
+ const initialURL = new URL(location.href);
+ if (!initialURL.search) {
+  let previous;
+  try { previous = sessionStorage.getItem(viewKey); } catch { /* Use the current URL. */ }
+  if (previous?.startsWith(`${initialURL.pathname}?`)) {
+   location.replace(new URL(previous, initialURL.origin).href);
+   return;
+  }
+ }
  const search = form.elements.q;
  const error = document.querySelector('[data-route-update-error]');
  const initialError = document.querySelector('[data-route-initial-error]');
@@ -32,6 +47,7 @@
  let results = document.querySelector('[data-route-results]');
  let request, timer, composing = false;
  let renderedURL = initialError ? '' : location.href;
+ if (!initialError) rememberView(initialURL);
  form.dataset.enhanced = 'true';
 
  function updateFilterCount() {
@@ -61,7 +77,7 @@
  async function load(url, push = true) {
   cancel();
   error.hidden = true;
-  if (url.href === renderedURL) { busy(false); return; }
+  if (url.href === renderedURL) { rememberView(url); busy(false); return; }
   const active = new AbortController();
   request = active;
   busy(true);
@@ -86,6 +102,7 @@
    renderedURL = url.href;
    if (initialError) initialError.hidden = true;
    if (push) history.pushState(null, '', url);
+   rememberView(url);
    if (paginationHadFocus) {
     const heading = results.querySelector('[data-route-count]');
     heading.tabIndex = -1;
@@ -129,6 +146,7 @@
   if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (link.hasAttribute('data-route-reset')) {
+   rememberView(new URL(location.pathname, location.origin));
    for (const name of ['q', 'activity', 'min_km', 'max_km', 'sort']) form.elements[name].value = name === 'sort' ? 'recent' : '';
    syncDistance();
    updateFilterCount();
