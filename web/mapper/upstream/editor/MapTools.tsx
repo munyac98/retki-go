@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import type {RouteDocument, RouteEditor} from "@the-mapper/engine";
+import {useRoutingPending} from "../../routing-activity";
 
 type Props = Readonly<{
   route: RouteDocument;
@@ -48,6 +49,7 @@ export function MapTools({route, editor, distanceKm, climbingM, pointsVisible,
   const [confirmingClear, setConfirmingClear] = useState(false);
   const geometryLocked = !!route.geometryLocked;
   const hasRoute = route.segments.length > 0;
+  const routing = useRoutingPending();
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -92,7 +94,11 @@ export function MapTools({route, editor, distanceKm, climbingM, pointsVisible,
 
   return (
     <div ref={toolbar} className="retki-map-tools" aria-label="Map tools" data-expanded={settingsOpen}>
-      {hasRoute && (
+      {routing ? (
+        <p className="retki-map-tools__stats retki-map-tools__stats--routing" role="status">
+          <span className="retki-routing-spinner" aria-hidden="true" />Routing…
+        </p>
+      ) : hasRoute && (
         <p className="retki-map-tools__stats" aria-label="Route summary">
           <strong>{distanceKm.toFixed(1)} km</strong>
           {climbingM != null && <span>↑ {Math.round(climbingM)} m</span>}

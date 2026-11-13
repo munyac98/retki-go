@@ -416,3 +416,10 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .stops-finder__pending::before { content: ""; width: 12px; height: 12px; border: 2px solid #c9d6cf; border-top-color: #285b4d; border-radius: 50%; animation: retki-saving 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .stops-finder__pending::before { animation: none; } }
 .stops-finder__summary:empty { display: none; }
+.retki-map-tools__stats--routing { gap: 8px; color: #285b4d; font-weight: 600; }
+.retki-routing-spinner { width: 14px; height: 14px; flex: none; border: 2px solid #c9d6cf; border-top-color: #285b4d; border-radius: 50%; animation: retki-saving 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .retki-routing-spinner { animation: none; } }
+/* Mobile: the toolbar fits exactly, so routing shows as a pill just below it. */
+@media (max-width:760px), (max-height:500px) and (pointer:coarse) {
+ .retki-map-tools__stats--routing { position: fixed; z-index: 8; top: calc(58px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; height: 32px; padding: 0 12px; border: 1px solid #dddcd5; border-radius: 999px; background: #fff; box-shadow: 0 4px 12px #0002; }
+}
