@@ -45,11 +45,10 @@ Use tests appropriate to the change. Rebuild the Go app after asset changes;
 assets are embedded in the binary. Do not edit generated files directly.
 See [architecture](architecture.md) for module boundaries and saved-map contracts.
 
-The pre-release schema is consolidated in `00032_initial_schema.sql`; version 32
-also upgrades existing local databases without clearing them. Add subsequent
-numbered SQL files under `internal/migrations`. Keep migrations backward
-compatible while the previous app runs, and separate destructive cleanup from
-behavior changes. Use concurrent index creation where needed on populated tables.
+Fresh databases start with `00001_initial_schema.sql`. Migration 33 upgrades legacy
+ride databases to the route library, preserving route IDs, owners and content.
+Add subsequent numbered SQL files under `internal/migrations`. Keep migrations
+backward compatible and separate destructive cleanup from behavior changes.
 A failed deployment can have applied earlier migrations; app rollback does not
 reverse them. See [database performance](database-performance.md).
 
@@ -64,9 +63,6 @@ reverse them. See [database performance](database-performance.md).
 For product controls, use [the route-builder guide](route-builder.md).
 For hosting, use [deployment](deploy.md) and [operations](operations.md).
 
-If `make dev` reports `relation "routes" does not exist`, your local database
-predates the routes-only baseline (goose version 32 or higher), so it never
-applies `00001`. Recreate it with
-`docker compose exec postgres sh -c 'dropdb -U postgres --force retki && createdb -U postgres retki'`
-(and the same for `retki_test`), then run `make dev` again. This deletes the
-local data in that database.
+If the route library reports that routes could not be loaded, run `make migrate`
+and restart the app. Migration 33 bridges the old `saved_routes` schema to `routes`
+without resetting your database or deleting your saved routes.
