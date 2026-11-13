@@ -1,4 +1,5 @@
 import {analyzeElevation} from '../web/mapper/visuals/elevation-analysis';
+import {publicRouteDocument} from '../web/mapper/public-route-style';
 import assert from 'node:assert/strict';
 import {coordinate, createRouteDocument, RouteEditor} from '../web/mapper/upstream/packages/engine/src/index';
 
@@ -28,6 +29,17 @@ assert.deepEqual(editor.document, afterFirst);
 editor.redo();
 assert.deepEqual(editor.document, afterSecond);
 console.log('PASS: multiple café additions undo and redo independently after routing enrichment.');
+
+// Public presentation must not change the saved route or re-enable hidden arrows.
+
+const saved = {...original, style: {...original.style, direction: {enabled: false, icon: 'bold', size: 2}}};
+const display = publicRouteDocument(saved);
+assert.equal(display.geometryLocked, true);
+assert.equal(display.style.direction?.enabled, false);
+assert.equal(display.style.direction?.icon, 'chevron');
+assert.equal(saved.style.direction.size, 2);
+assert.equal(saved.style.direction.icon, 'bold');
+console.log('PASS: public arrow styling preserves saved data and hidden-arrow preference.');
 
 // Climb filtering uses average grade, not a short steep point within a gentle hill.
 const hill = (grade: number) => Array.from({length: 17}, (_, i) => ({lng: i * 100 / 111195, lat: 0, elevation: 100 + i * grade}));

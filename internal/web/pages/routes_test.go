@@ -69,3 +69,21 @@ func TestLibraryLoadFailureDoesNotClaimThereAreNoRoutes(t *testing.T) {
 		t.Fatal("missing load error")
 	}
 }
+
+func TestPublicRouteIsFocusedOnTheMapWithoutPrintOrSiteChrome(t *testing.T) {
+	var body bytes.Buffer
+	view := PublicRouteView{Route: routelib.SavedRoute{Name: "Guelphy", Slug: "guelphy-zpnk3p", RideType: "road"}, MapboxToken: "pk.test"}
+	if err := PublicRoutePage(view).Render(context.Background(), &body); err != nil {
+		t.Fatal(err)
+	}
+	for _, unwanted := range []string{`class="site-header"`, `class="site-footer"`, `data-print`, `public-route-print-map`, `Print course`} {
+		if strings.Contains(body.String(), unwanted) {
+			t.Errorf("public route contains removed UI: %s", unwanted)
+		}
+	}
+	for _, required := range []string{`id="public-route-map"`, `data-public-route-name`, `data-public-route-summary`, `data-public-gpx`, `data-share`, `og:title`} {
+		if !strings.Contains(body.String(), required) {
+			t.Errorf("public route missing %s", required)
+		}
+	}
+}

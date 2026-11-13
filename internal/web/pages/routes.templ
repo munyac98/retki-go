@@ -282,13 +282,18 @@ func publicRouteDescription(route routelib.SavedRoute) string {
 }
 
 templ PublicRoutePage(view PublicRouteView) {
-	@publicPage(view.Route.Name, publicRouteDescription(view.Route)) {
-		<header class="ride-head">
-			<div>
-				<p class="eyebrow">{ rideTypeLabel(view.Route.RideType) } route</p>
-				<h1>{ view.Route.Name }</h1>
-			</div>
-		</header>
+	@publicRouteShell(view.Route.Name, publicRouteDescription(view.Route)) {
+        <div class="public-route-topbar">
+         <div class="public-route-identity">
+          <p class="eyebrow">{ rideTypeLabel(view.Route.RideType) } route</p>
+          <h1 data-public-route-name>{ view.Route.Name }</h1>
+          <p data-public-route-summary>{ routeSummary(view.Route) }</p>
+         </div>
+         <div class="public-route-actions">
+          <button class="button button--secondary" type="button" data-share>Share</button>
+          <a class="button" data-public-gpx href={ templ.SafeURL("/r/" + view.Route.Slug + ".gpx?variant=" + view.Route.VariantID) }>Download GPX</a>
+         </div>
+        </div>
 		<section id="route" class="management-panel ride-route" aria-label="Route">
 			if len(view.Route.VariantOptions()) > 1 {
 				<nav class="public-route-options" aria-label="Route variants">
@@ -303,7 +308,6 @@ templ PublicRoutePage(view PublicRouteView) {
 					<aside id="public-route-legend" class="public-route-legend" aria-label="Route legend" hidden></aside>
 					<section id="public-route-details" class="public-route-details" aria-label="Route climbs and sections" hidden></section>
 				</div>
-				<img id="public-route-print-map" class="print-only public-route-print-map" alt={ "Map of " + view.Route.Name }/>
 				<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
 				<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
 				@templ.JSONScript("public-route", view.Route)
@@ -311,15 +315,11 @@ templ PublicRoutePage(view PublicRouteView) {
 			} else {
 				<p class="ride-route__empty">The route map is unavailable right now. You can still download the GPX file.</p>
 			}
-			<p class="ride-route__foot"><strong data-public-route-name>{ view.Route.Name }</strong> <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
-			<div class="ride-ticket__actions">
-				<a class="button" data-public-gpx href={ templ.SafeURL("/r/" + view.Route.Slug + ".gpx?variant=" + view.Route.VariantID) }>Download GPX</a>
-				<button class="button button--secondary" type="button" data-share>Share</button>
-				<button class="button button--secondary" type="button" data-print>Print course</button>
-			</div>
+
 		</section>
-		@variantComparison(view.Route)
-		<p class="print-only print-source">{ "Course map: /r/" + view.Route.Slug }</p>
+        if len(view.Route.VariantOptions()) > 1 {
+         <details class="public-route-comparison"><summary>Compare route options</summary>@variantComparison(view.Route)</details>
+        }
 		<script src={ asset("/assets/public-route.js") } defer></script>
 		if view.MapboxToken != "" {
 			<link href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css" rel="stylesheet"/>

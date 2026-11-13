@@ -56,7 +56,7 @@ types, colors and boundaries. Selecting a section highlights its range. Types
 in use cannot be deleted. Sections are rider annotations, not terrain evidence.
 
 Climbs and descents can be listed or highlighted on the map. They require at
-least 1 km and 3% average grade. Maximum grade is an estimate over 100 m.
+least 1 km and 5% average grade for climbs (3% for descents). Maximum grade is an estimate over 100 m.
 Select an item to frame it; closing inspection returns to the route. Grade mode
 colors the profile by slope. Estimates depend on elevation quality.
 
@@ -96,18 +96,15 @@ hourly forecast for when you would reach each one (Open-Meteo, up to 15 days
 ahead) and shows headwind, crosswind and tailwind along the route, with
 temperature, gusts and rain chance. Set `WEATHER_URL=` to turn it off.
 
-## Water and food
+## Find stops
 
-**Find stops along the route** lists cafés, bakeries, convenience stores and fuel
-stations (Mapbox Search, within a short detour of the route) and drinking water
-(OpenStreetMap via Overpass, within 150 m), with the distance along the route,
-how far off it each one is, and the longest stretch without water. The two are
-fetched separately: places usually appear within a second, and water fills in
-when OpenStreetMap answers. Public Overpass instances are often busy, so water
-has a 10-second budget and shows a note if it can't be checked; point
-`OVERPASS_URL` at a dedicated instance for production. Without a Mapbox token,
-everything comes from OpenStreetMap. Results are view-only map markers and are
-not saved.
+Choose **Cafés & bakeries**, **Restaurants & food**, or both, then search along
+the route. Only selected categories are requested; water taps are not checked.
+Results show distance along the route and distance off it. Click a result to
+see it on the map, or **Add** to insert it as a routed waypoint. After routing,
+the builder shows the added distance and offers Undo while that edit is current.
+Places come from Mapbox Search, with OpenStreetMap as the fallback when no
+Mapbox token is configured. Searches are explicit and can be refreshed.
 
 ## Laps for crits and loops
 
@@ -136,10 +133,9 @@ builder or the library to get a public page at `/r/{slug}`, where anyone can
 switch between named variants (`?variant=`) and download GPX. To share, save the route and choose **Share link** in the builder (or **Share**
 in your library): it makes the public page and copies the link, or opens the
 share sheet on a phone. **Stop sharing** hides the page; sharing again restores
-the same link. Public pages with
-several options show a comparison table (distance, climbing, climbing per km
-and estimated time), and **Print course** prints a clean course sheet with the
-map and elevation profile.
+the same link. Public pages focus on the map and elevation profile, with a compact
+route summary, sharing and GPX download. Multiple options can be compared in an
+expandable table showing distance, climbing and estimated time.
 
 New-route recovery is explicit. Existing-route drafts can recover when their
 saved baseline matches; a stale draft requires a copy. If another device/tab

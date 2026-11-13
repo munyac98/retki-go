@@ -115,6 +115,24 @@ templ publicPage(title, description string) {
 	</html>
 }
 
+// publicRouteShell keeps shared route pages focused on the route itself.
+templ publicRouteShell(title, description string) {
+ <!DOCTYPE html>
+ <html lang="en">
+  <head>
+   <meta charset="utf-8"/>
+   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+   @shareMeta(title, description)
+   <title>{ title } · Retki</title>
+   <link rel="stylesheet" href={ asset("/assets/app.css") }/>
+  </head>
+  <body class="public-body public-route-body">
+   <a class="skip-link" href="#main">Skip to route</a>
+   <main id="main" class="public-route-shell">{ children... }</main>
+  </body>
+ </html>
+}
+
 // shareMeta describes a page for search results and for link previews in chat apps.
 templ shareMeta(title, description string) {
 	if description != "" {

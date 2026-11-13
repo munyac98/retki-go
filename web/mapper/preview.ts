@@ -1,3 +1,5 @@
+import {ROUTE_ARROW_LAYER_ID} from './upstream/packages/map-gl/src/layer-ids';
+import {publicRouteDocument} from './public-route-style';
 import {circuitVisuals} from './circuit-visuals';
 import {createRangeHighlight} from './range-highlight';
 import {bindVariantTabs} from "./variant-tabs";
@@ -34,7 +36,7 @@ if (container && payload) {
         const selected = route.VariantID || raw.variants?.[0]?.id;
         if (selected && raw.variants?.some(v => v.id === selected))
             editor.execute({ type: 'variant.select', variantId: selected }, { history: 'ignore' });
-        let doc = { ...editor.document, geometryLocked: true };
+        let doc = publicRouteDocument(editor.document);
         const contributions = new MapGlContributionRegistry();
         let map: any = null, hover: any = null, popup: any = null;
         let rangeHighlight:ReturnType<typeof createRangeHighlight>|undefined;
@@ -61,7 +63,7 @@ if (container && payload) {
                 if (!segments || request.signal.aborted || doc !== original)
                     return;
                 editor.execute({ type: 'segments.replace', segments }, { history: 'ignore' });
-                doc = { ...editor.document, geometryLocked: true };
+                doc = publicRouteDocument(editor.document);
                 elevationSegments = doc.segments;
                 session.setDocument(doc);
                 renderProfile();
@@ -79,6 +81,9 @@ if (container && payload) {
         };
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
+                // Sparse direction cues should yield to one another on tight loops.
+                map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, 'icon-allow-overlap', false);
+                map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, 'icon-ignore-placement', false);
                 rangeHighlight=createRangeHighlight(map,'retki-public-range');
                 const circuits=bindMapCircuits(map);circuits.update(doc);
                 const inspectSlope=(kind:'climbs'|'descents')=>(slope:ElevationSlope,index:number)=>{
@@ -98,20 +103,6 @@ if (container && payload) {
         const session = renderer.mount(container, doc);
         session.setWaypointVisibility?.(true);
         session.fitToRoute();
-        // Map canvases print blank, so the print button asks for a snapshot first.
-        // The buffer is only readable inside a render callback.
-        document.addEventListener('retki:print', () => {
-            const image = document.getElementById('public-route-print-map') as HTMLImageElement | null;
-            let printed = false;
-            const print = () => { if (!printed) { printed = true; window.print(); } };
-            if (!map || !image) { print(); return; }
-            image.onload = print;
-            map.once('render', () => {
-                try { image.src = map.getCanvas().toDataURL('image/png'); } catch { print(); }
-            });
-            map.triggerRepaint();
-            window.setTimeout(print, 2000);
-        });
         session.subscribe(event => {
             if (event.type !== 'target.activate' || event.target.kind !== 'marker' || !map)
                 return;
@@ -299,7 +290,7 @@ if (container && payload) {
             if (!meta || !raw.variants?.some(v => v.id === id))
                 return false;
             editor.execute({ type: 'variant.select', variantId: id }, { history: 'ignore' });
-            doc = { ...editor.document, geometryLocked: true };
+            doc = publicRouteDocument(editor.document);
             popup?.remove();
             clearHighlight();
             session.setDocument(doc);

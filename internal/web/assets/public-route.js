@@ -16,13 +16,3 @@
 		} catch {}
 	});
 })();
-
-// Print the course sheet; with a map, preview.js snapshots it first.
-(() => {
-	const button = document.querySelector("[data-print]");
-	if (!button) return;
-	button.addEventListener("click", () => {
-		if (document.getElementById("public-route-map")) document.dispatchEvent(new Event("retki:print"));
-		else window.print();
-	});
-})();

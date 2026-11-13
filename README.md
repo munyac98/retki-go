@@ -9,9 +9,9 @@ A cycling route builder. Draw a route, add variants, style it, then share a publ
 - Explore elevation profiles, climbs, descents and estimated surfaces
 - Colour routes with up to 8 colours (a blend, bands, or a ribbon of stripes), or by elevation
 - Estimate ride time, check sunset, and see headwinds and weather along the ride
-- Find drinking water, cafés and shops along the route
+- Search for cafés, bakeries and food along the route and add a detour
 - Sign in with an emailed code to keep a route library
-- Publish a route to get a public page at `/r/{slug}`, with variant tabs and a GPX download, a comparison of options, and a printable course sheet
+- Publish a route to get a public page at `/r/{slug}`, with variant tabs and a GPX download, a comparison of options
 
 Still a work in progress.
 
