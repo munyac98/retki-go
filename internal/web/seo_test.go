@@ -16,7 +16,7 @@ import (
 func TestSearchMetadataAndIndexing(t *testing.T) {
 	for _, environment := range []string{"production", "development", "staging"} {
 		t.Run(environment, func(t *testing.T) {
-			handler := NewHandler(Dependencies{Environment: environment, PublicBaseURL: "https://retki.ca",
+			handler := NewHandler(Dependencies{RateLimits: &rateLimitStub{}, Environment: environment, PublicBaseURL: "https://retki.ca",
 				Auth: auth.NewService(authStoreStub{}, nil, auth.Config{}), Routes: routelib.NewService(routeStoreStub{}, nil)})
 			for _, path := range []string{"/?utm_source=test", "/r/" + testRoute.Slug + "?utm_source=test", "/routes", "/login", "/api/health", "/missing", "/r/missing-route-abc234", "/robots.txt", "/sitemap.xml"} {
 				r := httptest.NewRequest(http.MethodGet, "https://untrusted.example"+path, nil)
@@ -84,7 +84,7 @@ func TestVariantCanonicalRetainsOnlyMeaningfulVariant(t *testing.T) {
 }
 
 func TestBuilderInitialHTMLContainsContentAndStructuredData(t *testing.T) {
-	handler := NewHandler(Dependencies{Environment: "production", PublicBaseURL: "https://retki.ca",
+	handler := NewHandler(Dependencies{RateLimits: &rateLimitStub{}, Environment: "production", PublicBaseURL: "https://retki.ca",
 		Auth: auth.NewService(authStoreStub{}, nil, auth.Config{}), Routes: routelib.NewService(routeStoreStub{}, nil)})
 	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))

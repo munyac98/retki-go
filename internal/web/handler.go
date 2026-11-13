@@ -31,7 +31,8 @@ type Dependencies struct {
 	Auth                      *auth.Service
 	Routes                    *routelib.Service
 	Route3DPreviewEnabled     bool
-	RateLimits                *ratelimit.Service
+	RateLimits                RateLimiter
+	LoginEmailBudget          ratelimit.Budget
 	Metrics                   observability.Metrics
 	MapboxPublicToken         string
 	GeocodingPermanent        bool
@@ -104,6 +105,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			route3DPreviewEnabled: dependencies.Route3DPreviewEnabled,
 			features:              dependencies.Features,
 			rateLimits:            dependencies.RateLimits,
+			loginEmailBudget:      dependencies.LoginEmailBudget,
 			metrics:               dependencies.Metrics,
 			mapboxToken:           dependencies.MapboxPublicToken,
 			geocodingPermanent:    dependencies.GeocodingPermanent,

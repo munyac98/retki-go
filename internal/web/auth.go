@@ -37,7 +37,8 @@ type authHandlers struct {
 	service               *auth.Service
 	routeService          *routelib.Service
 	route3DPreviewEnabled bool
-	rateLimits            *ratelimit.Service
+	rateLimits            RateLimiter
+	loginEmailBudget      ratelimit.Budget
 	metrics               observability.Metrics
 	mapboxToken           string
 	geocodingPermanent    bool
@@ -118,7 +119,23 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 		handlers.render(response, request, http.StatusTooManyRequests, pages.Login("Too many sign-in emails were requested. Try again later.", next))
 		return
 	}
-	email, err := handlers.service.RequestCode(request.Context(), email)
+	if _, err := auth.NormalizeAndValidateEmail(email); err != nil {
+		handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next))
+		return
+	}
+	decision, err := handlers.rateLimits.AllowBudget(request.Context(), "login:email", handlers.loginEmailBudget)
+	if err != nil {
+		handlers.logError(request, "reserve login email budget", err)
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly.", next))
+		return
+	}
+	if !decision.Allowed {
+		handlers.metrics.RecordRateLimitDenial(request.Context(), "login:budget")
+		setRetryAfter(response, decision.RetryAfter)
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in emails are temporarily paused. Try again later.", next))
+		return
+	}
+	email, err = handlers.service.RequestCode(request.Context(), email)
 	if errors.Is(err, auth.ErrInvalidEmail) {
 		handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next))
 		return

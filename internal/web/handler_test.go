@@ -130,7 +130,7 @@ func TestSecurityHeadersAndCrossSitePostProtection(t *testing.T) {
 func TestRoutePagesUseServerFeatureFlags(t *testing.T) {
 	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}} {
 		want, _ := json.Marshal(flags)
-		handler := NewHandler(Dependencies{
+		handler := NewHandler(Dependencies{RateLimits: &rateLimitStub{},
 			Features: flags, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 			Auth:   auth.NewService(authStoreStub{}, nil, auth.Config{}),
 			Routes: routelib.NewService(routeStoreStub{}, nil), MapboxPublicToken: "pk.test",

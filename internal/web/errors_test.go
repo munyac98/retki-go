@@ -53,7 +53,7 @@ func (stub routeStoreStub) GetPublicBySlug(_ context.Context, slug string) (rout
 }
 
 func testHandler(routeErr error) http.Handler {
-	return NewHandler(Dependencies{
+	return NewHandler(Dependencies{RateLimits: &rateLimitStub{},
 		Logger:            slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Auth:              auth.NewService(authStoreStub{}, nil, auth.Config{}),
 		Routes:            routelib.NewService(routeStoreStub{err: routeErr}, nil),

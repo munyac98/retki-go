@@ -1,9 +1,13 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
+
+	"github.com/munyac98/retki-go/internal/ratelimit"
 )
 
 func TestClientIdentifierTrustsOnlyValidatedCloudflareAddress(t *testing.T) {
@@ -36,3 +40,25 @@ func TestClientIdentifierTrustsOnlyValidatedCloudflareAddress(t *testing.T) {
 		})
 	}
 }
+
+// Unit tests exercise handlers without contacting a Redis service.
+type rateLimitStub struct {
+	deny        bool
+	err         error
+	budgetDeny  bool
+	budgetErr   error
+	calls       []string
+	budgetCalls int
+	budget      ratelimit.Budget
+}
+
+func (stub *rateLimitStub) Allow(_ context.Context, scope, _ string, _ ratelimit.Policy) (ratelimit.Decision, error) {
+	stub.calls = append(stub.calls, scope)
+	return ratelimit.Decision{Allowed: !stub.deny, RetryAfter: 5 * time.Second}, stub.err
+}
+func (stub *rateLimitStub) AllowBudget(_ context.Context, _ string, budget ratelimit.Budget) (ratelimit.Decision, error) {
+	stub.budgetCalls++
+	stub.budget = budget
+	return ratelimit.Decision{Allowed: !stub.budgetDeny, RetryAfter: time.Hour}, stub.budgetErr
+}
+func (stub *rateLimitStub) Reset(context.Context, string, string) error { return nil }

@@ -161,3 +161,14 @@ func TestPublicBaseURLValidation(t *testing.T) {
 		t.Fatalf("origin normalization: %q, %v", cfg.PublicBaseURL, err)
 	}
 }
+
+func TestLoginEmailBudgetsMustBePositive(t *testing.T) {
+	for _, key := range []string{"LOGIN_EMAIL_HOURLY_BUDGET", "LOGIN_EMAIL_DAILY_BUDGET"} {
+		t.Run(key, func(t *testing.T) {
+			t.Setenv(key, "0")
+			if _, err := Load(); err == nil || !strings.Contains(err.Error(), "email budgets") {
+				t.Fatalf("invalid budget accepted: %v", err)
+			}
+		})
+	}
+}

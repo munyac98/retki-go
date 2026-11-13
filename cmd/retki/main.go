@@ -145,6 +145,10 @@ func main() {
 		}
 	}
 
+	var requestLimits web.RateLimiter
+	if rateLimits != nil {
+		requestLimits = rateLimits
+	}
 	applicationHandler := web.NewHandler(web.Dependencies{
 		PublicBaseURL:             cfg.PublicBaseURL,
 		Strava:                    stravaService,
@@ -160,7 +164,8 @@ func main() {
 		Routes:                    routeService,
 		Route3DPreviewEnabled:     cfg.Route3DPreviewEnabled,
 		Features:                  cfg.Features,
-		RateLimits:                rateLimits,
+		RateLimits:                requestLimits,
+		LoginEmailBudget:          ratelimit.Budget{Hourly: cfg.LoginEmailHourlyBudget, Daily: cfg.LoginEmailDailyBudget},
 		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,
 		GeocodingPermanent:        cfg.MapboxGeocodingPermanent,

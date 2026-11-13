@@ -128,7 +128,7 @@ func TestPostgresRouteSaveConflictAndPublish(t *testing.T) {
 	suffix := dbtest.Unique(t)
 	owner := dbtest.User(t, pool, "builder-"+suffix+"@example.test")
 	other := dbtest.User(t, pool, "other-"+suffix+"@example.test")
-	h := authHandlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil)), routeService: routelib.NewService(routelib.NewPostgresStore(pool), nil)}
+	h := authHandlers{rateLimits: &rateLimitStub{}, logger: slog.New(slog.NewTextHandler(io.Discard, nil)), routeService: routelib.NewService(routelib.NewPostgresStore(pool), nil)}
 	document := func(name string) json.RawMessage {
 		return json.RawMessage(`{"schemaVersion":1,"id":"builder-test","name":"` + name + `","style":{"color":"#285b4d"},"waypoints":[{"id":"a","coordinate":{"longitude":-80,"latitude":43}},{"id":"b","coordinate":{"longitude":-79.99,"latitude":43}}],"segments":[{"id":"leg","startWaypointId":"a","endWaypointId":"b","geometry":{"type":"LineString","coordinates":[{"longitude":-80,"latitude":43},{"longitude":-79.99,"latitude":43}]},"elevations":[0,100]}],"sections":[],"markers":[],"annotationTypes":[]}`)
 	}

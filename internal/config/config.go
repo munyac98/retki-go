@@ -12,6 +12,8 @@ import (
 )
 
 type Config struct {
+	LoginEmailHourlyBudget   int            `env:"LOGIN_EMAIL_HOURLY_BUDGET" envDefault:"100"`
+	LoginEmailDailyBudget    int            `env:"LOGIN_EMAIL_DAILY_BUDGET" envDefault:"500"`
 	PublicBaseURL            string         `env:"PUBLIC_BASE_URL" envDefault:"https://retki.ca"`
 	Features                 features.Flags `envPrefix:"FEATURE_"`
 	StravaSyncWorkers        int            `env:"STRAVA_SYNC_WORKERS" envDefault:"2"`
@@ -77,6 +79,9 @@ func Load() (Config, error) {
 	}
 	cfg.PublicBaseURL = strings.TrimSuffix(cfg.PublicBaseURL, "/")
 
+	if cfg.LoginEmailHourlyBudget < 1 || cfg.LoginEmailDailyBudget < 1 {
+		return Config{}, fmt.Errorf("login email budgets must be positive")
+	}
 	if cfg.StravaSyncWorkers < 1 || cfg.StravaSyncWorkers > 8 {
 		return Config{}, fmt.Errorf("STRAVA_SYNC_WORKERS must be between 1 and 8")
 	}

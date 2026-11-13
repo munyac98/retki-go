@@ -63,7 +63,7 @@ func NewService(store Store, sender Sender, config Config) *Service {
 }
 
 func (service *Service) RequestCode(ctx context.Context, rawEmail string) (string, error) {
-	email, err := validEmail(rawEmail)
+	email, err := NormalizeAndValidateEmail(rawEmail)
 	if err != nil {
 		return "", err
 	}
@@ -86,7 +86,7 @@ func (service *Service) RequestCode(ctx context.Context, rawEmail string) (strin
 }
 
 func (service *Service) VerifyCode(ctx context.Context, rawEmail, code string) (User, string, error) {
-	email, err := validEmail(rawEmail)
+	email, err := NormalizeAndValidateEmail(rawEmail)
 	if err != nil || len(code) != loginCodeDigits {
 		return User{}, "", ErrInvalidCode
 	}
@@ -107,7 +107,7 @@ func (service *Service) VerifyCode(ctx context.Context, rawEmail, code string) (
 // DevelopmentLogin creates a normal revocable session without delivering a
 // code. Callers must guard this method behind explicit local configuration.
 func (service *Service) DevelopmentLogin(ctx context.Context, rawEmail string) (User, string, error) {
-	email, err := validEmail(rawEmail)
+	email, err := NormalizeAndValidateEmail(rawEmail)
 	if err != nil {
 		return User{}, "", err
 	}
@@ -138,7 +138,8 @@ func (service *Service) RevokeToken(ctx context.Context, token string) error {
 	return service.store.RevokeSession(ctx, hash[:])
 }
 
-func validEmail(raw string) (string, error) {
+// NormalizeAndValidateEmail rejects display names and malformed email addresses.
+func NormalizeAndValidateEmail(raw string) (string, error) {
 	email := NormalizeEmail(raw)
 	if email == "" || len(email) > 254 {
 		return "", ErrInvalidEmail

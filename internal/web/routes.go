@@ -58,6 +58,9 @@ func (handlers authHandlers) routePage(response http.ResponseWriter, request *ht
 		http.Redirect(response, request, loginURL(request.URL.RequestURI()), http.StatusSeeOther)
 		return
 	}
+	if gpx && !handlers.limitRouteRequest(response, request, "route:download", downloadPolicy) {
+		return
+	}
 	route, ok := handlers.ownedRoute(response, request, user.ID, map[bool]string{true: ".gpx", false: ""}[gpx])
 	if !ok {
 		return
@@ -203,6 +206,13 @@ func (handlers authHandlers) publishRouteForm(response http.ResponseWriter, requ
 func (handlers authHandlers) publicRoute(response http.ResponseWriter, request *http.Request) {
 	slug := chi.URLParam(request, "slug")
 	gpx := strings.HasSuffix(slug, ".gpx")
+	scope, policy := "route:read", publicReadPolicy
+	if gpx {
+		scope, policy = "route:download", downloadPolicy
+	}
+	if !handlers.limitRouteRequest(response, request, scope, policy) {
+		return
+	}
 	route, err := handlers.routeService.GetPublicBySlug(request.Context(), strings.TrimSuffix(slug, ".gpx"))
 	if errors.Is(err, routelib.ErrForbidden) || errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.notFound(response, request)
@@ -320,6 +330,9 @@ func (handlers authHandlers) saveRoute(response http.ResponseWriter, request *ht
 	user := handlers.currentUser(request)
 	if user == nil {
 		writeJSONError(response, http.StatusUnauthorized, "Sign in to save routes.")
+		return
+	}
+	if !handlers.limitRouteRequest(response, request, "route:save", routeSavePolicy) {
 		return
 	}
 	routeID := ""

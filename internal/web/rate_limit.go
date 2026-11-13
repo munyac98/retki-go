@@ -10,7 +10,15 @@ import (
 	"time"
 
 	"github.com/munyac98/retki-go/internal/ratelimit"
+	"github.com/munyac98/retki-go/internal/web/pages"
 )
+
+// RateLimiter is shared across instances in production and injectable in tests.
+type RateLimiter interface {
+	Allow(context.Context, string, string, ratelimit.Policy) (ratelimit.Decision, error)
+	AllowBudget(context.Context, string, ratelimit.Budget) (ratelimit.Decision, error)
+	Reset(context.Context, string, string) error
+}
 
 var errRateLimitUnavailable = errors.New("rate limit store unavailable")
 
@@ -18,7 +26,11 @@ var (
 	loginClientPolicy = ratelimit.Policy{Rate: 10, Burst: 10, Period: time.Hour}
 	loginEmailPolicy  = ratelimit.Policy{Rate: 5, Burst: 5, Period: time.Hour}
 	verifyPolicy      = ratelimit.Policy{Rate: 20, Burst: 20, Period: 15 * time.Minute}
-	routingPolicy     = ratelimit.Policy{Rate: 90, Burst: 30, Period: time.Minute}
+	routeSavePolicy   = ratelimit.Policy{Rate: 30, Burst: 10, Period: time.Minute}
+	publicReadPolicy  = ratelimit.Policy{Rate: 60, Burst: 30, Period: time.Minute}
+	downloadPolicy    = ratelimit.Policy{Rate: 12, Burst: 4, Period: time.Minute}
+
+	routingPolicy = ratelimit.Policy{Rate: 90, Burst: 30, Period: time.Minute}
 )
 
 type limitCheck struct {
@@ -75,4 +87,27 @@ func (handlers authHandlers) clientIdentifier(request *http.Request) string {
 		return host
 	}
 	return strings.TrimSpace(address)
+}
+
+// Apply before loading geometry or projecting a submitted route document.
+func (handlers authHandlers) limitRouteRequest(w http.ResponseWriter, r *http.Request, scope string, policy ratelimit.Policy) bool {
+	allowed, retryAfter, err := handlers.allow(r, handlers.routingLimit(r, scope, policy))
+	if err == nil && allowed {
+		return true
+	}
+	status := http.StatusTooManyRequests
+	message := "Too many requests. Wait a moment and try again."
+	if err != nil {
+		status = http.StatusServiceUnavailable
+		message = "This service is temporarily unavailable. Try again shortly."
+		handlers.logError(r, "check route request limit", err)
+	} else {
+		setRetryAfter(w, retryAfter)
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		writeJSONError(w, status, message)
+	} else {
+		handlers.render(w, r, status, pages.ErrorPage(pages.ErrorView{Status: status, Heading: http.StatusText(status), Message: message}))
+	}
+	return false
 }
