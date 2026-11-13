@@ -426,9 +426,9 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 /* Stop icons: one badge style for the list, summary and map markers. */
 .retki-stop-icon { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 3px #0004; }
 .retki-stop-icon svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.retki-stop-icon--water { background: #0284c7; }
-.retki-stop-icon--cafe { background: #8a4b1e; }
-.retki-stop-icon--food { background: #d9480f; }
+.retki-stop-icon--water, button.retki-stop-icon--water:hover:not(:disabled) { background: #0284c7; }
+.retki-stop-icon--cafe, button.retki-stop-icon--cafe:hover:not(:disabled) { background: #8a4b1e; }
+.retki-stop-icon--food, button.retki-stop-icon--food:hover:not(:disabled) { background: #d9480f; }
 .retki-stop-pin { width: 26px; height: 26px; cursor: pointer; transition: width .15s, height .15s; }
 .retki-stop-pin svg { width: 14px; height: 14px; }
 @media (prefers-reduced-motion: reduce) { .retki-stop-pin { transition: none; } }
@@ -450,6 +450,7 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 
 button.retki-stop-pin { padding: 0; min-height: 30px; width: 30px; height: 30px; color: white; }
 button.retki-stop-pin svg { width: 18px; height: 18px; }
+button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2px 6px #0005; }
 .retki-place-popup .mapboxgl-popup-content { padding: 0; border: 1px solid #e1e5df; border-radius: 12px; box-shadow: 0 6px 24px #172b2426; }
 .retki-place-popup .mapboxgl-popup-close-button { display: grid; place-items: center; top: 8px; right: 8px; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #65716a; font: 22px/1 sans-serif; }
 .retki-place-popup .mapboxgl-popup-close-button:hover { background: #f0f3ef; }
