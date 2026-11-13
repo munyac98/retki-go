@@ -4,14 +4,15 @@ import {circuitRepeatOptions} from './circuit';
 
 /** The server derives metadata and export geometry from this canonical document. */
 export function encodeRoutePayload(document:RouteDocument,currentRideType:(doc:RouteDocument)=>string){
- const check=(doc:RouteDocument)=>{
-  if(!doc.segments.length||doc.waypoints.length<2||doc.waypoints.length>50)throw new Error('Complete each route variant before saving.');
+ const check=(doc:RouteDocument,name:string)=>{
+  if(!doc.segments.length||doc.waypoints.length<2)throw new Error(`“${name}” needs a route with at least two waypoints before saving.`);
+  if(doc.waypoints.length>600)throw new Error(`“${name}” has ${doc.waypoints.length} waypoints. The save limit is 600 per variant.`);
   circuitRepeatOptions(doc);
  };
- check(document);
+ check(document,document.variants?.find(variant=>variant.id===document.activeVariantId)?.name||document.name);
  if(document.variants?.length){
   const view=new RouteEditor(document);
-  for(const variant of document.variants){view.execute({type:'variant.select',variantId:variant.id},{history:'ignore'});check(view.document);}
+  for(const variant of document.variants){view.execute({type:'variant.select',variantId:variant.id},{history:'ignore'});check(view.document,variant.name);}
  }
  return {document:compactRouteDocument(document),rideType:currentRideType(document)};
 }

@@ -1,4 +1,4 @@
-import { a as e, c as t, i as n, n as r, o as i, r as a, s as o, u as s } from "./mapper-shared-BdFc_xi_.js";
+import { a as e, c as t, i as n, n as r, o as i, r as a, s as o, u as s } from "./mapper-shared-Dz_00ooq.js";
 //#region web/mapper/upstream/packages/engine/src/document/route-document.ts
 function c({ id: e, name: t = "Untitled route", now: n = /* @__PURE__ */ new Date() }) {
 	let r = n.toISOString();
@@ -2907,20 +2907,20 @@ var Yt = class {
 		}
 		let h = this.document.style.direction;
 		this.map.setLayoutProperty(W, "visibility", h?.enabled === !1 ? "none" : "visible");
-		let g = Lt(h?.icon ?? "bold");
-		this.map.setLayoutProperty(W, "icon-image", this.map.hasImage(g) ? g : Lt("bold")), this.map.setPaintProperty(W, "icon-color", h?.color ?? "#ffffff"), this.map.setPaintProperty(W, "icon-halo-color", h?.haloColor ?? "rgba(15,23,42,0.85)"), this.map.setPaintProperty(W, "icon-halo-width", h?.haloWidth ?? 1.6), this.map.setPaintProperty(W, "icon-opacity", h?.opacity ?? 1);
-		let _ = Math.min(1.4, Math.max(1, l / 6));
+		let g = Lt(h?.icon ?? "chevron");
+		this.map.setLayoutProperty(W, "icon-image", this.map.hasImage(g) ? g : Lt("chevron")), this.map.setPaintProperty(W, "icon-color", h?.color ?? "#ffffff"), this.map.setPaintProperty(W, "icon-halo-color", h?.haloColor ?? "rgba(30,55,42,0.45)"), this.map.setPaintProperty(W, "icon-halo-width", h?.haloWidth ?? .4), this.map.setPaintProperty(W, "icon-opacity", h?.opacity ?? .95);
+		let _ = Math.min(1.2, Math.max(1, l / 8));
 		this.map.setLayoutProperty(W, "icon-size", h?.size ?? [
 			"interpolate",
 			["linear"],
 			["zoom"],
 			10,
-			1.1 * _,
+			.7 * _,
 			14,
-			1.5 * _,
+			.9 * _,
 			17,
-			1.9 * _
-		]), this.map.setLayoutProperty(W, "symbol-spacing", h?.spacing ?? 130);
+			1.05 * _
+		]), this.map.setLayoutProperty(W, "symbol-spacing", h?.spacing ?? 200);
 	}
 	emit(e) {
 		for (let t of this.listeners) t(e);

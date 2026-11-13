@@ -98,7 +98,7 @@ func validMapperDocument(raw json.RawMessage) bool {
 	segments := map[string]bool{}
 	addWaypoints := func(value any) bool {
 		list, ok := value.([]any)
-		if !ok || len(list) > 600 {
+		if !ok || len(list) > MaxSavedRouteWaypoints {
 			return false
 		}
 		for _, item := range list {
@@ -226,7 +226,7 @@ func validMapperDocument(raw json.RawMessage) bool {
 				return false
 			}
 			ids, ok := v["waypointIds"].([]any)
-			if !ok || len(ids) > 50 {
+			if !ok || len(ids) > MaxSavedRouteWaypoints {
 				return false
 			}
 			for _, id := range ids {
@@ -236,7 +236,7 @@ func validMapperDocument(raw json.RawMessage) bool {
 				}
 			}
 			traversal, ok := v["traversal"].([]any)
-			if !ok || len(traversal) > 100 {
+			if !ok || len(traversal) > MaxSavedRouteWaypoints {
 				return false
 			}
 			for _, item := range traversal {

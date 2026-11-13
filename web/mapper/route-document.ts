@@ -113,10 +113,9 @@ export function hydrateRouteDocument(document:RouteDocument):RouteDocument {
 }
 
 /**
- * Routes saved before the bolder arrows stored the old defaults explicitly
- * (chevron, size 0.95, spacing 160). Treat exactly that trio as "unset" so
- * those routes get the current, more visible arrows; anything a person
- * customised is left alone.
+ * Older routes stored the arrow defaults explicitly (chevron, size 0.95,
+ * spacing 160). Treat exactly that trio as unset so renderer defaults apply.
+ * Preserve customised styles.
  */
 export function withCurrentArrowDefaults(document: RouteDocument): RouteDocument {
     const legacy = (direction: RouteLineStyle['direction']) =>

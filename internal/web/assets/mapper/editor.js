@@ -1,5 +1,5 @@
-import { $ as e, B as t, C as n, F as r, G as i, H as a, I as o, J as s, K as c, L as l, M as u, N as d, O as f, P as p, Q as m, R as h, S as g, T as _, V as v, W as y, X as b, Y as x, Z as S, _ as C, a as w, at as T, b as E, c as D, d as ee, et as te, f as ne, g as O, h as re, i as k, it as A, j as ie, k as ae, l as oe, m as j, n as se, nt as M, o as ce, ot as le, p as N, q as ue, r as de, rt as fe, s as pe, st as me, t as he, tt as ge, u as _e, v as ve, w as ye, x as be, y as xe, z as Se } from "./route-renderer-DXVEI5h9.js";
-import { a as Ce, c as we, i as Te, l as Ee, n as P, o as De, r as Oe, s as ke, t as Ae } from "./mapper-shared-BdFc_xi_.js";
+import { $ as e, B as t, C as n, F as r, G as i, H as a, I as o, J as s, K as c, L as l, M as u, N as d, O as f, P as p, Q as m, R as h, S as g, T as _, V as v, W as y, X as b, Y as x, Z as S, _ as C, a as w, at as T, b as E, c as D, d as ee, et as te, f as ne, g as O, h as re, i as k, it as A, j as ie, k as ae, l as oe, m as j, n as se, nt as M, o as ce, ot as le, p as N, q as ue, r as de, rt as fe, s as pe, st as me, t as he, tt as ge, u as _e, v as ve, w as ye, x as be, y as xe, z as Se } from "./route-renderer-Cwh2-Arm.js";
+import { a as Ce, c as we, i as Te, l as Ee, n as P, o as De, r as Oe, s as ke, t as Ae } from "./mapper-shared-Dz_00ooq.js";
 //#region \0rolldown/runtime.js
 var je = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), Me = class {
 	maximumEntries;
@@ -13985,16 +13985,17 @@ function Da(e, t) {
 //#endregion
 //#region web/mapper/route-payload.ts
 function Oa(e, t) {
-	let n = (e) => {
-		if (!e.segments.length || e.waypoints.length < 2 || e.waypoints.length > 50) throw Error("Complete each route variant before saving.");
+	let n = (e, t) => {
+		if (!e.segments.length || e.waypoints.length < 2) throw Error(`“${t}” needs a route with at least two waypoints before saving.`);
+		if (e.waypoints.length > 600) throw Error(`“${t}” has ${e.waypoints.length} waypoints. The save limit is 600 per variant.`);
 		S(e);
 	};
-	if (n(e), e.variants?.length) {
+	if (n(e, e.variants?.find((t) => t.id === e.activeVariantId)?.name || e.name), e.variants?.length) {
 		let t = new Ae(e);
 		for (let r of e.variants) t.execute({
 			type: "variant.select",
 			variantId: r.id
-		}, { history: "ignore" }), n(t.document);
+		}, { history: "ignore" }), n(t.document, r.name);
 	}
 	return {
 		document: j(e),
@@ -15783,7 +15784,7 @@ os.register({
 		let n = o(e, as);
 		$o = _e(e, "climbs"), es = _e(e, "descents");
 		let r = !1, i, a;
-		Ma.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-Bq1QJSK4.js").then(({ mountRouteFlyover: n }) => {
+		Ma.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-Bb4yjPVE.js").then(({ mountRouteFlyover: n }) => {
 			r || (a = n(e, () => O(t())));
 		});
 		let s = null, c, l = !1, u = (e) => {

@@ -44,7 +44,9 @@ type Engine interface {
 	Snap(context.Context, []Point, string) (SnappedRoute, error)
 }
 
+// Routing requests are bounded separately from already-drawn route storage.
 const MaxRouteWaypoints = 50
+const MaxSavedRouteWaypoints = 600
 
 var routeGuideColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
@@ -359,7 +361,7 @@ func validRouteMarkerType(markerType string) bool {
 }
 
 func validDrawnPoints(points, waypoints []Point) bool {
-	if len(points) < 2 || len(points) > 10000 || len(waypoints) < 2 || len(waypoints) > MaxRouteWaypoints {
+	if len(points) < 2 || len(points) > 10000 || len(waypoints) < 2 || len(waypoints) > MaxSavedRouteWaypoints {
 		return false
 	}
 	for _, point := range append(points, waypoints...) {

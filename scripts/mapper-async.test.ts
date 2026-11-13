@@ -1,3 +1,4 @@
+import './route-payload.test';
 import assert from 'node:assert/strict';
 import {HookHarness, nodes, text} from './mapper-hooks-harness';
 import {MapGlRenderer} from '../web/mapper/upstream/packages/map-gl/src/map-gl-renderer';
@@ -119,6 +120,7 @@ const click = (h: HookHarness<any>, label: string) => {
  const events: Record<string, Function> = {};
  const layers = new Map<string, any>(), sources = new Map<string, any>();
  const map = {
+  dragPan:{enable() {}},
   addControl() {}, on(type: string, ...args: any[]) {if(args.length === 1) events[type] = args[0];},
   addSource(id: string) {sources.set(id, {setData() {}});}, getSource(id: string) {return sources.get(id);},
   addLayer(layer: any) {layers.set(layer.id, {...layer, layout:{...layer.layout}});}, getLayer(id: string) {return layers.get(id);},
@@ -131,12 +133,21 @@ const click = (h: HookHarness<any>, label: string) => {
  events['style.load']();
  const pointLayers = () => [...layers.values()].filter(layer => /the-mapper-(waypoint|marker)/.test(layer.id));
  assert.equal(pointLayers().length, 10);
+ const arrow = layers.get('the-mapper-route-arrows');
+ assert.equal(arrow.layout['icon-image'], 'the-mapper-direction-chevron');
+ assert.equal(arrow.layout['symbol-spacing'], 200);
+ assert.equal(arrow.layout['icon-size'].at(-1), 1.05, 'Default arrows stay compact when zoomed in');
  assert.ok(pointLayers().every(layer => layer.layout.visibility === 'none'));
  session.setWaypointVisibility!(true);
  assert.ok(pointLayers().every(layer => layer.layout.visibility === 'visible'));
  session.setWaypointVisibility!(false);
  events.styledataloading(); events['style.load']();
  assert.ok(pointLayers().every(layer => layer.layout.visibility === 'none'));
+ session.setDocument({...fixture().document, style:{direction:{enabled:false,size:2,spacing:90}}});
+ const customisedArrow = layers.get('the-mapper-route-arrows');
+ assert.equal(customisedArrow.layout.visibility, 'none');
+ assert.equal(customisedArrow.layout['icon-size'],2, 'Saved arrow sizes remain customisable');
+ assert.equal(customisedArrow.layout['symbol-spacing'],90);
  session.destroy();
 }
 

@@ -873,26 +873,26 @@ class MapGlRendererSession implements RouteRendererSession {
       "visibility",
       direction?.enabled === false ? "none" : "visible",
     );
-    const requestedIcon = directionIconId(direction?.icon ?? "bold");
+    const requestedIcon = directionIconId(direction?.icon ?? "chevron");
     this.map.setLayoutProperty(
       ROUTE_ARROW_LAYER_ID,
       "icon-image",
-      this.map.hasImage(requestedIcon) ? requestedIcon : directionIconId("bold"),
+      this.map.hasImage(requestedIcon) ? requestedIcon : directionIconId("chevron"),
     );
     this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-color", direction?.color ?? "#ffffff");
     this.map.setPaintProperty(
       ROUTE_ARROW_LAYER_ID,
       "icon-halo-color",
-      // A dark outline keeps white arrows visible on light basemaps and multi-colour routes.
-      direction?.haloColor ?? "rgba(15,23,42,0.85)",
+      // A light outline separates direction cues from the route without a heavy border.
+      direction?.haloColor ?? "rgba(30,55,42,0.45)",
     );
-    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-halo-width", direction?.haloWidth ?? 1.6);
-    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-opacity", direction?.opacity ?? 1);
-    // Arrows grow with zoom and with wide lines (ribbons) unless a size is saved.
-    const arrowScale = Math.min(1.4, Math.max(1, lineWidth / 6));
+    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-halo-width", direction?.haloWidth ?? .4);
+    this.map.setPaintProperty(ROUTE_ARROW_LAYER_ID, "icon-opacity", direction?.opacity ?? .95);
+    // Keep default cues small at every zoom, including on wider route ribbons.
+    const arrowScale = Math.min(1.2, Math.max(1, lineWidth / 8));
     this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "icon-size", direction?.size
-      ?? ["interpolate", ["linear"], ["zoom"], 10, 1.1 * arrowScale, 14, 1.5 * arrowScale, 17, 1.9 * arrowScale]);
-    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "symbol-spacing", direction?.spacing ?? 130);
+      ?? ["interpolate", ["linear"], ["zoom"], 10, .7 * arrowScale, 14, .9 * arrowScale, 17, 1.05 * arrowScale]);
+    this.map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, "symbol-spacing", direction?.spacing ?? 200);
   }
 
   private emit(event: Parameters<RouteRendererListener>[0]): void {
