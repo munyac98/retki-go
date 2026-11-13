@@ -723,13 +723,12 @@ html:has(.delete-modal[open]) { overflow: hidden; }
 .management-body main [role="alert"] { padding: 12px 16px; border: 1px solid #d99299; border-radius: var(--radius-ui); background: var(--danger-soft); color: #842b35; scroll-margin: 6rem; }
 
 /* Public route: variant comparison. */
-.variant-compare { margin-top: 1.25rem; padding: 1.25rem 1.5rem; }
-.variant-compare h2 { margin: 0 0 .75rem; font-size: 1.125rem; }
+.variant-compare { --compare-cell-inset: .75rem; margin-top: 1.25rem; padding: 1.25rem 1.5rem; }
+.variant-compare h2 { padding-inline: var(--compare-cell-inset); margin: 0 0 .75rem; font-size: 1.125rem; }
 .variant-compare__scroll { overflow-x: auto; }
 .variant-compare table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.variant-compare th, .variant-compare td { padding: .65rem .75rem; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
-.variant-compare :is(th, td):first-child { padding-left: 0; text-align: left; }
-.variant-compare :is(th, td):last-child { padding-right: 0; }
+.variant-compare th, .variant-compare td { padding: .65rem var(--compare-cell-inset); border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.variant-compare :is(th, td):first-child { text-align: left; }
 .variant-compare tbody th { white-space: normal; }
 .variant-compare thead th { color: var(--muted); font-weight: 500; }
 .variant-compare tbody th { font-weight: 500; }
@@ -737,11 +736,10 @@ html:has(.delete-modal[open]) { overflow: hidden; }
 .variant-compare tbody tr[aria-current="true"] th a { font-weight: 600; }
 .variant-compare abbr { text-decoration: none; }
 .variant-compare__badge { display: inline-block; margin-left: .5rem; padding: .1rem .45rem; border-radius: 999px; background: #e8f2ed; color: #285b4d; font-size: .6875rem; font-weight: 500; vertical-align: 1px; }
-.variant-compare__note { margin: .75rem 0 0; color: var(--muted); font-size: var(--text-xs, .75rem); }
+.variant-compare__note { padding-inline: var(--compare-cell-inset); margin: .75rem 0 0; color: var(--muted); font-size: var(--text-xs, .75rem); }
 @media (max-width: 560px) {
-	.variant-compare { padding: 1rem; }
+	.variant-compare { --compare-cell-inset: .5rem; padding: 1rem; }
 	.variant-compare :is(th, td):nth-child(4) { display: none; }
-	.variant-compare :is(th, td) { padding-inline: .5rem; }
 	.variant-compare tbody th a { display: block; }
 	.variant-compare__badge { margin: .3rem 0 0; }
 }
