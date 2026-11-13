@@ -1,7 +1,10 @@
 package pages
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	routelib "github.com/munyac98/retki-go/internal/routes"
@@ -43,5 +46,26 @@ func TestVariantRowsCompareOptionsAndBadgeOnlyStrictWinners(t *testing.T) {
 	}
 	if variantRows(routelib.SavedRoute{Name: "Solo"}) != nil {
 		t.Fatal("a single-option route should not render a comparison")
+	}
+}
+
+func TestLibraryLoadFailureDoesNotClaimThereAreNoRoutes(t *testing.T) {
+	var body bytes.Buffer
+	err := Library(routelib.LibraryPage{Query: routelib.LibraryQuery{}.Normalize()}, "Your routes could not be loaded.").Render(context.Background(), &body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"Your routes start here", ">No routes<", "No matching routes"} {
+		if strings.Contains(body.String(), text) {
+			t.Errorf("load failure shows misleading empty state: %s", text)
+		}
+	}
+	for _, required := range []string{"data-route-initial-error", "data-route-update-error", "Reload routes"} {
+		if !strings.Contains(body.String(), required) {
+			t.Errorf("load failure missing recovery control: %s", required)
+		}
+	}
+	if !strings.Contains(body.String(), "Your routes could not be loaded.") {
+		t.Fatal("missing load error")
 	}
 }

@@ -114,12 +114,14 @@ func (handlers authHandlers) libraryPage(response http.ResponseWriter, request *
 	}
 	values := request.URL.Query()
 	number := func(name string) int { value, _ := strconv.Atoi(values.Get(name)); return value }
-	page, err := handlers.routeService.ListLibrary(request.Context(), user.ID, routelib.LibraryQuery{
+	query := (routelib.LibraryQuery{
 		Search: values.Get("q"), Activity: values.Get("activity"), Sort: values.Get("sort"),
 		MinKM: number("min_km"), MaxKM: number("max_km"), Page: number("page"),
-	})
+	}).Normalize()
+	page, err := handlers.routeService.ListLibrary(request.Context(), user.ID, query)
 	if err != nil {
 		handlers.logError(request, "list route library", err)
+		page.Query = query
 		handlers.render(response, request, http.StatusServiceUnavailable, pages.Library(page, "Your routes could not be loaded. Try again shortly."))
 		return
 	}

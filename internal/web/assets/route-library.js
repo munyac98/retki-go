@@ -3,7 +3,8 @@
  const form = document.getElementById('route-library-search');
  if (!form) return;
  const search = form.elements.q;
- const error = document.querySelector('.route-library-error');
+ const error = document.querySelector('[data-route-update-error]');
+ const initialError = document.querySelector('[data-route-initial-error]');
  const loading = document.querySelector('[data-route-loading]');
  const filters = form.querySelector('.route-library-filters');
  const upload = document.getElementById('upload-gpx');
@@ -30,7 +31,7 @@
  minimumSlider.hidden = maximumSlider.hidden = false;
  let results = document.querySelector('[data-route-results]');
  let request, timer, composing = false;
- let renderedURL = location.href;
+ let renderedURL = initialError ? '' : location.href;
  form.dataset.enhanced = 'true';
 
  function updateFilterCount() {
@@ -83,6 +84,7 @@
    results.replaceWith(next);
    results = next;
    renderedURL = url.href;
+   if (initialError) initialError.hidden = true;
    if (push) history.pushState(null, '', url);
    if (paginationHadFocus) {
     const heading = results.querySelector('[data-route-count]');
