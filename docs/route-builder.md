@@ -7,6 +7,11 @@ not server-side history or cross-device saves.
 
 ## Draw and edit
 
+The toolbar at the top right is always visible: undo and redo (⌘Z / ⇧⌘Z), reverse,
+close or open the loop, fit the route, show or hide stops, and clear (click the
+bin twice). It also shows distance and climbing. Basemap and 3D terrain live
+under the layers button.
+
 Click open map space to add stops. Select a waypoint to edit it; clicking does
 not delete it. Drag a waypoint or the route line to reshape the path. The route
 menu can insert a waypoint or extend an open route back to a previously visited
@@ -67,9 +72,37 @@ an overlay. Untagged or uncertain coverage stays unknown. OSM data can be
 incomplete; an unmarked trail is not proof of pavement or suitability for a
 particular bike. Manual legs and loosely matched imports can have more gaps.
 
-## Circuits
+## Appearance
 
-Draw the approach, one complete circuit and any onward leg once. In Circuits,
+Route appearance has three colour modes: **Solid**, **Fade** (a start colour
+blending into an end colour along the route) and **Steepness** (blue downhill,
+grey gentle, amber 3–6%, pink 6%+, matching the elevation profile). Steepness
+needs elevation data and falls back to the solid colour until it loads.
+
+## Ride time, wind and weather
+
+**Ride time** estimates moving time from an average flat speed (remembered per
+ride type in this browser) plus a climbing allowance, then shows the finish
+time and sunset for a chosen start, warning when the ride runs into darkness.
+**Check wind & weather** splits the ride into eight sections, fetches the
+hourly forecast for when you would reach each one (Open-Meteo, up to 15 days
+ahead) and shows headwind, crosswind and tailwind along the route, with
+temperature, gusts and rain chance. Set `WEATHER_URL=` to turn it off.
+
+## Water and food
+
+**Find stops along the route** lists drinking water, cafés, bakeries, shops and
+fuel stations within 150 m of the route from OpenStreetMap (via Overpass), with
+the distance along the route, how far off it each one is, and the longest
+stretch without water. Results are view-only map markers and are not saved.
+Public Overpass instances are often busy; point `OVERPASS_URL` at a dedicated
+instance for production, or leave it empty to turn the feature off.
+
+## Laps for crits and loops
+
+This section is optional and collapsed until you choose **Set up laps**. For a
+crit, close the loop and set the number of laps. To ride in, repeat one part
+and ride out,
 choose the junction on the map where the loop starts and ends, then set its name
 and total laps. Four laps includes the one already drawn. Adjust lap distances
 in the controls/profile if the selected range needs correction.
@@ -90,7 +123,10 @@ Import GPX in the builder. Export GPX for the selected variant, including its
 circuit repetitions and available heights. Publish a saved route from the
 builder or the library to get a public page at `/r/{slug}`, where anyone can
 switch between named variants (`?variant=`) and download GPX. Unpublishing
-hides the page; publishing again restores the same link.
+hides the page; publishing again restores the same link. Public pages with
+several options show a comparison table (distance, climbing, climbing per km
+and estimated time), and **Print course** prints a clean course sheet with the
+map and elevation profile.
 
 New-route recovery is explicit. Existing-route drafts can recover when their
 saved baseline matches; a stale draft requires a copy. If another device/tab
