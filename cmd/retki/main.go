@@ -120,7 +120,12 @@ func main() {
 	if cfg.SurfaceURL != "" {
 		surfaceAnalyzer = routelib.NewSurfaceAnalyzer(cfg.SurfaceURL, &http.Client{Timeout: 12 * time.Second})
 	}
+	var amenityFinder *routelib.AmenityFinder
+	if cfg.OverpassURL != "" {
+		amenityFinder = routelib.NewAmenityFinder(cfg.OverpassURL, &http.Client{Timeout: 25 * time.Second})
+	}
 	applicationHandler := web.NewHandler(web.Dependencies{
+		AmenityFinder:             amenityFinder,
 		SurfaceAnalyzer:           surfaceAnalyzer,
 		Logger:                    logger,
 		Release:                   cfg.Release,

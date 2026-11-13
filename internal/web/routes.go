@@ -402,3 +402,44 @@ func (handlers authHandlers) publishRouteAPI(response http.ResponseWriter, reque
 		}{route.Published(), route.PublicURL})
 	}
 }
+
+var amenityPolicy = ratelimit.Policy{Rate: 6, Burst: 2, Period: time.Minute}
+
+// findAmenities lists water, cafés and shops along a route. It's an explicit
+// action in the builder, rate-limited like surface checks.
+func (handlers authHandlers) findAmenities(response http.ResponseWriter, request *http.Request) {
+	response.Header().Set("Cache-Control", "no-store")
+	if handlers.amenityFinder == nil {
+		writeJSONError(response, http.StatusServiceUnavailable, "Finding stops isn't available right now.")
+		return
+	}
+	allowed, retryAfter, err := handlers.allow(request, handlers.routingLimit(request, "amenities", amenityPolicy))
+	if err != nil {
+		writeJSONError(response, http.StatusServiceUnavailable, "Finding stops is temporarily unavailable.")
+		return
+	}
+	if !allowed {
+		setRetryAfter(response, retryAfter)
+		writeJSONError(response, http.StatusTooManyRequests, "Wait a moment before searching again.")
+		return
+	}
+	input, err := decodeJSONBody[struct {
+		Points []routelib.Point `json:"points"`
+	}](response, request, maxRouteJSONBytes)
+	if err != nil {
+		writeJSONError(response, http.StatusBadRequest, "Check the route points.")
+		return
+	}
+	amenities, err := handlers.amenityFinder.Find(request.Context(), input.Points)
+	switch {
+	case errors.Is(err, routelib.ErrInvalidInput):
+		writeJSONError(response, http.StatusUnprocessableEntity, "Add two or more stops before searching.")
+	case err != nil:
+		handlers.logError(request, "find amenities", err)
+		writeJSONError(response, http.StatusServiceUnavailable, "Map data couldn't be reached. Try again in a minute.")
+	default:
+		writeJSON(response, http.StatusOK, struct {
+			Amenities []routelib.Amenity `json:"amenities"`
+		}{amenities})
+	}
+}

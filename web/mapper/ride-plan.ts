@@ -1,4 +1,5 @@
-/** Ride-time and daylight estimates. Pure functions: no DOM, no network. */
+/** Ride-time and daylight estimates. Pure functions: no DOM, no network.
+ *  Keep the speed and climbing constants in step with internal/routes/ride_time.go. */
 
 export type RideType = 'road' | 'gravel' | 'mountain_bike';
 

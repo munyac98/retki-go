@@ -37,6 +37,7 @@ type authHandlers struct {
 	mapboxToken           string
 	geocodingPermanent    bool
 	surfaceAnalyzer       *routelib.SurfaceAnalyzer
+	amenityFinder         *routelib.AmenityFinder
 	logger                *slog.Logger
 	secureCookies         bool
 	sessionTTL            time.Duration

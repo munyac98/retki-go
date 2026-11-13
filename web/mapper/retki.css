@@ -367,3 +367,20 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .editor-panel .route-appearance__modes button { min-height: 32px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: #5d6058; font-size: 12px; }
 .editor-panel .route-appearance__modes button:hover:not(:disabled) { border-color: transparent; background: #ebede8; }
 .editor-panel .route-appearance__modes button[aria-checked="true"] { background: #fff; color: #16181a; font-weight: 600; box-shadow: 0 1px 2px #0002; }
+.retki-stop-marker { width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 3px #0005; flex: none; }
+.retki-stop-marker--water { background: #0ea5e9; }
+.retki-stop-marker--cafe { background: #92400e; }
+.retki-stop-marker--shop { background: #6b7280; }
+.stops-finder { display: grid; gap: 10px; }
+.stops-finder__summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.stops-finder__count { padding: 2px 8px; border-radius: 999px; background: #f0f2ee; font-size: 12px; color: #2c302b; }
+.stops-finder__dry { margin: 0; font-size: 13px; color: #5d6058; }
+.stops-finder__dry strong { color: #16181a; font-variant-numeric: tabular-nums; }
+.stops-finder__list { display: grid; max-height: 240px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid #ecebe6; border-radius: 8px; }
+.stops-finder__list li + li { border-top: 1px solid #ecebe6; }
+.editor-panel .stops-finder__list button { display: grid; grid-template-columns: 56px 12px 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 0; background: transparent; text-align: left; font-size: 12px; }
+.editor-panel .stops-finder__list button:hover:not(:disabled) { background: #f4f6f3; }
+.stops-finder__km { color: #5d6058; font-variant-numeric: tabular-nums; }
+.stops-finder__name { overflow: hidden; color: #16181a; text-overflow: ellipsis; white-space: nowrap; }
+.stops-finder__name small { margin-left: 6px; color: #5d6058; }
+.stops-finder__off { color: #8a4b00; white-space: nowrap; }
