@@ -75,10 +75,10 @@ particular bike. Manual legs and loosely matched imports can have more gaps.
 ## Appearance
 
 Route appearance has three colour modes: **Solid**, **Colours** and
-**Steepness**. Colours takes 2–8 colours, with one-tap presets (Pride, Trans,
-Bi, Pan, Non-binary, Lesbian, Asexual, Sunset, Ocean), drawn as a **Blend**
+**Steepness**. Colours takes 2–8 colours, with one-tap presets (Rainbow,
+Sunset, Ocean, Forest, Fire, Aurora, Neon, Racing, Mono), drawn as a **Blend**
 from start to finish, equal **Bands** along the route, or a **Ribbon** of
-stripes side by side across the line, like a flag (first colour on the left).
+stripes side by side across the line (first colour on the left).
 Steepness colours the line by grade (blue downhill, grey gentle, amber 3–6%,
 pink 6%+), matching the elevation profile. It needs elevation data and falls back to the solid colour until it loads.
 

@@ -21,7 +21,7 @@ const MODES: readonly { id: ColorMode; label: string }[] = [
 const GRADIENT_MODES: readonly { id: GradientMode; label: string; hint: string }[] = [
   { id: "blend", label: "Blend", hint: "Colours flow into each other from start to finish." },
   { id: "bands", label: "Bands", hint: "Equal solid blocks of colour along the route." },
-  { id: "ribbon", label: "Ribbon", hint: "Stripes side by side across the line, like a flag. The first colour is on the left." },
+  { id: "ribbon", label: "Ribbon", hint: "Stripes side by side across the line. The first colour is on the left." },
 ];
 
 /** Route colour: one colour, a set of colours (blend, bands or ribbon), or steepness. */

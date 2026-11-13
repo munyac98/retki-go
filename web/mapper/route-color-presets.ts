@@ -1,19 +1,19 @@
-/** One-tap colour sets for multi-colour routes. Stripes repeat to keep a flag's proportions. */
+/** One-tap colour sets for multi-colour routes. Custom colours cover anything else. */
 export type ColorPreset = Readonly<{ id: string; label: string; colors: readonly string[]; mode: 'blend' | 'bands' | 'ribbon' }>;
 
 export const COLOR_PRESETS: readonly ColorPreset[] = [
-  { id: 'pride', label: 'Pride', colors: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'], mode: 'ribbon' },
-  { id: 'trans', label: 'Trans', colors: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'], mode: 'ribbon' },
-  { id: 'bi', label: 'Bi', colors: ['#d60270', '#d60270', '#9b4f96', '#0038a8', '#0038a8'], mode: 'ribbon' },
-  { id: 'pan', label: 'Pan', colors: ['#ff218c', '#ffd800', '#21b1ff'], mode: 'ribbon' },
-  { id: 'nonbinary', label: 'Non-binary', colors: ['#fcf434', '#ffffff', '#9c59d1', '#2c2c2c'], mode: 'ribbon' },
-  { id: 'lesbian', label: 'Lesbian', colors: ['#d52d00', '#ff9a56', '#ffffff', '#d362a4', '#a30262'], mode: 'ribbon' },
-  { id: 'asexual', label: 'Asexual', colors: ['#000000', '#a3a3a3', '#ffffff', '#800080'], mode: 'ribbon' },
+  { id: 'rainbow', label: 'Rainbow', colors: ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'], mode: 'blend' },
   { id: 'sunset', label: 'Sunset', colors: ['#2a1b5c', '#c2185b', '#ff7043', '#ffca28'], mode: 'blend' },
   { id: 'ocean', label: 'Ocean', colors: ['#0b3c5d', '#1d7fb8', '#5fc9d8', '#c9f2ef'], mode: 'blend' },
+  { id: 'forest', label: 'Forest', colors: ['#1b4332', '#40916c', '#95d5b2'], mode: 'blend' },
+  { id: 'fire', label: 'Fire', colors: ['#6a040f', '#d00000', '#f48c06', '#ffba08'], mode: 'blend' },
+  { id: 'aurora', label: 'Aurora', colors: ['#0d1b2a', '#2ec4b6', '#7b2cbf', '#c77dff'], mode: 'blend' },
+  { id: 'neon', label: 'Neon', colors: ['#ff00a8', '#00e5ff', '#b2ff00'], mode: 'bands' },
+  { id: 'racing', label: 'Racing', colors: ['#ffffff', '#d62828', '#ffffff'], mode: 'ribbon' },
+  { id: 'mono', label: 'Mono', colors: ['#111111', '#6b6b6b', '#d9d9d9'], mode: 'blend' },
 ];
 
-/** CSS for a preset chip: stripes across, like the flag itself. */
+/** CSS for a preset chip, drawn the way the preset draws the route. */
 export function presetSwatch(preset: ColorPreset): string {
   const { colors } = preset;
   if (preset.mode === 'blend') return `linear-gradient(90deg, ${colors.join(', ')})`;

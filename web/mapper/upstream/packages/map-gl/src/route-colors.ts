@@ -3,7 +3,7 @@ import { ROUTE_ARROW_LAYER_ID, ROUTE_SOURCE_ID } from "./layer-ids.js";
 
 export const MAX_ROUTE_COLORS = 8;
 const RIBBON_LAYER_PREFIX = "the-mapper-route-ribbon-";
-/** Each ribbon stripe stays at least this wide so flags stay legible. */
+/** Each ribbon stripe stays at least this wide so it stays legible. */
 const MIN_STRIPE_WIDTH = 2.5;
 
 /**
@@ -36,7 +36,7 @@ export function ribbonWidth(colors: readonly string[], lineWidth: number): numbe
 
 /**
  * Draws (or removes) side-by-side stripes, one layer per colour offset across
- * the line, like a flag laid along the route. Pass no colours to remove them.
+ * the line. Pass no colours to remove them.
  */
 export function syncRibbonLayers(map: any, colors: readonly string[] | undefined, totalWidth: number, opacity: number) {
   const count = colors?.length ?? 0;
