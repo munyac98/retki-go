@@ -1,12 +1,17 @@
 import { sliceLine, type Coordinate, type RouteDocument, type RouteSpanFact } from '@the-mapper/engine';
 import { isUnpavedSurfaceFact, surfaceCategory } from './surfaces';
+import {routeColors, ribbonWidth} from './upstream/packages/map-gl/src/route-colors';
 /** Shared overlays for editor and public map; no host draws its own route layers. */
 export function surfaceOverlays(route: RouteDocument, facts: readonly RouteSpanFact[]) {
+    const baseWidth = route.style.width ?? 5;
+    const colors = routeColors(route.style);
+    const ribbon = colors && route.style.gradientMode === 'ribbon' && route.style.colorBy !== 'elevation' && route.style.colorBy !== 'grade';
+    const width = Math.max(7, (ribbon ? ribbonWidth(colors, baseWidth) : baseWidth) + 2);
     return facts.filter(isUnpavedSurfaceFact).flatMap(fact => {
         const geometry = routeSpanGeometry(route, fact);
         const appearance = surfaceAppearance(String(fact.value));
         return geometry ? [{ id: `surface:${fact.id}`, geometry, interactive: false, placement: 'above-route' as const,
-                color: appearance.color, decoration: appearance.decoration, decorationColor: appearance.decorationColor, opacity: 1, width: 3 }] : [];
+                color: appearance.color, decoration: appearance.decoration, decorationColor: appearance.decorationColor, opacity: 1, width }] : [];
     });
 }
 function routeSpanGeometry(route: RouteDocument, fact: RouteSpanFact) {
@@ -41,5 +46,5 @@ export function surfaceLegendEntries(facts: readonly RouteSpanFact[]) {
     });
 }
 function surfaceAppearance(value: string) {
-    return { color: surfaceCategory(value).color, decorationColor: '#451a03', decoration: 'dotted' as const };
+    return { color: surfaceCategory(value).color, decorationColor: '#fff0c2', decoration: 'dashed' as const };
 }

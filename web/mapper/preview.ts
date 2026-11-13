@@ -17,7 +17,7 @@ import { createRouteRenderer } from './route-renderer';
 import { MapGlContributionRegistry } from '@the-mapper/map-gl';
 import { markerKinds } from './upstream/editor/marker-kinds';
 import { surfaceReport, reportFacts } from './surfaces';
-import { surfaceOverlays } from './surface-overlays';
+import { surfaceOverlays, surfaceLegendEntries } from './surface-overlays';
 import { bindProfileHover } from './profile-hover';
 import { bindMapSlopes } from './map-slopes';
 import { documentFromSavedRoute, flattened, type SavedRoute, type SavedRouteVariant } from './route-document';
@@ -77,6 +77,7 @@ if (container && payload) {
             const report = surfaceReport(doc);
             const summary = document.getElementById('public-route-surface-summary');
             session.setRouteAlternatives?.(surfaceOverlays(doc, reportFacts(doc, report) || []));
+            renderLegend();
             renderSurfaceSummary(report, summary,{repeats:activeCircuitLaps(doc)>1||circuitSections(doc).length>0});
             if (summary)
                 summary.hidden = !report;
@@ -131,12 +132,13 @@ if (container && payload) {
             popup = new Popup().setLngLat([event.coordinate.longitude, event.coordinate.latitude]).setDOMContent(el).addTo(map);
         });
         // The legend explains section and stop colours; a route without any shows none.
-        const renderLegend = () => {
+        function renderLegend() {
             const legend = document.getElementById('public-route-legend');
             if (!legend)
                 return;
             const entries = legendEntries(doc);
-            legend.hidden = entries.length === 0;
+            const surfaces = surfaceLegendEntries(reportFacts(doc, surfaceReport(doc)) || []);
+            legend.hidden = entries.length === 0 && surfaces.length === 0;
             const list = document.createElement('ul');
             const routeItem = document.createElement('li');
             routeItem.className = 'public-route-legend__route';
@@ -156,8 +158,16 @@ if (container && payload) {
                 item.append(swatch, entry.label);
                 list.append(item);
             }
+            for (const entry of surfaces) {
+                const item = document.createElement('li');
+                const swatch = document.createElement('span');
+                swatch.className = `public-route-legend__surface is-${entry.decoration}`;
+                swatch.style.backgroundColor = entry.color;
+                item.append(swatch, entry.label);
+                list.append(item);
+            }
             legend.replaceChildren(list);
-        };
+        }
         const renderProfile = () => {
             flyover?.update();
             hover?.remove();

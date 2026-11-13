@@ -1,4 +1,4 @@
-import { $ as e, B as t, C as n, F as r, G as i, H as a, I as o, J as s, K as c, L as l, M as u, N as d, O as f, P as p, Q as m, R as h, S as g, T as _, V as v, W as y, X as b, Y as x, Z as S, _ as C, a as w, at as T, b as E, c as ee, d as te, et as D, f as ne, g as O, h as re, i as k, it as A, j as ie, k as ae, l as oe, m as j, n as se, nt as M, o as ce, ot as le, p as N, q as ue, r as de, rt as fe, s as pe, st as me, t as he, tt as ge, u as _e, v as ve, w as ye, x as be, y as xe, z as Se } from "./route-renderer-Cwh2-Arm.js";
+import { $ as e, B as t, C as n, F as r, G as i, H as a, I as o, J as s, K as c, L as l, M as u, N as d, O as f, P as p, Q as m, R as h, S as g, T as _, V as v, W as y, X as b, Y as x, Z as S, _ as C, a as w, at as T, b as E, c as ee, d as te, et as D, f as ne, g as O, h as re, i as k, it as A, j as ie, k as ae, l as oe, m as j, n as se, nt as M, o as ce, ot as le, p as N, q as ue, r as de, rt as fe, s as pe, st as me, t as he, tt as ge, u as _e, v as ve, w as ye, x as be, y as xe, z as Se } from "./route-renderer-BDZKW1pV.js";
 import { a as Ce, c as we, i as Te, l as Ee, n as P, o as De, r as Oe, s as ke, t as Ae } from "./mapper-shared-Dz_00ooq.js";
 //#region \0rolldown/runtime.js
 var je = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), Me = class {
@@ -14449,6 +14449,7 @@ function co({ contextActions: t = so, createRenderer: n, panelHeader: r, routing
 		p.variantNetwork,
 		p.variants,
 		p.waypoints,
+		p.style,
 		Se
 	]);
 	(0, I.useEffect)(() => b(p.name), [p.name]), (0, I.useEffect)(() => () => g.destroy(), [g]), (0, I.useEffect)(() => {

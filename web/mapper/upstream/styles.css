@@ -269,7 +269,7 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
   background-size: 6px 6px;
 }
 .route-legend-surface.is-dashed {
-  background-image: repeating-linear-gradient(90deg, #422006 0 5px, transparent 5px 9px);
+  background-image: repeating-linear-gradient(90deg, #fff0c2 0 6px, transparent 6px 15px);
 }
 .route-legend-marker {
   display: grid;

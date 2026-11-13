@@ -1,3 +1,4 @@
+import './surface-overlays.test';
 import './stop-popup-layout.test';
 import './route-payload.test';
 import assert from 'node:assert/strict';
@@ -140,6 +141,9 @@ const click = (h: HookHarness<any>, label: string) => {
  events['style.load']();
  const pointLayers = () => [...layers.values()].filter(layer => /the-mapper-(waypoint|marker)/.test(layer.id));
  assert.equal(pointLayers().length, 10);
+ const surfaceDashes = layers.get('the-mapper-route-overlays-dashed');
+ assert.deepEqual(surfaceDashes.paint['line-width'],['max',4,['-',['get','width'],2]]);
+ assert.deepEqual(surfaceDashes.paint['line-dasharray'],[1,1.5]);
  const arrow = layers.get('the-mapper-route-arrows');
  assert.equal(arrow.layout['icon-image'], 'the-mapper-direction-chevron');
  assert.equal(arrow.layout['symbol-spacing'], 200);

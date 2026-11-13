@@ -149,6 +149,7 @@ export function RouteBuilder({
     route.variantNetwork,
     route.variants,
     route.waypoints,
+    route.style,
     surfaceFacts,
   ]);
 

@@ -187,8 +187,8 @@ export function installRouteLayers({ map, document, options, defaultTextFont, al
         paint: {
             "line-color": ["get", "decorationColor"],
             "line-opacity": ["get", "opacity"],
-            "line-width": 3,
-            "line-dasharray": [2, 2],
+            "line-width": ["max", 4, ["-", ["get", "width"], 2]],
+            "line-dasharray": [1, 1.5],
         },
     });
     map.addLayer({

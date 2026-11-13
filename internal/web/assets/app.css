@@ -205,6 +205,8 @@ input:disabled, select:disabled, textarea:disabled { background-color: var(--sur
 .public-route-legend li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .public-route-legend__route { border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
 .public-route-legend__route strong { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.public-route-legend__surface { width: 28px; height: 7px; flex: none; border-radius: 999px; }
+.public-route-legend__surface.is-dashed { background-image: repeating-linear-gradient(90deg, #fff0c2 0 6px, transparent 6px 15px); }
 .public-route-legend__line { width: 1.5rem; height: 4px; flex: none; border-radius: 999px; }
 .public-route-legend__marker { display: grid; width: 1.1rem; height: 1.1rem; flex: none; place-items: center; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(15 23 42 / 20%); color: #fff; font-size: 0.6rem; }
 @media (max-width: 760px) {
