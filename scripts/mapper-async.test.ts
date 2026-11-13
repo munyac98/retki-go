@@ -1,3 +1,4 @@
+import './stop-popup-layout.test';
 import './route-payload.test';
 import assert from 'node:assert/strict';
 import {HookHarness, nodes, text} from './mapper-hooks-harness';
@@ -63,6 +64,9 @@ const click = (h: HookHarness<any>, label: string) => {
 // Hiding points removes search pins and open popups without losing results.
 {
  const originalDocument = globalThis.document;
+ const originalResize = globalThis.ResizeObserver, originalFrame = globalThis.requestAnimationFrame, originalCancel = globalThis.cancelAnimationFrame;
+ (globalThis as any).ResizeObserver = class {observe() {} disconnect() {}};
+ globalThis.requestAnimationFrame = () => 1; globalThis.cancelAnimationFrame = () => {};
  class Element {
   className = ''; title = ''; textContent = ''; disabled = false;
   listeners: Record<string, Function> = {};
@@ -86,7 +90,7 @@ const click = (h: HookHarness<any>, label: string) => {
  try {
   const editor = fixture(), planner = {state:{status:'idle'}, subscribe:() => () => {}} as any;
   let visible = true, requests = 0;
-  const map = {}, getMap = () => map;
+  const map = {getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() => null})}, getMap = () => map;
   globalThis.fetch = (async () => {requests++; return response({amenities:[amenity('Coffee')]});}) as any;
   const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap, markersVisible:visible}));
   click(h, 'Explore'); await tick(); h.flush();
@@ -115,7 +119,7 @@ const click = (h: HookHarness<any>, label: string) => {
   visible = true; weather.render();
   assert.equal(pins.length, beforeWeather + 16);
   weather.dispose();
- } finally {globalThis.document = originalDocument; delete (window as any).mapboxgl;}
+ } finally {globalThis.document = originalDocument; globalThis.ResizeObserver = originalResize; globalThis.requestAnimationFrame = originalFrame; globalThis.cancelAnimationFrame = originalCancel; delete (window as any).mapboxgl;}
 }
 
 // Waypoint visibility includes every custom marker layer and survives style changes.

@@ -455,7 +455,7 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 .retki-place-popup .mapboxgl-popup-close-button { display: grid; place-items: center; top: 8px; right: 8px; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #65716a; font: 22px/1 sans-serif; }
 .retki-place-popup .mapboxgl-popup-close-button:hover { background: #f0f3ef; }
 .retki-place-popup :is(button, summary):focus-visible { outline: 2px solid #285b4d; outline-offset: 3px; }
-.retki-stop-popup { box-sizing: border-box; width: 284px; max-width: calc(100vw - 40px); padding: 18px; color: #202725; font: 13px/1.5 system-ui, sans-serif; }
+.retki-stop-popup { overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; width: 284px; max-width: calc(100vw - 40px); padding: 18px; color: #202725; font: 13px/1.5 system-ui, sans-serif; }
 .retki-stop-popup__category { display: block; padding-right: 28px; color: #65716a; font-size: 11px; font-weight: 500; }
 .retki-stop-popup .retki-stop-popup__title { margin: 3px 24px 0 0; font-size: 17px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .retki-stop-popup .retki-stop-popup__address { margin: 7px 0 0; color: #65716a; font-size: 12px; }

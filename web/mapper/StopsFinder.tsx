@@ -4,7 +4,7 @@ import {flattened} from './route-document';
 import {useRoutePlanner} from './upstream/packages/react/src/use-route-planner';
 import {STOP_LABEL, StopIcon, stopIconMarkup, type StopKind} from './stop-icons';
 import {geometryKey} from './surfaces';
-import {stopPopupContent, type StopPlace} from './stop-popup';
+import {keepStopPopupVisible, stopPopupContent, type StopPlace} from './stop-popup';
 
 type Amenity = StopPlace;
 type Part = Readonly<{state: 'loading'} | {state: 'done'; amenities: readonly Amenity[]} | {state: 'unavailable'}>;
@@ -122,10 +122,11 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
     if (!markersVisible) {setPlace(undefined); return;}
     if (!place || !map || !Popup || !amenities.includes(place)) return;
     const content = stopPopupContent(place, !!detour || routing, () => {setPlace(undefined); addToRoute(place);});
-    const popup = new Popup({offset: 18, maxWidth: '300px', className: 'retki-place-popup'}).setLngLat([place.longitude, place.latitude]).setDOMContent(content).addTo(map);
+    const popup = new Popup({anchor: 'bottom', offset: 18, maxWidth: '300px', className: 'retki-place-popup'}).setLngLat([place.longitude, place.latitude]).setDOMContent(content).addTo(map);
+    const stopFitting = keepStopPopupVisible(map, popup, content);
     const close = () => setPlace(previous => previous === place ? undefined : previous);
     popup.on('close', close);
-    return () => {popup.off('close', close); popup.remove();};
+    return () => {stopFitting(); popup.off('close', close); popup.remove();};
   }, [place, amenities, route, detour, routing, markersVisible, getMap]);
 
   // A settled request is not necessarily successful. Use the planner's actual result.
