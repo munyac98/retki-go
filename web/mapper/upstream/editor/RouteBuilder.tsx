@@ -74,7 +74,7 @@ export function RouteBuilder({
 }: Readonly<{
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
-  ridePlan?: (markersVisible: boolean) => ReactNode;
+  ridePlan?: ReactNode;
   stopFinder?: (planner: RoutePlanner, markersVisible: boolean) => ReactNode;
   assistantPanel?: ReactNode;
   panelActions?: ReactNode;
@@ -505,7 +505,7 @@ export function RouteBuilder({
               {routingPreferences}
             </div>
           </details>
-          {ridePlan?.(waypointsVisible)}
+          {ridePlan}
           {route.waypoints.length>=2&&<details className="control-group">
             <summary>Laps for crits &amp; loops <span className="control-optional">Optional</span></summary>
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>

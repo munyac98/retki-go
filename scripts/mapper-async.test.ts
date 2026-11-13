@@ -1,3 +1,4 @@
+import './wind-compass.test';
 import './surface-overlays.test';
 import './stop-popup-layout.test';
 import './route-payload.test';
@@ -69,9 +70,10 @@ const click = (h: HookHarness<any>, label: string) => {
  (globalThis as any).ResizeObserver = class {observe() {} disconnect() {}};
  globalThis.requestAnimationFrame = () => 1; globalThis.cancelAnimationFrame = () => {};
  class Element {
-  className = ''; title = ''; textContent = ''; disabled = false;
+  className = ''; title = ''; textContent = ''; disabled = false; removed = false;
+  style = {transform:'',display:''}; classList = {add() {}};
   listeners: Record<string, Function> = {};
-  setAttribute() {} append() {}
+  setAttribute() {} append() {} remove() {this.removed = true;}
   addEventListener(type: string, handler: Function) {this.listeners[type] = handler;}
  }
  const pins: any[] = [], popups: any[] = [];
@@ -86,12 +88,13 @@ const click = (h: HookHarness<any>, label: string) => {
   setLngLat() {return this;} setDOMContent() {return this;} addTo() {return this;}
   on() {} off() {} remove() {this.removed = true;}
  }
- (globalThis as any).document = {createElement: () => new Element()};
+ (globalThis as any).document = {createElement: () => new Element(),createElementNS: () => new Element()};
  (window as any).mapboxgl = {Marker, Popup};
  try {
   const editor = fixture(), planner = {state:{status:'idle'}, subscribe:() => () => {}} as any;
   let visible = true, requests = 0;
-  const map = {getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() => null})}, getMap = () => map;
+  const compassCards: Element[] = [];
+  const map = {getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() => null}),getBearing:()=>0,on() {},off() {},addControl(control:any) {compassCards.push(control.onAdd());},removeControl(control:any) {control.onRemove();}}, getMap = () => map;
   globalThis.fetch = (async () => {requests++; return response({amenities:[amenity('Coffee')]});}) as any;
   const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap, markersVisible:visible}));
   click(h, 'Explore'); await tick(); h.flush();
@@ -106,19 +109,23 @@ const click = (h: HookHarness<any>, label: string) => {
   assert.equal(popups.length, 1, 'Closed popups must not reopen');
   assert.equal(requests, 1, 'Toggling visibility must reuse search results');
   h.dispose(); assert.equal(pins[1].removed, true);
-  // The same master switch covers weather symbols while retaining its own toggle.
+  // Weather is now one HUD control and never creates route markers.
   globalThis.fetch = (async () => response({points:Array.from({length:8}, () => ({time:'2026-11-13T12:00', temperatureC:10, precipitationProbability:0, windSpeedKph:12, windGustKph:18, windFromDegrees:90}))})) as any;
-  const weather = new HookHarness(() => RidePlan({route:editor.document, rideType:'road', api:'/routes', getMap, markersVisible:visible}));
+  let weatherRoute=editor.document;
+  const weather = new HookHarness(() => RidePlan({route:weatherRoute, rideType:'road', api:'/routes', getMap}));
   const beforeWeather = pins.length;
   click(weather, 'Check wind'); await tick(); weather.flush();
-  assert.equal(pins.length, beforeWeather + 8);
-  assert.equal(pins[beforeWeather].options.rotation,180,'An east wind must rotate the east-facing gust west');
-  assert.equal(pins[beforeWeather].options.rotationAlignment,'map');
-  assert.match(pins[beforeWeather].options.element.title,/Wind from E · 12 km\/h/);
+  assert.equal(pins.length, beforeWeather, 'Forecasts must not add scattered map markers');
+  assert.equal(compassCards.length,1,'One forecast creates one compass control');
   visible = false; weather.render();
-  assert.ok(pins.slice(beforeWeather).every(pin => pin.removed));
-  visible = true; weather.render();
-  assert.equal(pins.length, beforeWeather + 16);
+  assert.equal(compassCards[0].removed,false,'Hiding route markers does not hide the compass HUD');
+  const windToggle=nodes(weather.value).find(node=>node.type==='input'&&node.props.type==='checkbox');
+  windToggle.props.onChange({target:{checked:false}});weather.flush();
+  assert.equal(compassCards[0].removed,true);
+  nodes(weather.value).find(node=>node.type==='input'&&node.props.type==='checkbox').props.onChange({target:{checked:true}});weather.flush();
+  assert.equal(compassCards.length,2);
+  weatherRoute={...weatherRoute,segments:[{...weatherRoute.segments[0],geometry:{type:'LineString',coordinates:[coordinate(25,60),coordinate(25.1,60.1)]}}]};
+  weather.render();assert.equal(compassCards[1].removed,true,'An out-of-date forecast must remove the compass');
   weather.dispose();
  } finally {globalThis.document = originalDocument; globalThis.ResizeObserver = originalResize; globalThis.requestAnimationFrame = originalFrame; globalThis.cancelAnimationFrame = originalCancel; delete (window as any).mapboxgl;}
 }

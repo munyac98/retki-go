@@ -1,9 +1,10 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {RouteDocument} from '@the-mapper/engine';
 import {circuitTotals} from './circuit';
-import {DEFAULT_SPEED_KPH, compassPoint, daylight, formatDuration, movingMinutes, rideType as toRideType, sectionMidpoints, windSections, type WindSection} from './ride-plan';
+import {DEFAULT_SPEED_KPH, summarizeWind, daylight, formatDuration, movingMinutes, rideType as toRideType, sectionMidpoints, windSections, type WindSection} from './ride-plan';
 import {flattened} from './route-document';
 import {geometryKey} from './surfaces';
+import {mountWindCompass} from './wind-compass';
 
 const WEATHER_SECTIONS = 8;
 type WeatherPoint = Readonly<{time: string; temperatureC: number; precipitationProbability: number; windSpeedKph: number; windGustKph: number; windFromDegrees: number}>;
@@ -29,7 +30,7 @@ function storedSpeed(type: string, fallback: number) {
 }
 
 /** Estimated moving time, finish time and daylight for the active variant, including laps. */
-export function RidePlan({route, rideType, api, getMap, markersVisible = true}: Readonly<{markersVisible?: boolean; route: RouteDocument; rideType: string; api: string; getMap?(): any}>) {
+export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteDocument; rideType: string; api: string; getMap?(): any}>) {
   const type = toRideType(rideType);
   const [speed, setSpeed] = useState(() => storedSpeed(type, DEFAULT_SPEED_KPH[type]));
   const [speedInput, setSpeedInput] = useState(() => String(storedSpeed(type, DEFAULT_SPEED_KPH[type])));
@@ -59,24 +60,10 @@ export function RidePlan({route, rideType, api, getMap, markersVisible = true}: 
   }, [weatherKey]);
 
   useEffect(() => {
-    const map = getMap?.(), Marker = (window as any).mapboxgl?.Marker;
-    if (!markersVisible || !map || !Marker || !currentWeather || !showWind) return;
-    const locations = sectionMidpoints(flattened(route), WEATHER_SECTIONS);
-    const markers = currentWeather.points.flatMap((forecast, index) => {
-      const location = locations[index]?.point;
-      if (!location) return [];
-      const element = document.createElement('div');
-      element.className = 'retki-wind-marker';
-      element.addEventListener('click', event => event.stopPropagation());
-      element.title = `Wind from ${compassPoint(forecast.windFromDegrees)} · ${Math.round(forecast.windSpeedKph)} km/h`;
-      element.setAttribute('role', 'img'); element.setAttribute('aria-label', element.title);
-      // The unrotated gust flows east; meteorological bearings describe its source.
-      element.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10h15a4 4 0 1 0-4-4M3 16h25m-4-4 4 4-4 4M3 22h12a4 4 0 1 1-4 4"/></svg>';
-      return [new Marker({element, rotation: forecast.windFromDegrees + 90, rotationAlignment: 'map'})
-        .setLngLat([location.lng, location.lat]).addTo(map)];
-    });
-    return () => markers.forEach(marker => marker.remove());
-  }, [currentWeather, showWind, markersVisible, route.segments, getMap]);
+    const map = getMap?.();
+    if (!map || !currentWeather || !showWind) return;
+    return mountWindCompass(map, currentWeather.points);
+  }, [currentWeather, showWind, getMap]);
 
   async function checkWeather() {
     if (!valid) return;
@@ -151,8 +138,7 @@ export function RidePlan({route, rideType, api, getMap, markersVisible = true}: 
             {weatherError && <p role="alert">{weatherError}</p>}
             {currentWeather && <>
               <WeatherSummary weather={currentWeather} />
-              {getMap && <label className="wind-map-toggle"><input type="checkbox" checked={showWind} onChange={event => setShowWind(event.target.checked)} />Show wind on map</label>}
-              {getMap && showWind && markersVisible && <p className="control-hint">Wind symbols point where the wind is blowing. Hover for its source and speed.</p>}
+              {getMap && <label className="wind-map-toggle"><input type="checkbox" checked={showWind} onChange={event => setShowWind(event.target.checked)} />Show wind compass</label>}
             </>}
           </div>
         )}
@@ -163,7 +149,7 @@ export function RidePlan({route, rideType, api, getMap, markersVisible = true}: 
 
 function WeatherSummary({weather}: Readonly<{weather: Weather}>) {
   const {points, sections} = weather;
-  const speeds = points.map(p => p.windSpeedKph), temps = points.map(p => p.temperatureC);
+  const wind = summarizeWind(points), temps = points.map(p => p.temperatureC);
   const gust = Math.max(...points.map(p => p.windGustKph));
   const rain = Math.max(...points.map(p => p.precipitationProbability));
   const total = sections.at(-1)?.endMeters ?? 0;
@@ -172,10 +158,6 @@ function WeatherSummary({weather}: Readonly<{weather: Weather}>) {
     const low = Math.round(Math.min(...values)), high = Math.round(Math.max(...values));
     return low === high ? `${low}${unit}` : `${low}–${high}${unit}`;
   };
-  // The prevailing direction is the circular mean of the forecasts.
-  const x = points.reduce((sum, p) => sum + Math.sin(p.windFromDegrees * Math.PI / 180), 0);
-  const y = points.reduce((sum, p) => sum + Math.cos(p.windFromDegrees * Math.PI / 180), 0);
-  const from = compassPoint(Math.atan2(x, y) * 180 / Math.PI);
   const head = share('head'), tail = share('tail');
   return (
     <div className="ride-weather__result">
@@ -191,7 +173,7 @@ function WeatherSummary({weather}: Readonly<{weather: Weather}>) {
         <span className="ride-weather__key ride-weather__key--head">Headwind {head}%</span>
         <span className="ride-weather__key ride-weather__key--tail">Tailwind {tail}%</span>
       </p>
-      <p className="ride-weather__line">Wind <strong>{range(speeds, ' km/h')}</strong> from {from}{gust > 0 && <>, gusts to {Math.round(gust)}</>}</p>
+      <p className="ride-weather__line">{wind.label} <strong>{wind.speedLabel}</strong>{gust > 0 && <>, gusts to {Math.round(gust)}</>}</p>
       <p className="ride-weather__line"><strong>{range(temps, ' °C')}</strong> · rain chance up to {rain}%</p>
       <p className="control-hint">Forecast by Open-Meteo for when you’d reach each part of the route.</p>
     </div>

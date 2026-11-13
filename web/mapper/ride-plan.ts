@@ -145,3 +145,17 @@ export function windSections(points: readonly LngLat[], winds: readonly WindFore
     };
   });
 }
+
+/** Prevailing wind across the forecast samples; opposing winds have no useful mean bearing. */
+export function summarizeWind(points: readonly WindForecast[]) {
+  const speeds = points.map(point => point.windSpeedKph);
+  const low = Math.round(Math.min(...speeds)), high = Math.round(Math.max(...speeds));
+  const speedLabel = low === high ? `${low} km/h` : `${low}–${high} km/h`;
+  const weight = speeds.reduce((sum, speed) => sum + speed, 0);
+  if (Math.max(...speeds) < 1) return {fromDegrees: null, label: 'Calm wind', speedLabel};
+  const x = points.reduce((sum, point) => sum + Math.sin(point.windFromDegrees * RAD) * point.windSpeedKph, 0);
+  const y = points.reduce((sum, point) => sum + Math.cos(point.windFromDegrees * RAD) * point.windSpeedKph, 0);
+  if (Math.hypot(x, y) / weight < .5) return {fromDegrees: null, label: 'Variable wind', speedLabel};
+  const fromDegrees = (Math.atan2(x, y) / RAD + 360) % 360;
+  return {fromDegrees, label: `Wind from ${compassPoint(fromDegrees)}`, speedLabel};
+}
