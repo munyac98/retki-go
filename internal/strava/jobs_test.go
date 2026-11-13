@@ -153,6 +153,9 @@ func TestPostgresSyncDuplicateStartsAndAtomicSource(t *testing.T) {
 	if source != "9007199254740993" {
 		t.Fatal("source ID lost integer precision")
 	}
+	if _, err := f.s.pool.Exec(ctx, `UPDATE routes SET name='Edited local route' WHERE id=$1`, routeID); err != nil {
+		t.Fatal(err)
+	}
 	before := f.calls.Load()
 	again := f.start(t, "selected", source)
 	f.step(t)
@@ -162,6 +165,11 @@ func TestPostgresSyncDuplicateStartsAndAtomicSource(t *testing.T) {
 	if f.calls.Load() != before {
 		t.Fatal("already imported route consumed provider quota")
 	}
+	var name string
+	if err := f.s.pool.QueryRow(ctx, `SELECT name FROM routes WHERE id=$1`, routeID).Scan(&name); err != nil || name != "Edited local route" {
+		t.Fatal("reimport replaced existing Retki edits")
+	}
+
 	// A deleted import retains source identity and must not be recreated.
 	if _, err := f.s.pool.Exec(ctx, `UPDATE routes SET deleted_at=now() WHERE id=$1`, routeID); err != nil {
 		t.Fatal(err)

@@ -1,23 +1,12 @@
 package routes
 
 import (
-	"context"
 	"errors"
 	"math"
 	"strings"
 
 	"github.com/tkrajina/gpxgo/gpx"
 )
-
-// ImportGPX preserves the supplied geometry; it never silently snaps to new roads.
-// The boolean reports whether an existing route was reused.
-func (s *Service) ImportGPX(ctx context.Context, userID, name, rideType string, data []byte, creationKey string) (SavedRoute, bool, error) {
-	route, err := PrepareImport(name, rideType, data, creationKey)
-	if err != nil {
-		return SavedRoute{}, false, err
-	}
-	return s.store.CreateImported(ctx, userID, route)
-}
 
 // PrepareImport validates and constructs a route before opening a save transaction.
 func PrepareImport(name, rideType string, data []byte, creationKey string) (SavedRoute, error) {

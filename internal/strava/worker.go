@@ -227,7 +227,7 @@ func (s *Service) processClaim(ctx context.Context, c claim, logger *slog.Logger
 	} else if !c.DiscoveryDone {
 		stage = "discover_routes"
 		var page RoutePage
-		page, err = s.listRoutes(ctx, c.Owner, c.Page, false)
+		page, err = s.listRoutes(ctx, c.Owner, c.Page)
 		if err == nil {
 			err = s.finishStep(ctx, c, &page, nil, nil)
 		}

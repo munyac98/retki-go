@@ -378,35 +378,3 @@ func compactMapperDocument(raw json.RawMessage, document mapperDocumentValue) (j
 	}
 	return json.Marshal(value)
 }
-
-// Metadata-only forms must update the canonical graph and its projections atomically.
-func updateMapperMetadata(raw json.RawMessage, name, rideType string) (MapperProjection, error) {
-	document, err := decodeMapper(raw)
-	if err != nil {
-		return MapperProjection{}, err
-	}
-	var value map[string]json.RawMessage
-	if json.Unmarshal(raw, &value) != nil {
-		return MapperProjection{}, ErrInvalidInput
-	}
-	value["name"], _ = json.Marshal(name)
-	if document.Extensions == nil {
-		document.Extensions = map[string]map[string]json.RawMessage{}
-	}
-	profiles := document.Extensions["retki.routing"]
-	if profiles == nil {
-		profiles = map[string]json.RawMessage{}
-	}
-	profile, _ := json.Marshal(rideType)
-	profiles["primary"] = profile
-	if len(document.Variants) > 0 {
-		profiles[document.Variants[0].ID] = profile
-	}
-	document.Extensions["retki.routing"] = profiles
-	value["extensions"], _ = json.Marshal(document.Extensions)
-	updated, err := json.Marshal(value)
-	if err != nil {
-		return MapperProjection{}, err
-	}
-	return ProjectMapperDocument(updated, rideType)
-}

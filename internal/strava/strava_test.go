@@ -248,45 +248,11 @@ func TestPostgresStravaLinkRefreshAndDisconnect(t *testing.T) {
 	if err != nil || status.Subscriber == nil || *status.Subscriber {
 		t.Fatal("subscription was not refreshed")
 	}
-	page, err := service.Routes(ctx, user, 1)
-	if err != nil || len(page.Routes) != 1 || page.Routes[0].IDString() != "9007199254740993" || page.Routes[0].RideType() != "gravel" {
+	page, err := service.listRoutes(ctx, user, 1)
+	if err != nil || len(page.Routes) != 1 || page.Routes[0].ID != 9007199254740993 || page.Routes[0].RideType() != "gravel" {
 		t.Fatalf("route list: %+v %v", page, err)
 	}
-	page.Routes[0].Name = "Modified local result"
-	cached, err := service.Routes(ctx, user, 1)
-	if err != nil || cached.Routes[0].Name != "Private gravel" || listCalls.Load() != 1 {
-		t.Fatal("route cache missed or shared mutable data")
-	}
-	service.ClearRouteCache(user)
-	if _, err = service.Routes(ctx, user, 1); err != nil || listCalls.Load() != 2 {
-		t.Fatal("explicit cache refresh failed")
-	}
-	info, err := service.ImportInfo(ctx, user, 9007199254740993)
-	if err != nil || info.RouteID != "" || info.Key == "" {
-		t.Fatalf("new import info: %+v %v", info, err)
-	}
-	var localID string
-	err = pool.QueryRow(ctx, `INSERT INTO routes(owner_id,name,ride_type,distance_m,elevation_gain_m,creation_key) VALUES($1,'Imported','road',100,0,$2::uuid) RETURNING id::text`, user, info.Key).Scan(&localID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = pool.Exec(ctx, "UPDATE routes SET name='Edited route' WHERE id=$1", localID); err != nil {
-		t.Fatal(err)
-	}
-	existing, err := service.ImportInfo(ctx, user, 9007199254740993)
-	if err != nil || existing.RouteID != localID || existing.Key != info.Key {
-		t.Fatal("edited existing import was not recognized")
-	}
-	if _, err = pool.Exec(ctx, "UPDATE routes SET deleted_at=now() WHERE id=$1", localID); err != nil {
-		t.Fatal(err)
-	}
-	existing, err = service.ImportInfo(ctx, user, 9007199254740993)
-	if err != nil || !existing.Deleted {
-		t.Fatal("deleted import would be recreated")
-	}
-	if _, err = pool.Exec(ctx, "DELETE FROM routes WHERE id=$1", localID); err != nil {
-		t.Fatal(err)
-	}
+
 	remote, data, err := service.RouteGPX(ctx, user, 9007199254740993)
 	if err != nil || remote.Name != "Private gravel" || !strings.Contains(string(data), "<gpx>") {
 		t.Fatalf("GPX download failed: %v", err)
@@ -297,13 +263,13 @@ func TestPostgresStravaLinkRefreshAndDisconnect(t *testing.T) {
 	if _, _, err = service.RouteGPX(ctx, user, 9007199254740995); err == nil {
 		t.Fatal("missing Strava resource accepted")
 	}
-	if _, err = service.Routes(ctx, user, 1); err != nil || listCalls.Load() != 3 {
-		t.Fatal("known-deleted Strava data remained cached")
+	if _, err = service.listRoutes(ctx, user, 1); err != nil || listCalls.Load() != 2 {
+		t.Fatal("fresh Strava route page was not requested")
 	}
 	if _, err = pool.Exec(ctx, "UPDATE strava_connections SET granted_scope='read' WHERE user_id=$1", user); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = service.Routes(ctx, user, 1); !errors.Is(err, ErrRoutePermission) {
+	if _, err = service.listRoutes(ctx, user, 1); !errors.Is(err, ErrRoutePermission) {
 		t.Fatalf("legacy scope was accepted: %v", err)
 	}
 	if _, err = pool.Exec(ctx, "UPDATE strava_connections SET granted_scope='read_all' WHERE user_id=$1", user); err != nil {
@@ -325,13 +291,10 @@ func TestPostgresStravaLinkRefreshAndDisconnect(t *testing.T) {
 	if err = service.Disconnect(ctx, user); err != nil {
 		t.Fatal(err)
 	}
-	service.routeCache.Lock()
-	for key := range service.routeCache.pages {
-		if key.userID == user {
-			t.Error("disconnect retained cached route data")
-		}
+	if _, err = service.listRoutes(ctx, user, 1); !errors.Is(err, ErrNotConnected) {
+		t.Fatal("disconnected credentials remained usable")
 	}
-	service.routeCache.Unlock()
+
 	if revocations.Load() != 1 {
 		t.Fatal("token not revoked")
 	}
@@ -351,16 +314,5 @@ func TestAuthorizeURLRequestsPrivateRouteAccess(t *testing.T) {
 	}
 	if u.Query().Get("scope") != "read,read_all" || u.Query().Get("approval_prompt") != "force" {
 		t.Fatal("private route permission was not requested")
-	}
-}
-
-func TestRouteCacheCopiesMutableFields(t *testing.T) {
-	subscribed := true
-	original := RoutePage{Routes: []Route{{Name: "Original", Athlete: athlete{Subscriber: &subscribed}}}}
-	cloned := cloneRoutePage(original)
-	cloned.Routes[0].Name = "Changed"
-	*cloned.Routes[0].Athlete.Subscriber = false
-	if original.Routes[0].Name != "Original" || !*original.Routes[0].Athlete.Subscriber {
-		t.Fatal("cache shared mutable fields with caller")
 	}
 }

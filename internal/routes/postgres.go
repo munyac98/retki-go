@@ -131,31 +131,10 @@ func (store *PostgresStore) PreviewGeometry(ctx context.Context, userID, routeID
 	return geometry, err
 }
 
-// CreateImported recognises pre-sync imports, which used random v4 keys rather
-// than stable source keys. Only exact owner/name/type/geometry matches qualify;
-// edits, public links and variants on the original route are kept.
-func (store *PostgresStore) CreateImported(ctx context.Context, userID string, route SavedRoute) (SavedRoute, bool, error) {
-	if len(route.CreationKey) != 36 || route.CreationKey[14] != '5' {
-		saved, err := store.Create(ctx, userID, route)
-		return saved, false, err
-	}
-	tx, err := store.pool.Begin(ctx)
-	if err != nil {
-		return SavedRoute{}, false, err
-	}
-	defer tx.Rollback(ctx)
-	saved, existing, err := CreateImportedTx(ctx, tx, userID, route)
-	if err != nil {
-		return SavedRoute{}, false, err
-	}
-	if err = tx.Commit(ctx); err != nil {
-		return SavedRoute{}, false, err
-	}
-	return saved, existing, nil
-}
-
 // CreateImportedTx lets background jobs commit the route and their outcome together.
 // The caller owns the transaction; no network operations belong inside it.
+// Exact owner/name/type/geometry matches may adopt an old random-key import,
+// preserving its existing edits, variants and public link.
 func CreateImportedTx(ctx context.Context, tx pgx.Tx, userID string, route SavedRoute) (SavedRoute, bool, error) {
 	// Serialize source imports for this owner, including simultaneous sync tabs.
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", "strava-import:"+userID); err != nil {

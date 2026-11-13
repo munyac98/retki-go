@@ -126,7 +126,6 @@ type Store interface {
 	Get(context.Context, string, string) (SavedRoute, error)
 	GetPublicBySlug(context.Context, string) (SavedRoute, error)
 	Create(context.Context, string, SavedRoute) (SavedRoute, error)
-	CreateImported(context.Context, string, SavedRoute) (SavedRoute, bool, error)
 	UpdateDrawn(context.Context, string, string, SavedRoute) (SavedRoute, error)
 	Archive(context.Context, string, string) error
 	SetPublished(context.Context, string, string, bool, string) (SavedRoute, error)

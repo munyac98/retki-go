@@ -26,12 +26,11 @@ type Status struct {
 	CanReadRoutes bool
 }
 type Service struct {
-	routeCache routeCache
-	pool       *pgxpool.Pool
-	client     *Client
-	cipher     cipher.AEAD
-	hub        *syncHub
-	syncDone   <-chan struct{}
+	pool     *pgxpool.Pool
+	client   *Client
+	cipher   cipher.AEAD
+	hub      *syncHub
+	syncDone <-chan struct{}
 }
 
 func NewService(pool *pgxpool.Pool, config Config) (*Service, error) {
@@ -128,7 +127,6 @@ func (s *Service) Complete(ctx context.Context, userID, state, code string) erro
 	if err = tx.Commit(ctx); err != nil {
 		return err
 	}
-	s.ClearRouteCache(userID)
 	return nil
 }
 func (s *Service) Status(ctx context.Context, userID string) (Status, error) {
@@ -245,7 +243,6 @@ func (s *Service) Disconnect(ctx context.Context, userID string) error {
 	if err = tx.Commit(ctx); err != nil {
 		return err
 	}
-	s.ClearRouteCache(userID)
 	return nil
 }
 

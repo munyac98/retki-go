@@ -45,23 +45,14 @@
  document.addEventListener('click', async event => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest('a[data-delete-confirm]');
-  const summary = event.target.closest('details[data-delete-inline] > summary');
-  if (!link && !summary) return;
+  if (!link) return;
   event.preventDefault();
-  opener = link || summary;
+  opener = link;
   controller?.abort(); controller = new AbortController();
   const current = controller;
   render(messageCard('Delete item?', 'Loading confirmation…'));
   dialog.showModal();
   dialog.querySelector('button').focus();
-  if (summary) {
-   const details = summary.parentElement;
-   const card = messageCard(details.dataset.deleteTitle, details.querySelector('p').textContent);
-   const form = details.querySelector('form').cloneNode(true);
-   const submit = form.querySelector('button'); submit.className = 'button--danger';
-   card.querySelector('.confirm-actions').append(form);
-   render(card); return;
-  }
   try {
    const response = await fetch(link.href, {signal: current.signal, headers: {Accept: 'text/html'}});
    if (!response.ok || response.redirected) throw new Error('Confirmation unavailable');

@@ -25,7 +25,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-editor-heading a { padding-top: 2px; color: #5d6058; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .retki-editor-intro { grid-column: 1 / -1; margin: 0; color: #5d6058; font-size: 13px; line-height: 1.5; }
 .editor-panel label, .editor-panel button { font-weight: 400; }
-.editor-panel :is(h2,h3,legend,strong,b), .editor-panel .control-group > summary { font-weight: 500; }
+.editor-panel :is(h2,h3,legend,strong,b),.editor-panel .control-group > summary { font-weight: 500; }
 .editor-panel :is(h2,h3) { font-size: 14px; }
 .editor-panel :is(label,legend) { color: #5d6058; }
 .editor-panel :is(input,select,textarea,button,fieldset) { border-color: #dddcd5; border-radius: 6px; }
@@ -37,13 +37,6 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .editor-panel .control-group > summary { padding: 13px 0; font-size: 13px; }
 .editor-panel .control-body { padding: 4px 0 8px; }
 .editor-panel .control-group[open] > summary { border-bottom: 0; }
-.editor-toolbar { position: static; display: block; padding: 0; border: 0; background: transparent; box-shadow: none; }
-.route-commands { display: flex; flex-wrap: wrap; gap: 6px; }
-.route-commands button { flex: 1 0 auto; min-height: 32px; padding: 5px 9px; font-size: 12px; }
-.route-stats { margin: 0; background: transparent; border-radius: 0; gap: 10px; }
-.route-stats > div { padding: 4px 0; background: transparent; }
-.route-stats dt { font-size: 11px; font-weight: 400; text-transform: none; color: #5d6058; }
-.route-stats dd { font-size: 18px; font-weight: 500; color: #16181a; }
 .routing-preferences { display: grid; gap: 6px; }
 .routing-preferences label { display: grid; gap: 6px; }
 .routing-preferences select { width: 100%; }
@@ -92,7 +85,6 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .route-legend { left: auto; right: 20px; bottom: 52px; max-width: 240px; }
 .route-legend strong { font-weight: 500; }
 .editor-workspace > .notice { position: fixed; top: 132px; bottom: auto; left: 424px; z-index: 5; max-width: calc(100vw - 450px); margin: 0; font-size: 13px; }
-
 
 .retki-elevation { position: fixed; z-index: 4; bottom: 0; left: 0; right: 0; height: var(--retki-profile-height); border-top: 1px solid #dce6df; box-shadow: 0 -3px 16px #14322105; }
 .retki-elevation[hidden] { display: none; }
@@ -152,7 +144,6 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-range-fields label { min-width: 0; font-size: 11px; font-weight: 400; color: #62685f; }
 .retki-range-fields :is(input,select) { min-width: 0; min-height: 34px; padding: 5px 7px; font-size: 12px; border-color: #dddcd5; }
 .retki-range-add { min-height: 34px; background: #285b4d; color: #fff; font-size: 12px; font-weight: 400; }
-
 
 .retki-range-editor .retki-range-add:hover:not(:disabled) { background: #214e41; border-color: #214e41; color: #fff; }
 .retki-climb-inspector { position: fixed; z-index: 7; bottom: calc(var(--retki-profile-height) + 16px); right: 20px; width: 340px; max-width: calc(100vw - 40px); max-height: min(460px, calc(100dvh - var(--retki-profile-height) - 120px)); padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; border: 1px solid #d5dfd5; border-radius: 12px; background: #fff; box-shadow: 0 8px 32px #14271d22; font-size: 12px; }
@@ -296,10 +287,6 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-tool-toggle { white-space: nowrap; }
 .retki-tool-toggle[aria-expanded="true"] { background: #e8f2ed; border-color: #88aa9b; color: #285b4d; }
 .retki-map-tools__body > button { width: 100%; }
-.retki-map-tools .route-summary { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
-.retki-map-tools .route-commands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.retki-map-tools .route-commands button { min-height: 44px; width: 100%; }
-.retki-map-tools .route-stats dd { font-size: 17px; }
 .retki-map-tools label { width: 100%; justify-content: space-between; padding-left: 0; }
 @media (max-width:760px), (max-height:500px) and (pointer:coarse) {
  .retki-map-tools { top: calc(8px + env(safe-area-inset-top, 0px)); right: 64px; left: auto; padding: 0; max-width: calc(100vw - 80px); }
@@ -369,20 +356,17 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .stops-finder { display: grid; gap: 10px; }
 .stops-finder__summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .stops-finder__count { padding: 2px 8px; border-radius: 999px; background: #f0f2ee; font-size: 12px; color: #2c302b; }
-.stops-finder__dry { margin: 0; font-size: 13px; color: #5d6058; }
-.stops-finder__dry strong { color: #16181a; font-variant-numeric: tabular-nums; }
 .stops-finder__list { display: grid; max-height: 240px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid #ecebe6; border-radius: 8px; }
 .stops-finder__list li + li { border-top: 1px solid #ecebe6; }
 .stops-finder__km { color: #5d6058; font-variant-numeric: tabular-nums; }
 .stops-finder__name { overflow: hidden; color: #16181a; text-overflow: ellipsis; white-space: nowrap; }
 .stops-finder__name small { margin-left: 6px; color: #5d6058; }
-.stops-finder__off { color: #8a4b00; white-space: nowrap; }
 .ride-weather { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid #ecebe6; }
 .ride-weather__result { display: grid; gap: 8px; }
 .ride-weather__strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 14px; margin: 0; padding: 0; list-style: none; }
 .ride-weather__section { border-radius: 3px; }
 .ride-weather__section--head, .ride-weather__key--head::before { background: #dc6b4a; }
-.ride-weather__section--cross, .ride-weather__key--cross::before { background: #cfd3cb; }
+.ride-weather__section--cross { background: #cfd3cb; }
 .ride-weather__section--tail, .ride-weather__key--tail::before { background: #3f9b74; }
 .ride-weather__legend { display: flex; gap: 14px; margin: 0; font-size: 12px; color: #5d6058; }
 .ride-weather__key { display: inline-flex; align-items: center; gap: 6px; }
@@ -596,7 +580,7 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 .editor-panel .retki-share__direct { min-height: 36px; margin: 0; padding: 0 12px; border: 1px solid #d7dfd1; border-radius: 8px; background: #fff; color: #345543; font-size: 12px; }
 .editor-panel .retki-share__icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: #637365; }
 .retki-share__icon svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.editor-panel__actions > :is(.retki-save-result,.retki-save-status), .retki-share--inline > :is(.retki-share__status,.retki-share__manual-link) { grid-column: 1 / -1; }
+.editor-panel__actions > :is(.retki-save-result,.retki-save-status),.retki-share--inline > :is(.retki-share__status,.retki-share__manual-link) { grid-column: 1 / -1; }
 @media (max-width:760px), (max-height:500px) and (pointer:coarse) {
  .editor-panel__actions > .retki-save, .editor-panel .retki-share__direct { min-height: 44px; }
  .editor-panel .retki-share__icon { width: 36px; height: 44px; }

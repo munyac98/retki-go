@@ -9,15 +9,14 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/munyac98/retki-go/internal/dbtest"
 )
 
 const importGPX = `<gpx version="1.1"><trk><trkseg><trkpt lat="60" lon="24"><ele>0</ele></trkpt><trkpt lat="60.01" lon="24.01"><ele>20</ele></trkpt><trkpt lat="60.02" lon="24.02"><ele>10</ele></trkpt></trkseg></trk></gpx>`
 
 func TestGPXImportPreservesGeometryAndElevation(t *testing.T) {
-	store := &routeStoreStub{}
-	service := NewService(store, nil)
-	route, _, err := service.ImportGPX(context.Background(), "owner", "Strava loop", "gravel", []byte(importGPX), "6e81f719-4b7f-45af-a540-2b3bf4fc27d3")
+	route, err := PrepareImport("Strava loop", "gravel", []byte(importGPX), "6e81f719-4b7f-45af-a540-2b3bf4fc27d3")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,11 +54,11 @@ func TestPostgresGPXImportRetriesAreIdempotentAndUserScoped(t *testing.T) {
 	other := dbtest.User(t, pool, "other-import-"+dbtest.Unique(t)+"@example.test")
 	service := NewService(NewPostgresStore(pool), nil)
 	key := dbtest.UUID(t)
-	first, _, err := service.ImportGPX(ctx, owner, "Imported route", "road", []byte(importGPX), key)
+	first, _, err := storeImportFixture(ctx, pool, owner, "Imported route", "road", []byte(importGPX), key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, _, err := service.ImportGPX(ctx, owner, "Imported route", "road", []byte(importGPX), key)
+	again, _, err := storeImportFixture(ctx, pool, owner, "Imported route", "road", []byte(importGPX), key)
 	if err != nil || again.ID != first.ID {
 		t.Fatalf("duplicate retry created another route: %v", err)
 	}
@@ -74,7 +73,7 @@ func TestPostgresSyncRecognisesLegacyImportAndPreservesEdits(t *testing.T) {
 	owner := dbtest.User(t, pool, "legacy-import-"+dbtest.Unique(t)+"@example.test")
 	other := dbtest.User(t, pool, "legacy-other-"+dbtest.Unique(t)+"@example.test")
 	service := NewService(NewPostgresStore(pool), nil)
-	legacy, _, err := service.ImportGPX(ctx, owner, "Old import", "road", []byte(importGPX), dbtest.UUID(t))
+	legacy, _, err := storeImportFixture(ctx, pool, owner, "Old import", "road", []byte(importGPX), dbtest.UUID(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +92,7 @@ func TestPostgresSyncRecognisesLegacyImportAndPreservesEdits(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			got, existing, err := service.ImportGPX(ctx, owner, "Old import", "road", []byte(importGPX), key)
+			got, existing, err := storeImportFixture(ctx, pool, owner, "Old import", "road", []byte(importGPX), key)
 			if err != nil || !existing || got.ID != legacy.ID || got.Revision != original.Revision || !bytes.Equal(got.Annotations, original.Annotations) {
 				t.Errorf("sync failed to keep original: %+v %v", got, err)
 			}
@@ -109,13 +108,13 @@ func TestPostgresSyncRecognisesLegacyImportAndPreservesEdits(t *testing.T) {
 		t.Fatalf("source key not adopted: %s %v", storedKey, err)
 	}
 	// Identical routes owned by another user must stay separate.
-	stranger, _, err := service.ImportGPX(ctx, other, "Old import", "road", []byte(importGPX), key)
+	stranger, _, err := storeImportFixture(ctx, pool, other, "Old import", "road", []byte(importGPX), key)
 	if err != nil || stranger.ID == legacy.ID {
 		t.Fatalf("cross-user import: %+v %v", stranger, err)
 	}
 	// A route with the same title but a different path must stay separate.
 	different := strings.ReplaceAll(importGPX, `lon="24.01"`, `lon="24.015"`)
-	changed, _, err := service.ImportGPX(ctx, owner, "Old import", "road", []byte(different), "16b5d389-7b01-5f33-b5eb-77ccf7218acc")
+	changed, _, err := storeImportFixture(ctx, pool, owner, "Old import", "road", []byte(different), "16b5d389-7b01-5f33-b5eb-77ccf7218acc")
 	if err != nil || changed.ID == legacy.ID {
 		t.Fatalf("different path was merged: %+v %v", changed, err)
 	}
@@ -127,18 +126,40 @@ func TestPostgresSyncDoesNotRestoreDeletedImports(t *testing.T) {
 	owner := dbtest.User(t, pool, "deleted-import-"+dbtest.Unique(t)+"@example.test")
 	service := NewService(NewPostgresStore(pool), nil)
 	key := "d7f2096b-e827-51a8-b7b7-d2b4dd99a305"
-	first, _, err := service.ImportGPX(ctx, owner, "Deleted", "road", []byte(importGPX), key)
+	first, _, err := storeImportFixture(ctx, pool, owner, "Deleted", "road", []byte(importGPX), key)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err = service.Archive(ctx, owner, first.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err = service.ImportGPX(ctx, owner, "Deleted", "road", []byte(importGPX), key); !errors.Is(err, ErrConflict) {
+	if _, _, err = storeImportFixture(ctx, pool, owner, "Deleted", "road", []byte(importGPX), key); !errors.Is(err, ErrConflict) {
 		t.Fatalf("deleted import retried: %v", err)
 	}
 	var count int
 	if err = pool.QueryRow(ctx, "SELECT count(*) FROM routes WHERE owner_id=$1", owner).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("deleted route duplicated: %d %v", count, err)
 	}
+}
+
+// Exercise the production prepare/save primitives without retaining an unused
+// service API just for fixtures. The caller's transaction is the import boundary.
+func storeImportFixture(ctx context.Context, pool *pgxpool.Pool, owner, name, rideType string, data []byte, key string) (SavedRoute, bool, error) {
+	prepared, err := PrepareImport(name, rideType, data, key)
+	if err != nil {
+		return SavedRoute{}, false, err
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return SavedRoute{}, false, err
+	}
+	defer tx.Rollback(ctx)
+	saved, existing, err := CreateImportedTx(ctx, tx, owner, prepared)
+	if err != nil {
+		return SavedRoute{}, false, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return SavedRoute{}, false, err
+	}
+	return saved, existing, nil
 }
