@@ -1,9 +1,12 @@
 package routes
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/munyac98/retki-go/internal/dbtest"
@@ -14,7 +17,7 @@ const importGPX = `<gpx version="1.1"><trk><trkseg><trkpt lat="60" lon="24"><ele
 func TestGPXImportPreservesGeometryAndElevation(t *testing.T) {
 	store := &routeStoreStub{}
 	service := NewService(store, nil)
-	route, err := service.ImportGPX(context.Background(), "owner", "Strava loop", "gravel", []byte(importGPX), "6e81f719-4b7f-45af-a540-2b3bf4fc27d3")
+	route, _, err := service.ImportGPX(context.Background(), "owner", "Strava loop", "gravel", []byte(importGPX), "6e81f719-4b7f-45af-a540-2b3bf4fc27d3")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,15 +55,90 @@ func TestPostgresGPXImportRetriesAreIdempotentAndUserScoped(t *testing.T) {
 	other := dbtest.User(t, pool, "other-import-"+dbtest.Unique(t)+"@example.test")
 	service := NewService(NewPostgresStore(pool), nil)
 	key := dbtest.UUID(t)
-	first, err := service.ImportGPX(ctx, owner, "Imported route", "road", []byte(importGPX), key)
+	first, _, err := service.ImportGPX(ctx, owner, "Imported route", "road", []byte(importGPX), key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := service.ImportGPX(ctx, owner, "Imported route", "road", []byte(importGPX), key)
+	again, _, err := service.ImportGPX(ctx, owner, "Imported route", "road", []byte(importGPX), key)
 	if err != nil || again.ID != first.ID {
 		t.Fatalf("duplicate retry created another route: %v", err)
 	}
 	if _, err = service.Get(ctx, other, first.ID); err == nil {
 		t.Fatal("other user accessed private import")
+	}
+}
+
+func TestPostgresSyncRecognisesLegacyImportAndPreservesEdits(t *testing.T) {
+	pool := dbtest.Open(t)
+	ctx := context.Background()
+	owner := dbtest.User(t, pool, "legacy-import-"+dbtest.Unique(t)+"@example.test")
+	other := dbtest.User(t, pool, "legacy-other-"+dbtest.Unique(t)+"@example.test")
+	service := NewService(NewPostgresStore(pool), nil)
+	legacy, _, err := service.ImportGPX(ctx, owner, "Old import", "road", []byte(importGPX), dbtest.UUID(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Editing the original must not make sync replace its settings or variants.
+	_, err = pool.Exec(ctx, `UPDATE routes SET annotations='{"version":1,"markers":[]}'::jsonb WHERE id=$1`, legacy.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original, err := service.Get(ctx, owner, legacy.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "71190ca5-a6ef-56b5-9d07-055921e5b432"
+	var wg sync.WaitGroup
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			got, existing, err := service.ImportGPX(ctx, owner, "Old import", "road", []byte(importGPX), key)
+			if err != nil || !existing || got.ID != legacy.ID || got.Revision != original.Revision || !bytes.Equal(got.Annotations, original.Annotations) {
+				t.Errorf("sync failed to keep original: %+v %v", got, err)
+			}
+		}()
+	}
+	wg.Wait()
+	var count int
+	if err = pool.QueryRow(ctx, "SELECT count(*) FROM routes WHERE owner_id=$1", owner).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("sync created duplicates: %d %v", count, err)
+	}
+	var storedKey string
+	if err = pool.QueryRow(ctx, "SELECT creation_key::text FROM routes WHERE id=$1", legacy.ID).Scan(&storedKey); err != nil || storedKey != key {
+		t.Fatalf("source key not adopted: %s %v", storedKey, err)
+	}
+	// Identical routes owned by another user must stay separate.
+	stranger, _, err := service.ImportGPX(ctx, other, "Old import", "road", []byte(importGPX), key)
+	if err != nil || stranger.ID == legacy.ID {
+		t.Fatalf("cross-user import: %+v %v", stranger, err)
+	}
+	// A route with the same title but a different path must stay separate.
+	different := strings.ReplaceAll(importGPX, `lon="24.01"`, `lon="24.015"`)
+	changed, _, err := service.ImportGPX(ctx, owner, "Old import", "road", []byte(different), "16b5d389-7b01-5f33-b5eb-77ccf7218acc")
+	if err != nil || changed.ID == legacy.ID {
+		t.Fatalf("different path was merged: %+v %v", changed, err)
+	}
+}
+
+func TestPostgresSyncDoesNotRestoreDeletedImports(t *testing.T) {
+	pool := dbtest.Open(t)
+	ctx := context.Background()
+	owner := dbtest.User(t, pool, "deleted-import-"+dbtest.Unique(t)+"@example.test")
+	service := NewService(NewPostgresStore(pool), nil)
+	key := "d7f2096b-e827-51a8-b7b7-d2b4dd99a305"
+	first, _, err := service.ImportGPX(ctx, owner, "Deleted", "road", []byte(importGPX), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = service.Archive(ctx, owner, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = service.ImportGPX(ctx, owner, "Deleted", "road", []byte(importGPX), key); !errors.Is(err, ErrConflict) {
+		t.Fatalf("deleted import retried: %v", err)
+	}
+	var count int
+	if err = pool.QueryRow(ctx, "SELECT count(*) FROM routes WHERE owner_id=$1", owner).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("deleted route duplicated: %d %v", count, err)
 	}
 }

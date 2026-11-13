@@ -142,3 +142,13 @@ represent that retention model as approved. Users' personal export rights and
 other companies' integrations do not establish Retki's API permissions.
 
 Source: <https://www.strava.com/legal/api_policy> (sections 5.5, 5.7, 6.2, 6.6 and 7.4).
+
+## Older imports
+
+The first importer used a new random key on each page load. Bulk sync uses a
+stable key per Retki user, Strava athlete and Strava route. When that key is new,
+imports reuse an older random-key route only if owner, name, ride type and full
+geometry match exactly. Existing edits, variants and public links are preserved.
+The key is adopted transactionally so concurrent sync tabs cannot create copies.
+Older imports with changed names or geometry cannot be identified automatically,
+because the original importer did not retain their Strava source IDs.

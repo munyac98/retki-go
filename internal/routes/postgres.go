@@ -116,8 +116,54 @@ func (store *PostgresStore) PreviewGeometry(ctx context.Context, userID, routeID
 	return geometry, err
 }
 
+// CreateImported recognises pre-sync imports, which used random v4 keys rather
+// than stable source keys. Only exact owner/name/type/geometry matches qualify;
+// edits, public links and variants on the original route are kept.
+func (store *PostgresStore) CreateImported(ctx context.Context, userID string, route SavedRoute) (SavedRoute, bool, error) {
+	if len(route.CreationKey) != 36 || route.CreationKey[14] != '5' {
+		saved, err := store.Create(ctx, userID, route)
+		return saved, false, err
+	}
+	tx, err := store.pool.Begin(ctx)
+	if err != nil {
+		return SavedRoute{}, false, err
+	}
+	defer tx.Rollback(ctx)
+	// Serialize source imports for this owner, including simultaneous sync tabs.
+	if _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", "strava-import:"+userID); err != nil {
+		return SavedRoute{}, false, err
+	}
+	var id string
+	err = tx.QueryRow(ctx, `SELECT id::text FROM routes
+  WHERE owner_id=$1 AND deleted_at IS NULL AND (creation_key=$2::uuid OR
+   (name=$3 AND ride_type=$4 AND geometry=$5::jsonb AND substring(creation_key::text,15,1)='4'))
+  ORDER BY (creation_key=$2::uuid) DESC, created_at, id LIMIT 1 FOR UPDATE`, userID, route.CreationKey, route.Name, route.RideType, route.Geometry).Scan(&id)
+	existing := err == nil
+	var saved SavedRoute
+	if err == nil {
+		saved, err = scanRoute(tx.QueryRow(ctx, `UPDATE routes SET creation_key=$3::uuid WHERE owner_id=$1 AND id=$2 RETURNING `+routeColumns, userID, id, route.CreationKey))
+	} else if errors.Is(err, pgx.ErrNoRows) {
+		saved, err = createRoute(ctx, tx, userID, route)
+	}
+	if err != nil {
+		return SavedRoute{}, false, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return SavedRoute{}, false, err
+	}
+	return saved, existing, nil
+}
+
+type routeWriter interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
 func (store *PostgresStore) Create(ctx context.Context, userID string, route SavedRoute) (SavedRoute, error) {
-	created, err := scanRoute(store.pool.QueryRow(ctx, `
+	return createRoute(ctx, store.pool, userID, route)
+}
+
+func createRoute(ctx context.Context, writer routeWriter, userID string, route SavedRoute) (SavedRoute, error) {
+	created, err := scanRoute(writer.QueryRow(ctx, `
 		INSERT INTO routes AS routes
 		    (owner_id, name, ride_type, geometry, waypoints, annotations, distance_m, elevation_gain_m, alternatives, creation_key, creation_digest)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE($9::jsonb, '[]'::jsonb), NULLIF($10,'')::uuid, $11)
@@ -129,9 +175,9 @@ func (store *PostgresStore) Create(ctx context.Context, userID string, route Sav
 		// A retried first save with the same key and content is idempotent;
 		// a different payload under a used key is a conflict.
 		var existingID string
-		lookupErr := store.pool.QueryRow(ctx, `SELECT id::text FROM routes WHERE owner_id=$1 AND creation_key=$2::uuid AND deleted_at IS NULL AND revision=1 AND creation_digest=$3`, userID, route.CreationKey, creationDigest(route)).Scan(&existingID)
+		lookupErr := writer.QueryRow(ctx, `SELECT id::text FROM routes WHERE owner_id=$1 AND creation_key=$2::uuid AND deleted_at IS NULL AND revision=1 AND creation_digest=$3`, userID, route.CreationKey, creationDigest(route)).Scan(&existingID)
 		if lookupErr == nil {
-			return store.Get(ctx, userID, existingID)
+			return scanRoute(writer.QueryRow(ctx, `SELECT `+routeColumns+` FROM routes WHERE owner_id=$1 AND id=$2 AND deleted_at IS NULL`, userID, existingID))
 		}
 		return SavedRoute{}, ErrConflict
 	}

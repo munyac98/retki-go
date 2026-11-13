@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/strava"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
@@ -221,13 +222,21 @@ func (h authHandlers) stravaImport(w http.ResponseWriter, r *http.Request) {
 		h.stravaImportFailure(w, r, status, message)
 		return
 	}
-	imported, err := h.routeService.ImportGPX(r.Context(), user.ID, remote.Name, remote.RideType(), data, info.Key)
+	imported, reused, err := h.routeService.ImportGPX(r.Context(), user.ID, remote.Name, remote.RideType(), data, info.Key)
+	if errors.Is(err, routes.ErrConflict) {
+		// Another tab may have imported, edited or deleted it during the download.
+		existing, lookupErr := h.strava.ImportInfo(r.Context(), user.ID, id)
+		if lookupErr == nil && existing.RouteID != "" {
+			h.stravaImportResult(w, r, existing.RouteID, existing.Deleted, true)
+			return
+		}
+	}
 	if err != nil {
 		h.logError(r, "import Strava route", err)
 		h.stravaImportFailure(w, r, http.StatusBadGateway, "The Strava route could not be imported. The file must contain one continuous route with at most 10,000 points.")
 		return
 	}
-	h.stravaImportResult(w, r, imported.ID, false, false)
+	h.stravaImportResult(w, r, imported.ID, false, reused)
 }
 func (h authHandlers) stravaImportResult(w http.ResponseWriter, r *http.Request, id string, deleted, existing bool) {
 	if strings.Contains(r.Header.Get("Accept"), "application/json") {

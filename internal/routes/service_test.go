@@ -31,6 +31,10 @@ func (store *routeStoreStub) Create(_ context.Context, _ string, route SavedRout
 	store.created = route
 	return route, nil
 }
+func (store *routeStoreStub) CreateImported(ctx context.Context, userID string, route SavedRoute) (SavedRoute, bool, error) {
+	saved, err := store.Create(ctx, userID, route)
+	return saved, false, err
+}
 func (store *routeStoreStub) UpdateDrawn(_ context.Context, _, _ string, route SavedRoute) (SavedRoute, error) {
 	return route, nil
 }
