@@ -110,6 +110,9 @@ func TestPostgresSyncAPIIsDurableAndOwnerScoped(t *testing.T) {
 	if line != "event: sync\n" || !strings.Contains(payload, id) || !strings.Contains(payload, `"queued":1`) {
 		t.Fatalf("snapshot=%s%s", line, payload)
 	}
+	if strings.Contains(payload, `"quotas"`) {
+		t.Fatal("SSE exposed shared operational quota details")
+	}
 	cancel()
 	stream.Body.Close()
 	cancelled := serve(handler(owner), "POST", "/api/strava/jobs/"+id+"/cancel", "{}", true)
@@ -120,6 +123,10 @@ func TestPostgresSyncAPIIsDurableAndOwnerScoped(t *testing.T) {
 	if snapshot.Code != 200 || !strings.Contains(snapshot.Body.String(), `"state":"cancelled"`) {
 		t.Fatal("cancel did not persist")
 	}
+	if strings.Contains(snapshot.Body.String(), `"quotas"`) {
+		t.Fatal("sync API exposed shared operational quota details")
+	}
+
 	invalid := serve(handler(owner), "POST", "/api/strava/jobs", `{"mode":"selected","ids":[9007199254740993]}`, true)
 	if invalid.Code != 400 {
 		t.Fatal("numeric JSON ID accepted without precision protection")

@@ -145,13 +145,6 @@ function mountImports() {
  }
  window.addEventListener('retki:sync',event => {
   if (disposed) return;snapshot=event.detail;find('[data-sync-connection]').hidden=true;renderProgress();if(focusedJob&&!job)void loadFocusedJob();
-  const labels={overall_short:'Overall · 15 minutes',overall_day:'Overall · daily',read_short:'Read · 15 minutes',read_day:'Read · daily'};
-  const quotaRows=[];
-  for (const quota of snapshot.quotas) {
-   const label=document.createElement('dt'),value=document.createElement('dd');
-   label.textContent=labels[quota.name]||quota.name;value.textContent=`${Math.max(0,quota.limit-quota.used)} of ${quota.limit} left · resets ${new Date(quota.resetAt).toLocaleString()}`;quotaRows.push(label,value);
-  }
-  find('[data-sync-quotas]').replaceChildren(...quotaRows);
   clearTimeout(refreshTimer);refreshTimer=setTimeout(() => {void loadCatalogue();void loadIssues();},500);
  });
  window.addEventListener('retki:sync-error',event => {if (!disposed) {const status=find('[data-sync-connection]');status.textContent=event.detail;status.hidden=false;}});

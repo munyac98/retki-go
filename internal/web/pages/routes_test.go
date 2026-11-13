@@ -97,6 +97,9 @@ func TestStravaImportOffersSelectionAndProgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if strings.Contains(body.String(), "data-sync-quotas") || strings.Contains(body.String(), "Strava request allowance") {
+		t.Fatal("import page includes operator-only quota details")
+	}
 	for _, required := range []string{"data-import-selected", "data-import-all", "data-strava-rows", "data-batch-progress", "data-job-details", "data-page-next", "data-route-search", "data-job-retry", "data-job-resume"} {
 		if !strings.Contains(body.String(), required) {
 			t.Errorf("import page missing %s", required)

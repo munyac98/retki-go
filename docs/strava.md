@@ -85,9 +85,10 @@ usage. Old responses cannot reduce usage; missing headers do not imply unlimited
 capacity. OAuth token/revocation calls remain separate from those v3 budgets.
 
 A 429 blocks the shared budget until its reset/retry time. Jobs wait in the
-database rather than repeatedly sending requests. The screen shows allowances
-and resume times. Short windows reset at quarter-hours, daily windows at midnight
-UTC, with a two-second safety margin.
+database rather than repeatedly sending requests. The screen shows a waiting
+reason and resume time when work is delayed. Shared allowance counters stay
+server-side and are available through monitoring. Short windows reset at
+quarter-hours, daily windows at midnight UTC, with a two-second safety margin.
 
 Bootstrap configuration (actual response limits take over once reported):
 

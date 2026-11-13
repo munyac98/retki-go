@@ -55,9 +55,8 @@ type JobItems struct {
 	Pages int       `json:"pages"`
 }
 type SyncState struct {
-	AccountID string  `json:"accountID"`
-	Jobs      []Job   `json:"jobs"`
-	Quotas    []quota `json:"quotas"`
+	AccountID string `json:"accountID"`
+	Jobs      []Job  `json:"jobs"`
 }
 
 func sourceIDs(ids []string) ([]int64, error) {
@@ -235,8 +234,7 @@ func (s *Service) SyncState(ctx context.Context, owner string) (SyncState, error
 	if err = tx.Commit(ctx); err != nil {
 		return result, err
 	}
-	result.Quotas, err = s.client.budget.snapshot(ctx)
-	return result, err
+	return result, nil
 }
 func (s *Service) JobItems(ctx context.Context, owner, id string, page int, failures bool) (JobItems, error) {
 	if _, err := s.Job(ctx, owner, id); err != nil {
