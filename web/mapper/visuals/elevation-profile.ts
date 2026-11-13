@@ -213,13 +213,16 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		attribute(cursor,'y1', top); attribute(cursor,'y2', bottom);
 		if (focused) showDistance(selectedDistance, false); if (selectionRange) paintSelection(...selectionRange);
 	}
+ function publishZoom(fit=false) {
+  options.onZoomRange?.(view[0]===0 && view[1]===total ? null : [view[0]/total,view[1]/total],fit);
+ }
 	function setView(start:number,end:number) {
 		const a = Math.max(0, Math.min(total, start)), b = Math.max(0, Math.min(total, end));
 		if (b - a < Math.min(25, total)) return;
 		view = [a, b]; profileViews.set(container, { points: rawPoints, view, grades });
 		zooming = false; attribute(zoomButton,'aria-pressed', 'false'); zoomButton.title = 'Zoom profile';
 		svg.style.touchAction = options.onSelectRange ? 'none' : 'pan-y'; svg.style.cursor = 'crosshair';
-		resetButton.hidden = a === 0 && b === total; hideSample(); draw();
+		resetButton.hidden = a === 0 && b === total; hideSample(); draw(); publishZoom(true);
 	}
 	const ratio = (event:PointerEvent) => {
 		const local = Math.max(0, Math.min(1, (event.clientX - svg.getBoundingClientRect().left - left) / (right - left)));
@@ -231,7 +234,10 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		drag = { start: ratio(event), x: event.clientX, id: event.pointerId, zoom: zooming };
 		svg.setPointerCapture(event.pointerId);
 	};
-	const pointerMove = (event:PointerEvent) => { showDistance(ratio(event) * total); if (drag) paintSelection(drag.start, ratio(event)); };
+	const pointerMove = (event:PointerEvent) => { showDistance(ratio(event) * total); if (drag) {
+   paintSelection(drag.start, ratio(event));
+   if(drag.zoom) options.onZoomRange?.([Math.min(drag.start,ratio(event)),Math.max(drag.start,ratio(event))],false);
+  } };
 	const pointerUp = (event:PointerEvent) => {
 		if (!drag) return;
 		const { start, x, zoom } = drag, end = ratio(event); drag = null;
@@ -239,11 +245,11 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		if (Math.abs(event.clientX - x) >= 4 && Math.abs(end - start) * total >= (zoom ? 25 : 1)) {
 			if (zoom) { selectionRange = null; attribute(selection,'visibility', 'hidden'); setView(Math.min(start, end) * total, Math.max(start, end) * total); }
 			else options.onSelectRange?.(Math.min(start, end), Math.max(start, end));
-		} else { selectionRange = null; attribute(selection,'visibility', 'hidden'); }
+		} else { selectionRange = null; attribute(selection,'visibility', 'hidden'); if(zoom)publishZoom(); }
 	};
 	const cancelDrag = () => {
 		if (drag && svg.hasPointerCapture(drag.id)) svg.releasePointerCapture(drag.id);
-		drag = null; selectionRange = null; attribute(selection,'visibility', 'hidden'); hideSample();
+		drag = null; selectionRange = null; attribute(selection,'visibility', 'hidden'); hideSample(); publishZoom();
 	};
 	const focus = () => showDistance(selectedDistance);
 	const keydown = (event:KeyboardEvent) => {
@@ -261,8 +267,8 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	svg.addEventListener('pointerleave', () => { if (!drag) hideSample(); }); svg.addEventListener('pointercancel', cancelDrag);
 	container.addEventListener('focus', focus); container.addEventListener('blur', hideSample); container.addEventListener('keydown', keydown);
 	container.classList.toggle('is-grade',grades);legend.hidden=!grades;
-	const observer = new ResizeObserver(draw); observer.observe(svg); draw();
-	profileCleanups.set(container, () => { cancelDrag(); observer.disconnect(); container.removeEventListener('focus', focus); container.removeEventListener('blur', hideSample); container.removeEventListener('keydown', keydown); profileCleanups.delete(container); });
+	const observer = new ResizeObserver(draw); observer.observe(svg); draw(); publishZoom();
+	profileCleanups.set(container, () => { cancelDrag(); options.onZoomRange?.(null,false); observer.disconnect(); container.removeEventListener('focus', focus); container.removeEventListener('blur', hideSample); container.removeEventListener('keydown', keydown); profileCleanups.delete(container); });
 	const clearSelection=()=>{selectionRange=null;attribute(selection,'visibility','hidden');};
 	return {
   clearSelection,

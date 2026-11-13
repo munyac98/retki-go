@@ -48,7 +48,8 @@ animation are removed. Surface texture represents detected unpaved terrain.
 ## Elevation and sections
 
 The bottom profile follows the active variant. Hover or touch it to inspect a
-location on the map. Zoom into a range for more detail; reset to see the route.
+location on the map. Dragging a zoom range also highlights it on the map. Releasing frames that
+range on the map; Reset clears the highlight and restores the whole route.
 Heights supplied by GPX are preserved; missing heights can be requested again.
 
 Create sections through Add section in the profile. Use Sections to edit names,

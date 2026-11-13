@@ -759,7 +759,7 @@ function R(e, t, n, r, i) {
 		d = !d, L(N, "aria-pressed", String(d)), N.title = d ? "Drag across the profile to zoom. Escape cancels." : "Zoom profile", w.style.touchAction = d ? "none" : "pan-y", w.style.cursor = d ? "zoom-in" : "crosshair";
 	});
 	L(N, "aria-pressed", "false"), N.disabled = !!i.onSelectRange;
-	let le = M("Reset profile zoom", "Reset", "<path d=\"M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5\"/>", () => ye(0, o));
+	let le = M("Reset profile zoom", "Reset", "<path d=\"M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5\"/>", () => be(0, o));
 	if (le.hidden = c[0] === 0 && c[1] === o, i.onToggleSelection && L(M("Select section", "Add section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", i.onToggleSelection), "aria-pressed", String(!!i.onSelectRange)), i.onManageSections && L(M(i.sectionCount == null ? "Manage sections" : "Show sections", i.sectionCount == null ? "Sections" : `Sections ${i.sectionCount}`, "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", i.onManageSections), "aria-pressed", String(!!i.sectionsOpen)), i.onToggleMapClimbs && n.climbs.length > 0) {
 		let e = M("Show climbs on map", "Map climbs", "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/><path d=\"M17 3v5m-2-2 2 2 2-2\"/>", i.onToggleMapClimbs);
 		L(e, "aria-pressed", String(!!i.mapClimbsVisible)), e.disabled = n.climbs.length === 0, e.title = n.climbs.length ? i.mapClimbsVisible ? "Hide climb highlights and labels" : "Show climb highlights and labels on the map" : "No sustained climbs detected";
@@ -966,35 +966,38 @@ function R(e, t, n, r, i) {
 		}
 		L(ie, "d", j), L(D, "d", `${j} L${y},${x} L48,${x} Z`), L(O, "y1", b), L(O, "y2", x), u && B(l, !1), p && _e(...p);
 	}
-	function ye(n, r) {
+	function ye(e = !1) {
+		i.onZoomRange?.(c[0] === 0 && c[1] === o ? null : [c[0] / o, c[1] / o], e);
+	}
+	function be(n, r) {
 		let a = Math.max(0, Math.min(o, n)), s = Math.max(0, Math.min(o, r));
 		s - a < Math.min(25, o) || (c = [a, s], he.set(e, {
 			points: t,
 			view: c,
 			grades: m
-		}), d = !1, L(N, "aria-pressed", "false"), N.title = "Zoom profile", w.style.touchAction = i.onSelectRange ? "none" : "pan-y", w.style.cursor = "crosshair", le.hidden = a === 0 && s === o, z(), ve());
+		}), d = !1, L(N, "aria-pressed", "false"), N.title = "Zoom profile", w.style.touchAction = i.onSelectRange ? "none" : "pan-y", w.style.cursor = "crosshair", le.hidden = a === 0 && s === o, z(), ve(), ye(!0));
 	}
 	let V = (e) => {
 		let t = Math.max(0, Math.min(1, (e.clientX - w.getBoundingClientRect().left - 48) / (y - 48)));
 		return (c[0] + t * (c[1] - c[0])) / o;
-	}, be = (e) => {
+	}, xe = (e) => {
 		B(V(e) * o), (i.onSelectRange || d) && e.button === 0 && (f = {
 			start: V(e),
 			x: e.clientX,
 			id: e.pointerId,
 			zoom: d
 		}, w.setPointerCapture(e.pointerId));
-	}, xe = (e) => {
-		B(V(e) * o), f && _e(f.start, V(e));
 	}, Se = (e) => {
+		B(V(e) * o), f && (_e(f.start, V(e)), f.zoom && i.onZoomRange?.([Math.min(f.start, V(e)), Math.max(f.start, V(e))], !1));
+	}, Ce = (e) => {
 		if (!f) return;
 		let { start: t, x: n, zoom: r } = f, a = V(e);
-		f = null, w.hasPointerCapture(e.pointerId) && w.releasePointerCapture(e.pointerId), Math.abs(e.clientX - n) >= 4 && Math.abs(a - t) * o >= (r ? 25 : 1) ? r ? (p = null, L(A, "visibility", "hidden"), ye(Math.min(t, a) * o, Math.max(t, a) * o)) : i.onSelectRange?.(Math.min(t, a), Math.max(t, a)) : (p = null, L(A, "visibility", "hidden"));
-	}, Ce = () => {
-		f && w.hasPointerCapture(f.id) && w.releasePointerCapture(f.id), f = null, p = null, L(A, "visibility", "hidden"), z();
-	}, we = () => B(l), Te = (t) => {
+		f = null, w.hasPointerCapture(e.pointerId) && w.releasePointerCapture(e.pointerId), Math.abs(e.clientX - n) >= 4 && Math.abs(a - t) * o >= (r ? 25 : 1) ? r ? (p = null, L(A, "visibility", "hidden"), be(Math.min(t, a) * o, Math.max(t, a) * o)) : i.onSelectRange?.(Math.min(t, a), Math.max(t, a)) : (p = null, L(A, "visibility", "hidden"), r && ye());
+	}, we = () => {
+		f && w.hasPointerCapture(f.id) && w.releasePointerCapture(f.id), f = null, p = null, L(A, "visibility", "hidden"), z(), ye();
+	}, Te = () => B(l), Ee = (t) => {
 		if (t.target === e) {
-			if (t.key === "Escape") Ce(), d = !1, L(N, "aria-pressed", "false"), w.style.touchAction = i.onSelectRange ? "none" : "pan-y", w.style.cursor = "crosshair";
+			if (t.key === "Escape") we(), d = !1, L(N, "aria-pressed", "false"), w.style.touchAction = i.onSelectRange ? "none" : "pan-y", w.style.cursor = "crosshair";
 			else if ([
 				"ArrowLeft",
 				"ArrowRight",
@@ -1008,16 +1011,16 @@ function R(e, t, n, r, i) {
 			].includes(t.key)) {
 				t.preventDefault();
 				let e = Math.min(o, Math.max(25, (c[1] - c[0]) * (t.key === "-" ? 2 : .5))), n = Math.max(0, Math.min(o - e, l - e / 2));
-				ye(n, n + e);
+				be(n, n + e);
 			}
 		}
 	};
-	i.onSelectRange && (w.style.touchAction = "none", w.style.cursor = "crosshair"), w.addEventListener("pointermove", xe), w.addEventListener("pointerdown", be), w.addEventListener("pointerup", Se), w.addEventListener("pointerleave", () => {
+	i.onSelectRange && (w.style.touchAction = "none", w.style.cursor = "crosshair"), w.addEventListener("pointermove", Se), w.addEventListener("pointerdown", xe), w.addEventListener("pointerup", Ce), w.addEventListener("pointerleave", () => {
 		f || z();
-	}), w.addEventListener("pointercancel", Ce), e.addEventListener("focus", we), e.addEventListener("blur", z), e.addEventListener("keydown", Te), e.classList.toggle("is-grade", m), P.hidden = !m;
-	let Ee = new ResizeObserver(ve);
-	return Ee.observe(w), ve(), pe.set(e, () => {
-		Ce(), Ee.disconnect(), e.removeEventListener("focus", we), e.removeEventListener("blur", z), e.removeEventListener("keydown", Te), pe.delete(e);
+	}), w.addEventListener("pointercancel", we), e.addEventListener("focus", Te), e.addEventListener("blur", z), e.addEventListener("keydown", Ee), e.classList.toggle("is-grade", m), P.hidden = !m;
+	let H = new ResizeObserver(ve);
+	return H.observe(w), ve(), ye(), pe.set(e, () => {
+		we(), i.onZoomRange?.(null, !1), H.disconnect(), e.removeEventListener("focus", Te), e.removeEventListener("blur", z), e.removeEventListener("keydown", Ee), pe.delete(e);
 	}), {
 		clearSelection: () => {
 			p = null, L(A, "visibility", "hidden");
@@ -1029,7 +1032,7 @@ function R(e, t, n, r, i) {
 			Number.isFinite(e) && Number.isFinite(t) && e >= 0 && t <= 1 && t > e ? _e(e, t) : (p = null, L(A, "visibility", "hidden"));
 		},
 		zoomTo(e, t) {
-			Number.isFinite(e) && Number.isFinite(t) && ye(e * o, t * o);
+			Number.isFinite(e) && Number.isFinite(t) && be(e * o, t * o);
 		},
 		getViewport() {
 			return [c[0] / o, c[1] / o];
@@ -1080,13 +1083,13 @@ var z = class {
 	"#e9c46a",
 	"#bc6c25",
 	"#f4f1ea"
-], _e = 240, ve = 60, ye = 5, V = /* @__PURE__ */ new WeakMap();
-function be(e, t) {
+], _e = 240, ve = 60, ye = 5, be = /* @__PURE__ */ new WeakMap();
+function V(e, t) {
 	let n = Math.PI / 180, r = (t.latitude - e.latitude) * n, i = (t.longitude - e.longitude) * n, a = Math.sin(r / 2) ** 2 + Math.cos(e.latitude * n) * Math.cos(t.latitude * n) * Math.sin(i / 2) ** 2;
 	return 12742017.6 * Math.asin(Math.sqrt(a));
 }
 function xe(e) {
-	let t = V.get(e.segments);
+	let t = be.get(e.segments);
 	if (t !== void 0) return t;
 	let n = [], r = 0, i = 0, a = 0, o, s = null;
 	build: {
@@ -1095,7 +1098,7 @@ function xe(e) {
 			for (let s = 0; s < e.length; s++) {
 				let c = e[s];
 				if (o) {
-					let e = be(o, c);
+					let e = V(o, c);
 					if (s === 0 && e > 1) break build;
 					if (s === 0) continue;
 					r += e;
@@ -1118,7 +1121,7 @@ function xe(e) {
 			max: c
 		};
 	}
-	return V.set(e.segments, s), s;
+	return be.set(e.segments, s), s;
 }
 function Se(e) {
 	let t = xe(e);

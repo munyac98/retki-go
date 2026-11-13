@@ -1,7 +1,7 @@
 import {ROUTE_ARROW_LAYER_ID} from './upstream/packages/map-gl/src/layer-ids';
 import {publicRouteDocument} from './public-route-style';
 import {circuitVisuals} from './circuit-visuals';
-import {createRangeHighlight} from './range-highlight';
+import {createRangeHighlight,fitRangeCoordinates} from './range-highlight';
 import {bindVariantTabs} from "./variant-tabs";
 import {bindPanelDrag,compactMapLayout} from './panel-drag';
 import {Marker,Popup} from './mapbox-global';
@@ -39,6 +39,8 @@ if (container && payload) {
         let doc = publicRouteDocument(editor.document);
         const contributions = new MapGlContributionRegistry();
         let map: any = null, hover: any = null, popup: any = null;
+        let profileZoomHighlight:ReturnType<typeof createRangeHighlight>|undefined;
+        let profileZoomCoordinates:[number,number][]|null=null;
         let rangeHighlight:ReturnType<typeof createRangeHighlight>|undefined;
         const detailsPanel=document.getElementById('public-route-details');
         const disposePanelDrag=detailsPanel?bindPanelDrag(detailsPanel,'.public-route-details__header',()=>detailsPanel.parentElement!.getBoundingClientRect()):undefined;
@@ -85,6 +87,8 @@ if (container && payload) {
                 map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, 'icon-allow-overlap', false);
                 map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, 'icon-ignore-placement', false);
                 rangeHighlight=createRangeHighlight(map,'retki-public-range');
+                profileZoomHighlight=createRangeHighlight(map,'retki-public-profile-zoom');
+                if(profileZoomCoordinates)profileZoomHighlight.show(profileZoomCoordinates,'#0f766e');
                 const circuits=bindMapCircuits(map);circuits.update(doc);
                 const inspectSlope=(kind:'climbs'|'descents')=>(slope:ElevationSlope,index:number)=>{
                   showDetails(kind);
@@ -97,7 +101,7 @@ if (container && payload) {
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();rangeHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -182,6 +186,11 @@ if (container && payload) {
                     else
                         hover.setLngLat([p.lng, p.lat]);
                 }, {
+                    onZoomRange:(range,fit)=>{
+                     profileZoomCoordinates=analysis&&range?elevationRangeCoordinates(analysis,range[0]*analysis.total,range[1]*analysis.total):null;
+                     if(profileZoomCoordinates)profileZoomHighlight?.show(profileZoomCoordinates,'#0f766e');else profileZoomHighlight?.clear();
+                     if(fit&&map&&analysis){const coordinates=profileZoomCoordinates??elevationRangeCoordinates(analysis,0,analysis.total);fitRangeCoordinates(map,coordinates,{padding:{top:40,bottom:40,left:40,right:56},duration:250});}
+                    },
                     laps:activeCircuitLaps(doc),
                     circuitRepeats:repeats.length>0,circuits:circuitVisuals(doc),
                     onToggleMapClimbs:()=>{showMapClimbs=!showMapClimbs;renderProfile();},mapClimbsVisible:showMapClimbs,

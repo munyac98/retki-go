@@ -29,6 +29,7 @@ export type ProfileOptions={
  circuits?:readonly {id:string;name:string;laps:number;startOffset:number;endOffset:number;color:string}[];
  climbsOpen?:boolean;descentsOpen?:boolean;sectionsOpen?:boolean;mapClimbsVisible?:boolean;mapDescentsVisible?:boolean;
  onSelectRange?(start:number,end:number):void;
+ onZoomRange?(range:readonly [number,number]|null,fit:boolean):void;
  onToggleSelection?():void;onManageSections?():void;
  onToggleClimbs?():void;onToggleDescents?():void;onToggleMapClimbs?():void;onToggleMapDescents?():void;
 };
