@@ -1,13 +1,42 @@
-# Deploy on DigitalOcean App Platform
+# Deploy with Supabase and DigitalOcean
 
-Retki can run as one Docker web service, with external PostgreSQL and Redis.
-The Dockerfile includes the app, database migration command and health check.
-Node.js is only needed to rebuild the committed map assets during development.
+Use Supabase for PostgreSQL and DigitalOcean App Platform for the Go container.
+Retki also needs a Redis-compatible service for production rate limits. Supabase
+Auth, Storage, Realtime and client SDKs are not used; Retki handles sign-in itself.
 
-## App settings
+## 1. Supabase connection
 
-Connect `munyac98/retki-go`, branch `main`, using the root `Dockerfile`.
-Use one 512 MB web-service instance initially. Set:
+Create a dedicated project for Retki in a region near the app. In **Connect**,
+copy the **Session pooler** PostgreSQL URI and set its SSL mode to `require`.
+The URI uses the database password, not a Supabase API or service-role key.
+Copy the dashboard's actual hostname and username; URL-encode special characters
+in the password when constructing a URI manually.
+
+| Connection | Use with Retki |
+| --- | --- |
+| Shared session pooler, port `5432` | Works over IPv4; suitable for the app and migrations |
+| Direct, `db.<project-ref>.supabase.co:5432` | Suitable when the deployment has IPv6 or the project's IPv4 add-on |
+| Transaction pooler, port `6543` | Do not use: Retki needs persistent session state and Strava `LISTEN` subscriptions |
+
+Start with `DATABASE_MAX_CONNS=3` and `DATABASE_MIN_CONNS=0`. Strava adds one
+separate LISTEN connection per app process, so budget four app connections plus
+one temporary migration connection during deployment. Old and new app instances
+may overlap during a rolling deployment; allow for both and Supabase's own usage.
+Check the project's actual connection limit before increasing instance counts.
+
+**Disable the Supabase Data API before creating Retki tables.** Retki accesses
+PostgreSQL from Go, and its `public` tables contain accounts, sessions and tokens.
+Its SQL migrations do not define Supabase RLS policies. Disabling the unused API
+prevents a second access path around Retki's authorization. Use a dedicated
+project so this setting does not affect another app.
+
+Sources: [Supabase connections](https://supabase.com/docs/guides/database/connecting-to-postgres),
+[disabling the Data API](https://supabase.com/docs/guides/api/securing-your-api#disable-the-data-api).
+
+## 2. App Platform web service
+
+Connect `munyac98/retki-go` at the release branch/revision you intend to deploy,
+using the root `Dockerfile`. Start with one 512 MB instance and manual deployment.
 
 | Setting | Value |
 | --- | --- |
@@ -17,98 +46,103 @@ Use one 512 MB web-service instance initially. Set:
 | HTTP port | `3001` |
 | HTTP health-check path | `/api/ready` |
 
-The HTTP port must match `HTTP_ADDR`. App Platform manages HTTPS and routing.
-The Docker health check uses `/api/health`; readiness additionally checks
-PostgreSQL and Redis. Configure the App Platform HTTP check explicitly.
+App Platform handles HTTPS. The image contains the web app and migration binary;
+Node is only needed to rebuild committed map assets during development.
+Readiness checks PostgreSQL and Redis; `/api/health` only checks the web process.
 
-## Runtime environment
-
-Set these in App Platform's environment settings. Mark connection strings and
-API keys as encrypted secrets, available at runtime rather than build time.
-Never put actual credentials in the app specification or Git.
+Set these as **runtime** environment variables. Encrypt connection strings,
+private keys and authentication headers in App Platform. Do not put them in Git
+or build arguments.
 
 | Variable | Value |
 | --- | --- |
 | `APP_ENV` | `production` |
-| `PUBLIC_BASE_URL` | `https://retki.ca` (HTTPS origin for canonical links and sitemap) |
+| `PUBLIC_BASE_URL` | `https://retki.ca` |
 | `HTTP_ADDR` | `:3001` |
 | `SECURE_COOKIES` | `true` |
 | `DEV_AUTH_BYPASS` | `false` |
-| `DATABASE_URL` | PostgreSQL provider connection string with TLS |
-| `DATABASE_MAX_CONNS` | `3` |
-| `DATABASE_MIN_CONNS` | `0` |
-| `REDIS_URL` | Redis provider's `rediss://` connection string |
+| `DATABASE_URL` | Supabase session-pooler URI with `sslmode=require` |
+| `DATABASE_MAX_CONNS` / `DATABASE_MIN_CONNS` | `3` / `0` |
+| `REDIS_URL` | Your Redis-compatible provider's `rediss://` URI |
 | `RESEND_API_KEY` | Login-email API key |
 | `EMAIL_FROM` | Sender on your verified email domain |
-| `MAPBOX_PUBLIC_TOKEN` | Public token restricted to your app's allowed origins |
-| `BROUTER_URL` | Endpoint approved for your routing and surface-analysis usage |
-| `GOMEMLIMIT` | `320MiB`, an initial Go memory target rather than a hard process limit |
+| `MAPBOX_PUBLIC_TOKEN` | Public token restricted to the app's allowed origins |
+| `BROUTER_URL` | Routing endpoint approved for your production usage |
+| `GOMEMLIMIT` | `320MiB` initially; a Go memory target, not a hard process limit |
+| `RELEASE_SHA` | The deployed Git revision, when available |
 
-Set `RELEASE_SHA` to the deployed Git commit when available. See `.env.example`
-for optional settings such as permanent geocoding. Retki currently
-requires Redis in production; it stores rate limits, not accounts or routes.
+Keep `TRUST_PROXY_HEADERS=false` unless a trusted edge overwrites and validates
+`CF-Connecting-IP`; this setting is not a general DigitalOcean proxy switch.
+Optional feature flags, Strava credentials and provider settings are in
+[`.env.example`](../.env.example). For Strava use the production callback
+`https://retki.ca/settings/strava/callback` and retain its encryption key outside
+the database. See [Strava setup](strava.md).
 
-Use a PostgreSQL service and a Redis-compatible service in nearby regions. Confirm
-connection limits, TLS settings, persistence and backups with your chosen providers.
-The migration account must be able to create the application schema; no additional
-PostgreSQL extensions are required.
+## 3. Run migrations before the app release
 
-If Strava is configured, the Go process also runs its import workers, maintenance
-loop and one dedicated PostgreSQL listener. Count that listener in the provider's
-connection budget **in addition to** `DATABASE_MAX_CONNS`, for every app instance.
-Use the same `STRAVA_SYNC_WORKERS` value across instances. Shared database leases
-and quota reservations coordinate their work. See [Strava](strava.md).
-
-## Migrations and deployment
-
-Add a pre-deploy job using the same repository, Dockerfile and `DATABASE_URL`.
-Its run command is:
+Add a deploy-time job named `migrate` using the **same repository, revision and
+Dockerfile** as the web service. Set its kind to `PRE_DEPLOY`, give it the encrypted
+runtime `DATABASE_URL`, and use:
 
 ```sh
 /app/retki-migrate up
 ```
 
-Run migrations before starting the new web release, not during the image build.
-Start the app and verify:
+The job needs only `DATABASE_URL`. It connects directly to PostgreSQL through the
+chosen URI, applies pending embedded SQL migrations with Goose, and exits nonzero
+on failure. The web process does not migrate automatically. Do not run migrations
+in the Docker build or separately in every web replica. Serialize releases so
+two migration jobs do not run against the same database at once.
 
-- `/api/health` and `/api/ready` return HTTP 200.
-- Email sign-in works, and an owner can create, save and reopen a route.
-- Anonymous routing, a route save, publishing and the public `/r/{slug}` page work.
-- Memory remains below the instance limit during normal use.
-- If enabled, a small Strava batch continues after navigation, reports failures
-  clearly and reconnects its progress stream. Confirm the proxy forwards SSE
-  without buffering; the server bounds and regularly reconnects each stream.
+In a running container's App Platform console, inspect the result with:
 
-GitHub CI runs secret scanning, vulnerability checks, tests, template/map checks,
-migrations and the Docker build. It does not deploy the app. Initially deploy
-manually in App Platform after CI passes. Enable automatic deployments only when
-its behavior matches your chosen release process; a push alone is not proof
-that CI passed.
+```sh
+/app/retki-migrate status
+```
 
-## Domain and backups
+You can also run from your checkout with `DATABASE_URL` already exported securely
+in your terminal:
 
-Add your domain in App Platform, then create the exact DNS records it supplies
-in Route 53. Domain registration and DNS can stay there. Update Mapbox's allowed
-origins for both your custom domain and any development hostname you use.
+```sh
+go run ./cmd/migrate status
+go run ./cmd/migrate up
+go run ./cmd/migrate status
+```
 
-Provider backups are separate from app deployment. Confirm retention and restore
-availability for your database plan, retain a private off-provider PostgreSQL
-export before risky migrations, and test restoring into a separate database.
-Rolling back the app does not reverse database migrations. See
-[operations](operations.md) for ongoing checks.
+`go run` does not load `.env`; `make migrate` does, and is intended for the local
+development database. Double-check the target before a manual production run.
+Do not paste individual SQL files into the Supabase editor or use `supabase db push`:
+Goose owns this repository's migration history. Fresh projects run all migrations;
+existing projects run only pending versions. Keep the history files intact.
 
-References: [App Platform setup](https://docs.digitalocean.com/products/app-platform/getting-started/deploy-sample-apps/),
-[health checks](https://docs.digitalocean.com/products/app-platform/how-to/manage-health-checks/),
-[pre-deploy jobs](https://docs.digitalocean.com/products/app-platform/reference/app-spec/).
+If a migration fails, inspect the job log, correct the cause, then rerun it before
+releasing the app. Earlier migrations may already have committed. Redeploying an
+older app binary does not reverse schema or data changes.
 
-### Search indexing
+Source: [DigitalOcean deploy-time jobs](https://docs.digitalocean.com/products/app-platform/how-to/manage-jobs/).
 
-Production serves `/robots.txt` and `/sitemap.xml` using `PUBLIC_BASE_URL`.
-The sitemap lists the builder homepage; it does not enumerate shared routes.
-Published route pages remain indexable, with canonical URLs for their variants.
-Account pages, APIs, GPX downloads and rendered errors send `noindex`.
-Every nonproduction deployment sends `noindex` and disallows crawling.
+## 4. Domain and launch checks
 
-After deploying, verify `https://retki.ca` in Google Search Console, submit
-`https://retki.ca/sitemap.xml`, and inspect the homepage URL. These changes make
-pages discoverable; indexing and rankings remain the search engine's decision.
+Add `retki.ca` in App Platform and apply its supplied DNS records at your DNS
+provider. Update Mapbox's allowed origins. Set the GitHub repository variable
+`PUBLIC_BASE_URL=https://retki.ca` for the existing hourly uptime workflow; this
+is separate from the app's environment variable.
+
+Before directing users to the app:
+
+- Confirm CI and the migration job pass; check `/api/health` and `/api/ready`.
+- Test email sign-in, drawing, saving, reopening, variants, publishing and GPX.
+- If Strava is enabled, test a small batch through the deployed proxy, including
+  navigating away and reconnecting progress. Check that SSE is not buffered.
+- Configure monitoring and **test alert delivery** using [operations](operations.md).
+- Confirm Supabase backup/restore availability for your plan and test a restore
+  into a separate database. Keep the Strava encryption key backed up separately.
+- Confirm production terms and spending controls for routing, maps and weather.
+
+Keep automatic deployments off until the release process gates on passing CI.
+GitHub CI checks the code and image but does not deploy this app.
+
+Production serves canonical links, `/robots.txt` and a homepage-only
+`/sitemap.xml`; it does not enumerate users' shared routes. Submit the sitemap in
+Google Search Console after deployment. Account pages and nonproduction
+deployments send `noindex`.

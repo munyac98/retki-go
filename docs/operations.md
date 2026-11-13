@@ -1,76 +1,111 @@
 # Operations
 
-For configuration and the first release, use [deployment](deploy.md).
-The deployment guide targets DigitalOcean App Platform with external PostgreSQL
-and Redis; it does not establish that this is the current live hosting setup.
-These instructions describe what to configure and check; they do not certify
-that backups or alert delivery are running.
+Deployment and Supabase migrations are covered in [deployment](deploy.md).
 
-## Releases
+## Observability for the first release
 
-GitHub CI verifies secrets, reachable vulnerabilities, formatting, generated
-assets, tests, migrations and the production image build. App Platform builds
-and deploys the selected Git revision. There is no SSH release agent or separate
-image-publication workflow in this repository.
+Use App Platform's logs and resource insights, plus Grafana Cloud Free for the
+existing OpenTelemetry metrics/traces and an external availability check.
+This avoids running a monitoring server alongside the app. Datadog is an
+alternative, but its trial is not a free production logs/APM plan; check its
+separate ingestion and retention charges before enabling it.
 
-Before deploying, confirm CI passes and the pre-deploy migration job succeeds.
-After deploying, check `/api/ready`, sign-in, a route save and a published `/r/{slug}` page.
-Use App Platform logs and metrics to inspect failures and memory use.
-A previous app deployment can be redeployed through App Platform; restoring an
-older binary does not undo schema or data changes.
+Retki already provides:
 
-## Monitoring
+| Signal | Where it goes |
+| --- | --- |
+| JSON startup, error and slow-request logs with request/release context | Standard output, visible in App Platform logs |
+| `/api/health` and `/api/ready` | App Platform health checks and external probes |
+| HTTP metrics/traces, routing latency/outcomes, rate-limit denials | OTLP/HTTP when configured |
+| Strava queue age, item states, attempts, duration and shared quota | OTLP/HTTP when configured |
+| Hourly public-read smoke check | GitHub `Uptime` workflow when its repository variable is set |
 
-Set the GitHub repository variable `PUBLIC_BASE_URL` to the public HTTPS origin
-to enable the hourly `Uptime` workflow. It checks health, database/Redis readiness
-and a small number of public reads. It neither authenticates nor writes data.
-GitHub's scheduled workflow is a basic check, not an availability guarantee.
-Configure deployment-failure notifications and billing alerts in your providers.
+The hourly workflow is a supplementary smoke check, not prompt outage alerting.
+Browser error reporting, durable log forwarding and Go runtime/database-pool
+metrics are not configured. Platform resource metrics and application telemetry
+cover different things; check both.
 
-When Strava is enabled, monitor queue age, item states, attempt outcomes and quota
-remaining through the existing OTLP exporter. Logs include job IDs and safe error
-codes, not GPX files or credentials. Alert delivery still needs an actual monitoring
-destination and rules; exported metrics alone do not provide it. See
-[the Strava runbook](strava.md#operating-and-testing).
+### Connect Grafana Cloud
 
-## Backups and recovery
+In your Grafana Cloud stack, open the OpenTelemetry connection setup and generate
+a write token. Copy its OTLP endpoint and authentication header into App Platform
+runtime settings:
 
-Accounts and routes live in PostgreSQL. Redis contains disposable rate
-limits; recreating it resets those limits. Do not disable rate limiting to work
-around a Redis outage.
+```dotenv
+OTEL_EXPORTER_OTLP_ENDPOINT=https://<your-otlp-gateway>/otlp
+OTEL_EXPORTER_OTLP_HEADERS=<the generated authentication header>
+OTEL_TRACE_SAMPLE_RATIO=0.1
+```
 
-Confirm the PostgreSQL provider's actual backup schedule, retention and restore
-procedure. Keep a separate private export before risky database changes and
-periodically restore a copy into an isolated database. Verify expected record
-counts, sign-in and a saved route without sending real login emails. These
-backup and restore tasks are not automated by this repository.
+Use the wizard's real values, not those placeholders. Keep the header encrypted.
+Retki uses OTLP over HTTP/protobuf; a collector is not required for this initial
+setup. The generic endpoint gets `/v1/traces` and `/v1/metrics` appended by the
+SDK. Set the generic endpoint even if supplying signal-specific overrides:
+Retki uses its presence to enable telemetry. The sample ratio applies to traces;
+it does not reduce metric volume.
 
-Keep provider recovery access and database credentials in a password manager.
-For a recovery, restore PostgreSQL, configure the restored database and Redis
-connections in App Platform, deploy a compatible revision, then check readiness
-and the key user flows before directing users to it.
+Redeploy, make a normal request or draw a route, and confirm service `retki-web`
+with `deployment.environment.name=production` and the deployed version appears.
+Health probes and the Strava OAuth callback are excluded from HTTP telemetry.
+For Strava metric names and failure signals, see [the runbook](strava.md#operating-and-testing).
 
-## Security and running costs
+**Logs stay in App Platform.** These environment variables export metrics and
+traces, not stdout logs. Set up and test a supported log destination separately
+if you need searchable logs beyond the platform's retention. Do not assume a
+Grafana log allowance means those logs are being shipped.
 
-Keep credentials in encrypted runtime environment variables. The public Mapbox
-token is visible in the browser; restrict its allowed origins. Development auth
-bypass must remain disabled and cookies must require HTTPS.
+Grafana's Free plan has usage/retention limits. Keep the account on Free for the
+initial deployment, watch ingestion and active-series usage, and review billing
+before moving to a paid plan. This repository creates no Grafana account,
+dashboards, alert rules or notification contacts automatically.
 
-Choose database and cache regions close to the app. Start with a small database
-connection pool and inspect actual memory and latency before increasing capacity.
-Verify that the routing endpoint permits your usage and has adequate capacity;
-Retki does not host a global routing dataset. Monitor free-tier storage, command
-limits, inactivity policies and any provider charges separately from app compute.
+Sources: [Grafana Free plan](https://grafana.com/pricing/),
+[OTLP connection setup](https://grafana.com/docs/grafana-cloud/send-data/otlp/send-data-otlp/),
+[Datadog pricing](https://www.datadoghq.com/pricing/list/),
+[App Platform logs](https://docs.digitalocean.com/products/app-platform/how-to/view-logs/),
+[resource insights](https://docs.digitalocean.com/products/app-platform/how-to/view-insights/).
 
-## Outstanding release work
+### Alerts to configure and test
 
-- Connect monitoring/alert delivery and verify a backup restore in an isolated
-  database. The repository cannot establish the providers' live configuration.
-- Run a small real Strava import through the deployed proxy, including navigation,
-  retry and restart recovery. Automated tests use fake provider servers.
-- Decide and implement account deletion and the retention/publication rules for
-  provider-derived data. Deleting a route or disconnecting Strava does not erase
-  the account and all its stored data.
-- Configure provider usage/spending controls. Redis user/IP limits and the shared
-  Strava quota are not a global spending cap for Mapbox or other providers;
-  browser map requests do not pass through the Go rate limiter.
+Start with these thresholds and tune them after observing real traffic:
+
+| Condition | Initial action |
+| --- | --- |
+| External `/api/ready` fails for two consecutive one-minute checks | Notify the operator; inspect database/Redis and app logs |
+| Deployment or domain/TLS failure | Enable App Platform notifications |
+| HTTP 5xx exceeds 5% for five minutes with at least 20 requests | Notify; inspect errors and correlated traces |
+| Memory exceeds 80% for ten minutes or the app repeatedly restarts | Inspect resource insights and recent deployments |
+| Strava queue does not advance for five minutes while eligible to run | Inspect leases, workers and listener/maintenance errors |
+| Provider quota exhausted | Show normal wait/resume state; do not page for an expected quota wait |
+
+Use an external HTTP check at least every minute for availability. Configure an
+email contact and trigger a test notification; a graph without tested delivery
+will not wake anyone up. Configure missing-data alerts so stopped telemetry does
+not look healthy. Set billing/usage notifications in DigitalOcean, Supabase,
+Mapbox, your Redis provider and any paid monitoring service.
+
+## Releases and recovery
+
+Confirm CI and pre-deploy migrations pass. After release, test readiness,
+sign-in, a route save and a public route. App Platform can redeploy an older app
+revision, but migrations remain applied. Keep schema changes backward compatible.
+
+Accounts, routes and durable jobs live in Supabase PostgreSQL. Redis rate-limit
+state is disposable; recreating it resets limits. Do not disable rate limiting
+to work around an outage. Confirm the database plan's backup schedule, retention
+and restore procedure. Before risky changes, take a private export and test a
+restore in an isolated database without sending real login emails.
+
+Restore PostgreSQL, configure its replacement URL and Redis connection, deploy
+a compatible revision, and verify the main flows before resuming traffic.
+Keep recovery credentials and the Strava encryption key in a password manager.
+
+## Remaining launch decisions
+
+- Choose the Redis service and configure actual monitor/notification accounts.
+- Verify backup restore, real email delivery and real Strava OAuth/import recovery.
+- Decide account deletion and provider-derived data retention/publication rules;
+  deleting a route or disconnecting Strava does not erase the entire account.
+- Confirm production provider usage rights and spending controls. User/IP limits
+  and Strava's shared quota do not cap Mapbox charges; browser map requests go
+  directly to Mapbox.

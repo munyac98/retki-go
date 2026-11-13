@@ -15,14 +15,20 @@ make dev
 
 Open [localhost:3001](http://localhost:3001). This starts PostgreSQL and Redis,
 applies migrations and runs the app. Drawing works without an account.
-Development sign-in codes appear in the terminal when email delivery is unset.
+
+The Makefile loads `.env` and `.env.local`. Keep them out of Git. For saving and
+sharing, sign in with an email address. When email delivery is unset in
+development, codes appear in the terminal.
+Place-search results can only be saved when `MAPBOX_GEOCODING_PERMANENT` is enabled
+for an eligible Mapbox account. See `.env.example` for configuration.
 
 ## Development
 
 ```sh
-make test          # Go tests with race detection
-make test-db       # Tests against the separate retki_test database
-make generate      # After changing .templ files
+make test           # Go tests with race detection
+make test-db        # Tests against the separate retki_test database
+make generate       # After changing .templ files
+make migrate-status # Check local schema migrations
 ```
 
 For map UI changes, use Node.js 24 (as CI does):
@@ -38,11 +44,15 @@ npm run build:mapper
 Commit generated templates and map assets with their source changes. Restart Go
 after changing embedded assets. `make db-down` stops the local dependencies.
 
+Local dependencies use ports 55432 (PostgreSQL) and 56379 (Redis).
+Use `make db-logs` for database logs. If the schema is behind, run `make migrate`
+and restart Go. `docker compose down -v` deletes local data.
+
 ## Reference
 
-- [Development setup](docs/onboarding.md)
+- [Deploy with Supabase and DigitalOcean](docs/deploy.md)
 - [Route builder and feature flags](docs/route-builder.md)
 - [Architecture](docs/architecture.md)
 - [Strava setup, jobs and troubleshooting](docs/strava.md)
 - [Database queries and limits](docs/database-performance.md)
-- [Deployment](docs/deploy.md) and [operations](docs/operations.md)
+- [Monitoring, releases and recovery](docs/operations.md)

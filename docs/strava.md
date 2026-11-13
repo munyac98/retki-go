@@ -30,6 +30,8 @@ integration unavailable. Developer-account access/capacity is managed by Strava.
 The screen displays 20 rows per page and keeps selection across pages. Search
 covers the server's temporary catalogue, not just visible rows. **Refresh list**
 starts background discovery; incomplete or expired search results are labelled.
+Only cycling routes created by the connected athlete are listed or discovered for
+Import all. Saved routes created by other athletes are excluded.
 
 **Import selected** persists the chosen IDs. **Import all** scans provider pages
 on the server, checkpoints discovery and fixes the candidate set when it finishes.
@@ -52,7 +54,8 @@ are revalidated against the connected athlete before saving.
 ## Jobs and consistency
 
 `internal/strava` runs bounded worker goroutines, a maintenance loop and one
-PostgreSQL listener inside the Go process. Migrations 36–37 supply the tables.
+PostgreSQL listener inside the Go process. Run all pending migrations; migration
+38 invalidates catalogue metadata created before ownership filtering.
 
 PostgreSQL stores jobs, items, retry times, source identities, quotas and progress
 events. Each attempt has a 90-second fenced lease and a 40-second operation
@@ -146,6 +149,8 @@ themselves establish permission. See [Strava's API policy](https://www.strava.co
 
 ## Operating and testing
 
+Use a direct PostgreSQL connection or Supabase's **session pooler**. Transaction
+pooling cannot retain the LISTEN subscription. See [deployment](deploy.md).
 Budget **one extra database connection per process** for LISTEN, in addition to
 `DATABASE_MAX_CONNS`. For a crash, allow up to 90 seconds for lease recovery. During
 an outage, retry times should advance and attempts stop at the configured cap.
@@ -156,9 +161,9 @@ OTLP metrics: `retki.sync.attempts`, `retki.sync.duration`,
 attempt, HTTP status, duration and safe error code. They exclude route names,
 coordinates, credentials, raw GPX and unrestricted provider bodies.
 
-Alert routing is deployment work still to do. Configure the monitoring destination
-and rules for stuck queues, repeated service failures and listener/maintenance
-errors. Distinguish normal quota/reconnection waits from an unavailable worker.
+Configure the monitoring destination and alert delivery using
+[operations](operations.md), with rules for stuck queues, repeated service failures
+and listener/maintenance errors. Distinguish normal quota/reconnection waits from an unavailable worker.
 
 `make test-db` covers persistence, concurrency, leases, rollback, retries, quota
 reservations, discovery, owner isolation and SSE using fake provider servers.
