@@ -786,11 +786,24 @@ html:has(.delete-modal[open]) { overflow: hidden; }
 .strava-route-list [data-import-status] { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
 .strava-route-list [data-import-status][hidden] { display: none; }
 .strava-route-list [aria-busy="true"] button { cursor: progress; }
-.strava-import-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.strava-import-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: var(--text-sm); color: var(--muted); }
+.strava-import-nav a:hover { color: var(--route); text-decoration: underline; text-underline-offset: 3px; }
+.strava-import-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 4px; }
+.strava-import-actions { display: flex; align-items: center; gap: 8px; }
+.strava-import-actions .button { min-height: 36px; padding: .45rem .75rem; }
+.strava-import-stop { justify-self: start; }
+.strava-route-list .button--ghost { min-height: 36px; padding-inline: .75rem; color: var(--route); }
+.strava-route-pagination { align-items: center; }
+.strava-route-pagination [data-strava-next] { margin-left: auto; min-height: 36px; padding: .45rem .75rem; }
+@media(max-width:540px) {
+ .strava-routes-panel { padding: 16px; }
+ .strava-import-actions { width: 100%; }
+ .strava-import-actions .button { flex: 1; min-height: 40px; }
+}
 .strava-import-controls label { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
 .strava-import-controls input, .strava-route-list [data-select-route] { width: 16px; height: 16px; margin: 0; accent-color: var(--route); }
 .strava-route-list li { grid-template-columns: 16px minmax(0,1fr) auto; }
 .strava-route-list [data-import-status] { grid-column: 2 / -1; }
 [data-batch-progress] { width: 100%; height: 8px; accent-color: var(--route); }
-.strava-import-controls [hidden], [data-batch-status][hidden], [data-batch-progress][hidden] { display: none; }
+.strava-routes-panel [hidden] { display: none; }
 .strava-import-controls input, .strava-route-list [data-select-route] { min-height: 16px; padding: 0; flex: none; justify-self: start; }
