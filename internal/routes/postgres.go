@@ -54,17 +54,32 @@ func (store *PostgresStore) ListLibrary(ctx context.Context, userID string, q Li
 	case "climbing":
 		order = "routes.elevation_gain_m, routes.id"
 	}
-	rows, err := store.pool.Query(ctx, `
-		SELECT routes.id::text, routes.name, routes.ride_type, routes.distance_m, routes.elevation_gain_m,
-		       COALESCE(routes.slug, ''), routes.published_at, routes.variant_count
-		FROM routes
-		WHERE routes.owner_id = $1 AND routes.deleted_at IS NULL
-		  AND ($2='' OR strpos(lower(routes.name),lower($2))>0)
-		  AND ($3='' OR routes.ride_type=$3)
-		  AND ($4=0 OR routes.distance_m >= $4::bigint*1000)
-		  AND ($5=0 OR routes.distance_m <= $5::bigint*1000)
-		ORDER BY `+order+` LIMIT $6 OFFSET $7`,
-		userID, q.Search, q.Activity, q.MinKM, q.MaxKM, LibraryPageSize+1, (q.Page-1)*LibraryPageSize)
+	// Count and results use the same snapshot, including when routes are imported
+	// or deleted while the library is loading.
+	tx, err := store.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return LibraryPage{}, err
+	}
+	defer tx.Rollback(ctx)
+	const where = ` FROM routes
+  WHERE routes.owner_id = $1 AND routes.deleted_at IS NULL
+   AND ($2='' OR strpos(lower(routes.name),lower($2))>0)
+   AND ($3='' OR routes.ride_type=$3)
+   AND ($4=0 OR routes.distance_m >= $4::bigint*1000)
+   AND ($5=0 OR routes.distance_m <= $5::bigint*1000)`
+	var total int
+	if err = tx.QueryRow(ctx, "SELECT count(*)"+where, userID, q.Search, q.Activity, q.MinKM, q.MaxKM).Scan(&total); err != nil {
+		return LibraryPage{}, err
+	}
+	page := LibraryPage{Total: total}
+	q.Page = min(q.Page, page.TotalPages())
+	page.Query = q
+	page.HasNext = q.Page < page.TotalPages()
+	rows, err := tx.Query(ctx, `
+  SELECT routes.id::text, routes.name, routes.ride_type, routes.distance_m, routes.elevation_gain_m,
+         COALESCE(routes.slug, ''), routes.published_at, routes.variant_count
+ `+where+` ORDER BY `+order+` LIMIT $6 OFFSET $7`,
+		userID, q.Search, q.Activity, q.MinKM, q.MaxKM, LibraryPageSize, (q.Page-1)*LibraryPageSize)
 	if err != nil {
 		return LibraryPage{}, err
 	}
@@ -81,9 +96,9 @@ func (store *PostgresStore) ListLibrary(ctx context.Context, userID string, q Li
 	if err := rows.Err(); err != nil {
 		return LibraryPage{}, err
 	}
-	page := LibraryPage{Routes: result, Query: q, HasNext: len(result) > LibraryPageSize}
-	if page.HasNext {
-		page.Routes = page.Routes[:LibraryPageSize]
+	page.Routes = result
+	if err = tx.Commit(ctx); err != nil {
+		return LibraryPage{}, err
 	}
 	return page, nil
 }

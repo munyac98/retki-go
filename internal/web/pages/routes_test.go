@@ -101,3 +101,33 @@ func TestStravaImportOffersSelectionAndProgress(t *testing.T) {
 		}
 	}
 }
+
+func TestLibraryPaginationShowsTotalAndKeepsFilters(t *testing.T) {
+	page := routelib.LibraryPage{Total: 37, HasNext: true, Query: routelib.LibraryQuery{Page: 2, MinKM: 27, MaxKM: 236, Sort: "climbing"}}
+	var body bytes.Buffer
+	if err := Library(page, "").Render(context.Background(), &body); err != nil {
+		t.Fatal(err)
+	}
+	html := body.String()
+	for _, required := range []string{`Page <strong>2</strong> of 4`, `aria-label="First page"`, `aria-label="Last page"`, `aria-label="Previous page"`, `aria-label="Next page"`, `page=4`, `min_km=27`, `max_km=236`, `sort=climbing`} {
+		if !strings.Contains(html, required) {
+			t.Errorf("missing pagination content: %s", required)
+		}
+	}
+	page.Query.Page = 4
+	page.HasNext = false
+	body.Reset()
+	if err := Library(page, "").Render(context.Background(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(body.String(), `rel="next"`) {
+		t.Fatal("last page offers a next page")
+	}
+	body.Reset()
+	if err := Library(routelib.LibraryPage{Query: routelib.LibraryQuery{Page: 1}}, "").Render(context.Background(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(body.String(), `aria-label="Route pages"`) {
+		t.Fatal("empty results should not display pagination")
+	}
+}

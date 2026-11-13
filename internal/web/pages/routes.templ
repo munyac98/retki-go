@@ -112,7 +112,7 @@ func routeLibraryResultLabel(page routelib.LibraryPage) string {
 	}
 	first := (page.Query.Page-1)*routelib.LibraryPageSize + 1
 	if page.Query.Page > 1 || page.HasNext {
-		return fmt.Sprintf("Routes %d–%d", first, first+count-1)
+		return fmt.Sprintf("Routes %d–%d of %d", first, first+count-1, page.Total)
 	}
 	if count == 1 {
 		return "1 route"
@@ -185,19 +185,27 @@ templ Library(page routelib.LibraryPage, errorMessage string) {
 						@libraryCard(route)
 					}
 				</div>
-				if page.HasNext || page.Query.Page>1 {
+				if page.Total > 0 {
 					<nav class="route-library-pagination" aria-label="Route pages">
-						if page.Query.Page > 1 {
-							<a class="button button--secondary" rel="prev" href={ templ.SafeURL(page.Query.URL("/routes", page.Query.Page-1)) }>Previous</a>
-						} else {
-							<span class="button button--secondary" aria-disabled="true">Previous</span>
-						}
-						<span aria-current="page">{ fmt.Sprintf("Page %d", page.Query.Page) }</span>
-						if page.HasNext {
-							<a class="button button--secondary" rel="next" href={ templ.SafeURL(page.Query.URL("/routes", page.Query.Page+1)) }>Next</a>
-						} else {
-							<span class="button button--secondary" aria-disabled="true">Next</span>
-						}
+						<div class="route-library-pagination__direction">
+							if page.Query.Page > 1 {
+								<a class="route-library-pagination__jump" href={ templ.SafeURL(page.Query.URL("/routes", 1)) } aria-label="First page" title="First page">«</a>
+								<a rel="prev" aria-label="Previous page" href={ templ.SafeURL(page.Query.URL("/routes", page.Query.Page-1)) }><span aria-hidden="true">←</span><span class="route-library-pagination__label">Previous</span></a>
+							} else {
+								<span class="route-library-pagination__jump" aria-disabled="true" aria-label="First page">«</span>
+								<span aria-disabled="true"><span aria-hidden="true">←</span><span class="route-library-pagination__label">Previous</span></span>
+							}
+						</div>
+						<span class="route-library-pagination__position" aria-current="page">Page <strong>{ fmt.Sprint(page.Query.Page) }</strong> of { fmt.Sprint(page.TotalPages()) }</span>
+						<div class="route-library-pagination__direction">
+							if page.HasNext {
+								<a rel="next" aria-label="Next page" href={ templ.SafeURL(page.Query.URL("/routes", page.Query.Page+1)) }><span class="route-library-pagination__label">Next</span><span aria-hidden="true">→</span></a>
+								<a class="route-library-pagination__jump" href={ templ.SafeURL(page.Query.URL("/routes", page.TotalPages())) } aria-label="Last page" title="Last page">»</a>
+							} else {
+								<span aria-disabled="true"><span class="route-library-pagination__label">Next</span><span aria-hidden="true">→</span></span>
+								<span class="route-library-pagination__jump" aria-disabled="true" aria-label="Last page">»</span>
+							}
+						</div>
 					</nav>
 				}
 			</div>

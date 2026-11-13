@@ -111,3 +111,42 @@ func TestPostgresCreateIsIdempotentPerCreationKey(t *testing.T) {
 		t.Fatalf("Create() with reused key and new content error = %v, want ErrConflict", err)
 	}
 }
+
+func TestPostgresLibraryCountsFilteredPagesAndClampsMissingPages(t *testing.T) {
+	pool := dbtest.Open(t)
+	ctx := context.Background()
+	owner := dbtest.User(t, pool, "paging-"+dbtest.Unique(t)+"@example.test")
+	stranger := dbtest.User(t, pool, "paging-other-"+dbtest.Unique(t)+"@example.test")
+	_, err := pool.Exec(ctx, `INSERT INTO routes(owner_id,name,ride_type,distance_m,elevation_gain_m,deleted_at)
+ SELECT $1,'Batch '||n,CASE WHEN n%2=0 THEN 'gravel' ELSE 'road' END,n*1000,n*10,CASE WHEN n=26 THEN now() END FROM generate_series(1,26) AS n`, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = pool.Exec(ctx, `INSERT INTO routes(owner_id,name,ride_type,distance_m,elevation_gain_m) VALUES($1,'Batch other','road',10000,100)`, stranger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := NewPostgresStore(pool)
+	cases := []struct {
+		query                        LibraryQuery
+		total, pages, current, shown int
+		next                         bool
+	}{
+		{LibraryQuery{Sort: "climbing"}, 25, 3, 1, 12, true},
+		{LibraryQuery{Page: 2}, 25, 3, 2, 12, true},
+		{LibraryQuery{Page: 3}, 25, 3, 3, 1, false},
+		{LibraryQuery{Page: 99}, 25, 3, 3, 1, false},
+		{LibraryQuery{MinKM: 5, MaxKM: 20}, 16, 2, 1, 12, true},
+		{LibraryQuery{MinKM: 5, MaxKM: 20, Activity: "gravel"}, 8, 1, 1, 8, false},
+		{LibraryQuery{Search: "no match", Page: 99}, 0, 1, 1, 0, false},
+	}
+	for _, item := range cases {
+		page, err := store.ListLibrary(ctx, owner, item.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if page.Total != item.total || page.TotalPages() != item.pages || page.Query.Page != item.current || len(page.Routes) != item.shown || page.HasNext != item.next {
+			t.Fatalf("query %+v: total=%d pages=%d current=%d shown=%d next=%v", item.query, page.Total, page.TotalPages(), page.Query.Page, len(page.Routes), page.HasNext)
+		}
+	}
+}

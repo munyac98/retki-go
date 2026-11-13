@@ -72,7 +72,12 @@ func (q LibraryQuery) URL(path string, page int) string {
 type LibraryPage struct {
 	Routes  []SavedRoute
 	HasNext bool
+	Total   int
 	Query   LibraryQuery
+}
+
+func (page LibraryPage) TotalPages() int {
+	return max(1, (page.Total+LibraryPageSize-1)/LibraryPageSize)
 }
 
 func (service *Service) ListLibrary(ctx context.Context, userID string, q LibraryQuery) (LibraryPage, error) {
