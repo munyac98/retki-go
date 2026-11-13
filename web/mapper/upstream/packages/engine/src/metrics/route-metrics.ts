@@ -42,11 +42,20 @@ function routeElevations(document: RouteDocument): number[] | undefined {
   return elevations.length > 0 ? elevations : undefined;
 }
 
+// Route geometry is immutable (documents are produced by immer), so a
+// coordinate list's length never changes. Callers measure the same segments
+// many times per edit (e.g. once per surface span), so cache by identity.
+const lineDistanceCache = new WeakMap<readonly Coordinate[], number>();
+
 export function lineDistanceMeters(geometry: LineStringGeometry): number {
-  return geometry.coordinates.slice(1).reduce((total, coordinate, index) => {
-    const previous = geometry.coordinates[index];
-    return previous ? total + coordinateDistanceMeters(previous, coordinate) : total;
-  }, 0);
+  const cached = lineDistanceCache.get(geometry.coordinates);
+  if (cached !== undefined) return cached;
+  let total = 0;
+  for (let index = 1; index < geometry.coordinates.length; index++) {
+    total += coordinateDistanceMeters(geometry.coordinates[index - 1]!, geometry.coordinates[index]!);
+  }
+  lineDistanceCache.set(geometry.coordinates, total);
+  return total;
 }
 
 export function coordinateDistanceMeters(start: Coordinate, end: Coordinate): number {

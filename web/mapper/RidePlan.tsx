@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import type {RouteDocument} from '@the-mapper/engine';
 import {circuitTotals} from './circuit';
 import {DEFAULT_SPEED_KPH, compassPoint, daylight, formatDuration, movingMinutes, rideType as toRideType, sectionMidpoints, windSections, type WindSection} from './ride-plan';
@@ -38,7 +38,8 @@ export function RidePlan({route, rideType, api}: Readonly<{route: RouteDocument;
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState('');
 
-  const totals = circuitTotals(route);
+  // Route totals walk every coordinate; recompute only when the route itself changes.
+  const totals = useMemo(() => circuitTotals(route), [route]);
   const minutes = movingMinutes(totals.distance, totals.gain ?? 0, speed, type);
   const origin = route.waypoints[0]?.coordinate;
   const startDate = new Date(start);

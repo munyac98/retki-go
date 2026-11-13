@@ -124,9 +124,10 @@ export function RouteBuilder({
   const {branchDraft,setBranchDraft,finishBranch,finishBranchAtSegment,cancelBranch}=branch;
   const plannerState = useRoutePlanner(planner);
   const draftStatus = useRouteDraft(editor, draftStore);
-  const circuit = circuitTotals(route);
+  // Both walk every coordinate; recompute only when the route itself changes.
+  const circuit = useMemo(() => circuitTotals(route), [route]);
   const distanceKilometers = circuit.distance / 1_000;
-  const elevation = routeElevationMetrics(route);
+  const elevation = useMemo(() => routeElevationMetrics(route), [route]);
   const connectedWaypointIds = new Set(route.segments.flatMap(({ startWaypointId, endWaypointId }) => (
     [startWaypointId, endWaypointId]
   )));
