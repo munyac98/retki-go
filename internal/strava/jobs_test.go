@@ -65,7 +65,7 @@ func setupSync(t *testing.T) *syncFixture {
 					result = append(result, Route{ID: i, Name: fmt.Sprint("Route ", i), Type: 1, Distance: 1000, Gain: 10, Athlete: athlete{ID: f.account}})
 				}
 			} else if page == "2" {
-				result = []Route{{ID: 20, Name: "Duplicate list entry", Type: 1}, {ID: 21, Name: "Last route", Type: 1}}
+				result = []Route{{ID: 20, Name: "Duplicate list entry", Type: 1, Athlete: athlete{ID: f.account}}, {ID: 21, Name: "Last route", Type: 1, Athlete: athlete{ID: f.account}}}
 			}
 			json.NewEncoder(w).Encode(result)
 			return
@@ -692,5 +692,42 @@ func TestPostgresSyncDeadlineCountsButShutdownDoesNot(t *testing.T) {
 				t.Fatalf("attempts=%d, want %d", items.Items[0].Attempts, expected)
 			}
 		})
+	}
+}
+
+func TestPostgresSyncDiscoverySkipsForeignRoutesWithoutEndingPagination(t *testing.T) {
+	f := setupSync(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		result := []Route{}
+		switch r.URL.Query().Get("page") {
+		case "1":
+			// An entire page can contain saved routes created by other athletes.
+			for i := int64(1); i <= RoutePageSize; i++ {
+				result = append(result, Route{ID: i, Name: "Foreign", Type: 1, Athlete: athlete{ID: f.account + 1}})
+			}
+		case "2":
+			result = []Route{
+				{ID: 21, Name: "Mine", Type: 1, Athlete: athlete{ID: f.account}},
+				{ID: 22, Name: "Unknown owner", Type: 1},
+				{ID: 23, Name: "My run", Type: 2, Athlete: athlete{ID: f.account}},
+			}
+		}
+		json.NewEncoder(w).Encode(result)
+	}))
+	defer server.Close()
+	f.s.client.apiURL = server.URL
+	job := f.start(t, "all")
+	f.step(t)
+	if got := f.job(t, job.ID); got.DiscoveryDone || got.Discovered != 0 {
+		t.Fatalf("foreign page ended discovery: %+v", got)
+	}
+	f.step(t)
+	cat, err := f.s.Catalogue(context.Background(), f.owner, "", 1)
+	if err != nil || cat.Total != 1 || len(cat.Routes) != 1 || cat.Routes[0].ID != "21" {
+		t.Fatalf("catalogue includes unowned routes: %+v, %v", cat, err)
+	}
+	var queued int
+	if err := f.s.pool.QueryRow(context.Background(), `SELECT count(*) FROM sync_job_items WHERE job_id=$1`, job.ID).Scan(&queued); err != nil || queued != 1 {
+		t.Fatalf("import-all queued %d items: %v", queued, err)
 	}
 }

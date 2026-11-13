@@ -67,12 +67,13 @@ func (s *Service) listRoutes(ctx context.Context, userID string, page int) (Rout
 	}
 	result := RoutePage{HasNext: len(routes) == RoutePageSize, Routes: []Route{}}
 	for _, route := range routes {
+		if route.Athlete.ID != athleteID || route.RideType() == "" {
+			continue
+		}
 		if !route.Valid() {
 			return RoutePage{}, errors.New("Strava returned incomplete route details")
 		}
-		if route.RideType() != "" {
-			result.Routes = append(result.Routes, route)
-		}
+		result.Routes = append(result.Routes, route)
 	}
 
 	return result, nil

@@ -132,7 +132,12 @@ func TestPostgresStravaLinkRefreshAndDisconnect(t *testing.T) {
 			if r.Header.Get("Authorization") != "Bearer access-2" {
 				t.Error("route list used wrong access token")
 			}
-			json.NewEncoder(w).Encode([]Route{{ID: 9007199254740993, Name: "Private gravel", Type: 6, Distance: 20000, Gain: 100}, {ID: 2, Name: "Run", Type: 2}})
+			json.NewEncoder(w).Encode([]Route{
+				{ID: 9007199254740993, Name: "Private gravel", Type: 6, Distance: 20000, Gain: 100, Athlete: athlete{ID: athleteID}},
+				{ID: 2, Name: "Run", Type: 2, Athlete: athlete{ID: athleteID}},
+				{ID: 3, Name: "Someone else", Type: 1, Athlete: athlete{ID: athleteID + 1}},
+				{ID: 4, Name: "Unknown owner", Type: 1},
+			})
 		case "/api/routes/9007199254740993":
 			json.NewEncoder(w).Encode(Route{ID: 9007199254740993, Name: "Private gravel", Type: 6, Athlete: athlete{ID: athleteID}})
 		case "/api/routes/9007199254740995":
