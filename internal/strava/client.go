@@ -1,0 +1,131 @@
+package strava
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var ErrReconnect = errors.New("Strava access has expired or been revoked; connect your account again")
+
+type Config struct{ ClientID, ClientSecret, RedirectURL, EncryptionKey string }
+
+func (c Config) Enabled() bool {
+	return c.ClientID != "" || c.ClientSecret != "" || c.RedirectURL != "" || c.EncryptionKey != ""
+}
+func (c Config) Validate() error {
+	if !c.Enabled() {
+		return nil
+	}
+	id, err := strconv.ParseInt(c.ClientID, 10, 64)
+	if err != nil || id <= 0 || c.ClientSecret == "" {
+		return errors.New("Strava requires a valid client ID and client secret")
+	}
+	u, err := url.Parse(c.RedirectURL)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Path != "/settings/strava/callback" {
+		return errors.New("Strava redirect URL must be an absolute callback URL without credentials or query parameters")
+	}
+	local := u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1"
+	if u.Scheme != "https" && !(u.Scheme == "http" && local) {
+		return errors.New("Strava redirect URL requires HTTPS, except on localhost")
+	}
+	_, err = newCipher(c.EncryptionKey)
+	return err
+}
+
+type tokens struct {
+	Access  string `json:"access_token"`
+	Refresh string `json:"refresh_token"`
+	Expires int64  `json:"expires_at"`
+}
+type athlete struct {
+	ID         int64 `json:"id"`
+	Subscriber *bool `json:"summit"`
+}
+type tokenResponse struct {
+	tokens
+	Athlete athlete `json:"athlete"`
+}
+type Client struct {
+	config           Config
+	http             *http.Client
+	oauthURL, apiURL string
+}
+
+func NewClient(config Config) *Client {
+	return &Client{config: config, http: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, oauthURL: "https://www.strava.com/oauth", apiURL: "https://www.strava.com/api/v3"}
+}
+func (c *Client) AuthorizeURL(state string) string {
+	q := url.Values{"client_id": {c.config.ClientID}, "redirect_uri": {c.config.RedirectURL}, "response_type": {"code"}, "approval_prompt": {"auto"}, "scope": {"read"}, "state": {state}}
+	return c.oauthURL + "/authorize?" + q.Encode()
+}
+func (c *Client) token(ctx context.Context, values url.Values) (tokenResponse, error) {
+	values.Set("client_id", c.config.ClientID)
+	values.Set("client_secret", c.config.ClientSecret)
+	var result tokenResponse
+	err := c.request(ctx, http.MethodPost, c.oauthURL+"/token", values, "", false, &result)
+	if err != nil {
+		return result, err
+	}
+	if result.Access == "" || result.Refresh == "" || result.Expires <= time.Now().Unix() {
+		return result, errors.New("Strava returned incomplete credentials")
+	}
+	return result, nil
+}
+func (c *Client) profile(ctx context.Context, access string) (athlete, error) {
+	var result athlete
+	err := c.request(ctx, http.MethodGet, c.apiURL+"/athlete", nil, access, false, &result)
+	if err == nil && result.ID <= 0 {
+		err = errors.New("Strava returned an incomplete athlete profile")
+	}
+	return result, err
+}
+func (c *Client) revoke(ctx context.Context, refresh string) error {
+	return c.request(ctx, http.MethodPost, c.oauthURL+"/revoke", url.Values{"token": {refresh}, "token_type_hint": {"refresh_token"}}, "", true, nil)
+}
+func (c *Client) request(ctx context.Context, method, endpoint string, form url.Values, access string, basic bool, out any) error {
+	var body io.Reader
+	if form != nil {
+		body = strings.NewReader(form.Encode())
+	}
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
+	if err != nil {
+		return errors.New("invalid Strava endpoint")
+	}
+	req.Header.Set("Accept", "application/json")
+	if form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	if access != "" {
+		req.Header.Set("Authorization", "Bearer "+access)
+	}
+	if basic {
+		req.SetBasicAuth(c.config.ClientID, c.config.ClientSecret)
+	}
+	response, err := c.http.Do(req)
+	// Never include response bodies or request URLs in errors: they can contain credentials.
+	if err != nil {
+		return errors.New("Strava could not be reached; try again")
+	}
+	defer response.Body.Close()
+	switch response.StatusCode {
+	case http.StatusUnauthorized:
+		return ErrReconnect
+	case http.StatusTooManyRequests:
+		return errors.New("Strava is rate limiting requests; try again later")
+	}
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return fmt.Errorf("Strava request failed (HTTP %d)", response.StatusCode)
+	}
+	if out != nil && json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(out) != nil {
+		return errors.New("Strava returned an invalid response")
+	}
+	return nil
+}
