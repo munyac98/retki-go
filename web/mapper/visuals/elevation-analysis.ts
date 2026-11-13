@@ -67,6 +67,7 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 		return { maxGrade: steepest * direction, maxGradeWindowM: windowM };
 	};
 	const detectSlopes = (direction:number) => {
+ const minimumGrade = direction > 0 ? 5 : 3;
 	const ranges:ElevationSlope[] = [];
 	const climbSample = (distance:number) => {
 		const sample = filteredAt(distance);
@@ -79,11 +80,11 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 		// Short steep edges can surround a gentler approach or summit. Search the
 		// whole ascent for its longest qualifying core, rather than stopping the
 		// trim at the first steep 200 m window. Prefix minima keep this linear.
-		if (stats && stats.grade * direction < 3 - 1e-6) {
+		if (stats && stats.grade * direction < minimumGrade - 1e-6) {
 			const core:ElevationReading[] = [], minima:number[] = [];
 			for (let d = valley.distance; d < peak.distance; d += step) core.push(at(d));
 			core.push(at(peak.distance));
-			const adjusted = core.map(s => s.elevation * direction - .03 * (s.distance - valley.distance));
+			const adjusted = core.map(s => s.elevation * direction - (minimumGrade / 100) * (s.distance - valley.distance));
 			for (let i = 0; i < core.length; i++) if (!minima.length || adjusted[i] < adjusted[minima.at(-1)!]) minima.push(i);
 			stats = null;
 			for (let end = core.length - 1; end >= 0; end--) {
@@ -102,9 +103,9 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 				if (sample.elevation < base.elevation - .1 || (Math.abs(sample.elevation - base.elevation) <= .1 && sample.distance < base.distance)) base = sample;
 			}
 			const anchored = range(base.distance, stats.endM);
-			if (anchored && anchored.grade * direction >= 3 - 1e-6) stats = anchored;
+			if (anchored && anchored.grade * direction >= minimumGrade - 1e-6) stats = anchored;
 		}
-		if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade * direction >= 3 - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) ranges.push({ ...stats, ...steepestGrade(stats, direction), gainM: Math.max(0, stats.netM), lossM: Math.max(0, -stats.netM) });
+		if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade * direction >= minimumGrade - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) ranges.push({ ...stats, ...steepestGrade(stats, direction), gainM: Math.max(0, stats.netM), lossM: Math.max(0, -stats.netM) });
 	};
 	// Anchor samples to individual geometry edges, not distance from the route
 	// start. A different approach to the same hill must not change its detection.

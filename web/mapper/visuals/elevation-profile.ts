@@ -52,7 +52,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		const element = document.createElement('button'); element.type = 'button'; element.className = 'elevation-profile__action';
 		attribute(element,'aria-label', label); element.title = label;
 		element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>`;
-		const caption = document.createElement('span'); caption.textContent = text; element.append(caption);
+		const caption = document.createElement('span'); caption.className = 'elevation-profile__action-label'; caption.textContent = text; element.append(caption);
 		element.addEventListener('click', action); actions.append(element); return element;
 	};
 	const zoomButton = button('Zoom profile', 'Zoom', '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M7 10h6M10 7v6"/>', () => {
@@ -83,7 +83,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
   }
 
 	if (options.onToggleClimbs && analysis.climbs.length > 0) {
-		const climbsButton = button('Inspect climbs', `Climbs ${analysis.climbs.length}`, '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/>', options.onToggleClimbs);
+		const climbsButton = button(`Inspect climbs (${analysis.climbs.length})`, `Climbs ${analysis.climbs.length}`, '<path d="m2 20 7-14 5 9 3-6 5 11H2Z"/>', options.onToggleClimbs);
 		attribute(climbsButton,'aria-pressed', String(!!options.climbsOpen));
 	}
         if (options.onToggleMapDescents && analysis.descents.length > 0) {
@@ -92,7 +92,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
             mapButton.disabled = analysis.descents.length === 0;
         }
         if (options.onToggleDescents && analysis.descents.length > 0) {
-            const descentsButton = button('Inspect descents', `Descents ${analysis.descents.length}`, '<path d="M3 5h5l5 14h8M17 14l4 5-4 2"/>', options.onToggleDescents);
+            const descentsButton = button(`Inspect descents (${analysis.descents.length})`, `Descents ${analysis.descents.length}`, '<path d="M3 5h5l5 14h8M17 14l4 5-4 2"/>', options.onToggleDescents);
             attribute(descentsButton,'aria-pressed', String(!!options.descentsOpen));
         }
 	const legend = document.createElement('div'); legend.className = 'elevation-profile__grade-legend';

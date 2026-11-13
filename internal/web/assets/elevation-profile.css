@@ -80,3 +80,9 @@
  .elevation-profile__actions { grid-column: 2; grid-row: 1; }
  .elevation-profile__totals { grid-column: 3; grid-row: 1; }
 }
+/* Keep every mobile action reachable without a row of text buttons. */
+@media (max-width:760px), (max-height:500px) and (pointer:coarse) {
+ .elevation-profile__action-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ .elevation-profile .elevation-profile__action { display: inline-flex; flex: 0 0 44px; justify-content: center; align-items: center; width: 44px; min-width: 44px; height: 44px; padding: 0; }
+ .elevation-profile__action svg { width: 18px; height: 18px; margin: 0; }
+}

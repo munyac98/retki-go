@@ -64,6 +64,7 @@ export function RouteBuilder({
   panelHeader,
   routingPreferences,
   ridePlan,
+  stopFinder,
   assistantPanel,
   panelActions,
   mapTools,
@@ -74,6 +75,7 @@ export function RouteBuilder({
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
   ridePlan?: ReactNode;
+  stopFinder?: (planner: RoutePlanner) => ReactNode;
   assistantPanel?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
@@ -98,6 +100,7 @@ export function RouteBuilder({
     debounceMs: 100,
   }); if (editor.document.segments.length) planner.acceptCurrentGeometry(); return planner; }, [routingProvider]);
   useEditorHistoryShortcuts(editor);
+  const [sidebarTab, setSidebarTab] = useState<"build" | "stops" | "style">("build");
   const [name, setName] = useState(route.name);
   const [drawerCollapsed,setDrawerCollapsed]=useState(true);
   const routeMap = useRef<RouteMapHandle>(null);
@@ -421,6 +424,21 @@ export function RouteBuilder({
 
         <aside className="editor-panel" aria-label="Route controls" data-collapsed={drawerCollapsed}>
           <button type="button" className="retki-mobile-drawer-toggle" aria-expanded={!drawerCollapsed} onClick={()=>setDrawerCollapsed(!drawerCollapsed)}>{drawerCollapsed?"Edit route":"Hide route controls"}<span aria-hidden="true">{drawerCollapsed?"＋":"−"}</span></button>
+          {panelHeader}
+          <div className="studio-overview" aria-label="Route overview">
+            <div><strong>{distanceKilometers.toFixed(1)}<small> km</small></strong><span>Distance</span></div>
+            <div><strong>{elevation ? Math.round(circuit.gain ?? elevation.gainMeters) : '—'}<small> m</small></strong><span>Climbing</span></div>
+            <div><strong>{route.waypoints.length}</strong><span>Waypoints</span></div>
+          </div>
+          <div className="studio-tabs" role="tablist" aria-label="Route tools">
+            {(['build', 'stops', 'style'] as const).map((tab, index, tabs) => <button key={tab} id={`studio-tab-${tab}`} role="tab" type="button"
+              aria-selected={sidebarTab === tab} aria-controls={`studio-panel-${tab}`} tabIndex={sidebarTab === tab ? 0 : -1}
+              onClick={() => setSidebarTab(tab)} onKeyDown={event => {
+                const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+                if (next < 0) return; event.preventDefault(); setSidebarTab(tabs[next]);
+                event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+              }}>{tab === 'build' ? 'Build' : tab === 'stops' ? 'Stops' : 'Style'}</button>)}
+          </div>
           {(route.variants?.length ?? 0) > 1 && <label className="route-variant-picker">
             <span>Editing variant</span>
             <select aria-label="Active route variant" value={route.activeVariantId}
@@ -430,8 +448,9 @@ export function RouteBuilder({
           </label>}
           <div className="editor-panel__scroll">
           {draftStatus === "recovered" && <p className="draft-recovery-notice" role="status">Recovered your local draft. Save to keep these changes.</p>}
-          {panelHeader}
+          {draftStatus === "error" && <p className="notice is-error" role="alert">Local recovery is unavailable. Save your route or download GPX before closing this tab.</p>}
           {assistantPanel}
+          <div className="studio-page" id="studio-panel-build" role="tabpanel" aria-labelledby="studio-tab-build" hidden={sidebarTab !== "build"}>
           <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
             <label>
               Route name
@@ -485,12 +504,21 @@ export function RouteBuilder({
               {routingPreferences}
             </div>
           </details>
-          <RouteStyleEditor editor={editor} route={route} />
           {ridePlan}
           {route.waypoints.length>=2&&<details className="control-group">
             <summary>Laps for crits &amp; loops <span className="control-optional">Optional</span></summary>
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>
           </details>}
+
+          <GpxTools editor={editor} route={route}/>
+          </div>
+          <div className="studio-page" id="studio-panel-stops" role="tabpanel" aria-labelledby="studio-tab-stops" hidden={sidebarTab !== "stops"}>
+            {stopFinder?.(planner)}
+            <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
+          </div>
+          <div className="studio-page" id="studio-panel-style" role="tabpanel" aria-labelledby="studio-tab-style" hidden={sidebarTab !== "style"}>
+            <RouteStyleEditor editor={editor} route={route} />
+          </div>
 
           {plannerState.status === "routing" && <p className="notice" role="status">Calculating route…</p>}
           {plannerState.status === "error" && !failedConnection && (
@@ -527,8 +555,6 @@ export function RouteBuilder({
             </div>
           )}
 
-          <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
-          <GpxTools editor={editor} route={route}/>
 
           </div>
           {panelActions && <footer className="editor-panel__actions" aria-label="Save route">{panelActions}</footer>}

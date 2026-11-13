@@ -205,7 +205,7 @@ class MapGlRendererSession implements RouteRendererSession {
     this.unsubscribeAssets = this.imageRegistry()?.subscribe((change) => {
       if (this.ready) this.updateRendererImage(change);
     });
-    this.unsubscribeMarkerKinds = options.markerKinds?.subscribe(() => this.render());
+    this.unsubscribeMarkerKinds = options.markerKinds?.subscribe(() => this.render(true));
     this.unsubscribeContributions = options.contributions?.subscribe((change) => {
       if (!this.ready) return;
       if (change.type === "set") this.mountContribution(change.contribution);
@@ -701,7 +701,7 @@ class MapGlRendererSession implements RouteRendererSession {
       if (this.map.hasImage(id)) this.map.removeImage(id);
     }
     if (change.type === "set") this.setRendererImage(change.asset);
-    this.render();
+    this.render(true);
   }
 
   private setRendererImage(asset: RendererImageAsset) {
@@ -779,7 +779,7 @@ class MapGlRendererSession implements RouteRendererSession {
     this.alternativeStyleResources = resources;
   }
 
-  private render(): void {
+  private render(forceMarkers = false): void {
     if (!this.ready) return;
 
     const previous = this.renderedDocument;
@@ -789,15 +789,18 @@ class MapGlRendererSession implements RouteRendererSession {
       source(this.map, ROUTE_SOURCE_ID).setData(routeGeoJson(this.document));
     }
     if (geometryChanged) source(this.map, ROUTE_HIT_SOURCE_ID).setData(segmentGeoJson(this.document));
-    source(this.map, SECTION_SOURCE_ID).setData(sectionGeoJson(this.document));
-    source(this.map, SECTION_BOUNDARY_SOURCE_ID).setData(sectionBoundaryGeoJson(this.document));
-    source(this.map, MARKER_SOURCE_ID).setData(markerGeoJson(
-      this.document,
-      undefined,
-      undefined,
-      this.markerAssetIds(),
-      this.markerKinds(),
-    ));
+    // Empty overlays stay empty while drawing; avoid sending redundant worker updates.
+    const sectionsChanged = !previous || previous.sections !== this.document.sections;
+    if (sectionsChanged || this.document.sections.length > 0) {
+      source(this.map, SECTION_SOURCE_ID).setData(sectionGeoJson(this.document));
+      source(this.map, SECTION_BOUNDARY_SOURCE_ID).setData(sectionBoundaryGeoJson(this.document));
+    }
+    const markersChanged = !previous || previous.markers !== this.document.markers;
+    if (forceMarkers || markersChanged || this.document.markers.length > 0) {
+      source(this.map, MARKER_SOURCE_ID).setData(markerGeoJson(
+        this.document, undefined, undefined, this.markerAssetIds(), this.markerKinds(),
+      ));
+    }
     if (!previous || previous.waypoints !== this.document.waypoints || geometryChanged) {
       source(this.map, WAYPOINT_SOURCE_ID).setData(this.waypointData());
     }

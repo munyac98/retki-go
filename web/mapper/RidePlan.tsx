@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import type {RouteDocument} from '@the-mapper/engine';
 import {circuitTotals} from './circuit';
 import {DEFAULT_SPEED_KPH, compassPoint, daylight, formatDuration, movingMinutes, rideType as toRideType, sectionMidpoints, windSections, type WindSection} from './ride-plan';
@@ -29,11 +29,13 @@ function storedSpeed(type: string, fallback: number) {
 }
 
 /** Estimated moving time, finish time and daylight for the active variant, including laps. */
-export function RidePlan({route, rideType, api}: Readonly<{route: RouteDocument; rideType: string; api: string}>) {
+export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteDocument; rideType: string; api: string; getMap?(): any}>) {
   const type = toRideType(rideType);
   const [speed, setSpeed] = useState(() => storedSpeed(type, DEFAULT_SPEED_KPH[type]));
+  const [speedInput, setSpeedInput] = useState(() => String(storedSpeed(type, DEFAULT_SPEED_KPH[type])));
+  const [showWind, setShowWind] = useState(true);
   const [start, setStart] = useState(() => toInputValue(nextFullHour()));
-  useEffect(() => { setSpeed(storedSpeed(type, DEFAULT_SPEED_KPH[type])); }, [type]);
+  useEffect(() => { const next = storedSpeed(type, DEFAULT_SPEED_KPH[type]); setSpeed(next); setSpeedInput(String(next)); }, [type]);
   const [weather, setWeather] = useState<Weather>();
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState('');
@@ -49,9 +51,37 @@ export function RidePlan({route, rideType, api}: Readonly<{route: RouteDocument;
 
   const weatherKey = `${route.segments.length ? geometryKey(route) : ''}|${start}|${speed}`;
   const currentWeather = weather?.key === weatherKey ? weather : undefined;
+  const weatherRequest = useRef<AbortController | undefined>(undefined);
+  useEffect(() => {
+    setWeatherLoading(false);
+    setWeatherError('');
+    return () => weatherRequest.current?.abort();
+  }, [weatherKey]);
+
+  useEffect(() => {
+    const map = getMap?.(), Marker = (window as any).mapboxgl?.Marker;
+    if (!map || !Marker || !currentWeather || !showWind) return;
+    const locations = sectionMidpoints(flattened(route), WEATHER_SECTIONS);
+    const markers = currentWeather.points.flatMap((forecast, index) => {
+      const location = locations[index]?.point;
+      if (!location) return [];
+      const element = document.createElement('div');
+      element.className = 'retki-wind-marker';
+      element.addEventListener('click', event => event.stopPropagation());
+      element.title = `Wind from ${compassPoint(forecast.windFromDegrees)} · ${Math.round(forecast.windSpeedKph)} km/h`;
+      element.setAttribute('role', 'img'); element.setAttribute('aria-label', element.title);
+      element.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg>';
+      return [new Marker({element, rotation: forecast.windFromDegrees + 180, rotationAlignment: 'map'})
+        .setLngLat([location.lng, location.lat]).addTo(map)];
+    });
+    return () => markers.forEach(marker => marker.remove());
+  }, [currentWeather, showWind, route.segments, getMap]);
 
   async function checkWeather() {
     if (!valid) return;
+    weatherRequest.current?.abort();
+    const request = new AbortController();
+    weatherRequest.current = request;
     setWeatherLoading(true); setWeatherError('');
     try {
       const points = flattened(route);
@@ -61,17 +91,25 @@ export function RidePlan({route, rideType, api}: Readonly<{route: RouteDocument;
         latitude: point.lat, longitude: point.lng,
         time: new Date(startDate.getTime() + minutes * 60_000 * (index + 0.5) / WEATHER_SECTIONS).toISOString(),
       }));
-      const response = await fetch(`${api}/weather`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({samples})});
-      const result = await response.json().catch(() => ({}));
+      const response = await fetch(`${api}/weather`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({samples}), signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)])});
+      const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'The forecast couldn’t be loaded. Try again.');
+      if (request.signal.aborted) return;
+      if (!Array.isArray(result.points) || result.points.length !== samples.length || result.points.some((point: WeatherPoint) => !point || ![point.temperatureC, point.precipitationProbability, point.windSpeedKph, point.windGustKph, point.windFromDegrees].every(Number.isFinite))) {
+        throw new Error('The forecast response was incomplete. Try again.');
+      }
       setWeather({key: weatherKey, points: result.points, sections: windSections(points, result.points)});
-    } catch (e) { setWeatherError((e as Error).message); }
-    finally { setWeatherLoading(false); }
+    } catch (error) {
+      if (!request.signal.aborted) setWeatherError(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (!request.signal.aborted) setWeatherLoading(false);
+    }
   }
 
   function changeSpeed(value: string) {
+    setSpeedInput(value);
     const next = Number(value);
-    if (!(next >= 5 && next <= 60)) return;
+    if (!value.trim() || !(next >= 5 && next <= 60)) return;
     setSpeed(next);
     try { localStorage.setItem(speedKey(type), String(next)); } catch { /* Preference only. */ }
   }
@@ -84,8 +122,8 @@ export function RidePlan({route, rideType, api}: Readonly<{route: RouteDocument;
           ? <p className="ride-plan__estimate"><strong>≈ {formatDuration(minutes)}</strong> moving{totals.laps > 1 ? `, all ${totals.laps} laps` : ''}</p>
           : <p className="control-hint">Add two or more stops to estimate ride time.</p>}
         <label>Average speed on the flat
-          <span className="ride-plan__unit"><input type="number" min={5} max={60} step={0.5} value={speed}
-            aria-label="Average speed on the flat in km/h" onChange={event => changeSpeed(event.target.value)} /> km/h</span>
+          <span className="ride-plan__unit"><input type="number" min={5} max={60} step={0.5} value={speedInput}
+            aria-label="Average speed on the flat in km/h" onChange={event => changeSpeed(event.target.value)} onBlur={() => setSpeedInput(String(speed))} /> km/h</span>
         </label>
         <label>Start
           <input type="datetime-local" value={start} onChange={event => setStart(event.target.value)} />
@@ -108,10 +146,13 @@ export function RidePlan({route, rideType, api}: Readonly<{route: RouteDocument;
               {weatherLoading ? 'Checking…' : currentWeather ? 'Check again' : 'Check wind & weather'}
             </button>
             {weatherError && <p role="alert">{weatherError}</p>}
-            {currentWeather && <WeatherSummary weather={currentWeather} />}
+            {currentWeather && <>
+              <WeatherSummary weather={currentWeather} />
+              {getMap && <label className="wind-map-toggle"><input type="checkbox" checked={showWind} onChange={event => setShowWind(event.target.checked)} />Show wind on map</label>}
+              {getMap && showWind && <p className="control-hint">Arrows point where the wind is blowing. Hover for its source and speed.</p>}
+            </>}
           </div>
         )}
-        <p className="control-hint">Moving time only: flat speed plus a climbing allowance for this ride type. Times use your device’s time zone.</p>
       </div>
     </details>
   );

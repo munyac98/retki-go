@@ -3,46 +3,58 @@ import { useEffect, useState } from "react";
 
 export type RouteDraftStatus = "loading" | "ready" | "recovered" | "error";
 
-export function useRouteDraft(
-  editor: RouteEditor,
-  store: RouteDocumentStore,
-  debounceMs = 500,
-): RouteDraftStatus {
+export function useRouteDraft(editor: RouteEditor, store: RouteDocumentStore, debounceMs = 500): RouteDraftStatus {
   const [status, setStatus] = useState<RouteDraftStatus>("loading");
 
   useEffect(() => {
     let disposed = false;
+    let ready = false;
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
-    let unsubscribe: (() => void) | undefined;
+    let saves = Promise.resolve();
     const initialDocument = editor.document;
 
-    void store.load(editor.document.id).then(async (draft) => {
+    function scheduleSave(document: typeof initialDocument) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        // Stores can be asynchronous: a slower old write must not overwrite a newer one.
+        saves = saves.then(async () => {
+          if (disposed) return;
+          try {
+            await store.save(document);
+            if (!disposed) setStatus(previous => previous === "error" ? "ready" : previous);
+          } catch {
+            if (!disposed) setStatus("error");
+          }
+        });
+      }, debounceMs);
+    }
+
+    // Subscribe before loading; recovery never replaces edits made while loading.
+    const unsubscribe = editor.subscribe(document => {
+      if (ready) scheduleSave(document);
+    });
+    void store.load(initialDocument.id).then(draft => {
       if (disposed) return;
-      if (draft && editor.document === initialDocument) {
+      const editedDuringLoad = editor.document !== initialDocument;
+      if (draft && !editedDuringLoad) {
         editor.replaceDocument(draft);
         setStatus("recovered");
       } else {
-        if (editor.document !== initialDocument) await store.save(editor.document);
         setStatus("ready");
       }
-      unsubscribe = editor.subscribe((document) => {
-        if (saveTimer) clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-          void store.save(document).then(() => {
-            if (!disposed) setStatus(previous => previous === "error" ? "ready" : previous);
-          }).catch(() => {
-            if (!disposed) setStatus("error");
-          });
-        }, debounceMs);
-      });
+      ready = true;
+      if (editedDuringLoad) scheduleSave(editor.document);
     }).catch(() => {
-      if (!disposed) setStatus("error");
+      if (disposed) return;
+      ready = true;
+      setStatus("error");
+      if (editor.document !== initialDocument) scheduleSave(editor.document);
     });
 
     return () => {
       disposed = true;
-      if (saveTimer) clearTimeout(saveTimer);
-      unsubscribe?.();
+      clearTimeout(saveTimer);
+      unsubscribe();
     };
   }, [debounceMs, editor, store]);
 

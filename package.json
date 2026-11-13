@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "build:mapper": "vite build --config web/mapper/vite.config.mjs --configLoader native",
-    "check:mapper": "tsc --project web/mapper/tsconfig.json"
+    "check:mapper": "tsc --project web/mapper/tsconfig.json",
+    "check:history": "node scripts/check-mapper-history.mjs",
+    "check:async": "node scripts/check-mapper-async.mjs && node scripts/route-library.test.mjs"
   },
   "dependencies": {
     "fast-xml-parser": "5.11.1",

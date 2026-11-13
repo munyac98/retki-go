@@ -78,19 +78,6 @@ export function MapTools({route, editor, distanceKm, climbingM, pointsVisible,
     return () => window.clearTimeout(timer);
   }, [confirmingClear]);
 
-  // ⌘Z / ⇧⌘Z (Ctrl elsewhere) outside text fields, where native undo applies.
-  useEffect(() => {
-    const shortcut = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== "z") return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
-      event.preventDefault();
-      if (event.shiftKey) { if (editor.canRedo) editor.redo(); }
-      else if (editor.canUndo) editor.undo();
-    };
-    document.addEventListener("keydown", shortcut);
-    return () => document.removeEventListener("keydown", shortcut);
-  }, [editor]);
 
   return (
     <div ref={toolbar} className="retki-map-tools" aria-label="Map tools" data-expanded={settingsOpen}>

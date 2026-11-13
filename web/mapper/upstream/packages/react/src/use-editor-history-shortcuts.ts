@@ -4,7 +4,7 @@ import { useEffect } from "react";
 export function useEditorHistoryShortcuts(editor: RouteEditor) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") return;
+      if (event.defaultPrevented || event.altKey || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") return;
       if (isEditable(event.target)) return;
 
       event.preventDefault();
@@ -19,5 +19,5 @@ export function useEditorHistoryShortcuts(editor: RouteEditor) {
 
 function isEditable(target: EventTarget | null) {
   return target instanceof HTMLElement
-    && (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName));
+    && !!target.closest("input, select, textarea, [contenteditable='true']");
 }

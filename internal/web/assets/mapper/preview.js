@@ -1,5 +1,5 @@
-import { D as e, E as t, F as n, H as r, I as i, K as a, L as o, M as s, N as c, P as l, R as u, S as ee, V as te, W as ne, Z as d, a as re, d as ie, f as ae, g as f, h as p, i as oe, l as se, n as m, p as ce, r as le, rt as h, s as ue, t as de, u as g } from "./route-renderer-D5mhzXpG.js";
-import { c as _, t as fe } from "./src-BdFc_xi_.js";
+import { D as e, E as t, F as n, H as r, I as i, K as a, L as o, M as s, N as c, P as l, R as u, S as ee, V as te, W as ne, Z as d, a as re, d as ie, f as ae, g as f, h as p, i as oe, l as se, n as m, p as ce, r as le, rt as h, s as ue, t as de, u as g } from "./route-renderer-BXZjVqVa.js";
+import { c as _, t as fe } from "./mapper-shared-BdFc_xi_.js";
 //#region web/mapper/variant-tabs.ts
 function pe(e) {
 	if (!e) return () => {};
@@ -67,7 +67,7 @@ if (v && y) {
 				let r = (e) => (t, n) => {
 					Y(e), J(`${e}:${n}`, t.startM, t.endM);
 				};
-				M = g(T, "climbs", r("climbs")), N = g(T, "descents", r("descents")), v.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-fdcT_L36.js").then(({ mountRouteFlyover: e }) => {
+				M = g(T, "climbs", r("climbs")), N = g(T, "descents", r("descents")), v.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-Bq1QJSK4.js").then(({ mountRouteFlyover: e }) => {
 					T && (I = e(T, () => f(C)));
 				}), M.update(W, P), N.update(W, F), T.scrollZoom.disable(), B(), z();
 				let i = ae(T, () => C, () => A ?? null);

@@ -54,8 +54,7 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
   });
 
   return (
-    <details className="control-group">
-      <summary>Route appearance</summary>
+    <div className="route-style-panel">
       <section className="control-body route-appearance" aria-label="Route appearance">
         <div className="route-appearance__modes" role="radiogroup" aria-label="Route colour">
           {MODES.map(option => (
@@ -127,6 +126,6 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
           </>
         )}
       </section>
-    </details>
+    </div>
   );
 }
