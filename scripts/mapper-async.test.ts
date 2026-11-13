@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {HookHarness, nodes, text} from './mapper-hooks-harness';
+import {MapGlRenderer} from '../web/mapper/upstream/packages/map-gl/src/map-gl-renderer';
 import {StopsFinder} from '../web/mapper/StopsFinder';
 import {ShareRoute} from '../web/mapper/ShareRoute';
 import {RidePlan} from '../web/mapper/RidePlan';
@@ -56,6 +57,87 @@ const click = (h: HookHarness<any>, label: string) => {
  click(h,'Add'); planner.state = {status:'error', error:new Error('No cycling connection')}; h.render();
  assert.match(text(h.value), /could not be routed/); assert.doesNotMatch(text(h.value), /Added “/);
  h.dispose();
+}
+
+// Hiding points removes search pins and open popups without losing results.
+{
+ const originalDocument = globalThis.document;
+ class Element {
+  className = ''; title = ''; textContent = ''; disabled = false;
+  listeners: Record<string, Function> = {};
+  setAttribute() {} append() {}
+  addEventListener(type: string, handler: Function) {this.listeners[type] = handler;}
+ }
+ const pins: any[] = [], popups: any[] = [];
+ class Marker {
+  removed = false;
+  constructor(readonly options: any) {pins.push(this);}
+  setLngLat() {return this;} addTo() {return this;} remove() {this.removed = true;}
+ }
+ class Popup {
+  removed = false;
+  constructor() {popups.push(this);}
+  setLngLat() {return this;} setDOMContent() {return this;} addTo() {return this;}
+  on() {} off() {} remove() {this.removed = true;}
+ }
+ (globalThis as any).document = {createElement: () => new Element()};
+ (window as any).mapboxgl = {Marker, Popup};
+ try {
+  const editor = fixture(), planner = {state:{status:'idle'}, subscribe:() => () => {}} as any;
+  let visible = true, requests = 0;
+  const map = {}, getMap = () => map;
+  globalThis.fetch = (async () => {requests++; return response({amenities:[amenity('Coffee')]});}) as any;
+  const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap, markersVisible:visible}));
+  click(h, 'Explore'); await tick(); h.flush();
+  assert.equal(pins.length, 1);
+  pins[0].options.element.listeners.click({stopPropagation() {}}); h.flush();
+  assert.equal(popups.length, 1);
+  visible = false; h.render();
+  assert.equal(pins[0].removed, true); assert.equal(popups[0].removed, true);
+  assert.match(text(h.value), /Coffee/);
+  visible = true; h.render();
+  assert.equal(pins.length, 2); assert.equal(pins[1].removed, false);
+  assert.equal(popups.length, 1, 'Closed popups must not reopen');
+  assert.equal(requests, 1, 'Toggling visibility must reuse search results');
+  h.dispose(); assert.equal(pins[1].removed, true);
+  // The same master switch covers weather symbols while retaining its own toggle.
+  globalThis.fetch = (async () => response({points:Array.from({length:8}, () => ({time:'2026-11-13T12:00', temperatureC:10, precipitationProbability:0, windSpeedKph:12, windGustKph:18, windFromDegrees:90}))})) as any;
+  const weather = new HookHarness(() => RidePlan({route:editor.document, rideType:'road', api:'/routes', getMap, markersVisible:visible}));
+  const beforeWeather = pins.length;
+  click(weather, 'Check wind'); await tick(); weather.flush();
+  assert.equal(pins.length, beforeWeather + 8);
+  visible = false; weather.render();
+  assert.ok(pins.slice(beforeWeather).every(pin => pin.removed));
+  visible = true; weather.render();
+  assert.equal(pins.length, beforeWeather + 16);
+  weather.dispose();
+ } finally {globalThis.document = originalDocument; delete (window as any).mapboxgl;}
+}
+
+// Waypoint visibility includes every custom marker layer and survives style changes.
+{
+ const events: Record<string, Function> = {};
+ const layers = new Map<string, any>(), sources = new Map<string, any>();
+ const map = {
+  addControl() {}, on(type: string, ...args: any[]) {if(args.length === 1) events[type] = args[0];},
+  addSource(id: string) {sources.set(id, {setData() {}});}, getSource(id: string) {return sources.get(id);},
+  addLayer(layer: any) {layers.set(layer.id, {...layer, layout:{...layer.layout}});}, getLayer(id: string) {return layers.get(id);},
+  setLayoutProperty(id: string, name: string, value: any) {assert.ok(layers.has(id)); layers.get(id).layout[name] = value;},
+  setPaintProperty() {}, hasImage() {return false;}, addImage() {}, removeImage() {}, remove() {},
+ };
+ const renderer = new MapGlRenderer({id:'test', defaultStyle:'test', createMap:() => map, createNavigationControl:() => ({})} as any);
+ const session = renderer.mount({} as any, fixture().document);
+ session.setWaypointVisibility!(false);
+ events['style.load']();
+ const pointLayers = () => [...layers.values()].filter(layer => /the-mapper-(waypoint|marker)/.test(layer.id));
+ assert.equal(pointLayers().length, 10);
+ assert.ok(pointLayers().every(layer => layer.layout.visibility === 'none'));
+ session.setWaypointVisibility!(true);
+ assert.ok(pointLayers().every(layer => layer.layout.visibility === 'visible'));
+ session.setWaypointVisibility!(false);
+ events.styledataloading(); events['style.load']();
+ assert.ok(pointLayers().every(layer => layer.layout.visibility === 'none'));
+ session.destroy();
 }
 
 // Changing forecast inputs cancels the old request; incomplete forecasts are errors.
@@ -122,4 +204,4 @@ const click = (h: HookHarness<any>, label: string) => {
  h.dispose();
 }
 
-console.log('PASS: request cancellation, stale stop responses, partial results, failed detours, malformed forecasts, and draft write ordering.');
+console.log('PASS: shared marker visibility, popup cleanup, style reloads, request cancellation, stale stop responses, partial results, failed detours, malformed forecasts, and draft write ordering.');

@@ -74,8 +74,8 @@ export function RouteBuilder({
 }: Readonly<{
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
-  ridePlan?: ReactNode;
-  stopFinder?: (planner: RoutePlanner) => ReactNode;
+  ridePlan?: (markersVisible: boolean) => ReactNode;
+  stopFinder?: (planner: RoutePlanner, markersVisible: boolean) => ReactNode;
   assistantPanel?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
@@ -504,7 +504,7 @@ export function RouteBuilder({
               {routingPreferences}
             </div>
           </details>
-          {ridePlan}
+          {ridePlan?.(waypointsVisible)}
           {route.waypoints.length>=2&&<details className="control-group">
             <summary>Laps for crits &amp; loops <span className="control-optional">Optional</span></summary>
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>
@@ -513,7 +513,7 @@ export function RouteBuilder({
           <GpxTools editor={editor} route={route}/>
           </div>
           <div className="studio-page" id="studio-panel-stops" role="tabpanel" aria-labelledby="studio-tab-stops" hidden={sidebarTab !== "stops"}>
-            {stopFinder?.(planner)}
+            {stopFinder?.(planner, waypointsVisible)}
             <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
           </div>
           <div className="studio-page" id="studio-panel-style" role="tabpanel" aria-labelledby="studio-tab-style" hidden={sidebarTab !== "style"}>

@@ -23,6 +23,9 @@ import {
   SECTION_BOUNDARY_LAYER_ID,
   MARKER_SOURCE_ID,
   MARKER_LAYER_ID,
+  MARKER_SHADOW_LAYER_ID,
+  MARKER_LABEL_LAYER_ID,
+  MARKER_TEXT_LAYER_ID,
   MARKER_ASSET_LAYER_ID,
   MARKER_OVERLAP_ASSET_LAYER_ID,
   MARKER_IMAGE_PREFIX,
@@ -309,10 +312,13 @@ class MapGlRendererSession implements RouteRendererSession {
     this.waypointsVisible = visible;
     if (!this.ready) return;
     const visibility = visible ? "visible" : "none";
-    this.map.setLayoutProperty(WAYPOINT_LAYER_ID, "visibility", visibility);
-    this.map.setLayoutProperty(WAYPOINT_HIT_LAYER_ID, "visibility", visibility);
-    this.map.setLayoutProperty(WAYPOINT_SHADOW_LAYER_ID, "visibility", visibility);
-    this.map.setLayoutProperty(WAYPOINT_LABEL_LAYER_ID, "visibility", visibility);
+    for (const layer of [
+      WAYPOINT_LAYER_ID, WAYPOINT_HIT_LAYER_ID, WAYPOINT_SHADOW_LAYER_ID, WAYPOINT_LABEL_LAYER_ID,
+      MARKER_LAYER_ID, MARKER_SHADOW_LAYER_ID, MARKER_LABEL_LAYER_ID, MARKER_TEXT_LAYER_ID,
+      MARKER_ASSET_LAYER_ID, MARKER_OVERLAP_ASSET_LAYER_ID,
+    ]) {
+      this.map.setLayoutProperty(layer, "visibility", visibility);
+    }
   }
 
   fitToRoute(): void {

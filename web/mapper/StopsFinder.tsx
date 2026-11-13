@@ -23,7 +23,7 @@ const amenitiesOf = (part: Part | undefined) => part?.state === 'done' ? part.am
  * Finds selected cafés and food along the route and can add one as a detour.
  * Only selected categories are requested. Map markers are view-only.
  */
-export function StopsFinder({route, editor, planner, api, getMap}: Readonly<{route: RouteDocument; editor: RouteEditor; planner: RoutePlanner; api: string; getMap(): any}>) {
+export function StopsFinder({route, editor, planner, api, getMap, markersVisible = true}: Readonly<{markersVisible?: boolean; route: RouteDocument; editor: RouteEditor; planner: RoutePlanner; api: string; getMap(): any}>) {
   const [search, setSearch] = useState<Search>();
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<readonly ('cafe' | 'food')[]>(['cafe']);
@@ -47,7 +47,7 @@ export function StopsFinder({route, editor, planner, api, getMap}: Readonly<{rou
   // Keep recognisable place icons at every zoom.
   useEffect(() => {
     const map = getMap(), Marker = (window as any).mapboxgl?.Marker;
-    if (!map || !Marker || !amenities.length) return;
+    if (!markersVisible || !map || !Marker || !amenities.length) return;
     const markers = amenities.map(amenity => {
       const element = document.createElement('button');
       element.type = 'button';
@@ -60,7 +60,7 @@ export function StopsFinder({route, editor, planner, api, getMap}: Readonly<{rou
     });
     return () => { markers.forEach(marker => marker.remove()); };
 
-  }, [amenities, getMap]);
+  }, [amenities, markersVisible, getMap]);
 
   const fetchPart = useCallback(async (scope: 'cafe' | 'food', signal: AbortSignal): Promise<readonly Amenity[]> => {
     const response = await fetch(`${api}/amenities?only=${scope}`, {
@@ -119,13 +119,14 @@ export function StopsFinder({route, editor, planner, api, getMap}: Readonly<{rou
 
   useEffect(() => {
     const map = getMap(), Popup = (window as any).mapboxgl?.Popup;
+    if (!markersVisible) {setPlace(undefined); return;}
     if (!place || !map || !Popup || !amenities.includes(place)) return;
     const content = stopPopupContent(place, !!detour || routing, () => {setPlace(undefined); addToRoute(place);});
     const popup = new Popup({offset: 18, maxWidth: '300px', className: 'retki-place-popup'}).setLngLat([place.longitude, place.latitude]).setDOMContent(content).addTo(map);
     const close = () => setPlace(previous => previous === place ? undefined : previous);
     popup.on('close', close);
     return () => {popup.off('close', close); popup.remove();};
-  }, [place, amenities, route, detour, routing, getMap]);
+  }, [place, amenities, route, detour, routing, markersVisible, getMap]);
 
   // A settled request is not necessarily successful. Use the planner's actual result.
   useEffect(() => {

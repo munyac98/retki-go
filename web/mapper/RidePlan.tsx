@@ -29,7 +29,7 @@ function storedSpeed(type: string, fallback: number) {
 }
 
 /** Estimated moving time, finish time and daylight for the active variant, including laps. */
-export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteDocument; rideType: string; api: string; getMap?(): any}>) {
+export function RidePlan({route, rideType, api, getMap, markersVisible = true}: Readonly<{markersVisible?: boolean; route: RouteDocument; rideType: string; api: string; getMap?(): any}>) {
   const type = toRideType(rideType);
   const [speed, setSpeed] = useState(() => storedSpeed(type, DEFAULT_SPEED_KPH[type]));
   const [speedInput, setSpeedInput] = useState(() => String(storedSpeed(type, DEFAULT_SPEED_KPH[type])));
@@ -60,7 +60,7 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
 
   useEffect(() => {
     const map = getMap?.(), Marker = (window as any).mapboxgl?.Marker;
-    if (!map || !Marker || !currentWeather || !showWind) return;
+    if (!markersVisible || !map || !Marker || !currentWeather || !showWind) return;
     const locations = sectionMidpoints(flattened(route), WEATHER_SECTIONS);
     const markers = currentWeather.points.flatMap((forecast, index) => {
       const location = locations[index]?.point;
@@ -76,7 +76,7 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
         .setLngLat([location.lng, location.lat]).addTo(map)];
     });
     return () => markers.forEach(marker => marker.remove());
-  }, [currentWeather, showWind, route.segments, getMap]);
+  }, [currentWeather, showWind, markersVisible, route.segments, getMap]);
 
   async function checkWeather() {
     if (!valid) return;
@@ -150,7 +150,7 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
             {currentWeather && <>
               <WeatherSummary weather={currentWeather} />
               {getMap && <label className="wind-map-toggle"><input type="checkbox" checked={showWind} onChange={event => setShowWind(event.target.checked)} />Show wind on map</label>}
-              {getMap && showWind && <p className="control-hint">Wind symbols point where the wind is blowing. Hover for its source and speed.</p>}
+              {getMap && showWind && markersVisible && <p className="control-hint">Wind symbols point where the wind is blowing. Hover for its source and speed.</p>}
             </>}
           </div>
         )}

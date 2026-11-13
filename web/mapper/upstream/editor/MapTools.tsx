@@ -100,7 +100,7 @@ export function MapTools({route, editor, distanceKm, climbingM, pointsVisible,
         <ToolButton icon="loop" label={route.closed ? "Open loop" : "Close loop"} pressed={route.closed}
           disabled={geometryLocked || (!route.closed && route.waypoints.length < 2)} onClick={onToggleLoop} />
         <ToolButton icon="fit" label="Fit route to screen" disabled={route.waypoints.length === 0} onClick={onFit} />
-        <ToolButton icon="points" label={pointsVisible ? "Hide stops" : "Show stops"} pressed={!pointsVisible}
+        <ToolButton icon="points" label={pointsVisible ? "Hide map markers" : "Show map markers"} pressed={!pointsVisible}
           onClick={onTogglePoints} />
         <span className="retki-map-tools__divider" aria-hidden="true" />
         <ToolButton icon="clear" danger={confirmingClear}
