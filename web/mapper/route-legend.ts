@@ -11,6 +11,7 @@ export type LegendEntry = Readonly<{
   color: string;
   icon?: string;
   decoration?: 'dotted' | 'dashed';
+  description?: string;
 }>;
 
 // legendEntries lists the section and marker types a route uses, plus named sections without a type.

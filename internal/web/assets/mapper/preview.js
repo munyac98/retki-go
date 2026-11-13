@@ -1,4 +1,4 @@
-import { A as e, B as t, D as n, E as r, F as i, G as a, H as o, I as s, L as c, N as l, P as ee, Q as u, R as d, S as te, U as ne, a as re, d as f, f as ie, g as p, h as m, i as ae, it as oe, l as se, n as h, o as ce, p as le, q as g, r as ue, s as de, t as fe, u as _, z as v } from "./route-renderer-BDZKW1pV.js";
+import { A as e, B as t, D as n, E as r, F as i, G as a, H as o, I as s, L as c, N as l, P as ee, Q as u, R as d, S as te, U as ne, a as re, d as f, f as ie, g as p, h as m, i as ae, it as oe, l as se, n as h, o as ce, p as le, q as g, r as ue, s as de, t as fe, u as _, z as v } from "./route-renderer-I6bXXkY4.js";
 import { c as y, t as pe } from "./mapper-shared-Dz_00ooq.js";
 //#region web/mapper/public-route-style.ts
 function b(e) {
@@ -139,7 +139,9 @@ if (x && S) {
 				n.className = "public-route-legend__marker", n.style.background = e.color, n.textContent = e.icon ?? "", t.append(n, e.label), i.append(t);
 			}
 			for (let e of n) {
-				let t = document.createElement("li"), n = document.createElement("span");
+				let t = document.createElement("li");
+				t.title = e.description;
+				let n = document.createElement("span");
 				n.className = `public-route-legend__surface is-${e.decoration}`, n.style.backgroundColor = e.color, t.append(n, e.label), i.append(t);
 			}
 			e.replaceChildren(i);

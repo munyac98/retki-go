@@ -160,6 +160,7 @@ if (container && payload) {
             }
             for (const entry of surfaces) {
                 const item = document.createElement('li');
+                item.title = entry.description;
                 const swatch = document.createElement('span');
                 swatch.className = `public-route-legend__surface is-${entry.decoration}`;
                 swatch.style.backgroundColor = entry.color;

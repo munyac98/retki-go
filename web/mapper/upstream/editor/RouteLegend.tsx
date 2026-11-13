@@ -28,7 +28,7 @@ export function RouteLegend({ additionalEntries = [], route }: Readonly<{
           </li>
         ))}
         {additionalEntries.map((entry) => (
-          <li key={entry.id}>
+          <li key={entry.id} title={entry.description}>
             <span
               className={`route-legend-surface is-${entry.decoration ?? "solid"}`}
               style={{ backgroundColor: entry.color }}
