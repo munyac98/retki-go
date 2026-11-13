@@ -121,8 +121,15 @@ func main() {
 		surfaceAnalyzer = routelib.NewSurfaceAnalyzer(cfg.SurfaceURL, &http.Client{Timeout: 12 * time.Second})
 	}
 	var amenityFinder *routelib.AmenityFinder
-	if cfg.OverpassURL != "" {
+	searchToken := cfg.MapboxSearchToken
+	if searchToken == "" {
+		searchToken = cfg.MapboxPublicToken
+	}
+	if cfg.OverpassURL != "" || searchToken != "" {
 		amenityFinder = routelib.NewAmenityFinder(cfg.OverpassURL, &http.Client{Timeout: 25 * time.Second})
+		if searchToken != "" {
+			amenityFinder.WithMapbox(cfg.MapboxSearchURL, searchToken)
+		}
 	}
 	var weather *routelib.WeatherClient
 	if cfg.WeatherURL != "" {

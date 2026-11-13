@@ -411,3 +411,8 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .retki-share__actions a { color: #285b4d; font-weight: 600; }
 .editor-panel .retki-share__stop { min-height: 0; padding: 4px 0; border: 0; background: none; color: #8a3b2e; font-size: 12px; text-decoration: underline; }
 .editor-panel .retki-share__stop:hover:not(:disabled) { background: none; color: #6e2c22; }
+.stops-finder__note { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 12px; }
+.stops-finder__pending { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: #5d6058; }
+.stops-finder__pending::before { content: ""; width: 12px; height: 12px; border: 2px solid #c9d6cf; border-top-color: #285b4d; border-radius: 50%; animation: retki-saving 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .stops-finder__pending::before { animation: none; } }
+.stops-finder__summary:empty { display: none; }

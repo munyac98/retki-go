@@ -94,12 +94,16 @@ temperature, gusts and rain chance. Set `WEATHER_URL=` to turn it off.
 
 ## Water and food
 
-**Find stops along the route** lists drinking water, cafés, bakeries, shops and
-fuel stations within 150 m of the route from OpenStreetMap (via Overpass), with
-the distance along the route, how far off it each one is, and the longest
-stretch without water. Results are view-only map markers and are not saved.
-Public Overpass instances are often busy; point `OVERPASS_URL` at a dedicated
-instance for production, or leave it empty to turn the feature off.
+**Find stops along the route** lists cafés, bakeries, convenience stores and fuel
+stations (Mapbox Search, within a short detour of the route) and drinking water
+(OpenStreetMap via Overpass, within 150 m), with the distance along the route,
+how far off it each one is, and the longest stretch without water. The two are
+fetched separately: places usually appear within a second, and water fills in
+when OpenStreetMap answers. Public Overpass instances are often busy, so water
+has a 10-second budget and shows a note if it can't be checked; point
+`OVERPASS_URL` at a dedicated instance for production. Without a Mapbox token,
+everything comes from OpenStreetMap. Results are view-only map markers and are
+not saved.
 
 ## Laps for crits and loops
 

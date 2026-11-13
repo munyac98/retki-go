@@ -33,15 +33,19 @@ type Config struct {
 	RoutingTimeout           time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
 	SurfaceURL               string        `env:"SURFACE_ANALYSIS_URL"`
 	OverpassURL              string        `env:"OVERPASS_URL" envDefault:"https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter"`
-	WeatherURL               string        `env:"WEATHER_URL" envDefault:"https://api.open-meteo.com/v1/forecast"`
-	OTLPEndpoint             string        `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
-	TraceSampleRatio         float64       `env:"OTEL_TRACE_SAMPLE_RATIO" envDefault:"0.1"`
-	TelemetryShutdown        time.Duration `env:"OTEL_SHUTDOWN_TIMEOUT" envDefault:"5s"`
-	ReadHeaderTimeout        time.Duration `env:"HTTP_READ_HEADER_TIMEOUT" envDefault:"5s"`
-	ReadTimeout              time.Duration `env:"HTTP_READ_TIMEOUT" envDefault:"15s"`
-	WriteTimeout             time.Duration `env:"HTTP_WRITE_TIMEOUT" envDefault:"30s"`
-	IdleTimeout              time.Duration `env:"HTTP_IDLE_TIMEOUT" envDefault:"60s"`
-	ShutdownTimeout          time.Duration `env:"HTTP_SHUTDOWN_TIMEOUT" envDefault:"10s"`
+	// Optional server-side token for Mapbox Search (cafés and shops along a route).
+	// Falls back to MAPBOX_PUBLIC_TOKEN; use a separate token if the public one is URL-restricted.
+	MapboxSearchToken string        `env:"MAPBOX_SEARCH_TOKEN"`
+	MapboxSearchURL   string        `env:"MAPBOX_SEARCH_URL" envDefault:"https://api.mapbox.com/search/searchbox/v1"`
+	WeatherURL        string        `env:"WEATHER_URL" envDefault:"https://api.open-meteo.com/v1/forecast"`
+	OTLPEndpoint      string        `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
+	TraceSampleRatio  float64       `env:"OTEL_TRACE_SAMPLE_RATIO" envDefault:"0.1"`
+	TelemetryShutdown time.Duration `env:"OTEL_SHUTDOWN_TIMEOUT" envDefault:"5s"`
+	ReadHeaderTimeout time.Duration `env:"HTTP_READ_HEADER_TIMEOUT" envDefault:"5s"`
+	ReadTimeout       time.Duration `env:"HTTP_READ_TIMEOUT" envDefault:"15s"`
+	WriteTimeout      time.Duration `env:"HTTP_WRITE_TIMEOUT" envDefault:"30s"`
+	IdleTimeout       time.Duration `env:"HTTP_IDLE_TIMEOUT" envDefault:"60s"`
+	ShutdownTimeout   time.Duration `env:"HTTP_SHUTDOWN_TIMEOUT" envDefault:"10s"`
 }
 
 func Load() (Config, error) {

@@ -3,6 +3,7 @@ package routes
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -14,7 +15,7 @@ import (
 	"time"
 )
 
-// Amenity is a place to refill or eat near a route, from OpenStreetMap.
+// Amenity is a place to refill or eat near a route.
 type Amenity struct {
 	Kind           string  `json:"kind"` // water, cafe or shop
 	Name           string  `json:"name,omitempty"`
@@ -24,34 +25,63 @@ type Amenity struct {
 	OffRouteM      int     `json:"offRouteMeters"`
 }
 
+// AmenityResult lists stops along a route. A source that couldn't be reached
+// is flagged rather than failing the whole search.
+type AmenityResult struct {
+	Amenities         []Amenity `json:"amenities"`
+	WaterUnavailable  bool      `json:"waterUnavailable,omitempty"`
+	PlacesUnavailable bool      `json:"placesUnavailable,omitempty"`
+}
+
 const (
 	amenitySearchRadiusM = 150
 	amenityQueryPoints   = 150
 	amenityMatchPoints   = 2000
 	maxAmenities         = 300
+	// Mapbox searches within a short detour, which can sit a little further out.
+	placeMaxOffRouteM = 400
+
+	amenityCacheTTL     = 15 * time.Minute
+	amenityCacheEntries = 200
+	// Public Overpass instances are often busy. Each gets a bounded try, and
+	// water lookups get an overall budget so they never hold up café results.
+	overpassTryTimeout = 12 * time.Second
+	waterBudget        = 10 * time.Second
+
+	mapboxChunkMeters   = 25000
+	mapboxChunkPoints   = 60
+	mapboxParallelCalls = 6
 )
 
-// AmenityFinder looks up water, cafés and shops along a route through an
-// Overpass API endpoint. Requests run server-side so riders' IPs aren't shared.
+// mapboxCategories maps Mapbox Search categories to stop kinds. Mapbox has
+// no drinking-water category, so water always comes from OpenStreetMap.
+var mapboxCategories = map[string]string{
+	"cafe":              "cafe",
+	"bakery":            "cafe",
+	"convenience_store": "shop",
+	"gas_station":       "shop",
+}
+
+// AmenityFinder looks up water, cafés and shops along a route. Cafés and
+// shops come from Mapbox Search when a token is configured (fast and
+// reliable); water, and everything when Mapbox isn't configured, comes from
+// OpenStreetMap through Overpass. Requests run server-side so riders' IPs
+// aren't shared.
 type AmenityFinder struct {
 	endpoints []string
 	client    *http.Client
+
+	mapboxEndpoint string
+	mapboxToken    string
 
 	mu    sync.Mutex
 	cache map[string]amenityCacheEntry
 }
 
 type amenityCacheEntry struct {
-	amenities []Amenity
-	expires   time.Time
+	result  AmenityResult
+	expires time.Time
 }
-
-const (
-	amenityCacheTTL     = 15 * time.Minute
-	amenityCacheEntries = 200
-	// Each endpoint gets a bounded try so a busy public instance fails over.
-	amenityTryTimeout = 12 * time.Second
-)
 
 // NewAmenityFinder accepts one Overpass endpoint or a comma-separated list,
 // tried in order until one answers.
@@ -65,6 +95,125 @@ func NewAmenityFinder(endpoints string, client *http.Client) *AmenityFinder {
 	return finder
 }
 
+// WithMapbox uses Mapbox Search Box category search for cafés and shops.
+func (finder *AmenityFinder) WithMapbox(endpoint, token string) *AmenityFinder {
+	finder.mapboxEndpoint = strings.TrimRight(endpoint, "/")
+	finder.mapboxToken = token
+	return finder
+}
+
+// amenityCandidate is a place before it is measured against the route.
+type amenityCandidate struct {
+	kind, name          string
+	latitude, longitude float64
+	maxOffRouteM        float64
+}
+
+// AmenityScope limits a search to one source, so a client can show fast
+// results first and fill in slower ones.
+type AmenityScope string
+
+const (
+	AmenityScopeAll    AmenityScope = ""
+	AmenityScopeWater  AmenityScope = "water"
+	AmenityScopePlaces AmenityScope = "places"
+)
+
+// Find returns stops near the route, ordered by how far along the route they are.
+func (finder *AmenityFinder) Find(ctx context.Context, points []Point, scope AmenityScope) (AmenityResult, error) {
+	if scope != AmenityScopeAll && scope != AmenityScopeWater && scope != AmenityScopePlaces {
+		return AmenityResult{}, ErrInvalidInput
+	}
+	if len(points) < 2 || len(points) > 50000 {
+		return AmenityResult{}, ErrInvalidInput
+	}
+	for _, point := range points {
+		if !validPoint(point) {
+			return AmenityResult{}, ErrInvalidInput
+		}
+	}
+	key := string(scope) + ":" + geometryHash(points)
+	if cached, ok := finder.cached(key); ok {
+		return cached, nil
+	}
+
+	var result AmenityResult
+	var candidates []amenityCandidate
+	switch {
+	case scope == AmenityScopeWater:
+		waterCtx, cancel := context.WithTimeout(ctx, waterBudget)
+		found, err := finder.overpass(waterCtx, points, overpassWater)
+		cancel()
+		if err != nil {
+			return AmenityResult{Amenities: []Amenity{}, WaterUnavailable: true}, nil
+		}
+		candidates = found
+	case scope == AmenityScopePlaces:
+		found, err := finder.places(ctx, points)
+		if err != nil {
+			return AmenityResult{Amenities: []Amenity{}, PlacesUnavailable: true}, nil
+		}
+		candidates = found
+	case finder.mapboxToken == "":
+		found, err := finder.overpass(ctx, points, overpassAll)
+		if err != nil {
+			return AmenityResult{}, err
+		}
+		candidates = found
+	default:
+		var (
+			wait                sync.WaitGroup
+			water, places       []amenityCandidate
+			waterErr, placesErr error
+		)
+		wait.Add(2)
+		go func() {
+			defer wait.Done()
+			waterCtx, cancel := context.WithTimeout(ctx, waterBudget)
+			defer cancel()
+			water, waterErr = finder.overpass(waterCtx, points, overpassWater)
+		}()
+		go func() {
+			defer wait.Done()
+			places, placesErr = finder.mapboxPlaces(ctx, points)
+		}()
+		wait.Wait()
+		if waterErr != nil && placesErr != nil {
+			return AmenityResult{}, errors.Join(waterErr, placesErr)
+		}
+		result.WaterUnavailable = waterErr != nil
+		result.PlacesUnavailable = placesErr != nil
+		candidates = append(water, places...)
+	}
+
+	match := resample(points, amenityMatchPoints)
+	along := cumulativeDistances(match)
+	result.Amenities = make([]Amenity, 0, len(candidates))
+	for _, candidate := range candidates {
+		distance, offRoute := projectOntoRoute(match, along, Point{Latitude: candidate.latitude, Longitude: candidate.longitude})
+		if offRoute > candidate.maxOffRouteM {
+			continue
+		}
+		result.Amenities = append(result.Amenities, Amenity{
+			Kind: candidate.kind, Name: candidate.name,
+			Latitude: candidate.latitude, Longitude: candidate.longitude,
+			DistanceAlongM: int(math.Round(distance)), OffRouteM: int(math.Round(offRoute)),
+		})
+	}
+	sort.SliceStable(result.Amenities, func(i, j int) bool {
+		return result.Amenities[i].DistanceAlongM < result.Amenities[j].DistanceAlongM
+	})
+	result.Amenities = dedupeAmenities(result.Amenities)
+	if len(result.Amenities) > maxAmenities {
+		result.Amenities = result.Amenities[:maxAmenities]
+	}
+	// Partial results aren't cached, so trying again can fill the gap.
+	if !result.WaterUnavailable && !result.PlacesUnavailable {
+		finder.store(key, result)
+	}
+	return result, nil
+}
+
 type overpassResponse struct {
 	Elements []struct {
 		Type   string                      `json:"type"`
@@ -76,66 +225,58 @@ type overpassResponse struct {
 	} `json:"elements"`
 }
 
-// Find returns amenities within a short distance of the route, ordered by how
-// far along the route they are.
-func (finder *AmenityFinder) Find(ctx context.Context, points []Point) ([]Amenity, error) {
-	if len(points) < 2 || len(points) > 50000 {
-		return nil, ErrInvalidInput
+// places finds cafés and shops: Mapbox when configured, otherwise OpenStreetMap.
+func (finder *AmenityFinder) places(ctx context.Context, points []Point) ([]amenityCandidate, error) {
+	if finder.mapboxToken != "" {
+		return finder.mapboxPlaces(ctx, points)
 	}
-	for _, point := range points {
-		if !validPoint(point) {
-			return nil, ErrInvalidInput
-		}
+	return finder.overpass(ctx, points, overpassPlaces)
+}
+
+type overpassKinds int
+
+const (
+	overpassAll overpassKinds = iota
+	overpassWater
+	overpassPlaces
+)
+
+// overpass queries OpenStreetMap, trying each endpoint in turn.
+func (finder *AmenityFinder) overpass(ctx context.Context, points []Point, kinds overpassKinds) ([]amenityCandidate, error) {
+	if len(finder.endpoints) == 0 {
+		return nil, fmt.Errorf("%w: no Overpass endpoint configured", ErrUnavailable)
 	}
-	key := geometryHash(points)
-	if cached, ok := finder.cached(key); ok {
-		return cached, nil
-	}
-	query := overpassQuery(resample(points, amenityQueryPoints))
+	query := overpassQuery(resample(points, amenityQueryPoints), kinds)
 	var decoded overpassResponse
 	err := ErrUnavailable
 	for _, endpoint := range finder.endpoints {
-		if decoded, err = finder.query(ctx, endpoint, query); err == nil || ctx.Err() != nil {
+		if decoded, err = finder.overpassTry(ctx, endpoint, query); err == nil || ctx.Err() != nil {
 			break
 		}
 	}
 	if err != nil {
 		return nil, err
 	}
-
-	match := resample(points, amenityMatchPoints)
-	along := cumulativeDistances(match)
-	result := make([]Amenity, 0, len(decoded.Elements))
+	candidates := make([]amenityCandidate, 0, len(decoded.Elements))
 	for _, element := range decoded.Elements {
 		kind := amenityKind(element.Tags)
-		if kind == "" {
+		if kind == "" || (kinds == overpassWater && kind != "water") || (kinds == overpassPlaces && kind == "water") {
 			continue
 		}
 		latitude, longitude := element.Lat, element.Lon
 		if element.Center != nil {
 			latitude, longitude = element.Center.Lat, element.Center.Lon
 		}
-		distance, offRoute := projectOntoRoute(match, along, Point{Latitude: latitude, Longitude: longitude})
-		if offRoute > amenitySearchRadiusM+50 {
-			continue
-		}
-		result = append(result, Amenity{
-			Kind: kind, Name: strings.TrimSpace(element.Tags["name"]),
-			Latitude: latitude, Longitude: longitude,
-			DistanceAlongM: int(math.Round(distance)), OffRouteM: int(math.Round(offRoute)),
+		candidates = append(candidates, amenityCandidate{
+			kind: kind, name: strings.TrimSpace(element.Tags["name"]),
+			latitude: latitude, longitude: longitude, maxOffRouteM: amenitySearchRadiusM + 50,
 		})
 	}
-	sort.SliceStable(result, func(i, j int) bool { return result[i].DistanceAlongM < result[j].DistanceAlongM })
-	result = dedupeAmenities(result)
-	if len(result) > maxAmenities {
-		result = result[:maxAmenities]
-	}
-	finder.store(key, result)
-	return result, nil
+	return candidates, nil
 }
 
-func (finder *AmenityFinder) query(ctx context.Context, endpoint, query string) (overpassResponse, error) {
-	ctx, cancel := context.WithTimeout(ctx, amenityTryTimeout)
+func (finder *AmenityFinder) overpassTry(ctx context.Context, endpoint, query string) (overpassResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, overpassTryTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(url.Values{"data": {query}}.Encode()))
 	if err != nil {
@@ -159,17 +300,112 @@ func (finder *AmenityFinder) query(ctx context.Context, endpoint, query string) 
 	return decoded, nil
 }
 
-func (finder *AmenityFinder) cached(key string) ([]Amenity, bool) {
+type mapboxCategoryResponse struct {
+	Features []struct {
+		Geometry struct {
+			Coordinates []float64 `json:"coordinates"`
+		} `json:"geometry"`
+		Properties struct {
+			Name string `json:"name"`
+		} `json:"properties"`
+	} `json:"features"`
+}
+
+// mapboxPlaces searches each category along the route, in chunks so long
+// routes stay within Mapbox's route and result limits. It succeeds when any
+// request does; a request that fails only leaves a gap.
+func (finder *AmenityFinder) mapboxPlaces(ctx context.Context, points []Point) ([]amenityCandidate, error) {
+	type job struct {
+		category, route string
+	}
+	var jobs []job
+	for _, chunk := range routeChunks(points, mapboxChunkMeters) {
+		route := encodePolyline6(resample(chunk, mapboxChunkPoints))
+		for category := range mapboxCategories {
+			jobs = append(jobs, job{category, route})
+		}
+	}
+	var (
+		mu         sync.Mutex
+		wait       sync.WaitGroup
+		candidates []amenityCandidate
+		failures   []error
+		slots      = make(chan struct{}, mapboxParallelCalls)
+	)
+	for _, current := range jobs {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			found, err := finder.mapboxCategory(ctx, current.category, current.route)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				failures = append(failures, err)
+				return
+			}
+			candidates = append(candidates, found...)
+		}()
+	}
+	wait.Wait()
+	if len(failures) == len(jobs) {
+		return nil, errors.Join(failures...)
+	}
+	return candidates, nil
+}
+
+func (finder *AmenityFinder) mapboxCategory(ctx context.Context, category, route string) ([]amenityCandidate, error) {
+	query := url.Values{
+		"access_token":   {finder.mapboxToken},
+		"sar_type":       {"isochrone"},
+		"route":          {route},
+		"route_geometry": {"polyline6"},
+		"time_deviation": {"2"},
+		"limit":          {"25"},
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, finder.mapboxEndpoint+"/category/"+url.PathEscape(category)+"?"+query.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Accept", "application/json")
+	response, err := finder.client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("%w: mapbox search: %v", ErrUnavailable, err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: mapbox search status %d", ErrUnavailable, response.StatusCode)
+	}
+	var decoded mapboxCategoryResponse
+	if err := json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(&decoded); err != nil {
+		return nil, fmt.Errorf("%w: mapbox search: %v", ErrUnavailable, err)
+	}
+	candidates := make([]amenityCandidate, 0, len(decoded.Features))
+	for _, feature := range decoded.Features {
+		if len(feature.Geometry.Coordinates) < 2 {
+			continue
+		}
+		candidates = append(candidates, amenityCandidate{
+			kind: mapboxCategories[category], name: strings.TrimSpace(feature.Properties.Name),
+			latitude: feature.Geometry.Coordinates[1], longitude: feature.Geometry.Coordinates[0],
+			maxOffRouteM: placeMaxOffRouteM,
+		})
+	}
+	return candidates, nil
+}
+
+func (finder *AmenityFinder) cached(key string) (AmenityResult, bool) {
 	finder.mu.Lock()
 	defer finder.mu.Unlock()
 	entry, ok := finder.cache[key]
 	if !ok || time.Now().After(entry.expires) {
-		return nil, false
+		return AmenityResult{}, false
 	}
-	return entry.amenities, true
+	return entry.result, true
 }
 
-func (finder *AmenityFinder) store(key string, amenities []Amenity) {
+func (finder *AmenityFinder) store(key string, result AmenityResult) {
 	finder.mu.Lock()
 	defer finder.mu.Unlock()
 	now := time.Now()
@@ -180,7 +416,7 @@ func (finder *AmenityFinder) store(key string, amenities []Amenity) {
 			}
 		}
 	}
-	finder.cache[key] = amenityCacheEntry{amenities: amenities, expires: now.Add(amenityCacheTTL)}
+	finder.cache[key] = amenityCacheEntry{result: result, expires: now.Add(amenityCacheTTL)}
 }
 
 func amenityKind(tags map[string]string) string {
@@ -195,7 +431,7 @@ func amenityKind(tags map[string]string) string {
 	return ""
 }
 
-func overpassQuery(points []Point) string {
+func overpassQuery(points []Point, kinds overpassKinds) string {
 	var line strings.Builder
 	for index, point := range points {
 		if index > 0 {
@@ -204,9 +440,14 @@ func overpassQuery(points []Point) string {
 		fmt.Fprintf(&line, "%.5f,%.5f", point.Latitude, point.Longitude)
 	}
 	around := fmt.Sprintf("(around:%d,%s)", amenitySearchRadiusM, line.String())
-	filters := []string{
-		`["amenity"="drinking_water"]`, `["amenity"="water_point"]`, `["amenity"="fountain"]["drinking_water"="yes"]`,
-		`["amenity"="cafe"]`, `["shop"="bakery"]`, `["shop"="convenience"]`, `["shop"="supermarket"]`, `["amenity"="fuel"]`,
+	water := []string{`["amenity"="drinking_water"]`, `["amenity"="water_point"]`, `["amenity"="fountain"]["drinking_water"="yes"]`}
+	places := []string{`["amenity"="cafe"]`, `["shop"="bakery"]`, `["shop"="convenience"]`, `["shop"="supermarket"]`, `["amenity"="fuel"]`}
+	var filters []string
+	if kinds != overpassPlaces {
+		filters = append(filters, water...)
+	}
+	if kinds != overpassWater {
+		filters = append(filters, places...)
 	}
 	var query strings.Builder
 	query.WriteString("[out:json][timeout:20];(")
@@ -215,6 +456,48 @@ func overpassQuery(points []Point) string {
 	}
 	query.WriteString(fmt.Sprintf(");out center %d;", maxAmenities*2))
 	return query.String()
+}
+
+// routeChunks splits a route into consecutive pieces of at most maxMeters,
+// sharing their boundary points so no stretch is skipped.
+func routeChunks(points []Point, maxMeters float64) [][]Point {
+	var chunks [][]Point
+	start, length := 0, 0.0
+	for index := 1; index < len(points); index++ {
+		length += HaversineMeters(points[index-1], points[index])
+		if length >= maxMeters {
+			chunks = append(chunks, points[start:index+1])
+			start, length = index, 0
+		}
+	}
+	if start < len(points)-1 {
+		chunks = append(chunks, points[start:])
+	}
+	return chunks
+}
+
+// encodePolyline6 encodes points with Google's polyline algorithm at 1e6 precision.
+func encodePolyline6(points []Point) string {
+	var out strings.Builder
+	var previousLatitude, previousLongitude int64
+	encode := func(value int64) {
+		shifted := value << 1
+		if value < 0 {
+			shifted = ^shifted
+		}
+		for shifted >= 0x20 {
+			out.WriteByte(byte((0x20 | (shifted & 0x1f)) + 63))
+			shifted >>= 5
+		}
+		out.WriteByte(byte(shifted + 63))
+	}
+	for _, point := range points {
+		latitude, longitude := int64(math.Round(point.Latitude*1e6)), int64(math.Round(point.Longitude*1e6))
+		encode(latitude - previousLatitude)
+		encode(longitude - previousLongitude)
+		previousLatitude, previousLongitude = latitude, longitude
+	}
+	return out.String()
 }
 
 // resample keeps at most limit points spread evenly by distance, always
@@ -252,14 +535,13 @@ func projectOntoRoute(points []Point, along []float64, p Point) (float64, float6
 	for index := 1; index < len(points); index++ {
 		a, b := points[index-1], points[index]
 		scale := math.Cos(a.Latitude * math.Pi / 180)
-		ax, ay := 0.0, 0.0
 		bx, by := (b.Longitude-a.Longitude)*scale, b.Latitude-a.Latitude
 		px, py := (p.Longitude-a.Longitude)*scale, p.Latitude-a.Latitude
 		t := 0.0
 		if length := bx*bx + by*by; length > 0 {
 			t = math.Max(0, math.Min(1, (px*bx+py*by)/length))
 		}
-		closest := Point{Latitude: a.Latitude + (ay + t*by), Longitude: a.Longitude + (ax+t*bx)/scale}
+		closest := Point{Latitude: a.Latitude + t*by, Longitude: a.Longitude + t*bx/scale}
 		if off := HaversineMeters(closest, p); off < bestOff {
 			bestOff = off
 			bestAlong = along[index-1] + t*(along[index]-along[index-1])
@@ -269,7 +551,8 @@ func projectOntoRoute(points []Point, along []float64, p Point) (float64, float6
 }
 
 // dedupeAmenities drops a stop already listed within 50 m with the same kind
-// and name (OSM often maps a café as both a node and a building).
+// and name (OSM often maps a café as both a node and a building, and Mapbox
+// can return a place from two overlapping chunks).
 func dedupeAmenities(sorted []Amenity) []Amenity {
 	result := sorted[:0]
 	for _, amenity := range sorted {

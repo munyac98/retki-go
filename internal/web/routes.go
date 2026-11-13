@@ -430,7 +430,7 @@ func (handlers authHandlers) findAmenities(response http.ResponseWriter, request
 		writeJSONError(response, http.StatusBadRequest, "Check the route points.")
 		return
 	}
-	amenities, err := handlers.amenityFinder.Find(request.Context(), input.Points)
+	result, err := handlers.amenityFinder.Find(request.Context(), input.Points, routelib.AmenityScope(request.URL.Query().Get("only")))
 	switch {
 	case errors.Is(err, routelib.ErrInvalidInput):
 		writeJSONError(response, http.StatusUnprocessableEntity, "Add two or more stops before searching.")
@@ -438,9 +438,7 @@ func (handlers authHandlers) findAmenities(response http.ResponseWriter, request
 		handlers.logError(request, "find amenities", err)
 		writeJSONError(response, http.StatusServiceUnavailable, "Map data couldn't be reached. Try again in a minute.")
 	default:
-		writeJSON(response, http.StatusOK, struct {
-			Amenities []routelib.Amenity `json:"amenities"`
-		}{amenities})
+		writeJSON(response, http.StatusOK, result)
 	}
 }
 

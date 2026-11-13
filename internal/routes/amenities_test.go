@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -29,10 +30,11 @@ func TestAmenityFinderOrdersStopsAlongTheRouteAndDropsFarOnes(t *testing.T) {
 	finder := NewAmenityFinder(server.URL, server.Client())
 	route := []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}
 
-	stops, err := finder.Find(context.Background(), route)
+	result, err := finder.Find(context.Background(), route, AmenityScopeAll)
 	if err != nil {
 		t.Fatalf("Find() error = %v", err)
 	}
+	stops := result.Amenities
 	if !strings.Contains(query, "around:150,43.25000,-79.87000,43.26000,-79.87000") || !strings.Contains(query, `["amenity"="drinking_water"]`) {
 		t.Fatalf("query = %s", query)
 	}
@@ -54,10 +56,10 @@ func TestAmenityFinderRejectsBadInputAndReportsOutages(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTooManyRequests) }))
 	defer server.Close()
 	finder := NewAmenityFinder(server.URL, server.Client())
-	if _, err := finder.Find(context.Background(), []Point{{Latitude: 1, Longitude: 1}}); !errors.Is(err, ErrInvalidInput) {
+	if _, err := finder.Find(context.Background(), []Point{{Latitude: 1, Longitude: 1}}, AmenityScopeAll); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("single point error = %v", err)
 	}
-	if _, err := finder.Find(context.Background(), []Point{{Latitude: 1, Longitude: 1}, {Latitude: 1.01, Longitude: 1}}); !errors.Is(err, ErrUnavailable) {
+	if _, err := finder.Find(context.Background(), []Point{{Latitude: 1, Longitude: 1}, {Latitude: 1.01, Longitude: 1}}, AmenityScopeAll); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("429 error = %v, want ErrUnavailable", err)
 	}
 }
@@ -87,12 +89,128 @@ func TestAmenityFinderFailsOverAndCaches(t *testing.T) {
 	finder := NewAmenityFinder(busy.URL+" , "+healthy.URL, http.DefaultClient)
 	route := []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}
 	for attempt := 0; attempt < 2; attempt++ {
-		stops, err := finder.Find(context.Background(), route)
+		result, err := finder.Find(context.Background(), route, AmenityScopeAll)
+		stops := result.Amenities
 		if err != nil || len(stops) != 1 {
 			t.Fatalf("attempt %d: stops = %+v, err = %v", attempt, stops, err)
 		}
 	}
 	if calls != 1 {
 		t.Fatalf("healthy endpoint calls = %d, want 1 (second search served from cache)", calls)
+	}
+}
+
+func TestAmenityFinderUsesMapboxForPlacesAndFlagsMissingWater(t *testing.T) {
+	busy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "at capacity", http.StatusGatewayTimeout)
+	}))
+	defer busy.Close()
+	categories := make(chan string, 16)
+	mapbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		category := strings.TrimPrefix(r.URL.Path, "/category/")
+		categories <- category
+		if r.URL.Query().Get("sar_type") != "isochrone" || r.URL.Query().Get("route_geometry") != "polyline6" || r.URL.Query().Get("access_token") != "pk.test" {
+			http.Error(w, "bad query", http.StatusBadRequest)
+			return
+		}
+		if category != "cafe" {
+			_, _ = w.Write([]byte(`{"features":[]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"features":[
+			{"geometry":{"coordinates":[-79.8700,43.2550]},"properties":{"name":"Corner Coffee"}},
+			{"geometry":{"coordinates":[-79.8000,43.2550]},"properties":{"name":"Too Far"}}
+		]}`))
+	}))
+	defer mapbox.Close()
+	finder := NewAmenityFinder(busy.URL, http.DefaultClient).WithMapbox(mapbox.URL, "pk.test")
+	route := []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}
+
+	result, err := finder.Find(context.Background(), route, AmenityScopeAll)
+	if err != nil {
+		t.Fatalf("Find() error = %v", err)
+	}
+	if !result.WaterUnavailable || result.PlacesUnavailable {
+		t.Fatalf("flags = water %v places %v, want only water unavailable", result.WaterUnavailable, result.PlacesUnavailable)
+	}
+	if len(result.Amenities) != 1 || result.Amenities[0].Name != "Corner Coffee" || result.Amenities[0].Kind != "cafe" {
+		t.Fatalf("amenities = %+v, want the nearby café only", result.Amenities)
+	}
+	close(categories)
+	seen := map[string]bool{}
+	for category := range categories {
+		seen[category] = true
+	}
+	for category := range mapboxCategories {
+		if !seen[category] {
+			t.Fatalf("category %s was not searched (saw %v)", category, seen)
+		}
+	}
+}
+
+func TestAmenityFinderFailsOnlyWhenEverySourceFails(t *testing.T) {
+	down := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "down", http.StatusServiceUnavailable)
+	}))
+	defer down.Close()
+	finder := NewAmenityFinder(down.URL, http.DefaultClient).WithMapbox(down.URL, "pk.test")
+	route := []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}
+	if _, err := finder.Find(context.Background(), route, AmenityScopeAll); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("Find() error = %v, want ErrUnavailable", err)
+	}
+}
+
+func TestRouteChunksCoverTheWholeRoute(t *testing.T) {
+	points := make([]Point, 101)
+	for index := range points {
+		points[index] = Point{Latitude: 43 + float64(index)*0.009, Longitude: -79} // ~1 km apart
+	}
+	chunks := routeChunks(points, 25000)
+	if len(chunks) != 4 {
+		t.Fatalf("chunks = %d, want 4 for ~100 km in 25 km pieces", len(chunks))
+	}
+	for index := 1; index < len(chunks); index++ {
+		if chunks[index][0] != chunks[index-1][len(chunks[index-1])-1] {
+			t.Fatalf("chunk %d doesn't start where chunk %d ends", index, index-1)
+		}
+	}
+	if last := chunks[len(chunks)-1]; last[len(last)-1] != points[100] {
+		t.Fatal("last chunk doesn't reach the end of the route")
+	}
+}
+
+func TestEncodePolyline6MatchesReferenceEncoding(t *testing.T) {
+	// Reference output from the same algorithm in the probe script used against Mapbox.
+	got := encodePolyline6([]Point{{Latitude: 38.5, Longitude: -120.2}, {Latitude: 40.7, Longitude: -120.95}, {Latitude: 43.252, Longitude: -126.453}})
+	if want := "_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI"; got != want {
+		t.Fatalf("encodePolyline6() = %q, want %q", got, want)
+	}
+}
+
+func TestAmenityScopesQueryOnlyTheirSource(t *testing.T) {
+	var overpassCalls, mapboxCalls atomic.Int32
+	overpass := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		overpassCalls.Add(1)
+		http.Error(w, "at capacity", http.StatusGatewayTimeout)
+	}))
+	defer overpass.Close()
+	mapbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		mapboxCalls.Add(1)
+		_, _ = w.Write([]byte(`{"features":[{"geometry":{"coordinates":[-79.87,43.255]},"properties":{"name":"Corner Coffee"}}]}`))
+	}))
+	defer mapbox.Close()
+	finder := NewAmenityFinder(overpass.URL, http.DefaultClient).WithMapbox(mapbox.URL, "pk.test")
+	route := []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}
+
+	places, err := finder.Find(context.Background(), route, AmenityScopePlaces)
+	if err != nil || overpassCalls.Load() != 0 || len(places.Amenities) == 0 || places.WaterUnavailable {
+		t.Fatalf("places scope: %+v, err %v, overpass calls %d", places, err, overpassCalls.Load())
+	}
+	water, err := finder.Find(context.Background(), route, AmenityScopeWater)
+	if err != nil || !water.WaterUnavailable || water.Amenities == nil || int(mapboxCalls.Load()) != len(mapboxCategories) {
+		t.Fatalf("water scope: %+v, err %v, mapbox calls %d", water, err, mapboxCalls.Load())
+	}
+	if _, err := finder.Find(context.Background(), route, "nonsense"); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("bad scope error = %v", err)
 	}
 }

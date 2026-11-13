@@ -15215,13 +15215,13 @@ var yo = {
 	water: "Drinking water",
 	cafe: "Café",
 	shop: "Shop"
-}, bo = (e) => `${(e / 1e3).toFixed(1)} km`;
-function xo(e, t) {
+}, bo = (e) => `${(e / 1e3).toFixed(1)} km`, xo = 3e4;
+function So(e, t) {
 	let n = e.filter((e) => e.kind === "water").map((e) => e.distanceAlongMeters).sort((e, t) => e - t), r = 0, i = 0;
 	for (let e of [...n, t]) i = Math.max(i, e - r), r = e;
 	return i;
 }
-function So(e) {
+function Co(e) {
 	let t = T(e), n = 0;
 	for (let e = 1; e < t.length; e++) {
 		let r = t[e - 1], i = t[e], a = Math.PI / 180, o = (i.lat - r.lat) * a, s = (i.lng - r.lng) * a, c = Math.sin(o / 2) ** 2 + Math.cos(r.lat * a) * Math.cos(i.lat * a) * Math.sin(s / 2) ** 2;
@@ -15229,87 +15229,116 @@ function So(e) {
 	}
 	return n;
 }
-function Co({ route: e, api: t, getMap: n }) {
-	let [r, i] = (0, N.useState)(), [a, o] = (0, N.useState)(!1), [s, c] = (0, N.useState)(""), l = (0, N.useRef)([]), u = e.segments.length ? Se(e) : "", d = r && r.key === u ? r : void 0;
+var wo = (e) => e?.state === "done" ? e.amenities : [];
+function To({ route: e, api: t, getMap: n }) {
+	let [r, i] = (0, N.useState)(), [a, o] = (0, N.useState)(""), s = (0, N.useRef)([]), c = e.segments.length ? Se(e) : "", l = r && r.key === c ? r : void 0, u = l?.places.state === "loading" || l?.water.state === "loading", d = l ? [...wo(l.places), ...wo(l.water)].sort((e, t) => e.distanceAlongMeters - t.distanceAlongMeters) : [];
 	(0, N.useEffect)(() => {
 		let e = n(), t = window.mapboxgl?.Marker;
-		if (e && t && d) return l.current = d.amenities.map((n) => {
+		if (e && t && d.length) return s.current = d.map((n) => {
 			let r = document.createElement("div");
 			return r.className = `retki-stop-marker retki-stop-marker--${n.kind}`, r.title = `${n.name || yo[n.kind]} · ${bo(n.distanceAlongMeters)}`, new t({ element: r }).setLngLat([n.longitude, n.latitude]).addTo(e);
 		}), () => {
-			l.current.forEach((e) => e.remove()), l.current = [];
+			s.current.forEach((e) => e.remove()), s.current = [];
 		};
-	}, [d, n]);
-	async function f() {
-		o(!0), c("");
+	}, [
+		l?.places,
+		l?.water,
+		n
+	]);
+	async function f(n) {
 		try {
-			let n = await fetch(`${t}/amenities`, {
+			let r = await fetch(`${t}/amenities?only=${n}`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ points: T(e) })
-			}), r = await n.json().catch(() => ({}));
-			if (!n.ok) throw Error(r.error || "Stops couldn’t be found. Try again.");
-			i({
-				key: u,
-				amenities: r.amenities ?? []
-			});
-		} catch (e) {
-			c(e.message);
-		} finally {
-			o(!1);
+				body: JSON.stringify({ points: T(e) }),
+				signal: AbortSignal.timeout(xo)
+			}), i = await r.json().catch(() => ({}));
+			return r.ok ? i.waterUnavailable || i.placesUnavailable ? { state: "unavailable" } : {
+				state: "done",
+				amenities: i.amenities ?? []
+			} : ((r.status === 429 || r.status === 422) && o(i.error || "Stops couldn’t be found. Try again."), { state: "unavailable" });
+		} catch {
+			return { state: "unavailable" };
 		}
 	}
-	let p = d ? So(e) : 0, m = d ? [
+	function p() {
+		o(""), i({
+			key: c,
+			places: { state: "loading" },
+			water: { state: "loading" }
+		});
+		for (let e of ["places", "water"]) f(e).then((t) => i((n) => n && n.key === c ? {
+			...n,
+			[e]: t
+		} : n));
+	}
+	let m = l ? Co(e) : 0, h = [
 		"water",
 		"cafe",
 		"shop"
-	].map((e) => [e, d.amenities.filter((t) => t.kind === e).length]) : [];
+	].map((e) => [e, d.filter((t) => t.kind === e).length]), g = (e, t) => e === "water" ? `${t} water` : e === "cafe" ? `${t} ${t === 1 ? "café" : "cafés"}` : `${t} ${t === 1 ? "shop" : "shops"}`;
 	return /* @__PURE__ */ (0, P.jsxs)("details", {
 		className: "control-group",
-		children: [/* @__PURE__ */ (0, P.jsxs)("summary", { children: ["Water & food", d && /* @__PURE__ */ (0, P.jsxs)("span", {
+		children: [/* @__PURE__ */ (0, P.jsxs)("summary", { children: ["Water & food", l && !u && /* @__PURE__ */ (0, P.jsxs)("span", {
 			className: "control-summary-value",
-			children: [d.amenities.length, " stops"]
+			children: [d.length, " stops"]
 		})] }), /* @__PURE__ */ (0, P.jsxs)("div", {
 			className: "control-body stops-finder",
 			children: [
-				!d && /* @__PURE__ */ (0, P.jsx)("p", {
+				!l && /* @__PURE__ */ (0, P.jsx)("p", {
 					className: "control-hint",
-					children: "Find drinking water, cafés and shops within 150 m of the route, from OpenStreetMap."
+					children: "Find drinking water, cafés and shops along the route."
 				}),
-				r && !d && /* @__PURE__ */ (0, P.jsx)("p", {
+				r && !l && /* @__PURE__ */ (0, P.jsx)("p", {
 					className: "control-hint",
 					children: "The route changed since the last search."
 				}),
 				/* @__PURE__ */ (0, P.jsx)("button", {
 					type: "button",
-					disabled: a || !e.segments.length,
-					"aria-busy": a,
-					onClick: () => void f(),
-					children: a ? "Searching…" : d ? "Search again" : "Find stops along the route"
+					disabled: u || !e.segments.length,
+					"aria-busy": u,
+					onClick: p,
+					children: u ? "Searching…" : l ? "Search again" : "Find stops along the route"
 				}),
-				s && /* @__PURE__ */ (0, P.jsx)("p", {
+				a && /* @__PURE__ */ (0, P.jsx)("p", {
 					role: "alert",
-					children: s
+					children: a
 				}),
-				d && /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [
+				l && /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [
 					/* @__PURE__ */ (0, P.jsx)("p", {
 						className: "stops-finder__summary",
-						children: m.map(([e, t]) => /* @__PURE__ */ (0, P.jsxs)("span", {
+						children: h.map(([e, t]) => (e === "water" ? l.water : l.places).state === "done" ? /* @__PURE__ */ (0, P.jsx)("span", {
 							className: `stops-finder__count stops-finder__count--${e}`,
-							children: [
-								t,
-								" ",
-								e === "water" ? "water" : e === "cafe" ? t === 1 ? "café" : "cafés" : t === 1 ? "shop" : "shops"
-							]
-						}, e))
+							children: g(e, t)
+						}, e) : null)
 					}),
-					/* @__PURE__ */ (0, P.jsxs)("p", {
+					l.places.state === "loading" && /* @__PURE__ */ (0, P.jsx)("p", {
+						className: "stops-finder__pending",
+						role: "status",
+						children: "Finding cafés and shops…"
+					}),
+					l.places.state === "unavailable" && /* @__PURE__ */ (0, P.jsx)("p", {
+						className: "stops-finder__note",
+						role: "status",
+						children: "Cafés and shops couldn’t be checked right now. Search again in a minute."
+					}),
+					l.water.state === "loading" && /* @__PURE__ */ (0, P.jsx)("p", {
+						className: "stops-finder__pending",
+						role: "status",
+						children: "Checking water taps…"
+					}),
+					l.water.state === "unavailable" && /* @__PURE__ */ (0, P.jsx)("p", {
+						className: "stops-finder__note",
+						role: "status",
+						children: "Water taps couldn’t be checked right now (OpenStreetMap is busy). Search again in a few minutes."
+					}),
+					l.water.state === "done" && /* @__PURE__ */ (0, P.jsxs)("p", {
 						className: "stops-finder__dry",
-						children: ["Longest stretch without water: ", /* @__PURE__ */ (0, P.jsx)("strong", { children: bo(xo(d.amenities, p)) })]
+						children: ["Longest stretch without water: ", /* @__PURE__ */ (0, P.jsx)("strong", { children: bo(So(d, m)) })]
 					}),
-					d.amenities.length > 0 && /* @__PURE__ */ (0, P.jsx)("ol", {
+					d.length > 0 && /* @__PURE__ */ (0, P.jsx)("ol", {
 						className: "stops-finder__list",
-						children: d.amenities.map((e, t) => /* @__PURE__ */ (0, P.jsx)("li", { children: /* @__PURE__ */ (0, P.jsxs)("button", {
+						children: d.map((e, t) => /* @__PURE__ */ (0, P.jsx)("li", { children: /* @__PURE__ */ (0, P.jsxs)("button", {
 							type: "button",
 							onClick: () => n()?.flyTo({
 								center: [e.longitude, e.latitude],
@@ -15333,11 +15362,15 @@ function Co({ route: e, api: t, getMap: n }) {
 									children: [e.offRouteMeters, " m off"]
 								})
 							]
-						}) }, t))
+						}) }, `${e.kind}:${e.latitude},${e.longitude}:${t}`))
+					}),
+					!u && d.length === 0 && l.places.state === "done" && /* @__PURE__ */ (0, P.jsx)("p", {
+						className: "control-hint",
+						children: "No stops found near this route."
 					}),
 					/* @__PURE__ */ (0, P.jsx)("p", {
 						className: "control-hint",
-						children: "Map data © OpenStreetMap contributors. Opening hours aren’t checked."
+						children: "Places from Mapbox; water from © OpenStreetMap contributors. Opening hours aren’t checked."
 					})
 				] })
 			]
@@ -15346,12 +15379,12 @@ function Co({ route: e, api: t, getMap: n }) {
 }
 //#endregion
 //#region web/mapper/main.tsx
-var wo = null, To = null, Eo = null, Do = () => wo, Oo = null, ko = null, Ao = "loading", U, jo = /* @__PURE__ */ new Set();
-function Mo(e) {
-	Ao = e;
-	for (let e of jo) e();
+var Eo = null, Do = null, Oo = null, ko = () => Eo, Ao = null, U = null, jo = "loading", Mo, No = /* @__PURE__ */ new Set();
+function Po(e) {
+	jo = e;
+	for (let e of No) e();
 }
-function No() {
+function Fo() {
 	let e = window.document.querySelector(".editor-panel")?.getBoundingClientRect();
 	if (!r()) return {
 		top: 90,
@@ -15379,13 +15412,13 @@ function No() {
 		left: 35
 	};
 }
-var Po = new t();
-Po.register({
+var Io = new t();
+Io.register({
 	id: "retki-map",
 	mount({ map: e, getDocument: t }) {
-		wo = e;
-		let n = d(e, No);
-		Oo = ve(e, "climbs"), ko = ve(e, "descents");
+		Eo = e;
+		let n = d(e, Fo);
+		Ao = ve(e, "climbs"), U = ve(e, "descents");
 		let r = !1, i, a;
 		ba.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-BZXvX2k5.js").then(({ mountRouteFlyover: n }) => {
 			r || (a = n(e, () => T(t())));
@@ -15400,24 +15433,24 @@ Po.register({
 			let r = new h();
 			for (let e of n) r.extend([e.longitude, e.latitude]);
 			e.fitBounds(r, {
-				padding: No(),
+				padding: Fo(),
 				maxZoom: 15,
 				duration: 0
 			});
 		}, u = (t, n = !1) => {
 			if (r || !n && t.segments === o) return;
 			if (o = t.segments, i?.abort(), i = void 0, !t.segments.length || Te(t)) {
-				Mo("idle");
+				Po("idle");
 				return;
 			}
 			let a = t.segments, s = new AbortController();
-			i = s, Mo("loading"), de(e, t, s.signal).then((e) => {
+			i = s, Po("loading"), de(e, t, s.signal).then((e) => {
 				r || s.signal.aborted || z.document.segments !== a || (e ? (z.execute({
 					type: "segments.replace",
 					segments: e
-				}, { history: "ignore" }), Mo("idle")) : Mo("unavailable"));
+				}, { history: "ignore" }), Po("idle")) : Po("unavailable"));
 			}).catch(() => {
-				!r && !s.signal.aborted && Mo("unavailable");
+				!r && !s.signal.aborted && Po("unavailable");
 			});
 		};
 		l(t()), u(z.document);
@@ -15426,24 +15459,24 @@ Po.register({
 		}), p = () => {
 			l(z.document), u(z.document, !0);
 		};
-		U = p;
-		let m = ae(e, () => z.document, () => Eo);
+		Mo = p;
+		let m = ae(e, () => z.document, () => Oo);
 		return e.scrollZoom.enable(), {
 			setDocument(e) {
 				u(e), n.update(e), a?.update();
 			},
 			destroy() {
-				n.destroy(), a?.destroy(), Oo?.destroy(), Oo = null, ko?.destroy(), ko = null, m(), r = !0, i?.abort(), f(), e.off("movestart", c), U === p && (U = void 0), To?.remove(), To = null, wo === e && (wo = null);
+				n.destroy(), a?.destroy(), Ao?.destroy(), Ao = null, U?.destroy(), U = null, m(), r = !0, i?.abort(), f(), e.off("movestart", c), Mo === p && (Mo = void 0), Do?.remove(), Do = null, Eo === e && (Eo = null);
 			}
 		};
 	}
 });
-function Fo() {
-	let [e, t] = (0, N.useState)(z.document), [n, r] = (0, N.useState)(Na), [i, o] = (0, N.useState)(""), [s, c] = (0, N.useState)(!1), [d, p] = (0, N.useState)(Aa.publication), [m, g] = (0, N.useState)(Ao);
+function Lo() {
+	let [e, t] = (0, N.useState)(z.document), [n, r] = (0, N.useState)(Na), [i, o] = (0, N.useState)(""), [s, c] = (0, N.useState)(!1), [d, p] = (0, N.useState)(Aa.publication), [m, g] = (0, N.useState)(jo);
 	(0, N.useEffect)(() => {
-		let e = () => g(Ao);
-		return jo.add(e), e(), () => {
-			jo.delete(e);
+		let e = () => g(jo);
+		return No.add(e), e(), () => {
+			No.delete(e);
 		};
 	}, []);
 	let [_, v] = (0, N.useState)(""), [y, x] = (0, N.useState)(!1), [ee, C] = (0, N.useState)(ka()), [w, te] = (0, N.useState)(null), [ne, ie] = (0, N.useState)(!1), ae = (0, N.useRef)(z.document);
@@ -15456,7 +15489,7 @@ function Fo() {
 	}, [e, w]);
 	let [oe, E] = (0, N.useState)("outdoors"), [D, se] = (0, N.useState)(!1), [ce, le] = (0, N.useState)(null), [k, A] = (0, N.useState)("section"), [ue, de] = (0, N.useState)(), [fe, pe] = (0, N.useState)(!1), [me, he] = (0, N.useState)(""), [ve, ye] = (0, N.useState)(!1), [be, xe] = (0, N.useState)(null), we = be === "climbs", Ee = be === "descents", De = be === "sections", [Oe, ke] = (0, N.useState)(!1), [j, Ae] = (0, N.useState)(!1), [je, Me] = (0, N.useState)(), Ne = b(e), Pe = S(e), Fe = (0, N.useMemo)(() => T(e), [e.segments, e.activeVariantId]), Ie = (0, N.useMemo)(() => u(Fe), [Fe]);
 	(0, N.useEffect)(() => {
-		Oo?.update(Ie, Oe), ko?.update(Ie, j);
+		Ao?.update(Ie, Oe), U?.update(Ie, j);
 	}, [
 		Ie,
 		Oe,
@@ -15468,12 +15501,12 @@ function Fo() {
 	}, [Le, e.activeVariantId]), (0, N.useEffect)(() => {
 		if (!Re.current) return;
 		let t = O(Re.current, Fe, !!Te(e), (e) => {
-			if (!e) To?.remove(), To = null;
-			else if (wo) {
-				if (To) To.setLngLat([e.lng, e.lat]);
+			if (!e) Do?.remove(), Do = null;
+			else if (Eo) {
+				if (Do) Do.setLngLat([e.lng, e.lat]);
 				else {
 					let t = window.document.createElement("span");
-					t.className = "route-profile-marker", To = new Ce({ element: t }).setLngLat([e.lng, e.lat]).addTo(wo);
+					t.className = "route-profile-marker", Do = new Ce({ element: t }).setLngLat([e.lng, e.lat]).addTo(Eo);
 				}
 			}
 		}, {
@@ -15493,8 +15526,8 @@ function Fo() {
 			onManageSections: Ve,
 			sectionsOpen: De
 		});
-		return M.current = t ?? null, Eo = M.current, () => {
-			t?.destroy(), Eo === t && (Eo = null), M.current === t && (M.current = null);
+		return M.current = t ?? null, Oo = M.current, () => {
+			t?.destroy(), Oo === t && (Oo = null), M.current === t && (M.current = null);
 		};
 	}, [
 		Fe,
@@ -15516,7 +15549,7 @@ function Fo() {
 		e.sections,
 		Fe
 	]), (0, N.useEffect)(() => {
-		let e = wo;
+		let e = Eo;
 		if (!e) return;
 		let t = () => {
 			(D || e.getSource("retki-terrain-dem")) && (e.getSource("retki-terrain-dem") || e.addSource("retki-terrain-dem", {
@@ -15534,18 +15567,18 @@ function Fo() {
 		};
 	}, [D, oe]);
 	let ze = ({ assets: e, markerKinds: t }) => ge({
-		fitPadding: No,
+		fitPadding: Fo,
 		accessToken: ba.dataset.mapboxToken,
 		markerAssets: e,
 		markerKinds: t,
-		contributions: Po
+		contributions: Io
 	});
 	function Be(e) {
-		if ((we || Ee) && e !== be && (M.current?.zoomTo(0, 1), wo && Fe.length > 1)) {
+		if ((we || Ee) && e !== be && (M.current?.zoomTo(0, 1), Eo && Fe.length > 1)) {
 			let e = new h();
 			for (let t of Fe) e.extend([t.lng, t.lat]);
-			wo.stop(), wo.fitBounds(e, {
-				padding: No(),
+			Eo.stop(), Eo.fitBounds(e, {
+				padding: Fo(),
 				maxZoom: 15,
 				duration: 0,
 				retainPadding: !1
@@ -15715,7 +15748,7 @@ function Fo() {
 			"aria-label": "Map theme",
 			value: oe,
 			onChange: (e) => {
-				E(e.target.value), wo?.setStyle(f[e.target.value]);
+				E(e.target.value), Eo?.setStyle(f[e.target.value]);
 			},
 			children: [
 				"outdoors",
@@ -15804,10 +15837,10 @@ function Fo() {
 				route: e,
 				rideType: ee,
 				api: ba.dataset.routesApi || "/api/routes"
-			}), /* @__PURE__ */ (0, P.jsx)(Co, {
+			}), /* @__PURE__ */ (0, P.jsx)(To, {
 				route: e,
 				api: ba.dataset.routesApi || "/api/routes",
-				getMap: Do
+				getMap: ko
 			})] }),
 			panelActions: Ze,
 			mapTools: Qe
@@ -15825,11 +15858,11 @@ function Fo() {
 			analysis: Ie,
 			showRanges: Ee ? j : Oe,
 			onToggleMapRanges: () => Ee ? Ae(!j) : ke(!Oe),
-			getMap: () => wo,
+			getMap: () => Eo,
 			onClose: () => Be(null),
 			onInspect: (e, t) => {
-				M.current?.zoomTo(e / Ie.total, t / Ie.total), wo && l(wo, re(Ie, e, t), {
-					padding: No(),
+				M.current?.zoomTo(e / Ie.total, t / Ie.total), Eo && l(Eo, re(Ie, e, t), {
+					padding: Fo(),
 					duration: 0
 				});
 			}
@@ -15846,7 +15879,7 @@ function Fo() {
 			document: e,
 			editor: z,
 			range: ce,
-			getMap: () => wo,
+			getMap: () => Eo,
 			onRangeChange: (e, t) => {
 				e === null || t === null ? M.current?.clearSelection() : M.current?.setSelection(e, t);
 			},
@@ -15888,7 +15921,7 @@ function Fo() {
 					children: m === "loading" ? "Loading terrain elevation…" : "No elevation data is available for this route yet."
 				}), m !== "loading" && /* @__PURE__ */ (0, P.jsx)("button", {
 					type: "button",
-					onClick: () => U?.(),
+					onClick: () => Mo?.(),
 					children: "Retry elevation"
 				})]
 			})]
@@ -15903,7 +15936,7 @@ function Fo() {
 		})
 	] });
 }
-if (ba.dataset.mapboxToken?.trim()) (0, rt.createRoot)(ba).render(/* @__PURE__ */ (0, P.jsx)(Fo, {}));
+if (ba.dataset.mapboxToken?.trim()) (0, rt.createRoot)(ba).render(/* @__PURE__ */ (0, P.jsx)(Lo, {}));
 else {
 	let e = window.document.createElement("p");
 	e.textContent = "The map is unavailable. Please try again later.", ba.replaceChildren(e);

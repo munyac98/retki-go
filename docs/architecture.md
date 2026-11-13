@@ -62,8 +62,8 @@ committed mapper assets. Reuse existing primitives instead of appending override
 
 BRouter calculates cycling directions, heights and OSM surface tags. Road routing
 uses a bundled profile and rejects known prohibited access and unsuitable trails.
-Mapbox supplies maps and address search. Overpass (OpenStreetMap) supplies water,
-café and shop stops, and Open-Meteo supplies ride forecasts; both are called
+Mapbox supplies maps and address search. Mapbox Search supplies café and shop stops, Overpass
+(OpenStreetMap) supplies drinking water, and Open-Meteo supplies ride forecasts; both are called
 server-side through `/api/routes/amenities` and `/api/routes/weather`, with
 short caches, rate limits and failover across `OVERPASS_URL` endpoints. Production endpoint terms and capacity
 must be confirmed before launch.
