@@ -1,0 +1,8 @@
+/* Keep map content in its own stack, below surrounding panels and dialogs. */
+.route-map, #public-route-map { isolation: isolate; }
+/* Marker transforms/opacity create stacking contexts; DOM insertion order must
+   never let a newly added wind, circuit or place marker cover an open popup. */
+.route-map .mapboxgl-marker, #public-route-map .mapboxgl-marker { z-index: 1; }
+.route-map .mapboxgl-popup, #public-route-map .mapboxgl-popup { z-index: 2; }
+.route-map .mapboxgl-control-container > div,
+#public-route-map .mapboxgl-control-container > div { z-index: 3; }
