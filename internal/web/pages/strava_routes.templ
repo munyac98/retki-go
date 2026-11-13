@@ -1,0 +1,49 @@
+package pages
+
+import (
+	"fmt"
+	"github.com/google/uuid"
+	"github.com/munyac98/retki-go/internal/strava"
+)
+
+type StravaRoutesView struct {
+	Page  strava.RoutePage
+	Error string
+}
+
+templ StravaRoutes(view StravaRoutesView) {
+	@libraryPage("Connections") {
+		<header class="route-library-header"><h1>Import from Strava</h1></header>
+		<section class="management-panel connections-panel strava-routes-panel">
+			<a href="/settings/connections">Connections</a>
+			<p>Import a copy of a route you created in Strava. You can edit it and add variants in Retki. Only cycling routes are listed.</p>
+			if view.Error != "" {
+				<p role="alert">{ view.Error }</p>
+				<a href="/settings/strava/routes">Try again</a>
+			} else {
+				if len(view.Page.Routes)==0 {
+					<p>No cycling routes on this page.</p>
+				}
+				<ul class="strava-route-list">
+					for _,route:=range view.Page.Routes {
+						<li>
+							<div><strong>{ route.Name }</strong><span>{ fmt.Sprintf("%.1f km · %.0f m climbing",route.Distance/1000,route.Gain) }</span></div>
+							<form method="post" action={ templ.SafeURL("/settings/strava/routes/" + route.IDString() + "/import") }>
+								<input type="hidden" name="creationKey" value={ uuid.NewString() }/>
+								<button type="submit" class="button button--secondary">Import copy</button>
+							</form>
+						</li>
+					}
+				</ul>
+				<nav class="strava-route-pagination" aria-label="Strava route pages">
+					if view.Page.Page>1 {
+						<a href={ templ.SafeURL(fmt.Sprintf("/settings/strava/routes?page=%d", view.Page.Page-1)) }>Previous</a>
+					}
+					if view.Page.HasNext {
+						<a href={ templ.SafeURL(fmt.Sprintf("/settings/strava/routes?page=%d", view.Page.Page+1)) }>Next</a>
+					}
+				</nav>
+			}
+		</section>
+	}
+}

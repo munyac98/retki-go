@@ -31,6 +31,11 @@ templ Connections(view ConnectionsView) {
 					<p>No active Strava subscription reported.</p>
 				}
 				<p class="field-help">{ "Last checked: " + view.Status.CheckedAt.UTC().Format("2 Jan 2006, 15:04 UTC") }</p>
+				if view.Status.CanReadRoutes {
+					<a class="button" href="/settings/strava/routes">Import routes from Strava</a>
+				} else {
+					<p>Reconnect Strava and allow private-route access to import routes.</p>
+				}
 				<div class="connections-actions">
 					<form method="post" action="/settings/strava/refresh"><button type="submit" class="button button--secondary">Check subscription</button></form>
 					<form method="post" action="/settings/strava/connect"><button type="submit" class="button button--secondary">Reconnect</button></form>
@@ -39,7 +44,7 @@ templ Connections(view ConnectionsView) {
 			} else {
 				<form method="post" action="/settings/strava/connect"><button type="submit" class="button">Connect Strava</button></form>
 			}
-			<p class="connections-note">Strava’s public API does not support saving planned routes. Automatic route syncing is unavailable. Each Retki variant can be downloaded as GPX for manual import into Strava.</p>
+			<p class="connections-note">Import your cycling routes from Strava, then edit them and create variants in Retki. Changes stay in Retki; sending routes back to Strava is not supported.</p>
 		</section>
 	}
 }

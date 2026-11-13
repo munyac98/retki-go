@@ -20,9 +20,10 @@ var ErrState = errors.New("Strava connection expired or was already used; start 
 var ErrNotConnected = errors.New("no Strava account is connected")
 
 type Status struct {
-	Connected  bool
-	Subscriber *bool
-	CheckedAt  time.Time
+	Connected     bool
+	Subscriber    *bool
+	CheckedAt     time.Time
+	CanReadRoutes bool
 }
 type Service struct {
 	pool   *pgxpool.Pool
@@ -101,7 +102,7 @@ func (s *Service) Complete(ctx context.Context, userID, state, code string) erro
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO strava_connections(user_id,athlete_id,encrypted_tokens,subscriber) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET athlete_id=EXCLUDED.athlete_id,encrypted_tokens=EXCLUDED.encrypted_tokens,subscriber=EXCLUDED.subscriber,checked_at=now()`, userID, result.Athlete.ID, encrypt(s.cipher, userID, payload), result.Athlete.Subscriber)
+	_, err = tx.Exec(ctx, `INSERT INTO strava_connections(user_id,athlete_id,encrypted_tokens,subscriber,granted_scope) VALUES($1,$2,$3,$4,'read_all') ON CONFLICT(user_id) DO UPDATE SET athlete_id=EXCLUDED.athlete_id,encrypted_tokens=EXCLUDED.encrypted_tokens,subscriber=EXCLUDED.subscriber,granted_scope=EXCLUDED.granted_scope,checked_at=now()`, userID, result.Athlete.ID, encrypt(s.cipher, userID, payload), result.Athlete.Subscriber)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return errors.New("that Strava account is already connected to another user")
@@ -113,7 +114,7 @@ func (s *Service) Complete(ctx context.Context, userID, state, code string) erro
 }
 func (s *Service) Status(ctx context.Context, userID string) (Status, error) {
 	var status Status
-	err := s.pool.QueryRow(ctx, `SELECT subscriber,checked_at FROM strava_connections WHERE user_id=$1`, userID).Scan(&status.Subscriber, &status.CheckedAt)
+	err := s.pool.QueryRow(ctx, `SELECT subscriber,checked_at,granted_scope='read_all' FROM strava_connections WHERE user_id=$1`, userID).Scan(&status.Subscriber, &status.CheckedAt, &status.CanReadRoutes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return status, nil
 	}
@@ -137,34 +138,51 @@ func (s *Service) loadTokens(ctx context.Context, tx pgx.Tx, userID string) (tok
 	err = json.Unmarshal(plaintext, &result)
 	return result, err
 }
-func (s *Service) Refresh(ctx context.Context, userID string) error {
+func (s *Service) credentials(ctx context.Context, userID string, routes bool) (tokens, int64, error) {
 	tx, err := s.lock(ctx, userID)
 	if err != nil {
-		return err
+		return tokens{}, 0, err
 	}
 	defer tx.Rollback(ctx)
 	current, err := s.loadTokens(ctx, tx, userID)
 	if err != nil {
-		return err
+		return tokens{}, 0, err
 	}
+	var athleteID int64
+	var scope string
+	if err = tx.QueryRow(ctx, "SELECT athlete_id,granted_scope FROM strava_connections WHERE user_id=$1", userID).Scan(&athleteID, &scope); err != nil {
+		return tokens{}, 0, err
+	}
+	if routes && scope != "read_all" {
+		return tokens{}, 0, ErrRoutePermission
+	}
+
 	if current.Expires <= time.Now().Add(time.Minute).Unix() {
 		result, err := s.client.token(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {current.Refresh}})
 		if err != nil {
-			return err
+			return tokens{}, 0, err
 		}
 		current = result.tokens
 		payload, err := json.Marshal(current)
 		if err != nil {
-			return err
+			return tokens{}, 0, err
 		}
 		if _, err = tx.Exec(ctx, `UPDATE strava_connections SET encrypted_tokens=$2 WHERE user_id=$1`, userID, encrypt(s.cipher, userID, payload)); err != nil {
-			return err
+			return tokens{}, 0, err
 		}
 	}
 	// Persist rotated refresh tokens before making another fallible external request.
 	if err = tx.Commit(ctx); err != nil {
+		return tokens{}, 0, err
+	}
+	return current, athleteID, nil
+}
+func (s *Service) Refresh(ctx context.Context, userID string) error {
+	current, _, err := s.credentials(ctx, userID, false)
+	if err != nil {
 		return err
 	}
+
 	profile, err := s.client.profile(ctx, current.Access)
 	if err != nil {
 		return err

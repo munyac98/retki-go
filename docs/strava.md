@@ -2,8 +2,7 @@
 
 Signed-in users can connect their own Strava account at `/settings/connections`,
 check their subscription and disconnect/revoke the connection. The integration
-requests only the `read` OAuth scope. It does not request activity access, upload
-activities, or send planned routes to Strava.
+requests `read` and `read_all` OAuth scopes so private routes can be imported. It does not request activity access, upload activities, or send planned routes to Strava.
 
 ## Route syncing limitation
 
@@ -21,8 +20,9 @@ content revision; do not identify variants by display name or list position.
 
 ## Server configuration
 
-1. Register an application at <https://www.strava.com/settings/api> and configure
-   its callback domain. Developer access/capacity is controlled by Strava.
+1. Register an application at <https://www.strava.com/settings/api>. Localhost
+   and 127.0.0.1 callbacks are already allowlisted; no callback-domain change is
+   needed for local testing. For deployment, configure your actual callback domain. Developer access/capacity is controlled by Strava.
 2. Set `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in the server environment.
 3. Set `STRAVA_REDIRECT_URL` to
    `https://your-domain/settings/strava/callback`. HTTP is accepted only for
@@ -78,3 +78,33 @@ Sources:
 - <https://developers.strava.com/docs/authentication/>
 - <https://developers.strava.com/docs/reference/#api-Routes>
 - <https://developers.strava.com/docs/getting-started/>
+
+## Test route importing locally
+
+Set these in your untracked `.env` (never paste secrets into chat):
+
+```dotenv
+STRAVA_CLIENT_ID=<your Strava app client ID>
+STRAVA_CLIENT_SECRET=<your Strava app client secret>
+STRAVA_REDIRECT_URL=http://localhost:3001/settings/strava/callback
+STRAVA_TOKEN_ENCRYPTION_KEY=<output of openssl rand -base64 32>
+```
+
+Run `make migrate`, restart with `make run`, sign in to Retki, and open
+<http://localhost:3001/settings/connections>. Connect Strava and allow access to
+private routes. If connected before route imports were added, click Reconnect to
+grant the additional permission. Choose **Import routes from Strava**, then
+**Import copy** on a cycling route. The imported private copy opens in the builder.
+Edit it and create variants as usual. This is a one-way copy; it does not update
+Strava or repeatedly synchronize changes. Re-importing intentionally creates
+another copy, while a retry/double-submission of the same form is idempotent.
+
+Import requires a continuous GPX track/route with 2–10,000 points and a file no
+larger than 8 MiB. Invalid, disconnected or oversized geometry is rejected rather
+than silently simplified or joined. Only routes owned by the connected Strava
+athlete can be imported. Imported geometry is stored like other Retki routes,
+private to the importing user until explicitly published.
+
+Strava may initially limit a new developer app to its owner's athlete account.
+Test with the same Strava account that registered the app; additional users need
+the app's athlete capacity expanded in Strava's developer settings.

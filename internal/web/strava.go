@@ -3,7 +3,10 @@ package web
 import (
 	"crypto/subtle"
 	"errors"
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/munyac98/retki-go/internal/strava"
@@ -77,12 +80,12 @@ func (h authHandlers) stravaCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	granted := false
 	for _, scope := range strings.FieldsFunc(r.URL.Query().Get("scope"), func(c rune) bool { return c == ',' || c == ' ' }) {
-		if scope == "read" {
+		if scope == "read_all" {
 			granted = true
 		}
 	}
 	if !granted {
-		h.renderConnections(w, r, http.StatusBadRequest, "Strava read permission is required to check your account subscription.", "")
+		h.renderConnections(w, r, http.StatusBadRequest, "Allow access to private routes to import your Strava routes.", "")
 		return
 	}
 	if err = h.strava.Complete(r.Context(), user.ID, state, r.URL.Query().Get("code")); err != nil {
@@ -128,4 +131,76 @@ func (h authHandlers) stravaAction(w http.ResponseWriter, r *http.Request, disco
 
 func stravaStateMatches(cookie *http.Cookie, state string) bool {
 	return cookie != nil && state != "" && subtle.ConstantTimeCompare([]byte(state), []byte(cookie.Value)) == 1
+}
+
+func (h authHandlers) stravaRoutes(w http.ResponseWriter, r *http.Request) {
+	user := h.currentUser(r)
+	if user == nil {
+		http.Redirect(w, r, loginURL(connectionsPath), http.StatusSeeOther)
+		return
+	}
+	if h.strava == nil {
+		h.renderConnections(w, r, http.StatusServiceUnavailable, "Strava is not configured on this server.", "")
+		return
+	}
+	page := 1
+	if raw := r.URL.Query().Get("page"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 || parsed > 10000 {
+			h.badRequest(w, r, "Invalid page", "Choose a page from the Strava route list.")
+			return
+		}
+		page = parsed
+	}
+	result, err := h.strava.Routes(r.Context(), user.ID, page)
+	message := ""
+	status := http.StatusOK
+	if err != nil {
+		h.logError(r, "list Strava routes", err)
+		status = http.StatusBadGateway
+		message = "Strava routes could not be loaded. Try again."
+		if errors.Is(err, strava.ErrNotConnected) || errors.Is(err, strava.ErrReconnect) || errors.Is(err, strava.ErrRoutePermission) {
+			message = err.Error()
+		}
+	}
+	h.render(w, r, status, pages.StravaRoutes(pages.StravaRoutesView{Page: result, Error: message}))
+}
+func (h authHandlers) stravaImport(w http.ResponseWriter, r *http.Request) {
+	user := h.currentUser(r)
+	if user == nil {
+		http.Redirect(w, r, loginURL(connectionsPath), http.StatusSeeOther)
+		return
+	}
+	if h.strava == nil {
+		h.renderConnections(w, r, http.StatusServiceUnavailable, "Strava is not configured on this server.", "")
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "stravaID"), 10, 64)
+	if err != nil || id <= 0 {
+		h.badRequest(w, r, "Invalid route", "Choose a route from the Strava route list.")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 8192)
+	if err = r.ParseForm(); err != nil {
+		h.badRequest(w, r, "Invalid import", "Reload the Strava route list and try again.")
+		return
+	}
+	key, err := uuid.Parse(r.PostForm.Get("creationKey"))
+	if err != nil || key.Version() != 4 {
+		h.badRequest(w, r, "Invalid import", "Reload the Strava route list and try again.")
+		return
+	}
+	remote, data, err := h.strava.RouteGPX(r.Context(), user.ID, id)
+	if err != nil {
+		h.logError(r, "download Strava route", err)
+		h.renderConnections(w, r, http.StatusBadGateway, "The Strava route could not be downloaded. Reconnect if access has expired, then try again.", "")
+		return
+	}
+	imported, err := h.routeService.ImportGPX(r.Context(), user.ID, remote.Name, remote.RideType(), data, key.String())
+	if err != nil {
+		h.logError(r, "import Strava route", err)
+		h.renderConnections(w, r, http.StatusBadGateway, "The Strava route could not be imported. The file must contain one continuous route with at most 10,000 points.", "")
+		return
+	}
+	http.Redirect(w, r, "/routes/"+imported.ID, http.StatusSeeOther)
 }

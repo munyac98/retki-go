@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -126,6 +127,17 @@ func TestPostgresStravaLinkRefreshAndDisconnect(t *testing.T) {
 			}
 			no := false
 			json.NewEncoder(w).Encode(athlete{ID: athleteID, Subscriber: &no})
+		case "/api/athletes/" + fmt.Sprint(athleteID) + "/routes":
+			if r.Header.Get("Authorization") != "Bearer access-2" {
+				t.Error("route list used wrong access token")
+			}
+			json.NewEncoder(w).Encode([]Route{{ID: 9007199254740993, Name: "Private gravel", Type: 6, Distance: 20000, Gain: 100}, {ID: 2, Name: "Run", Type: 2}})
+		case "/api/routes/9007199254740993":
+			json.NewEncoder(w).Encode(Route{ID: 9007199254740993, Name: "Private gravel", Type: 6, Athlete: athlete{ID: athleteID}})
+		case "/api/routes/9007199254740994":
+			json.NewEncoder(w).Encode(Route{ID: 9007199254740994, Name: "Not yours", Type: 1, Athlete: athlete{ID: athleteID + 1}})
+		case "/api/routes/9007199254740993/export_gpx":
+			fmt.Fprint(w, `<gpx><trk><trkseg><trkpt lat="60" lon="24"/><trkpt lat="60.1" lon="24.1"/></trkseg></trk></gpx>`)
 		case "/oauth/revoke":
 			if failRevoke.Load() {
 				w.WriteHeader(http.StatusServiceUnavailable)
@@ -229,6 +241,26 @@ func TestPostgresStravaLinkRefreshAndDisconnect(t *testing.T) {
 	if err != nil || status.Subscriber == nil || *status.Subscriber {
 		t.Fatal("subscription was not refreshed")
 	}
+	page, err := service.Routes(ctx, user, 1)
+	if err != nil || len(page.Routes) != 1 || page.Routes[0].IDString() != "9007199254740993" || page.Routes[0].RideType() != "gravel" {
+		t.Fatalf("route list: %+v %v", page, err)
+	}
+	remote, data, err := service.RouteGPX(ctx, user, 9007199254740993)
+	if err != nil || remote.Name != "Private gravel" || !strings.Contains(string(data), "<gpx>") {
+		t.Fatalf("GPX download failed: %v", err)
+	}
+	if _, _, err = service.RouteGPX(ctx, user, 9007199254740994); err == nil {
+		t.Fatal("imported another athlete's route")
+	}
+	if _, err = pool.Exec(ctx, "UPDATE strava_connections SET granted_scope='read' WHERE user_id=$1", user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.Routes(ctx, user, 1); !errors.Is(err, ErrRoutePermission) {
+		t.Fatalf("legacy scope was accepted: %v", err)
+	}
+	if _, err = pool.Exec(ctx, "UPDATE strava_connections SET granted_scope='read_all' WHERE user_id=$1", user); err != nil {
+		t.Fatal(err)
+	}
 	pending, _, err := service.Begin(ctx, user)
 	if err != nil {
 		t.Fatal(err)
@@ -254,5 +286,15 @@ func TestPostgresStravaLinkRefreshAndDisconnect(t *testing.T) {
 	status, err = service.Status(ctx, user)
 	if err != nil || status.Connected {
 		t.Fatal("connection survived disconnect")
+	}
+}
+
+func TestAuthorizeURLRequestsPrivateRouteAccess(t *testing.T) {
+	u, err := url.Parse(NewClient(testConfig()).AuthorizeURL("browser-state"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.Query().Get("scope") != "read,read_all" || u.Query().Get("approval_prompt") != "force" {
+		t.Fatal("private route permission was not requested")
 	}
 }

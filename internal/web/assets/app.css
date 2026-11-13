@@ -777,3 +777,9 @@ html:has(.delete-modal[open]) { overflow: hidden; }
 .connections-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .connections-actions .button { min-height: 40px; }
 .connections-note { padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; line-height: 1.6; }
+.strava-route-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.strava-route-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border); }
+.strava-route-list li > div { display: grid; min-width: 0; gap: 4px; }
+.strava-route-list strong { overflow-wrap: anywhere; }
+.strava-route-list span { color: var(--muted); font-size: 12px; }
+.strava-route-pagination { display: flex; justify-content: space-between; gap: 16px; }

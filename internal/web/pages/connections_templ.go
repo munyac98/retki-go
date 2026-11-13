@@ -130,17 +130,32 @@ func Connections(view ConnectionsView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</p><div class=\"connections-actions\"><form method=\"post\" action=\"/settings/strava/refresh\"><button type=\"submit\" class=\"button button--secondary\">Check subscription</button></form><form method=\"post\" action=\"/settings/strava/connect\"><button type=\"submit\" class=\"button button--secondary\">Reconnect</button></form><form method=\"post\" action=\"/settings/strava/disconnect\"><button type=\"submit\" class=\"button button--secondary\">Disconnect</button></form></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</p>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if view.Status.CanReadRoutes {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<a class=\"button\" href=\"/settings/strava/routes\">Import routes from Strava</a>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p>Reconnect Strava and allow private-route access to import routes.</p>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, " <div class=\"connections-actions\"><form method=\"post\" action=\"/settings/strava/refresh\"><button type=\"submit\" class=\"button button--secondary\">Check subscription</button></form><form method=\"post\" action=\"/settings/strava/connect\"><button type=\"submit\" class=\"button button--secondary\">Reconnect</button></form><form method=\"post\" action=\"/settings/strava/disconnect\"><button type=\"submit\" class=\"button button--secondary\">Disconnect</button></form></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<form method=\"post\" action=\"/settings/strava/connect\"><button type=\"submit\" class=\"button\">Connect Strava</button></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<form method=\"post\" action=\"/settings/strava/connect\"><button type=\"submit\" class=\"button\">Connect Strava</button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p class=\"connections-note\">Strava’s public API does not support saving planned routes. Automatic route syncing is unavailable. Each Retki variant can be downloaded as GPX for manual import into Strava.</p></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p class=\"connections-note\">Import your cycling routes from Strava, then edit them and create variants in Retki. Changes stay in Retki; sending routes back to Strava is not supported.</p></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

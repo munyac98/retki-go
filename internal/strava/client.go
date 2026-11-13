@@ -63,7 +63,7 @@ func NewClient(config Config) *Client {
 	return &Client{config: config, http: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, oauthURL: "https://www.strava.com/oauth", apiURL: "https://www.strava.com/api/v3"}
 }
 func (c *Client) AuthorizeURL(state string) string {
-	q := url.Values{"client_id": {c.config.ClientID}, "redirect_uri": {c.config.RedirectURL}, "response_type": {"code"}, "approval_prompt": {"auto"}, "scope": {"read"}, "state": {state}}
+	q := url.Values{"client_id": {c.config.ClientID}, "redirect_uri": {c.config.RedirectURL}, "response_type": {"code"}, "approval_prompt": {"force"}, "scope": {"read,read_all"}, "state": {state}}
 	return c.oauthURL + "/authorize?" + q.Encode()
 }
 func (c *Client) token(ctx context.Context, values url.Values) (tokenResponse, error) {
@@ -95,12 +95,23 @@ func (c *Client) request(ctx context.Context, method, endpoint string, form url.
 	if form != nil {
 		body = strings.NewReader(form.Encode())
 	}
+	response, err := c.do(ctx, method, endpoint, body, form != nil, access, basic)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if out != nil && json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(out) != nil {
+		return errors.New("Strava returned an invalid response")
+	}
+	return nil
+}
+func (c *Client) do(ctx context.Context, method, endpoint string, body io.Reader, isForm bool, access string, basic bool) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
 	if err != nil {
-		return errors.New("invalid Strava endpoint")
+		return nil, errors.New("invalid Strava endpoint")
 	}
 	req.Header.Set("Accept", "application/json")
-	if form != nil {
+	if isForm {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	if access != "" {
@@ -112,20 +123,17 @@ func (c *Client) request(ctx context.Context, method, endpoint string, form url.
 	response, err := c.http.Do(req)
 	// Never include response bodies or request URLs in errors: they can contain credentials.
 	if err != nil {
-		return errors.New("Strava could not be reached; try again")
-	}
-	defer response.Body.Close()
-	switch response.StatusCode {
-	case http.StatusUnauthorized:
-		return ErrReconnect
-	case http.StatusTooManyRequests:
-		return errors.New("Strava is rate limiting requests; try again later")
+		return nil, errors.New("Strava could not be reached; try again")
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("Strava request failed (HTTP %d)", response.StatusCode)
+		response.Body.Close()
+		switch response.StatusCode {
+		case http.StatusUnauthorized:
+			return nil, ErrReconnect
+		case http.StatusTooManyRequests:
+			return nil, errors.New("Strava is rate limiting requests; try again later")
+		}
+		return nil, fmt.Errorf("Strava request failed (HTTP %d)", response.StatusCode)
 	}
-	if out != nil && json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(out) != nil {
-		return errors.New("Strava returned an invalid response")
-	}
-	return nil
+	return response, nil
 }

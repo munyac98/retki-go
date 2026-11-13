@@ -51,4 +51,4 @@ Editing the map UI also requires Node.js 24+. Run `npm ci --ignore-scripts` and 
 - [Architecture](docs/architecture.md)
 - [Deployment](docs/deploy.md)
 
-Optional [Strava account connections](docs/strava.md) support per-user linking and subscription checks. Strava’s public API does not support saving planned routes.
+Optional [Strava account connections](docs/strava.md) support per-user linking, subscription checks and importing your cycling routes. Strava’s public API does not support saving planned routes.
