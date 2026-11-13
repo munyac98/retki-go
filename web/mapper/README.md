@@ -36,11 +36,13 @@ Writes store the shared graph once and derive primary geometry/metadata and
 variant summaries on the server. GPX geometry is adapted into an editable graph.
 See [architecture](../../docs/architecture.md) for the storage contract.
 
-Build with Node 22+ (24 recommended):
+Build with Node 24 (matching CI; the package minimum is Node 22):
 
 ```sh
 npm ci --ignore-scripts
 npm run check:mapper
+npm run check:async
+npm run check:history
 npm run build:mapper
 make run
 ```
@@ -62,16 +64,6 @@ rebuild, and verify route reopening, shared branches, anchors, marker selection,
 manual drawing, undo, styling, mobile layout, save and public preview/GPX. Use
 mock routing responses for interaction checks to avoid provider costs.
 
-Further adapter fixes: waypoint click/tap uses a movement threshold and emits
-selection separately from mouse/touch dragging; alternate-branch start actions
-are connected to the default route menu; imported loops preserve a single loop
-endpoint; SDK loading is awaited on public pages; shared elevation helpers are
-bundled explicitly. Routing preferences and geometry-bound surface reports use
-Retki extension data and remain scoped to their variant.
-
-Retki keeps compact endpoint glyphs (start, finish and loop) and small via points; closed loops do not show a second finish at their last via point. The full-width elevation cursor uses SVG visibility attributes so hidden cursors do not leave an origin dot. Text assets are gzip-cached once at startup.
-
-Variant styles are authoritative for both active and comparison rendering. The
-engine snapshots style with each option, restores it on selection, and keeps
-route/variant edits synchronized through undo and saving. Routes use solid strokes with a route color
-and outline color per variant.
+Crit/lap tools and route sections are controlled by the server's feature flags,
+both off by default. Keep data conversion, lap totals and export independent of
+UI visibility. See [the builder guide](../../docs/route-builder.md#feature-flags).

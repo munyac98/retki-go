@@ -22,9 +22,6 @@ A routing failure offers a manual connection. Manual segments have no verified
 surface. Changing routing preference affects new/recalculated legs, rather than
 silently changing the saved route.
 
-Route tools contain reverse, open/close loop, point visibility, undo/redo and
-clear. Cmd/Ctrl-Z undoes; Cmd/Ctrl-Shift-Z redoes. Map settings contain themes,
-terrain and Fit route. Settings panels scroll independently from the map.
 
 The route name stays at the top and Save route stays in the panel footer.
 Saving shows progress, a success confirmation or a persistent error. Edits made
@@ -42,8 +39,8 @@ For a diversion, choose Draw alternate from here on the route, add shaping
 points, then rejoin later on the route. Shared segments remain shared. Previously
 separate library routes are not automatically grouped as variants.
 
-Appearance has a route color and outline color per variant. Gradients and line
-animation are removed. Surface texture represents detected unpaved terrain.
+Appearance is stored per variant. The Style tab supports solid colours, multiple
+colours and elevation colouring. Detected unpaved terrain has a separate overlay.
 
 ## Elevation and sections
 
@@ -52,7 +49,8 @@ location on the map. Dragging a zoom range also highlights it on the map. Releas
 range on the map; Reset clears the highlight and restores the whole route.
 Heights supplied by GPX are preserved; missing heights can be requested again.
 
-Create sections through Add section in the profile. Use Sections to edit names,
+Section controls are hidden by default. With `FEATURE_ROUTE_SECTIONS_ENABLED=true`,
+create sections through Add section in the profile. Use Sections to edit names,
 types, colors and boundaries. Selecting a section highlights its range. Types
 in use cannot be deleted. Sections are rider annotations, not terrain evidence.
 
@@ -71,7 +69,9 @@ Surface detection runs automatically after editing pauses and reuses supplied
 routing tags. Gravel, compacted, dirt and other explicit unpaved tags can produce
 an overlay. Untagged or uncertain coverage stays unknown. OSM data can be
 incomplete; an unmarked trail is not proof of pavement or suitability for a
-particular bike. Manual legs and loosely matched imports can have more gaps.
+particular bike. Manual legs and loosely matched imports can have more gaps. The display joins
+known paved crossings up to 30 m between unpaved stretches of at least 100 m.
+Unknown coverage stays separate, and the saved evidence/statistics are unchanged.
 
 ## Appearance
 
@@ -95,7 +95,10 @@ time and sunset for a chosen start, warning when the ride runs into darkness.
 **Check wind & weather** splits the ride into eight sections, fetches the
 hourly forecast for when you would reach each one (Open-Meteo, up to 15 days
 ahead) and shows headwind, crosswind and tailwind along the route, with
-temperature, gusts and rain chance. Set `WEATHER_URL=` to turn it off.
+temperature, gusts and rain chance. Wind is shown in one map compass, which
+rotates with the map; **Show wind compass** controls its visibility. It shows
+variable/calm conditions when there is no meaningful single direction. Set
+`WEATHER_URL=` to turn forecasts off.
 
 ## Find stops
 
@@ -109,7 +112,8 @@ Mapbox token is configured. Searches are explicit and can be refreshed.
 
 ## Laps for crits and loops
 
-This section is optional and collapsed until you choose **Set up laps**. For a
+These controls are hidden by default. Enable `FEATURE_CRITS_ENABLED=true` to
+show **Laps for crits & loops** in the Build tab. For a
 crit, close the loop and set the number of laps. To ride in, repeat one part
 and ride out,
 choose the junction on the map where the loop starts and ends, then set its name
@@ -148,9 +152,10 @@ The experimental 3D flyover is off by default. Enable
 one physical lap, pauses on map interaction and restores the camera when closed.
 It is an overview, not navigation; terrain tiles count toward provider usage.
 
-Current bounds include 12 variants, 50 stops and 10,000 points per flattened
-variant, a 1 MiB save request and 200,000 expanded GPX points. Detailed circuits
-may therefore support fewer laps.
+Current bounds include 12 variants, 600 saved waypoints per variant, 50 marker
+annotations and 10,000 geometry points per variant. A single routing request
+accepts at most 50 waypoints. Saves are limited to 1 MiB and expanded GPX exports
+to 200,000 points; detailed circuits may therefore support fewer laps.
 
 ## Feature flags
 

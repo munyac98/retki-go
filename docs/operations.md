@@ -1,9 +1,10 @@
 # Operations
 
 For configuration and the first release, use [deployment](deploy.md).
-Retki runs on DigitalOcean App Platform with external PostgreSQL and Redis.
+The deployment guide targets DigitalOcean App Platform with external PostgreSQL
+and Redis; it does not establish that this is the current live hosting setup.
 These instructions describe what to configure and check; they do not certify
-that a live environment has been provisioned or that backups are running.
+that backups or alert delivery are running.
 
 ## Releases
 
@@ -25,6 +26,12 @@ to enable the hourly `Uptime` workflow. It checks health, database/Redis readine
 and a small number of public reads. It neither authenticates nor writes data.
 GitHub's scheduled workflow is a basic check, not an availability guarantee.
 Configure deployment-failure notifications and billing alerts in your providers.
+
+When Strava is enabled, monitor queue age, item states, attempt outcomes and quota
+remaining through the existing OTLP exporter. Logs include job IDs and safe error
+codes, not GPX files or credentials. Alert delivery still needs an actual monitoring
+destination and rules; exported metrics alone do not provide it. See
+[the Strava runbook](strava.md#operating-and-testing).
 
 ## Backups and recovery
 
@@ -54,3 +61,16 @@ connection pool and inspect actual memory and latency before increasing capacity
 Verify that the routing endpoint permits your usage and has adequate capacity;
 Retki does not host a global routing dataset. Monitor free-tier storage, command
 limits, inactivity policies and any provider charges separately from app compute.
+
+## Outstanding release work
+
+- Connect monitoring/alert delivery and verify a backup restore in an isolated
+  database. The repository cannot establish the providers' live configuration.
+- Run a small real Strava import through the deployed proxy, including navigation,
+  retry and restart recovery. Automated tests use fake provider servers.
+- Decide and implement account deletion and the retention/publication rules for
+  provider-derived data. Deleting a route or disconnecting Strava does not erase
+  the account and all its stored data.
+- Configure provider usage/spending controls. Redis user/IP limits and the shared
+  Strava quota are not a global spending cap for Mapbox or other providers;
+  browser map requests do not pass through the Go rate limiter.

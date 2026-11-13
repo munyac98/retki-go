@@ -11,6 +11,7 @@ embedded browser assets; Node is a build tool, not a production service.
 | Server-rendered HTML | `internal/web/pages/*.templ` |
 | Accounts and passwordless email login | `internal/auth` |
 | Route storage, providers and GPX | `internal/routes` |
+| Strava OAuth, import jobs, quotas and notifications | `internal/strava` |
 | Database changes | `internal/migrations` |
 | Interactive map | `web/mapper` |
 
@@ -62,11 +63,10 @@ committed mapper assets. Reuse existing primitives instead of appending override
 
 BRouter calculates cycling directions, heights and OSM surface tags. Road routing
 uses a bundled profile and rejects known prohibited access and unsuitable trails.
-Mapbox supplies maps and address search. Mapbox Search supplies café and shop stops, Overpass
-(OpenStreetMap) supplies drinking water, and Open-Meteo supplies ride forecasts; both are called
-server-side through `/api/routes/amenities` and `/api/routes/weather`, with
-short caches, rate limits and failover across `OVERPASS_URL` endpoints. Production endpoint terms and capacity
-must be confirmed before launch.
+Mapbox supplies maps and address search. Mapbox Search supplies place results, with OpenStreetMap/Overpass as a fallback.
+The current stop-search UI offers cafés/bakeries and restaurants/food. Open-Meteo
+supplies forecasts. Provider calls go through server-side endpoints with short
+caches and request limits; production provider terms and capacity still need review.
 
 Changed legs are recalculated; unchanged geometry, elevation and tagged edges
 are reused with bounded caches. Appearance changes should not rebuild unchanged
@@ -75,9 +75,27 @@ cannot overwrite undo or a newly selected variant. Unknown surface evidence
 must not overwrite explicit tags or become assumed pavement. Nearby paths are
 not evidence that a route uses the same surface.
 
-## Current limits
+## Strava imports
 
-No paid marketplace, race platform, guided AI planner or Strava route import is
-implemented. Avoid adding workers, an event bus or a self-hosted global router
-until measured workloads need them. See [performance](database-performance.md)
-for query limits and [operations](operations.md) for release acceptance.
+Imports run in the Go process using bounded worker goroutines. PostgreSQL stores
+jobs, items, source identities, retry times, quota reservations and progress events.
+Shared leases enforce concurrency across app instances. Workers release database
+connections before route downloads, then commit the route, source association
+and item outcome together.
+
+One dedicated PostgreSQL LISTEN connection per process wakes the affected user's
+SSE subscribers. Browsers read versioned snapshots, so missed notifications do
+not lose progress. Quota waits and retries are scheduled in the database; leaving
+the page does not cancel work. See [Strava](strava.md) for controls, configuration,
+retention and failure handling.
+
+## Feature flags
+
+`internal/features.Flags` defines the deployment flags for crit/lap tools and
+route sections. Both default off. Go resolves the flags at startup and sends one
+public manifest to the builder and shared pages. Disabling a flag hides its
+controls/overlays without deleting saved data. Flags are rollout settings, not
+permissions. See [the builder guide](route-builder.md#feature-flags).
+
+For operational limits, use [database performance](database-performance.md) and
+[operations](operations.md).

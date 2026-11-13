@@ -1,54 +1,48 @@
 # Retki
 
-A cycling route builder. Draw a route, add variants, style it, then share a public page or download GPX. Built with Go, PostgreSQL, Redis and Mapbox.
+A cycling route builder with route variants, GPX import/export, a saved route
+library and public sharing. Optional Strava imports run as background jobs.
 
-## Features
+## Run locally
 
-- Draw routes on the map with no account needed, and import or export GPX
-- Add named variants, stops, sections and circuit laps
-- Explore elevation profiles, climbs, descents and estimated surfaces
-- Colour routes with up to 8 colours (a blend, bands, or a ribbon of stripes), or by elevation
-- Estimate ride time, check sunset, and see headwinds and weather along the ride
-- Search for cafés, bakeries and food along the route and add a detour
-- Sign in with an emailed code to keep a route library
-- Publish a route to get a public page at `/r/{slug}`, with variant tabs and a GPX download, a comparison of options
-
-Still a work in progress.
-
-## Getting started
-
-You'll need Go 1.27.4+ and Docker with Compose.
+Requires Go 1.27.4+ and Docker Compose.
 
 ```sh
-git clone git@github.com:munyac98/retki-go.git
-cd retki-go
 cp .env.example .env
-```
-
-Add your public Mapbox token to `MAPBOX_PUBLIC_TOKEN` in `.env`, then run:
-
-```sh
+# Set MAPBOX_PUBLIC_TOKEN in .env.
 make dev
 ```
 
-Open [localhost:3001](http://localhost:3001) to start drawing. `make dev` starts PostgreSQL and Redis, runs migrations and starts the app. To save routes, sign in with any email; development sign-in codes appear in the terminal.
+Open [localhost:3001](http://localhost:3001). This starts PostgreSQL and Redis,
+applies migrations and runs the app. Drawing works without an account.
+Development sign-in codes appear in the terminal when email delivery is unset.
 
 ## Development
 
 ```sh
-make test           # Go tests
-make test-db        # Database tests
-make generate       # Regenerate templates
-make db-down        # Stop local services
+make test          # Go tests with race detection
+make test-db       # Tests against the separate retki_test database
+make generate      # After changing .templ files
 ```
 
-Editing the map UI also requires Node.js 24+. Run `npm ci --ignore-scripts` and `npm run build:mapper` after changing its source.
+For map UI changes, use Node.js 24 (as CI does):
 
-## More info
+```sh
+npm ci --ignore-scripts
+npm run check:mapper
+npm run check:async
+npm run check:history
+npm run build:mapper
+```
+
+Commit generated templates and map assets with their source changes. Restart Go
+after changing embedded assets. `make db-down` stops the local dependencies.
+
+## Reference
 
 - [Development setup](docs/onboarding.md)
-- [Route builder](docs/route-builder.md)
+- [Route builder and feature flags](docs/route-builder.md)
 - [Architecture](docs/architecture.md)
-- [Deployment](docs/deploy.md)
-
-Optional [Strava account connections](docs/strava.md) support per-user linking, subscription checks and importing your cycling routes. Strava’s public API does not support saving planned routes.
+- [Strava setup, jobs and troubleshooting](docs/strava.md)
+- [Database queries and limits](docs/database-performance.md)
+- [Deployment](docs/deploy.md) and [operations](docs/operations.md)

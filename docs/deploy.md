@@ -1,6 +1,6 @@
 # Deploy on DigitalOcean App Platform
 
-Retki runs as one Docker web service, with external PostgreSQL and Redis.
+Retki can run as one Docker web service, with external PostgreSQL and Redis.
 The Dockerfile includes the app, database migration command and health check.
 Node.js is only needed to rebuild the committed map assets during development.
 
@@ -47,11 +47,16 @@ Set `RELEASE_SHA` to the deployed Git commit when available. See `.env.example`
 for optional settings such as permanent geocoding. Retki currently
 requires Redis in production; it stores rate limits, not accounts or routes.
 
-Any supported PostgreSQL works; no extensions are needed. Aiven Free and
-Upstash Free are the initial database choices; provision them separately and
-choose nearby regions where available. Confirm current limits in their consoles.
-For Aiven, use its TLS connection details and CA verification settings. Use a
-migration account that can create the required extensions and application schema.
+Use a PostgreSQL service and a Redis-compatible service in nearby regions. Confirm
+connection limits, TLS settings, persistence and backups with your chosen providers.
+The migration account must be able to create the application schema; no additional
+PostgreSQL extensions are required.
+
+If Strava is configured, the Go process also runs its import workers, maintenance
+loop and one dedicated PostgreSQL listener. Count that listener in the provider's
+connection budget **in addition to** `DATABASE_MAX_CONNS`, for every app instance.
+Use the same `STRAVA_SYNC_WORKERS` value across instances. Shared database leases
+and quota reservations coordinate their work. See [Strava](strava.md).
 
 ## Migrations and deployment
 
@@ -69,6 +74,9 @@ Start the app and verify:
 - Email sign-in works, and an owner can create, save and reopen a route.
 - Anonymous routing, a route save, publishing and the public `/r/{slug}` page work.
 - Memory remains below the instance limit during normal use.
+- If enabled, a small Strava batch continues after navigation, reports failures
+  clearly and reconnects its progress stream. Confirm the proxy forwards SSE
+  without buffering; the server bounds and regularly reconnects each stream.
 
 GitHub CI runs secret scanning, vulnerability checks, tests, template/map checks,
 migrations and the Docker build. It does not deploy the app. Initially deploy
