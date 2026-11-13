@@ -107,6 +107,9 @@ const click = (h: HookHarness<any>, label: string) => {
   const beforeWeather = pins.length;
   click(weather, 'Check wind'); await tick(); weather.flush();
   assert.equal(pins.length, beforeWeather + 8);
+  assert.equal(pins[beforeWeather].options.rotation,180,'An east wind must rotate the east-facing gust west');
+  assert.equal(pins[beforeWeather].options.rotationAlignment,'map');
+  assert.match(pins[beforeWeather].options.element.title,/Wind from E · 12 km\/h/);
   visible = false; weather.render();
   assert.ok(pins.slice(beforeWeather).every(pin => pin.removed));
   visible = true; weather.render();

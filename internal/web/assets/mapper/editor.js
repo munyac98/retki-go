@@ -15126,9 +15126,9 @@ function No({ route: t, rideType: n, api: r, getMap: i, markersVisible: a = !0 }
 			let a = r[i]?.point;
 			if (!a) return [];
 			let o = document.createElement("div");
-			return o.className = "retki-wind-marker", o.addEventListener("click", (e) => e.stopPropagation()), o.title = `Wind from ${So(t.windFromDegrees)} · ${Math.round(t.windSpeedKph)} km/h`, o.setAttribute("role", "img"), o.setAttribute("aria-label", o.title), o.innerHTML = "<svg viewBox=\"0 0 28 28\" aria-hidden=\"true\"><path d=\"M14 24V5m-4 4 4-4 4 4M9 21v-5c0-3-4-3-4-6a3 3 0 0 1 3-3M19 23v-6c0-3 4-3 4-6a3 3 0 0 0-3-3\"/></svg>", [new n({
+			return o.className = "retki-wind-marker", o.addEventListener("click", (e) => e.stopPropagation()), o.title = `Wind from ${So(t.windFromDegrees)} · ${Math.round(t.windSpeedKph)} km/h`, o.setAttribute("role", "img"), o.setAttribute("aria-label", o.title), o.innerHTML = "<svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M3 10h15a4 4 0 1 0-4-4M3 16h25m-4-4 4 4-4 4M3 22h12a4 4 0 1 1-4 4\"/></svg>", [new n({
 				element: o,
-				rotation: t.windFromDegrees + 180,
+				rotation: t.windFromDegrees + 90,
 				rotationAlignment: "map"
 			}).setLngLat([a.lng, a.lat]).addTo(e)];
 		});

@@ -70,9 +70,9 @@ export function RidePlan({route, rideType, api, getMap, markersVisible = true}: 
       element.addEventListener('click', event => event.stopPropagation());
       element.title = `Wind from ${compassPoint(forecast.windFromDegrees)} · ${Math.round(forecast.windSpeedKph)} km/h`;
       element.setAttribute('role', 'img'); element.setAttribute('aria-label', element.title);
-      // The gusts flow upwards; Mapbox rotates them with the map bearing.
-      element.innerHTML = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 24V5m-4 4 4-4 4 4M9 21v-5c0-3-4-3-4-6a3 3 0 0 1 3-3M19 23v-6c0-3 4-3 4-6a3 3 0 0 0-3-3"/></svg>';
-      return [new Marker({element, rotation: forecast.windFromDegrees + 180, rotationAlignment: 'map'})
+      // The unrotated gust flows east; meteorological bearings describe its source.
+      element.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10h15a4 4 0 1 0-4-4M3 16h25m-4-4 4 4-4 4M3 22h12a4 4 0 1 1-4 4"/></svg>';
+      return [new Marker({element, rotation: forecast.windFromDegrees + 90, rotationAlignment: 'map'})
         .setLngLat([location.lng, location.lat]).addTo(map)];
     });
     return () => markers.forEach(marker => marker.remove());
