@@ -1,4 +1,5 @@
 import { gradeGradientExpression } from "./grade-gradient.js";
+import { colorProgressExpression, ribbonWidth, routeColors, syncRibbonLayers } from "./route-colors.js";
 import {installRouteLayers} from './route-layers';
 import {linePatternId,directionIconId} from './route-images';
 import {pointToSegmentDistance} from './renderer-math';
@@ -802,16 +803,20 @@ class MapGlRendererSession implements RouteRendererSession {
     }
     this.renderedDocument = this.document;
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-color", this.document.style.color ?? "#285b4d");
-    const {color = "#285b4d", gradientColor, colorBy} = this.document.style;
     // line-gradient overrides line-color; clearing it restores the solid colour.
     // Steepness falls back to the solid colour without usable elevations.
-    const grade = colorBy === "grade" ? gradeGradientExpression(this.document) : undefined;
+    const grade = this.document.style.colorBy === "grade" ? gradeGradientExpression(this.document) : undefined;
+    const colors = grade ? undefined : routeColors(this.document.style);
+    const colorMode = this.document.style.gradientMode ?? "blend";
+    const ribbon = colors && colorMode === "ribbon" ? colors : undefined;
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-gradient", (grade
-      ?? (gradientColor ? ["interpolate", ["linear"], ["line-progress"], 0, color, 1, gradientColor] : undefined)) as any);
+      ?? (colors && !ribbon ? colorProgressExpression(colors, colorMode === "bands" ? "bands" : "blend") : undefined)) as any);
     this.map.setPaintProperty(ROUTE_CASING_LAYER_ID, "line-color", this.document.style.casingColor ?? this.options.routeAppearance?.casingColor ?? "#ffffff");
-    this.map.setPaintProperty(ROUTE_LAYER_ID, "line-opacity", this.document.style.opacity ?? 1);
+    // A ribbon draws its own stripes; the plain line stays for hit-testing only.
+    this.map.setPaintProperty(ROUTE_LAYER_ID, "line-opacity", ribbon ? 0 : this.document.style.opacity ?? 1);
     this.map.setPaintProperty(ROUTE_PATTERN_LAYER_ID, "line-opacity", this.document.style.opacity ?? 1);
-    const lineWidth = this.document.style.width ?? 5;
+    const lineWidth = ribbon ? ribbonWidth(ribbon, this.document.style.width ?? 5) : this.document.style.width ?? 5;
+    syncRibbonLayers(this.map, ribbon, lineWidth, this.document.style.opacity ?? 1);
     const dash = this.document.style.dash;
     // Dash lengths use multiples of each layer's width. Scale the outline and
     // shadow so their gaps align with the colored stroke instead of bridging it.

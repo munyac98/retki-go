@@ -1,6 +1,6 @@
 import {variantName} from "./variant-name";
 import type { RouteDocument } from '@the-mapper/engine';
-import { GRADE_BANDS } from '@the-mapper/map-gl';
+import { GRADE_BANDS, routeColors } from '@the-mapper/map-gl';
 
 // Legend data shared by the builder's legend and the public route preview.
 export type LegendEntry = Readonly<{
@@ -49,5 +49,11 @@ export function legendTitle(route: RouteDocument): string {
 export function routeBackground(route: RouteDocument): string {
   const color = route.style.color ?? '#285b4d';
   if (route.style.colorBy === 'grade') return `linear-gradient(90deg, ${GRADE_BANDS.map(band => band.color).join(', ')})`;
-  return route.style.gradientColor ? `linear-gradient(90deg, ${color}, ${route.style.gradientColor})` : color;
+  const colors = routeColors(route.style);
+  if (!colors) return color;
+  const mode = route.style.gradientMode ?? 'blend';
+  if (mode === 'blend') return `linear-gradient(90deg, ${colors.join(', ')})`;
+  // Bands run along the swatch; a ribbon's stripes run across it, like the line.
+  const stops = colors.map((stop, index) => `${stop} ${index / colors.length * 100}% ${(index + 1) / colors.length * 100}%`);
+  return `linear-gradient(${mode === 'ribbon' ? '180deg' : '90deg'}, ${stops.join(', ')})`;
 }

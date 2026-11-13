@@ -10,6 +10,10 @@ export type RouteLineStyle = Readonly<{
   casingColor?: string;
   /** End colour of an optional start-to-finish gradient; `color` is the start. */
   gradientColor?: string;
+  /** Two to eight colours for multi-colour routes, from start to finish (or left to right for a ribbon). */
+  gradientColors?: readonly string[];
+  /** How `gradientColors` are drawn: a smooth blend, solid bands along the route, or stripes across it. */
+  gradientMode?: "blend" | "bands" | "ribbon";
   /** Colour the line by steepness instead of `color`/`gradientColor`. */
   colorBy?: "grade";
   dash?: readonly number[];

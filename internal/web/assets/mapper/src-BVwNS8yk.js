@@ -158,6 +158,8 @@ function c(e) {
 		"color",
 		"casingColor",
 		"gradientColor",
+		"gradientColors",
+		"gradientMode",
 		"colorBy",
 		"dash",
 		"direction",
