@@ -15,7 +15,10 @@ import (
 
 var ErrReconnect = errors.New("Strava access has expired or been revoked; connect your account again")
 
-type APIError struct{ Status int }
+type APIError struct {
+	Status  int
+	RetryAt time.Time
+}
 
 func (e *APIError) Error() string {
 	if e.Status == http.StatusTooManyRequests {
@@ -24,7 +27,11 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("Strava request failed (HTTP %d)", e.Status)
 }
 
-type Config struct{ ClientID, ClientSecret, RedirectURL, EncryptionKey string }
+type Config struct {
+	ClientID, ClientSecret, RedirectURL, EncryptionKey string
+	Workers, MaxAttempts, InteractiveReserve           int
+	OverallShort, OverallDay, ReadShort, ReadDay       int
+}
 
 func (c Config) Enabled() bool {
 	return c.ClientID != "" || c.ClientSecret != "" || c.RedirectURL != "" || c.EncryptionKey != ""
@@ -66,6 +73,7 @@ type Client struct {
 	config           Config
 	http             *http.Client
 	oauthURL, apiURL string
+	budget           *budget
 }
 
 func NewClient(config Config) *Client {
@@ -81,6 +89,10 @@ func (c *Client) token(ctx context.Context, values url.Values) (tokenResponse, e
 	var result tokenResponse
 	err := c.request(ctx, http.MethodPost, c.oauthURL+"/token", values, "", false, &result)
 	if err != nil {
+		var api *APIError
+		if errors.As(err, &api) && (api.Status == 400 || api.Status == 401) {
+			return result, ErrReconnect
+		}
 		return result, err
 	}
 	if result.Access == "" || result.Refresh == "" || result.Expires <= time.Now().Unix() {
@@ -129,10 +141,29 @@ func (c *Client) do(ctx context.Context, method, endpoint string, body io.Reader
 	if basic {
 		req.SetBasicAuth(c.config.ClientID, c.config.ClientSecret)
 	}
+	var reserved reservation
+	if c.budget != nil && strings.HasPrefix(endpoint, c.apiURL+"/") {
+		reserved, err = c.budget.acquire(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
 	response, err := c.http.Do(req)
+	if len(reserved.windows) > 0 {
+		// The caller may have timed out; accounting still needs a bounded independent commit.
+		accounting, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		recordErr := c.budget.reconcile(accounting, reserved, response)
+		cancel()
+		if recordErr != nil {
+			if response != nil {
+				response.Body.Close()
+			}
+			return nil, budgetError(recordErr)
+		}
+	}
 	// Never include response bodies or request URLs in errors: they can contain credentials.
 	if err != nil {
-		return nil, errors.New("Strava could not be reached; try again")
+		return nil, &TransportError{cause: err}
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		response.Body.Close()
@@ -140,9 +171,23 @@ func (c *Client) do(ctx context.Context, method, endpoint string, body io.Reader
 		case http.StatusUnauthorized:
 			return nil, ErrReconnect
 		case http.StatusTooManyRequests:
-			return nil, &APIError{Status: response.StatusCode}
+			retryAt := retryAfter(response.Header, time.Now())
+			if len(reserved.windows) > 0 {
+				accounting, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+				quotas, readErr := c.budget.snapshot(accounting)
+				cancel()
+				if readErr != nil {
+					return nil, budgetError(readErr)
+				}
+				for _, q := range quotas {
+					if q.Blocked.After(retryAt) {
+						retryAt = q.Blocked
+					}
+				}
+			}
+			return nil, &APIError{Status: response.StatusCode, RetryAt: retryAt}
 		}
-		return nil, &APIError{Status: response.StatusCode}
+		return nil, &APIError{Status: response.StatusCode, RetryAt: retryAfter(response.Header, time.Now())}
 	}
 	return response, nil
 }

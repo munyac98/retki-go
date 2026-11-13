@@ -32,6 +32,7 @@ templ libraryPage(title string) {
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 			<script src={ asset("/assets/delete-confirmation.js") } defer></script>
 			<script src={ asset("/assets/management-feedback.js") } defer></script>
+ @syncNotifications()
 		</head>
 		<body class="management-body">
 			<a class="skip-link" href="#main">Skip to content</a>
@@ -188,4 +189,12 @@ templ deleteLink(path, label string) {
 	<a data-delete-confirm class="button button--ghost delete-action" href={ templ.SafeURL(path) } aria-label={ label } title={ label }>
 		<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 	</a>
+}
+
+// One stream supplies progress and aggregate completion notices throughout the app.
+templ syncNotifications() {
+ if syncEnabled(ctx) {
+  <link rel="stylesheet" href={ asset("/assets/strava-sync.css") }/>
+  <script type="module" src={ asset("/assets/strava-sync.js") }></script>
+ }
 }

@@ -11,7 +11,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/munyac98/retki-go/internal/features"
 	routelib "github.com/munyac98/retki-go/internal/routes"
-	"github.com/munyac98/retki-go/internal/strava"
 )
 
 func TestVariantRowsCompareOptionsAndBadgeOnlyStrictWinners(t *testing.T) {
@@ -94,11 +93,11 @@ func TestPublicRouteIsFocusedOnTheMapWithoutPrintOrSiteChrome(t *testing.T) {
 
 func TestStravaImportOffersSelectionAndProgress(t *testing.T) {
 	var body bytes.Buffer
-	err := StravaRoutes(StravaRoutesView{Page: strava.RoutePage{Page: 1, HasNext: true, Routes: []strava.Route{{ID: 9007199254740993, Name: "Loop", Type: 1}}}}).Render(context.Background(), &body)
+	err := StravaRoutes().Render(context.Background(), &body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, required := range []string{"data-import-selected", "data-import-all", "data-select-route", "data-batch-progress", "data-import-status", "data-strava-next", "9007199254740993"} {
+	for _, required := range []string{"data-import-selected", "data-import-all", "data-strava-rows", "data-batch-progress", "data-job-details", "data-page-next", "data-route-search", "data-job-retry", "data-job-resume"} {
 		if !strings.Contains(body.String(), required) {
 			t.Errorf("import page missing %s", required)
 		}

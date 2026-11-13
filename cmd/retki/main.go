@@ -185,6 +185,14 @@ func main() {
 
 	shutdownSignal, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if stravaService != nil {
+		stopSync, startErr := stravaService.StartSync(shutdownSignal, logger)
+		if startErr != nil {
+			logger.Error("sync workers could not start", "error", startErr)
+			os.Exit(1)
+		}
+		defer stopSync()
+	}
 
 	serverErrors := make(chan error, 1)
 	go func() {

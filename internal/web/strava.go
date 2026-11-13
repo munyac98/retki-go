@@ -5,10 +5,8 @@ import (
 	"errors"
 	"github.com/go-chi/chi/v5"
 	"net/http"
-	"strconv"
 	"strings"
 
-	"github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/strava"
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
@@ -143,117 +141,23 @@ func (h authHandlers) stravaRoutes(w http.ResponseWriter, r *http.Request) {
 		h.renderConnections(w, r, http.StatusServiceUnavailable, "Strava is not configured on this server.", "")
 		return
 	}
-	page := 1
-	if raw := r.URL.Query().Get("page"); raw != "" {
-		parsed, err := strconv.Atoi(raw)
-		if err != nil || parsed < 1 || parsed > 10000 {
-			h.badRequest(w, r, "Invalid page", "Choose a page from the Strava route list.")
-			return
-		}
-		page = parsed
-	}
-	if r.URL.Query().Get("refresh") == "1" {
-		h.strava.ClearRouteCache(user.ID)
-	}
-	result, err := h.strava.Routes(r.Context(), user.ID, page)
-	message := ""
-	status := http.StatusOK
-	if err != nil {
-		h.logError(r, "list Strava routes", err)
-		status = http.StatusBadGateway
-		message = "Strava routes could not be loaded. Try again."
-		if errors.Is(err, strava.ErrNotConnected) || errors.Is(err, strava.ErrReconnect) || errors.Is(err, strava.ErrRoutePermission) {
-			message = err.Error()
-		}
-	}
-	h.render(w, r, status, pages.StravaRoutes(pages.StravaRoutesView{Page: result, Error: message}))
-}
-func (h authHandlers) stravaImport(w http.ResponseWriter, r *http.Request) {
-	user := h.currentUser(r)
-	if user == nil {
-		if strings.Contains(r.Header.Get("Accept"), "application/json") {
-			writeJSONError(w, http.StatusUnauthorized, "Sign in again before importing routes.")
-		} else {
-			http.Redirect(w, r, loginURL(connectionsPath), http.StatusSeeOther)
-		}
-		return
-	}
-	if h.strava == nil {
-		h.stravaImportFailure(w, r, http.StatusServiceUnavailable, "Strava is not configured on this server.")
-		return
-	}
-	id, err := strconv.ParseInt(chi.URLParam(r, "stravaID"), 10, 64)
-	if err != nil || id <= 0 {
-		h.badRequest(w, r, "Invalid route", "Choose a route from the Strava route list.")
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8192)
-	if err = r.ParseForm(); err != nil {
-		h.badRequest(w, r, "Invalid import", "Reload the Strava route list and try again.")
-		return
-	}
-	info, err := h.strava.ImportInfo(r.Context(), user.ID, id)
-	if err != nil {
-		status := http.StatusBadGateway
-		if errors.Is(err, strava.ErrNotConnected) || errors.Is(err, strava.ErrRoutePermission) || errors.Is(err, strava.ErrReconnect) {
-			status = http.StatusUnauthorized
-		}
-		h.stravaImportFailure(w, r, status, "The Strava connection could not be checked. Try reconnecting.")
-		return
-	}
-	if info.RouteID != "" {
-		h.stravaImportResult(w, r, info.RouteID, info.Deleted, true)
-		return
-	}
-	remote, data, err := h.strava.RouteGPX(r.Context(), user.ID, id)
-	if err != nil {
-		h.logError(r, "download Strava route", err)
-		status := http.StatusBadGateway
-		message := "The Strava route could not be downloaded. Try again."
-		var apiError *strava.APIError
-		if errors.As(err, &apiError) && apiError.Status == http.StatusTooManyRequests {
-			status = http.StatusTooManyRequests
-			message = "Strava's request limit was reached. Wait before retrying the remaining routes."
-		}
-		if errors.Is(err, strava.ErrReconnect) {
-			status = http.StatusUnauthorized
-			message = "Reconnect Strava before importing more routes."
-		}
-		h.stravaImportFailure(w, r, status, message)
-		return
-	}
-	imported, reused, err := h.routeService.ImportGPX(r.Context(), user.ID, remote.Name, remote.RideType(), data, info.Key)
-	if errors.Is(err, routes.ErrConflict) {
-		// Another tab may have imported, edited or deleted it during the download.
-		existing, lookupErr := h.strava.ImportInfo(r.Context(), user.ID, id)
-		if lookupErr == nil && existing.RouteID != "" {
-			h.stravaImportResult(w, r, existing.RouteID, existing.Deleted, true)
-			return
-		}
-	}
-	if err != nil {
-		h.logError(r, "import Strava route", err)
-		h.stravaImportFailure(w, r, http.StatusBadGateway, "The Strava route could not be imported. The file must contain one continuous route with at most 10,000 points.")
-		return
-	}
-	h.stravaImportResult(w, r, imported.ID, false, reused)
-}
-func (h authHandlers) stravaImportResult(w http.ResponseWriter, r *http.Request, id string, deleted, existing bool) {
-	if strings.Contains(r.Header.Get("Accept"), "application/json") {
-		editURL := ""
-		if !deleted {
-			editURL = "/routes/" + id
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"routeID": id, "editURL": editURL, "deleted": deleted, "existing": existing})
-		return
-	}
-	h.redirectSuccess(w, r, "/routes", "route-imported")
+	h.render(w, r, http.StatusOK, pages.StravaRoutes())
 }
 
-func (h authHandlers) stravaImportFailure(w http.ResponseWriter, r *http.Request, status int, message string) {
-	if strings.Contains(r.Header.Get("Accept"), "application/json") {
-		writeJSONError(w, status, message)
+// Old single-route links also enqueue durable work; there is no direct-import bypass.
+func (h authHandlers) stravaImport(w http.ResponseWriter, r *http.Request) {
+	user := h.syncUser(w, r)
+	if user == nil {
 		return
 	}
-	h.renderConnections(w, r, status, message, "")
+	job, existing, err := h.strava.StartJob(r.Context(), user.ID, "selected", []string{chi.URLParam(r, "stravaID")})
+	if err != nil {
+		h.syncError(w, r, err)
+		return
+	}
+	if strings.Contains(r.Header.Get("Accept"), "application/json") {
+		writeJSON(w, 202, map[string]any{"job": job, "existing": existing})
+		return
+	}
+	http.Redirect(w, r, "/settings/strava/routes?job="+job.ID, http.StatusSeeOther)
 }

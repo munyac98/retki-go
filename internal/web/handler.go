@@ -129,6 +129,13 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/settings/strava/refresh", h.stravaRefresh)
 		router.Post("/settings/strava/disconnect", h.stravaDisconnect)
 		router.Get("/settings/strava/routes", h.stravaRoutes)
+		router.Get("/api/strava/sync", h.syncState)
+		router.Get("/api/strava/catalogue", h.syncCatalogue)
+		router.Get("/api/strava/events", h.syncEvents)
+		router.Post("/api/strava/jobs", h.syncStart)
+		router.Get("/api/strava/jobs/{jobID}/items", h.syncItems)
+		router.Get("/api/strava/jobs/{jobID}/events", h.syncHistory)
+		router.Post("/api/strava/jobs/{jobID}/{action}", h.syncControl)
 		router.Post("/settings/strava/routes/{stravaID}/import", h.stravaImport)
 		// {routeID} also matches "{uuid}.gpx"; routePage dispatches on the suffix.
 		router.Get("/routes/{routeID}", h.routePage)

@@ -165,6 +165,10 @@ func TestPostgresStravaLinkRefreshAndDisconnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	service.client.budget.application = "test:" + dbtest.Unique(t)
+	t.Cleanup(func() {
+		pool.Exec(ctx, `DELETE FROM provider_rate_limits WHERE application_id=$1`, service.client.budget.application)
+	})
 	service.client.oauthURL = server.URL + "/oauth"
 	service.client.apiURL = server.URL + "/api"
 	state, _, err := service.Begin(ctx, user)

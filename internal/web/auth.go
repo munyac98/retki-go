@@ -232,6 +232,9 @@ func (handlers authHandlers) loadUser(next http.Handler) http.Handler {
 		}
 		ctx := context.WithValue(request.Context(), userContextKey{}, user)
 		ctx = pages.WithViewer(ctx)
+		if handlers.strava != nil {
+			ctx = pages.WithSyncEnabled(ctx)
+		}
 		next.ServeHTTP(response, request.WithContext(ctx))
 	})
 }

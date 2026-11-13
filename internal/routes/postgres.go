@@ -144,12 +144,25 @@ func (store *PostgresStore) CreateImported(ctx context.Context, userID string, r
 		return SavedRoute{}, false, err
 	}
 	defer tx.Rollback(ctx)
+	saved, existing, err := CreateImportedTx(ctx, tx, userID, route)
+	if err != nil {
+		return SavedRoute{}, false, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return SavedRoute{}, false, err
+	}
+	return saved, existing, nil
+}
+
+// CreateImportedTx lets background jobs commit the route and their outcome together.
+// The caller owns the transaction; no network operations belong inside it.
+func CreateImportedTx(ctx context.Context, tx pgx.Tx, userID string, route SavedRoute) (SavedRoute, bool, error) {
 	// Serialize source imports for this owner, including simultaneous sync tabs.
-	if _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", "strava-import:"+userID); err != nil {
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", "strava-import:"+userID); err != nil {
 		return SavedRoute{}, false, err
 	}
 	var id string
-	err = tx.QueryRow(ctx, `SELECT id::text FROM routes
+	err := tx.QueryRow(ctx, `SELECT id::text FROM routes
   WHERE owner_id=$1 AND deleted_at IS NULL AND (creation_key=$2::uuid OR
    (name=$3 AND ride_type=$4 AND geometry=$5::jsonb AND substring(creation_key::text,15,1)='4'))
   ORDER BY (creation_key=$2::uuid) DESC, created_at, id LIMIT 1 FOR UPDATE`, userID, route.CreationKey, route.Name, route.RideType, route.Geometry).Scan(&id)
@@ -161,9 +174,6 @@ func (store *PostgresStore) CreateImported(ctx context.Context, userID string, r
 		saved, err = createRoute(ctx, tx, userID, route)
 	}
 	if err != nil {
-		return SavedRoute{}, false, err
-	}
-	if err = tx.Commit(ctx); err != nil {
 		return SavedRoute{}, false, err
 	}
 	return saved, existing, nil

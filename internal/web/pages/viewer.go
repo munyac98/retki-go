@@ -24,3 +24,10 @@ func feedbackMessage(ctx context.Context) string {
 	message, _ := ctx.Value(feedbackKey{}).(string)
 	return message
 }
+
+type syncKey struct{}
+
+func WithSyncEnabled(ctx context.Context) context.Context {
+	return context.WithValue(ctx, syncKey{}, true)
+}
+func syncEnabled(ctx context.Context) bool { enabled, _ := ctx.Value(syncKey{}).(bool); return enabled }

@@ -12,9 +12,18 @@ import (
 // ImportGPX preserves the supplied geometry; it never silently snaps to new roads.
 // The boolean reports whether an existing route was reused.
 func (s *Service) ImportGPX(ctx context.Context, userID, name, rideType string, data []byte, creationKey string) (SavedRoute, bool, error) {
-	points, err := importPoints(data)
+	route, err := PrepareImport(name, rideType, data, creationKey)
 	if err != nil {
 		return SavedRoute{}, false, err
+	}
+	return s.store.CreateImported(ctx, userID, route)
+}
+
+// PrepareImport validates and constructs a route before opening a save transaction.
+func PrepareImport(name, rideType string, data []byte, creationKey string) (SavedRoute, error) {
+	points, err := importPoints(data)
+	if err != nil {
+		return SavedRoute{}, err
 	}
 	name = strings.TrimSpace(name)
 	if len(name) > 100 {
@@ -27,14 +36,14 @@ func (s *Service) ImportGPX(ctx context.Context, userID, name, rideType string, 
 	}
 	waypoints = append(waypoints, points[len(points)-1])
 	if creationKey != "" && !creationKeyPattern.MatchString(creationKey) {
-		return SavedRoute{}, false, ErrInvalidInput
+		return SavedRoute{}, ErrInvalidInput
 	}
 	route, err := drawnRoute(name, rideType, points, waypoints, nil, nil)
 	if err != nil {
-		return SavedRoute{}, false, err
+		return SavedRoute{}, err
 	}
 	route.CreationKey = creationKey
-	return s.store.CreateImported(ctx, userID, route)
+	return route, nil
 }
 func importPoints(data []byte) ([]Point, error) {
 	if len(data) > 8<<20 {

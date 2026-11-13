@@ -13,6 +13,9 @@ import (
 	"strings"
 )
 
+var ErrRouteUnavailable = errors.New("only your own cycling routes can be imported")
+var ErrRouteTooLarge = errors.New("this Strava route exceeds the 8 MiB import limit")
+
 var ErrRoutePermission = errors.New("reconnect Strava and allow access to private routes to import routes")
 
 const RoutePageSize = 20
@@ -51,6 +54,9 @@ type RoutePage struct {
 }
 
 func (s *Service) Routes(ctx context.Context, userID string, page int) (RoutePage, error) {
+	return s.listRoutes(ctx, userID, page, true)
+}
+func (s *Service) listRoutes(ctx context.Context, userID string, page int, useCache bool) (RoutePage, error) {
 	if page < 1 || page > 10000 {
 		return RoutePage{}, errors.New("invalid Strava route page")
 	}
@@ -62,7 +68,7 @@ func (s *Service) Routes(ctx context.Context, userID string, page int) (RoutePag
 		return RoutePage{}, err
 	}
 	key := routeCacheKey{userID: userID, athleteID: athleteID, page: page}
-	if cached, ok := s.cachedRoutes(key); ok {
+	if cached, ok := s.cachedRoutes(key); useCache && ok {
 		return cached, nil
 	}
 	var routes []Route
@@ -85,8 +91,10 @@ func (s *Service) Routes(ctx context.Context, userID string, page int) (RoutePag
 			result.Routes = append(result.Routes, route)
 		}
 	}
-	if err = s.cacheRoutes(ctx, key, result); err != nil {
-		return RoutePage{}, err
+	if useCache {
+		if err = s.cacheRoutes(ctx, key, result); err != nil {
+			return RoutePage{}, err
+		}
 	}
 	return result, nil
 }
@@ -111,11 +119,7 @@ func (s *Service) RouteGPX(ctx context.Context, userID string, id int64) (Route,
 		return route, nil, err
 	}
 	if !route.Valid() || route.ID != id || route.Athlete.ID != athleteID || route.RideType() == "" {
-		var apiError *APIError
-		if errors.Is(err, ErrReconnect) || errors.As(err, &apiError) && (apiError.Status == 404 || apiError.Status == 410) {
-			s.ClearRouteCache(userID)
-		}
-		return route, nil, errors.New("only your own cycling routes can be imported")
+		return route, nil, ErrRouteUnavailable
 	}
 	response, err := s.client.do(ctx, http.MethodGet, endpoint+"/export_gpx", nil, false, credentials.Access, false)
 	if err != nil {
@@ -129,18 +133,10 @@ func (s *Service) RouteGPX(ctx context.Context, userID string, id int64) (Route,
 	const limit = 8 << 20
 	body, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	if err != nil {
-		var apiError *APIError
-		if errors.Is(err, ErrReconnect) || errors.As(err, &apiError) && (apiError.Status == 404 || apiError.Status == 410) {
-			s.ClearRouteCache(userID)
-		}
-		return route, nil, errors.New("Strava route download was interrupted; try again")
+		return route, nil, &TransportError{cause: err}
 	}
 	if len(body) > limit {
-		var apiError *APIError
-		if errors.Is(err, ErrReconnect) || errors.As(err, &apiError) && (apiError.Status == 404 || apiError.Status == 410) {
-			s.ClearRouteCache(userID)
-		}
-		return route, nil, errors.New("this Strava route exceeds the 8 MiB import limit")
+		return route, nil, ErrRouteTooLarge
 	}
 	return route, body, nil
 }

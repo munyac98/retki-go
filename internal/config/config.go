@@ -11,7 +11,14 @@ import (
 )
 
 type Config struct {
-	Features features.Flags `envPrefix:"FEATURE_"`
+	Features                 features.Flags `envPrefix:"FEATURE_"`
+	StravaSyncWorkers        int            `env:"STRAVA_SYNC_WORKERS" envDefault:"2"`
+	StravaSyncAttempts       int            `env:"STRAVA_SYNC_MAX_ATTEMPTS" envDefault:"5"`
+	StravaInteractiveReserve int            `env:"STRAVA_INTERACTIVE_RESERVE" envDefault:"5"`
+	StravaOverallShort       int            `env:"STRAVA_OVERALL_SHORT_LIMIT" envDefault:"200"`
+	StravaOverallDay         int            `env:"STRAVA_OVERALL_DAILY_LIMIT" envDefault:"2000"`
+	StravaReadShort          int            `env:"STRAVA_READ_SHORT_LIMIT" envDefault:"100"`
+	StravaReadDay            int            `env:"STRAVA_READ_DAILY_LIMIT" envDefault:"1000"`
 
 	StravaClientID           string        `env:"STRAVA_CLIENT_ID"`
 	StravaClientSecret       string        `env:"STRAVA_CLIENT_SECRET"`
@@ -60,6 +67,19 @@ func Load() (Config, error) {
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)
+	}
+
+	if cfg.StravaSyncWorkers < 1 || cfg.StravaSyncWorkers > 8 {
+		return Config{}, fmt.Errorf("STRAVA_SYNC_WORKERS must be between 1 and 8")
+	}
+	if cfg.StravaSyncAttempts < 1 || cfg.StravaSyncAttempts > 10 {
+		return Config{}, fmt.Errorf("STRAVA_SYNC_MAX_ATTEMPTS must be between 1 and 10")
+	}
+	if cfg.StravaInteractiveReserve < 0 {
+		return Config{}, fmt.Errorf("STRAVA_INTERACTIVE_RESERVE must not be negative")
+	}
+	if cfg.StravaOverallShort < 1 || cfg.StravaOverallDay < 1 || cfg.StravaReadShort < 1 || cfg.StravaReadDay < 1 {
+		return Config{}, fmt.Errorf("Strava bootstrap quota limits must be positive")
 	}
 
 	if err := cfg.Strava().Validate(); err != nil {
@@ -121,5 +141,17 @@ func Load() (Config, error) {
 }
 
 func (c Config) Strava() strava.Config {
-	return strava.Config{ClientID: c.StravaClientID, ClientSecret: c.StravaClientSecret, RedirectURL: c.StravaRedirectURL, EncryptionKey: c.StravaEncryptionKey}
+	return strava.Config{
+		ClientID:           c.StravaClientID,
+		ClientSecret:       c.StravaClientSecret,
+		RedirectURL:        c.StravaRedirectURL,
+		EncryptionKey:      c.StravaEncryptionKey,
+		Workers:            c.StravaSyncWorkers,
+		MaxAttempts:        c.StravaSyncAttempts,
+		InteractiveReserve: c.StravaInteractiveReserve,
+		OverallShort:       c.StravaOverallShort,
+		OverallDay:         c.StravaOverallDay,
+		ReadShort:          c.StravaReadShort,
+		ReadDay:            c.StravaReadDay,
+	}
 }

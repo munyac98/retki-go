@@ -30,6 +30,8 @@ type Service struct {
 	pool       *pgxpool.Pool
 	client     *Client
 	cipher     cipher.AEAD
+	hub        *syncHub
+	syncDone   <-chan struct{}
 }
 
 func NewService(pool *pgxpool.Pool, config Config) (*Service, error) {
@@ -40,7 +42,13 @@ func NewService(pool *pgxpool.Pool, config Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{pool: pool, client: NewClient(config), cipher: aead}, nil
+	client := NewClient(config)
+	client.budget = &budget{
+		pool: pool, application: "strava:" + config.ClientID,
+		defaults: [4]int{positive(config.OverallShort, 200), positive(config.OverallDay, 2000), positive(config.ReadShort, 100), positive(config.ReadDay, 1000)},
+		reserve:  max(0, config.InteractiveReserve), now: time.Now,
+	}
+	return &Service{pool: pool, client: client, cipher: aead, hub: newSyncHub()}, nil
 }
 
 // A transaction-scoped lock also serializes refresh, reconnect and disconnect
@@ -103,12 +111,18 @@ func (s *Service) Complete(ctx context.Context, userID, state, code string) erro
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO strava_connections(user_id,athlete_id,encrypted_tokens,subscriber,granted_scope) VALUES($1,$2,$3,$4,'read_all') ON CONFLICT(user_id) DO UPDATE SET athlete_id=EXCLUDED.athlete_id,encrypted_tokens=EXCLUDED.encrypted_tokens,subscriber=EXCLUDED.subscriber,granted_scope=EXCLUDED.granted_scope,checked_at=now()`, userID, result.Athlete.ID, encrypt(s.cipher, userID, payload), result.Athlete.Subscriber)
+	_, err = tx.Exec(ctx, `INSERT INTO strava_connections(user_id,athlete_id,encrypted_tokens,subscriber,granted_scope) VALUES($1,$2,$3,$4,'read_all') ON CONFLICT(user_id) DO UPDATE SET athlete_id=EXCLUDED.athlete_id,encrypted_tokens=EXCLUDED.encrypted_tokens,subscriber=EXCLUDED.subscriber,granted_scope=EXCLUDED.granted_scope,checked_at=now(),generation=gen_random_uuid()`, userID, result.Athlete.ID, encrypt(s.cipher, userID, payload), result.Athlete.Subscriber)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return errors.New("that Strava account is already connected to another user")
 	}
 	if err != nil {
+		return err
+	}
+	if err = s.pauseSync(ctx, tx, userID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM strava_catalogue WHERE owner_id=$1`, userID); err != nil {
 		return err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -216,6 +230,12 @@ func (s *Service) Disconnect(ctx context.Context, userID string) error {
 			return err
 		}
 	}
+	if _, err = tx.Exec(ctx, `DELETE FROM strava_catalogue WHERE owner_id=$1`, userID); err != nil {
+		return err
+	}
+	if err = s.pauseSync(ctx, tx, userID); err != nil {
+		return err
+	}
 	if _, err = tx.Exec(ctx, `DELETE FROM strava_connections WHERE user_id=$1`, userID); err != nil {
 		return err
 	}
@@ -227,4 +247,41 @@ func (s *Service) Disconnect(ctx context.Context, userID string) error {
 	}
 	s.ClearRouteCache(userID)
 	return nil
+}
+
+func positive(n, fallback int) int {
+	if n > 0 {
+		return n
+	}
+	return fallback
+}
+
+func (s *Service) SyncDone() <-chan struct{} { return s.syncDone }
+
+// Connection changes and attempt invalidation commit together under the user lock.
+func (s *Service) pauseSync(ctx context.Context, tx pgx.Tx, owner string) error {
+	rows, err := tx.Query(ctx, `UPDATE sync_jobs SET state='reconnect',error_code='reconnect_required',error_message='Reconnect the same Strava account to resume.',lease_token=NULL,lease_until=NULL WHERE owner_id=$1 AND finished_at IS NULL RETURNING id::text`, owner)
+	if err != nil {
+		return err
+	}
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err = emitSync(ctx, tx, id, "connection_changed"); err != nil {
+			return err
+		}
+	}
+	_, err = tx.Exec(ctx, `UPDATE sync_worker_slots SET job_id=NULL,lease_token=NULL,lease_until=NULL WHERE job_id=ANY($1::uuid[])`, ids)
+	return err
 }

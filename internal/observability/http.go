@@ -22,7 +22,8 @@ func HTTPOutcomes(logger *slog.Logger, slowAfter time.Duration) func(http.Handle
 			started := time.Now()
 			next.ServeHTTP(wrapped, request)
 			duration := time.Since(started)
-			if wrapped.Status() < http.StatusInternalServerError && duration < slowAfter {
+			streaming := response.Header().Get("Content-Type") == "text/event-stream"
+			if wrapped.Status() < http.StatusInternalServerError && (streaming || duration < slowAfter) {
 				return
 			}
 

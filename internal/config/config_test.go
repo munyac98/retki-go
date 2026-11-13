@@ -130,3 +130,18 @@ func TestFeatureFlags(t *testing.T) {
 		})
 	}
 }
+
+func TestSyncConfigurationBounds(t *testing.T) {
+	for _, test := range []struct{ key, value string }{
+		{"STRAVA_SYNC_WORKERS", "0"}, {"STRAVA_SYNC_WORKERS", "9"},
+		{"STRAVA_SYNC_MAX_ATTEMPTS", "0"}, {"STRAVA_SYNC_MAX_ATTEMPTS", "11"},
+		{"STRAVA_READ_SHORT_LIMIT", "0"}, {"STRAVA_INTERACTIVE_RESERVE", "-1"},
+	} {
+		t.Run(test.key+test.value, func(t *testing.T) {
+			t.Setenv(test.key, test.value)
+			if _, err := Load(); err == nil {
+				t.Fatal("invalid sync configuration accepted")
+			}
+		})
+	}
+}
