@@ -4,7 +4,6 @@ import (
 	"crypto/subtle"
 	"errors"
 	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 	"net/http"
 	"strconv"
 	"strings"
@@ -152,6 +151,9 @@ func (h authHandlers) stravaRoutes(w http.ResponseWriter, r *http.Request) {
 		}
 		page = parsed
 	}
+	if r.URL.Query().Get("refresh") == "1" {
+		h.strava.ClearRouteCache(user.ID)
+	}
 	result, err := h.strava.Routes(r.Context(), user.ID, page)
 	message := ""
 	status := http.StatusOK
@@ -168,11 +170,15 @@ func (h authHandlers) stravaRoutes(w http.ResponseWriter, r *http.Request) {
 func (h authHandlers) stravaImport(w http.ResponseWriter, r *http.Request) {
 	user := h.currentUser(r)
 	if user == nil {
-		http.Redirect(w, r, loginURL(connectionsPath), http.StatusSeeOther)
+		if strings.Contains(r.Header.Get("Accept"), "application/json") {
+			writeJSONError(w, http.StatusUnauthorized, "Sign in again before importing routes.")
+		} else {
+			http.Redirect(w, r, loginURL(connectionsPath), http.StatusSeeOther)
+		}
 		return
 	}
 	if h.strava == nil {
-		h.renderConnections(w, r, http.StatusServiceUnavailable, "Strava is not configured on this server.", "")
+		h.stravaImportFailure(w, r, http.StatusServiceUnavailable, "Strava is not configured on this server.")
 		return
 	}
 	id, err := strconv.ParseInt(chi.URLParam(r, "stravaID"), 10, 64)
@@ -185,22 +191,60 @@ func (h authHandlers) stravaImport(w http.ResponseWriter, r *http.Request) {
 		h.badRequest(w, r, "Invalid import", "Reload the Strava route list and try again.")
 		return
 	}
-	key, err := uuid.Parse(r.PostForm.Get("creationKey"))
-	if err != nil || key.Version() != 4 {
-		h.badRequest(w, r, "Invalid import", "Reload the Strava route list and try again.")
+	info, err := h.strava.ImportInfo(r.Context(), user.ID, id)
+	if err != nil {
+		status := http.StatusBadGateway
+		if errors.Is(err, strava.ErrNotConnected) || errors.Is(err, strava.ErrRoutePermission) || errors.Is(err, strava.ErrReconnect) {
+			status = http.StatusUnauthorized
+		}
+		h.stravaImportFailure(w, r, status, "The Strava connection could not be checked. Try reconnecting.")
+		return
+	}
+	if info.RouteID != "" {
+		h.stravaImportResult(w, r, info.RouteID, info.Deleted, true)
 		return
 	}
 	remote, data, err := h.strava.RouteGPX(r.Context(), user.ID, id)
 	if err != nil {
 		h.logError(r, "download Strava route", err)
-		h.renderConnections(w, r, http.StatusBadGateway, "The Strava route could not be downloaded. Reconnect if access has expired, then try again.", "")
+		status := http.StatusBadGateway
+		message := "The Strava route could not be downloaded. Try again."
+		var apiError *strava.APIError
+		if errors.As(err, &apiError) && apiError.Status == http.StatusTooManyRequests {
+			status = http.StatusTooManyRequests
+			message = "Strava's request limit was reached. Wait before retrying the remaining routes."
+		}
+		if errors.Is(err, strava.ErrReconnect) {
+			status = http.StatusUnauthorized
+			message = "Reconnect Strava before importing more routes."
+		}
+		h.stravaImportFailure(w, r, status, message)
 		return
 	}
-	imported, err := h.routeService.ImportGPX(r.Context(), user.ID, remote.Name, remote.RideType(), data, key.String())
+	imported, err := h.routeService.ImportGPX(r.Context(), user.ID, remote.Name, remote.RideType(), data, info.Key)
 	if err != nil {
 		h.logError(r, "import Strava route", err)
-		h.renderConnections(w, r, http.StatusBadGateway, "The Strava route could not be imported. The file must contain one continuous route with at most 10,000 points.", "")
+		h.stravaImportFailure(w, r, http.StatusBadGateway, "The Strava route could not be imported. The file must contain one continuous route with at most 10,000 points.")
 		return
 	}
-	http.Redirect(w, r, "/routes/"+imported.ID, http.StatusSeeOther)
+	h.stravaImportResult(w, r, imported.ID, false, false)
+}
+func (h authHandlers) stravaImportResult(w http.ResponseWriter, r *http.Request, id string, deleted, existing bool) {
+	if strings.Contains(r.Header.Get("Accept"), "application/json") {
+		editURL := ""
+		if !deleted {
+			editURL = "/routes/" + id
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"routeID": id, "editURL": editURL, "deleted": deleted, "existing": existing})
+		return
+	}
+	h.redirectSuccess(w, r, "/routes", "route-imported")
+}
+
+func (h authHandlers) stravaImportFailure(w http.ResponseWriter, r *http.Request, status int, message string) {
+	if strings.Contains(r.Header.Get("Accept"), "application/json") {
+		writeJSONError(w, status, message)
+		return
+	}
+	h.renderConnections(w, r, status, message, "")
 }

@@ -15,6 +15,15 @@ import (
 
 var ErrReconnect = errors.New("Strava access has expired or been revoked; connect your account again")
 
+type APIError struct{ Status int }
+
+func (e *APIError) Error() string {
+	if e.Status == http.StatusTooManyRequests {
+		return "Strava is rate limiting requests; try again later"
+	}
+	return fmt.Sprintf("Strava request failed (HTTP %d)", e.Status)
+}
+
 type Config struct{ ClientID, ClientSecret, RedirectURL, EncryptionKey string }
 
 func (c Config) Enabled() bool {
@@ -131,9 +140,9 @@ func (c *Client) do(ctx context.Context, method, endpoint string, body io.Reader
 		case http.StatusUnauthorized:
 			return nil, ErrReconnect
 		case http.StatusTooManyRequests:
-			return nil, errors.New("Strava is rate limiting requests; try again later")
+			return nil, &APIError{Status: response.StatusCode}
 		}
-		return nil, fmt.Errorf("Strava request failed (HTTP %d)", response.StatusCode)
+		return nil, &APIError{Status: response.StatusCode}
 	}
 	return response, nil
 }

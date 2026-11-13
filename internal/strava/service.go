@@ -26,9 +26,10 @@ type Status struct {
 	CanReadRoutes bool
 }
 type Service struct {
-	pool   *pgxpool.Pool
-	client *Client
-	cipher cipher.AEAD
+	routeCache routeCache
+	pool       *pgxpool.Pool
+	client     *Client
+	cipher     cipher.AEAD
 }
 
 func NewService(pool *pgxpool.Pool, config Config) (*Service, error) {
@@ -110,7 +111,11 @@ func (s *Service) Complete(ctx context.Context, userID, state, code string) erro
 	if err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	s.ClearRouteCache(userID)
+	return nil
 }
 func (s *Service) Status(ctx context.Context, userID string) (Status, error) {
 	var status Status
@@ -217,5 +222,9 @@ func (s *Service) Disconnect(ctx context.Context, userID string) error {
 	if _, err = tx.Exec(ctx, `DELETE FROM strava_oauth_states WHERE user_id=$1`, userID); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	s.ClearRouteCache(userID)
+	return nil
 }

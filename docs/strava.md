@@ -95,9 +95,20 @@ Run `make migrate`, restart with `make run`, sign in to Retki, and open
 private routes. If connected before route imports were added, click Reconnect to
 grant the additional permission. Choose **Import routes from Strava**, then
 **Import copy** on a cycling route. The imported private copy opens in the builder.
-Edit it and create variants as usual. This is a one-way copy; it does not update
-Strava or repeatedly synchronize changes. Re-importing intentionally creates
-another copy, while a retry/double-submission of the same form is idempotent.
+Imports remain on the selection page instead of forcing navigation into the editor.
+Use **Import selected** for checked routes or **Import all routes** to include every
+page. **Load more routes** appends pages while preserving selections. Requests run
+sequentially, show progress and per-route results, and stop on authentication or
+rate-limit errors. **Stop after current** completes the in-flight request and leaves
+remaining routes untouched. Leaving the page stops further requests; an in-flight
+save may have completed, so retrying checks its stable source identity first.
+
+New imports use a stable, user/account/Strava-route-specific creation key. Later
+runs skip the existing Retki copy, including edited copies and copies the user
+has deleted, rather than overwriting variants or recreating deleted routes.
+Imports from before source tracking cannot be automatically associated and may
+appear as new once. This is an import of missing copies, not two-way sync or
+an automatic overwrite of changes made in Retki.
 
 Import requires a continuous GPX track/route with 2–10,000 points and a file no
 larger than 8 MiB. Invalid, disconnected or oversized geometry is rejected rather
@@ -108,3 +119,26 @@ private to the importing user until explicitly published.
 Strava may initially limit a new developer app to its owner's athlete account.
 Test with the same Strava account that registered the app; additional users need
 the app's athlete capacity expanded in Strava's developer settings.
+
+## Route-list caching and retention
+
+The route browser caches list pages in server memory for five minutes, separately
+for each user/Strava account/page. It is bounded to 256 pages and physically evicts
+entries using expiration timers. Responses are cloned so callers cannot mutate the
+shared cached copy. **Refresh from Strava** explicitly clears the user's cache.
+Reconnect and disconnect clear it; known missing routes or rejected credentials
+invalidate it. An in-flight list request cannot repopulate cache after disconnect.
+This cache contains route-list metadata, not tokens or GPX files.
+
+Strava's API Policy §6.2 permits a transient cache of no more than seven days and
+requires removal of data known to be unavailable. §§5.5, 5.7 and 6.2 also restrict
+indefinite storage of API-derived data. The short-lived browser cache and explicit
+saved Retki copies are distinct storage paths, but that architectural distinction
+is not an automatic exemption from those terms. Permanent retention of imported
+API data, derivative edits and publication need clarification/approval from Strava
+before production release. Current imported copies remain ordinary private Retki
+routes; disconnect currently removes credentials/cache, not those copies. Do not
+represent that retention model as approved. Users' personal export rights and
+other companies' integrations do not establish Retki's API permissions.
+
+Source: <https://www.strava.com/legal/api_policy> (sections 5.5, 5.7, 6.2, 6.6 and 7.4).

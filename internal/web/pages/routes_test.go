@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	routelib "github.com/munyac98/retki-go/internal/routes"
+	"github.com/munyac98/retki-go/internal/strava"
 )
 
 func TestVariantRowsCompareOptionsAndBadgeOnlyStrictWinners(t *testing.T) {
@@ -84,6 +85,19 @@ func TestPublicRouteIsFocusedOnTheMapWithoutPrintOrSiteChrome(t *testing.T) {
 	for _, required := range []string{`id="public-route-map"`, `data-public-route-name`, `data-public-route-summary`, `data-public-gpx`, `data-share`, `og:title`} {
 		if !strings.Contains(body.String(), required) {
 			t.Errorf("public route missing %s", required)
+		}
+	}
+}
+
+func TestStravaImportOffersSelectionAndProgress(t *testing.T) {
+	var body bytes.Buffer
+	err := StravaRoutes(StravaRoutesView{Page: strava.RoutePage{Page: 1, HasNext: true, Routes: []strava.Route{{ID: 9007199254740993, Name: "Loop", Type: 1}}}}).Render(context.Background(), &body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, required := range []string{"data-import-selected", "data-import-all", "data-select-route", "data-batch-progress", "data-import-status", "data-strava-next", "9007199254740993"} {
+		if !strings.Contains(body.String(), required) {
+			t.Errorf("import page missing %s", required)
 		}
 	}
 }

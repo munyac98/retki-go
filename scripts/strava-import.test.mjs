@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {runImportQueue} from '../internal/web/assets/strava-import.js';
+let active = 0, maximum = 0;
+const progress = [];
+const results = await runImportQueue([1,2,3], async id => {
+ active++; maximum = Math.max(maximum,active);
+ await Promise.resolve(); active--;
+ if (id===2) throw new Error('One route failed');
+ return {existing:id===3};
+}, (items,total) => progress.push([items.length,total]), () => false);
+assert.equal(maximum,1,'Imports must be sequential');
+assert.deepEqual(results.map(result => result.ok),[true,false,true]);
+assert.equal(results[2].existing,true);
+assert.deepEqual(progress,[[1,3],[2,3],[3,3]]);
+let stop = false;
+const stopped = await runImportQueue([1,2], async () => {stop=true;return {};}, () => {}, () => stop);
+assert.equal(stopped.length,1,'Stop must finish the current import without starting another');
+const limited = await runImportQueue([1,2],async () => {const error=new Error('Rate limit');error.halt=true;throw error;},()=>{},()=>false);
+assert.equal(limited.length,1,'A rate limit must stop remaining requests');
+console.log('PASS: sequential Strava imports, partial failures, existing-route skips, stopping, and rate-limit handling.');

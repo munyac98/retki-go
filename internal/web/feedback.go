@@ -11,6 +11,7 @@ import (
 const feedbackCookie = "retki_feedback"
 
 var feedbackMessages = map[string]string{
+	"route-imported":    "Route imported from Strava.",
 	"route-deleted":     "Route deleted.",
 	"route-published":   "Sharing on. Anyone with the link can view this route.",
 	"route-unpublished": "Sharing stopped. The old link no longer works; sharing again brings it back.",
