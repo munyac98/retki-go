@@ -1,5 +1,6 @@
-import {RouteEditor,type RouteDocument} from '@the-mapper/engine';
-import {circuitLaps,circuitSections} from './circuit';
+import {RouteEditor,routeAnchorOffset,type RouteDocument} from '@the-mapper/engine';
+import {circuitLaps,circuitSections,type CircuitSection} from './circuit';
+import {repairCircuits,restorableCircuits} from './circuit-repair';
 import {documentFromSavedRoute,type SavedRoute} from './route-document';
 import {encodeRoutePayload} from './route-payload';
 import {createRouteProviders} from './route-providers';
@@ -40,6 +41,29 @@ editor.subscribe((doc,change)=>{
  if(!doc.extensions?.['retki.routing'] || added)editor.execute({type:'route.extension.set',pluginId:'retki.routing',value:{...(doc.extensions?.['retki.routing'] || {primary:rideType}),[doc.activeVariantId || 'primary']:currentRideType(doc)}},{history:'ignore'});
 });
 
+
+// Circuits follow route edits: broken ends re-attach to the same places, loops
+// that no longer exist are removed (and restored if the edit is undone), so a
+// circuit never silently blocks saving.
+type CircuitNotice=Readonly<{removed:readonly string[]}>;
+const circuitNoticeListeners=new Set<(notice:CircuitNotice)=>void>();
+export const onCircuitNotice=(listener:(notice:CircuitNotice)=>void)=>{circuitNoticeListeners.add(listener);return ()=>{circuitNoticeListeners.delete(listener);};};
+let circuitBase=editor.document,repairingCircuits=false,removedCircuits:CircuitSection[]=[];
+editor.subscribe(doc=>{
+ if(repairingCircuits)return;
+ const previous=circuitBase;circuitBase=doc;
+ if(previous.segments===doc.segments&&!removedCircuits.length)return;
+ const sameVariant=(previous.activeVariantId??'')===(doc.activeVariantId??'');
+ const repair=sameVariant?repairCircuits(previous,doc):{sections:circuitSections(doc),removed:[],changed:false};
+ const restored=restorableCircuits(doc,removedCircuits);
+ if(!repair.changed&&!restored.length)return;
+ removedCircuits=[...removedCircuits.filter(section=>!restored.includes(section)),...repair.removed].slice(-20);
+ const sections=[...repair.sections,...restored].sort((a,b)=>(routeAnchorOffset(doc,a.start)??0)-(routeAnchorOffset(doc,b.start)??0));
+ repairingCircuits=true;
+ try{editor.execute({type:'route.extension.set',pluginId:'retki.circuitSections',value:{...(doc.extensions?.['retki.circuitSections']||{}),[doc.activeVariantId||'primary']:sections}},{history:'ignore'});}
+ finally{repairingCircuits=false;circuitBase=editor.document;}
+ if(repair.removed.length)circuitNoticeListeners.forEach(listener=>listener({removed:repair.removed.map((section,index)=>section.name||`Circuit ${index+1}`)}));
+});
 
 export const session=new RouteSession({editor,api:routesAPI,initial,encode:document=>encodeRoutePayload(document,currentRideType)});
 export const draftStore=session.draftStore;

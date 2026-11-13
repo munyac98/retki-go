@@ -423,3 +423,5 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 @media (max-width:760px), (max-height:500px) and (pointer:coarse) {
  .retki-map-tools__stats--routing { position: fixed; z-index: 8; top: calc(58px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; height: 32px; padding: 0 12px; border: 1px solid #dddcd5; border-radius: 999px; background: #fff; box-shadow: 0 4px 12px #0002; }
 }
+.retki-save-notice .retki-notice-action { flex: none; width: auto; padding: 6px 12px; border: 1px solid #d9b77a; background: #fff; color: #6b4300; font-size: 13px; font-weight: 600; }
+.retki-save-notice .retki-notice-action:hover { background: #fff7e8; }

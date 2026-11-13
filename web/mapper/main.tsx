@@ -25,7 +25,7 @@ import {ElevationInspector} from './ElevationInspector';
 import {elevationRangeCoordinates} from './elevation-range';
 import {RouteBuilder} from './upstream/editor/RouteBuilder';
 import {createRouteRenderer} from './route-renderer';
-import {editor,root,session,flattened,saveDocument,publishRoute,signedIn,routesURL,signInURL,signInToSave,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
+import {editor,onCircuitNotice,root,session,flattened,saveDocument,publishRoute,signedIn,routesURL,signInURL,signInToSave,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
 import './upstream/styles.css';
 import './retki.css';
 import {RidePlan} from './RidePlan';
@@ -105,6 +105,12 @@ function App(){
  useEffect(()=>{const listener=()=>setElevation(elevationState);elevationListeners.add(listener);listener();return()=>{elevationListeners.delete(listener);};},[]);
  const [message,setMessage]=useState('');const [saving,setSaving]=useState(false);const [type,changeType]=useState(currentRideType());
  const [saveFeedback,setSaveFeedback]=useState<{kind:'saving'|'success'|'warning'|'error';title:string;detail:string}|null>(null);
+ const [circuitNotice,setCircuitNotice]=useState('');
+ useEffect(()=>onCircuitNotice(({removed})=>{
+  setSaveNoticeOpen(false);
+  setCircuitNotice(removed.length===1?`“${removed[0]}” was removed because its loop is no longer on the route.`:`${removed.length} circuits were removed because their loops are no longer on the route.`);
+ }),[]);
+ useEffect(()=>{if(!circuitNotice)return;const timer=window.setTimeout(()=>setCircuitNotice(''),10_000);return ()=>window.clearTimeout(timer);},[circuitNotice]);
  const [saveNoticeOpen,setSaveNoticeOpen]=useState(false);
  const savedSnapshot=useRef(editor.document);
  useEffect(()=>{
@@ -220,6 +226,11 @@ function App(){
  const panelActions=!signedIn?<><a className="retki-save" href={signInURL()} onClick={e=>{e.preventDefault();void signInToSave();}}>Sign in to save</a>{message?<p className="retki-save-status" role="status">{message}</p>:<p className="retki-save-status">Sign in to save and share. Drawing and GPX export work without an account.</p>}</>:<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}{publishControls}</>;
  const mapTools=<><label>Map<span className="map-theme-select"><select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
+  {circuitNotice&&<div className="retki-save-notice retki-save-result--warning" role="status" aria-atomic="true">
+   <div><strong>Circuit removed</strong><p>{circuitNotice}</p></div>
+   <button type="button" className="retki-notice-action" onClick={()=>{editor.undo();setCircuitNotice('');}}>Undo</button>
+   <button type="button" aria-label="Dismiss" onClick={()=>setCircuitNotice('')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>}
   {saveFeedback&&saveNoticeOpen&&<div className={`retki-save-notice retki-save-result--${saveFeedback.kind}`} role={saveFeedback.kind==='error'?'alert':'status'} aria-atomic="true">
    {saveIcon}<div><strong>{saveFeedback.title}</strong><p>{saveFeedback.detail}</p></div>
    {saveFeedback.kind!=='saving'&&<button type="button" aria-label="Dismiss save notification" onClick={()=>setSaveNoticeOpen(false)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>}
