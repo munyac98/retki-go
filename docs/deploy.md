@@ -30,6 +30,7 @@ Never put actual credentials in the app specification or Git.
 | Variable | Value |
 | --- | --- |
 | `APP_ENV` | `production` |
+| `PUBLIC_BASE_URL` | `https://retki.ca` (HTTPS origin for canonical links and sitemap) |
 | `HTTP_ADDR` | `:3001` |
 | `SECURE_COOKIES` | `true` |
 | `DEV_AUTH_BYPASS` | `false` |
@@ -99,3 +100,15 @@ Rolling back the app does not reverse database migrations. See
 References: [App Platform setup](https://docs.digitalocean.com/products/app-platform/getting-started/deploy-sample-apps/),
 [health checks](https://docs.digitalocean.com/products/app-platform/how-to/manage-health-checks/),
 [pre-deploy jobs](https://docs.digitalocean.com/products/app-platform/reference/app-spec/).
+
+### Search indexing
+
+Production serves `/robots.txt` and `/sitemap.xml` using `PUBLIC_BASE_URL`.
+The sitemap lists the builder homepage; it does not enumerate shared routes.
+Published route pages remain indexable, with canonical URLs for their variants.
+Account pages, APIs, GPX downloads and rendered errors send `noindex`.
+Every nonproduction deployment sends `noindex` and disallows crawling.
+
+After deploying, verify `https://retki.ca` in Google Search Console, submit
+`https://retki.ca/sitemap.xml`, and inspect the homepage URL. These changes make
+pages discoverable; indexing and rankings remain the search engine's decision.

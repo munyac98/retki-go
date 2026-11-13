@@ -91,6 +91,7 @@ templ publicPage(title, description string) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="robots" content="noindex"/>
 			@shareMeta(title, description)
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
@@ -127,13 +128,14 @@ templ publicPage(title, description string) {
 }
 
 // publicRouteShell keeps shared route pages focused on the route itself.
-templ publicRouteShell(title, description string) {
+templ publicRouteShell(title, description, canonicalURL string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			@shareMeta(title, description)
+			@shareMeta(title + " · Retki", description)
+			@canonicalMeta(canonicalURL)
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
@@ -150,8 +152,10 @@ templ shareMeta(title, description string) {
 	if description != "" {
 		<meta name="description" content={ description }/>
 		<meta property="og:description" content={ description }/>
+		<meta name="twitter:description" content={ description }/>
 	}
 	<meta property="og:title" content={ title }/>
+	<meta name="twitter:title" content={ title }/>
 	<meta property="og:site_name" content="Retki"/>
 	<meta property="og:type" content="website"/>
 	<meta name="twitter:card" content="summary"/>
@@ -197,4 +201,12 @@ templ syncNotifications() {
   <link rel="stylesheet" href={ asset("/assets/strava-sync.css") }/>
   <script type="module" src={ asset("/assets/strava-sync.js") }></script>
  }
+}
+
+// Canonical URLs come from server configuration, never the request Host header.
+templ canonicalMeta(canonicalURL string) {
+	if canonicalURL != "" {
+		<link rel="canonical" href={ templ.SafeURL(canonicalURL) }/>
+		<meta property="og:url" content={ canonicalURL }/>
+	}
 }

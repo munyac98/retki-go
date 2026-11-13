@@ -30,6 +30,7 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
+	publicBaseURL         string
 	features              features.Flags
 	strava                *strava.Service
 	development           bool
@@ -258,6 +259,9 @@ func (handlers authHandlers) renderPublic(response http.ResponseWriter, request 
 }
 
 func (handlers authHandlers) renderComponent(response http.ResponseWriter, request *http.Request, status int, component templ.Component) {
+	if status >= 400 {
+		response.Header().Set("X-Robots-Tag", "noindex")
+	}
 	response.Header().Set("Content-Type", "text/html; charset=utf-8")
 	response.WriteHeader(status)
 	if err := component.Render(request.Context(), response); err != nil {

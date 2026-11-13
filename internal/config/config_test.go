@@ -145,3 +145,19 @@ func TestSyncConfigurationBounds(t *testing.T) {
 		})
 	}
 }
+
+func TestPublicBaseURLValidation(t *testing.T) {
+	for _, origin := range []string{"http://retki.ca", "https://", "https://user:pass@retki.ca", "https://retki.ca/path", "https://retki.ca?x=1", "https://retki.ca#fragment"} {
+		t.Run(origin, func(t *testing.T) {
+			t.Setenv("PUBLIC_BASE_URL", origin)
+			if _, err := Load(); err == nil || !strings.Contains(err.Error(), "PUBLIC_BASE_URL") {
+				t.Fatalf("accepted invalid origin %q: %v", origin, err)
+			}
+		})
+	}
+	t.Setenv("PUBLIC_BASE_URL", "https://retki.ca/")
+	cfg, err := Load()
+	if err != nil || cfg.PublicBaseURL != "https://retki.ca" {
+		t.Fatalf("origin normalization: %q, %v", cfg.PublicBaseURL, err)
+	}
+}

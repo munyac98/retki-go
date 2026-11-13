@@ -9,6 +9,7 @@ import (
 )
 
 type BuilderView struct {
+	CanonicalURL       string
 	Features           features.Flags
 	MapboxToken        string
 	GeocodingPermanent bool
@@ -29,7 +30,7 @@ func builderTitle(route *routelib.SavedRoute) string {
 	if route != nil {
 		return route.Name + " · Retki"
 	}
-	return "Retki · Route builder"
+	return "Cycling route builder & GPX planner · Retki"
 }
 
 templ RouteBuilder(view BuilderView) {
@@ -41,7 +42,15 @@ templ RouteBuilder(view BuilderView) {
 			if view.Route != nil {
 				<meta name="robots" content="noindex"/>
 			} else {
-				@shareMeta("Retki route builder", "Draw cycling routes with variants, style them, and share a link or GPX file.")
+				@shareMeta(builderTitle(nil), builderDescription)
+				@canonicalMeta(view.CanonicalURL)
+				if view.CanonicalURL != "" {
+					@templ.JSONScript("retki-application", map[string]string{
+						"@context": "https://schema.org", "@type": "WebApplication",
+						"name": "Retki", "url": view.CanonicalURL, "description": builderDescription,
+						"applicationCategory": "SportsApplication", "operatingSystem": "Web",
+					}).WithType("application/ld+json")
+				}
 			}
 			<title>{ builderTitle(view.Route) }</title>
 			<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css"/>
@@ -66,7 +75,12 @@ templ RouteBuilder(view BuilderView) {
 				data-signed-in={ fmt.Sprint(view.SignedIn) }
 				data-login-url="/login"
 				data-draft-id={ builderDraftID(view.Route) }
-			><p role="status">Loading route builder…</p></main>
+			>
+				<h1>Cycling route builder</h1>
+				<p>{ builderDescription }</p>
+				<p role="status">Loading route builder…</p>
+				<noscript>Enable JavaScript to draw routes and use the interactive map.</noscript>
+			</main>
 			@templ.JSONScript("route-feature-flags", view.Features)
 			if view.Route != nil {
 				@templ.JSONScript("route-initial", view.Route)
@@ -275,10 +289,11 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 }
 
 type PublicRouteView struct {
-	Features    features.Flags
-	Route       routelib.SavedRoute
-	MapboxToken string
-	Preview3D   bool
+	CanonicalURL string
+	Features     features.Flags
+	Route        routelib.SavedRoute
+	MapboxToken  string
+	Preview3D    bool
 }
 
 func routeSummary(route routelib.SavedRoute) string {
@@ -294,7 +309,7 @@ func publicRouteDescription(route routelib.SavedRoute) string {
 }
 
 templ PublicRoutePage(view PublicRouteView) {
-	@publicRouteShell(view.Route.Name, publicRouteDescription(view.Route)) {
+	@publicRouteShell(view.Route.Name, publicRouteDescription(view.Route), view.CanonicalURL) {
         <div class="public-route-topbar">
          <div class="public-route-identity">
           <p class="eyebrow">{ rideTypeLabel(view.Route.RideType) } route</p>

@@ -34,6 +34,7 @@ func routeIDParam(request *http.Request, suffix string) string {
 
 func (handlers authHandlers) builderView(request *http.Request, route *routelib.SavedRoute) pages.BuilderView {
 	return pages.BuilderView{
+		CanonicalURL:       handlers.publicBaseURL + "/",
 		MapboxToken:        handlers.mapboxToken,
 		GeocodingPermanent: handlers.geocodingPermanent,
 		SurfaceAvailable:   handlers.surfaceAnalyzer != nil,
@@ -223,7 +224,8 @@ func (handlers authHandlers) publicRoute(response http.ResponseWriter, request *
 		}
 	}
 	handlers.renderPublic(response, request, http.StatusOK, pages.PublicRoutePage(pages.PublicRouteView{
-		Route: route, MapboxToken: handlers.mapboxToken, Preview3D: handlers.route3DPreviewEnabled, Features: handlers.features,
+		CanonicalURL: publicRouteCanonical(handlers.publicBaseURL, route),
+		Route:        route, MapboxToken: handlers.mapboxToken, Preview3D: handlers.route3DPreviewEnabled, Features: handlers.features,
 	}))
 }
 

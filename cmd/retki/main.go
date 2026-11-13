@@ -146,6 +146,7 @@ func main() {
 	}
 
 	applicationHandler := web.NewHandler(web.Dependencies{
+		PublicBaseURL:             cfg.PublicBaseURL,
 		Strava:                    stravaService,
 		Weather:                   weather,
 		AmenityFinder:             amenityFinder,

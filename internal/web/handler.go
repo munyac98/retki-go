@@ -19,6 +19,7 @@ import (
 )
 
 type Dependencies struct {
+	PublicBaseURL             string
 	Features                  features.Flags
 	Strava                    *strava.Service
 	Logger                    *slog.Logger
@@ -91,9 +92,11 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	})
 	router.Use(security.Handler)
 	router.Use(sameOrigin)
+	router.Use(searchIndexing(dependencies.Environment == "production"))
 
 	if dependencies.Auth != nil && dependencies.Routes != nil {
 		h := authHandlers{
+			publicBaseURL:         dependencies.PublicBaseURL,
 			strava:                dependencies.Strava,
 			development:           dependencies.Environment == "development",
 			service:               dependencies.Auth,
@@ -154,6 +157,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/api/routes/{routeID}/publish", h.publishRouteAPI)
 		router.NotFound(h.notFound)
 	}
+	registerSearchEndpoints(router, dependencies.PublicBaseURL, dependencies.Environment == "production")
 	assetHandler := http.FileServer(http.FS(assetFiles))
 	router.Handle("/assets/*", http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if request.URL.Query().Has("v") {

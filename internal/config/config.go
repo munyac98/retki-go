@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 )
 
 type Config struct {
+	PublicBaseURL            string         `env:"PUBLIC_BASE_URL" envDefault:"https://retki.ca"`
 	Features                 features.Flags `envPrefix:"FEATURE_"`
 	StravaSyncWorkers        int            `env:"STRAVA_SYNC_WORKERS" envDefault:"2"`
 	StravaSyncAttempts       int            `env:"STRAVA_SYNC_MAX_ATTEMPTS" envDefault:"5"`
@@ -68,6 +70,12 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)
 	}
+
+	origin, parseErr := url.Parse(cfg.PublicBaseURL)
+	if parseErr != nil || origin.Scheme != "https" || origin.Hostname() == "" || origin.User != nil || origin.RawQuery != "" || origin.ForceQuery || origin.Fragment != "" || (origin.Path != "" && origin.Path != "/") {
+		return Config{}, fmt.Errorf("PUBLIC_BASE_URL must be an HTTPS origin, for example https://retki.ca")
+	}
+	cfg.PublicBaseURL = strings.TrimSuffix(cfg.PublicBaseURL, "/")
 
 	if cfg.StravaSyncWorkers < 1 || cfg.StravaSyncWorkers > 8 {
 		return Config{}, fmt.Errorf("STRAVA_SYNC_WORKERS must be between 1 and 8")
