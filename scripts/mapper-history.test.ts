@@ -1,3 +1,4 @@
+import './stop-popup.test';
 import './profile-zoom.test';
 import {analyzeElevation} from '../web/mapper/visuals/elevation-analysis';
 import {publicRouteDocument} from '../web/mapper/public-route-style';

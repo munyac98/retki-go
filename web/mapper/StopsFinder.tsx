@@ -4,8 +4,9 @@ import {flattened} from './route-document';
 import {useRoutePlanner} from './upstream/packages/react/src/use-route-planner';
 import {STOP_LABEL, StopIcon, stopIconMarkup, type StopKind} from './stop-icons';
 import {geometryKey} from './surfaces';
+import {stopPopupContent, type StopPlace} from './stop-popup';
 
-type Amenity = Readonly<{kind: StopKind; name?: string; latitude: number; longitude: number; distanceAlongMeters: number; offRouteMeters: number}>;
+type Amenity = StopPlace;
 type Part = Readonly<{state: 'loading'} | {state: 'done'; amenities: readonly Amenity[]} | {state: 'unavailable'}>;
 type Search = Readonly<{key: string; places: Part}>;
 type Detour = Readonly<{name: string; beforeMeters: number; waypointId: string; initialState: RoutePlanner["state"]}>;
@@ -119,15 +120,8 @@ export function StopsFinder({route, editor, planner, api, getMap}: Readonly<{rou
   useEffect(() => {
     const map = getMap(), Popup = (window as any).mapboxgl?.Popup;
     if (!place || !map || !Popup || !amenities.includes(place)) return;
-    const content = document.createElement('div');
-    content.className = 'retki-stop-popup';
-    const title = document.createElement('strong'); title.textContent = place.name || STOP_LABEL[place.kind];
-    const detail = document.createElement('p'); detail.textContent = `${km(place.distanceAlongMeters)} along route · ${place.offRouteMeters} m off route`;
-    const add = document.createElement('button'); add.type = 'button'; add.textContent = 'Add to route'; add.disabled = !!detour || routing;
-    add.addEventListener('click', event => {event.stopPropagation(); setPlace(undefined); addToRoute(place);});
-    content.append(title, detail, add);
-    content.addEventListener('click', event => event.stopPropagation());
-    const popup = new Popup({offset: 18, maxWidth: '280px'}).setLngLat([place.longitude, place.latitude]).setDOMContent(content).addTo(map);
+    const content = stopPopupContent(place, !!detour || routing, () => {setPlace(undefined); addToRoute(place);});
+    const popup = new Popup({offset: 18, maxWidth: '300px', className: 'retki-place-popup'}).setLngLat([place.longitude, place.latitude]).setDOMContent(content).addTo(map);
     const close = () => setPlace(previous => previous === place ? undefined : previous);
     popup.on('close', close);
     return () => {popup.off('close', close); popup.remove();};

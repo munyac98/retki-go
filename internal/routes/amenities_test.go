@@ -2,11 +2,13 @@ package routes
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -118,7 +120,7 @@ func TestAmenityFinderUsesMapboxForPlacesAndFlagsMissingWater(t *testing.T) {
 			return
 		}
 		_, _ = w.Write([]byte(`{"features":[
-			{"geometry":{"coordinates":[-79.8700,43.2550]},"properties":{"name":"Corner Coffee"}},
+			{"geometry":{"coordinates":[-79.8700,43.2550]},"properties":{"name":"Corner Coffee","full_address":"12 Main St","metadata":{"open_hours":{"periods":[{"open":{"day":1,"time":"0800"},"close":{"day":1,"time":"1600"}}]}}}},
 			{"geometry":{"coordinates":[-79.8000,43.2550]},"properties":{"name":"Too Far"}}
 		]}`))
 	}))
@@ -135,6 +137,9 @@ func TestAmenityFinderUsesMapboxForPlacesAndFlagsMissingWater(t *testing.T) {
 	}
 	if len(result.Amenities) != 1 || result.Amenities[0].Name != "Corner Coffee" || result.Amenities[0].Kind != "cafe" {
 		t.Fatalf("amenities = %+v, want the nearby café only", result.Amenities)
+	}
+	if place := result.Amenities[0]; place.Address != "12 Main St" || !reflect.DeepEqual(place.OpeningHours, []string{"Mon 08:00–16:00"}) {
+		t.Fatalf("place metadata lost: %+v", place)
 	}
 	close(categories)
 	seen := map[string]bool{}
@@ -196,7 +201,7 @@ func TestAmenityScopesQueryOnlyTheirSource(t *testing.T) {
 	defer overpass.Close()
 	mapbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		mapboxCalls.Add(1)
-		_, _ = w.Write([]byte(`{"features":[{"geometry":{"coordinates":[-79.87,43.255]},"properties":{"name":"Corner Coffee"}}]}`))
+		_, _ = w.Write([]byte(`{"features":[{"geometry":{"coordinates":[-79.87,43.255]},"properties":{"name":"Corner Coffee","full_address":"12 Main St","metadata":{"open_hours":{"periods":[{"open":{"day":1,"time":"0800"},"close":{"day":1,"time":"1600"}}]}}}}]}`))
 	}))
 	defer mapbox.Close()
 	finder := NewAmenityFinder(overpass.URL, http.DefaultClient).WithMapbox(mapbox.URL, "pk.test")
@@ -245,5 +250,35 @@ func TestSelectedStopQueriesExcludeUnrequestedKinds(t *testing.T) {
 		if !strings.Contains(query, tc.want) || strings.Contains(query, tc.absent) || strings.Contains(query, "drinking_water") {
 			t.Fatalf("selected stop query includes the wrong categories: %s", query)
 		}
+	}
+}
+
+func TestMapboxOpeningHours(t *testing.T) {
+	var periods []mapboxOpeningPeriod
+	err := json.Unmarshal([]byte(`[
+  {"open":{"day":0,"time":"0530"},"close":{"day":0,"time":"2030"}},
+  {"open":{"day":6,"time":"2200"},"close":{"day":0,"time":"0200"}},
+  {"open":{"day":1,"time":"0900"},"close":{"day":1,"time":"2400"}},
+  {"open":{"day":2,"time":"0900"}},
+  {"open":{"day":7,"time":"0900"},"close":{"day":7,"time":"1700"}},
+  {"open":{"day":3,"time":"0960"},"close":{"day":3,"time":"1700"}},
+  {"open":{"time":"0900"},"close":{"day":3,"time":"1700"}}
+ ]`), &periods)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := mapboxOpeningHours(periods)
+	want := []string{"Sun 05:30–20:30", "Sat 22:00–Sun 02:00", "Mon 09:00–24:00"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("hours = %v, want %v", got, want)
+	}
+	if got := osmOpeningHours("  "); got != nil {
+		t.Fatalf("missing hours = %v", got)
+	}
+	if got := osmOpeningHours("24/7"); !reflect.DeepEqual(got, []string{"Open 24 hours every day"}) {
+		t.Fatalf("24/7 = %v", got)
+	}
+	if got := osmOpeningHours("Mo-Fr 09:00-17:00; PH off"); !reflect.DeepEqual(got, []string{"Mo-Fr 09:00-17:00; PH off"}) {
+		t.Fatalf("OSM hours changed: %v", got)
 	}
 }

@@ -17,12 +17,14 @@ import (
 
 // Amenity is a place to refill or eat near a route.
 type Amenity struct {
-	Kind           string  `json:"kind"` // water, cafe or food
-	Name           string  `json:"name,omitempty"`
-	Latitude       float64 `json:"latitude"`
-	Longitude      float64 `json:"longitude"`
-	DistanceAlongM int     `json:"distanceAlongMeters"`
-	OffRouteM      int     `json:"offRouteMeters"`
+	Kind           string   `json:"kind"` // water, cafe or food
+	Name           string   `json:"name,omitempty"`
+	Address        string   `json:"address,omitempty"`
+	OpeningHours   []string `json:"openingHours,omitempty"`
+	Latitude       float64  `json:"latitude"`
+	Longitude      float64  `json:"longitude"`
+	DistanceAlongM int      `json:"distanceAlongMeters"`
+	OffRouteM      int      `json:"offRouteMeters"`
 }
 
 // AmenityResult lists stops along a route. A source that couldn't be reached
@@ -105,6 +107,8 @@ func (finder *AmenityFinder) WithMapbox(endpoint, token string) *AmenityFinder {
 // amenityCandidate is a place before it is measured against the route.
 type amenityCandidate struct {
 	kind, name          string
+	address             string
+	openingHours        []string
 	latitude, longitude float64
 	maxOffRouteM        float64
 }
@@ -214,6 +218,7 @@ func (finder *AmenityFinder) Find(ctx context.Context, points []Point, scope Ame
 		}
 		result.Amenities = append(result.Amenities, Amenity{
 			Kind: candidate.kind, Name: candidate.name,
+			Address: candidate.address, OpeningHours: candidate.openingHours,
 			Latitude: candidate.latitude, Longitude: candidate.longitude,
 			DistanceAlongM: int(math.Round(distance)), OffRouteM: int(math.Round(offRoute)),
 		})
@@ -289,7 +294,8 @@ func (finder *AmenityFinder) overpass(ctx context.Context, points []Point, kinds
 		}
 		candidates = append(candidates, amenityCandidate{
 			kind: kind, name: strings.TrimSpace(element.Tags["name"]),
-			latitude: latitude, longitude: longitude, maxOffRouteM: amenitySearchRadiusM + 50,
+			openingHours: osmOpeningHours(element.Tags["opening_hours"]),
+			latitude:     latitude, longitude: longitude, maxOffRouteM: amenitySearchRadiusM + 50,
 		})
 	}
 	return candidates, nil
@@ -320,13 +326,70 @@ func (finder *AmenityFinder) overpassTry(ctx context.Context, endpoint, query st
 	return decoded, nil
 }
 
+// Keep provider hours as display text. Evaluating "open now" also requires the
+// business's time zone and holiday exceptions, which these results don't supply.
+func osmOpeningHours(value string) []string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil
+	}
+	if value == "24/7" {
+		return []string{"Open 24 hours every day"}
+	}
+	return []string{value}
+}
+
+type mapboxOpeningTime struct {
+	Day  *int   `json:"day"`
+	Time string `json:"time"`
+}
+type mapboxOpeningPeriod struct {
+	Open  mapboxOpeningTime `json:"open"`
+	Close mapboxOpeningTime `json:"close"`
+}
+
+func mapboxOpeningHours(periods []mapboxOpeningPeriod) []string {
+	days := [...]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}
+	valid := func(value mapboxOpeningTime) bool {
+		if value.Day == nil || *value.Day < 0 || *value.Day > 6 || len(value.Time) != 4 {
+			return false
+		}
+		for _, digit := range value.Time {
+			if digit < '0' || digit > '9' {
+				return false
+			}
+		}
+		return value.Time <= "2400" && value.Time[2:] < "60" && (value.Time[:2] != "24" || value.Time[2:] == "00")
+	}
+	var hours []string
+	for _, period := range periods {
+		// Incomplete periods aren't evidence that a business is closed or open 24/7.
+		if !valid(period.Open) || !valid(period.Close) {
+			continue
+		}
+		start := days[*period.Open.Day] + " " + period.Open.Time[:2] + ":" + period.Open.Time[2:]
+		end := period.Close.Time[:2] + ":" + period.Close.Time[2:]
+		if *period.Open.Day != *period.Close.Day {
+			end = days[*period.Close.Day] + " " + end
+		}
+		hours = append(hours, start+"–"+end)
+	}
+	return hours
+}
+
 type mapboxCategoryResponse struct {
 	Features []struct {
 		Geometry struct {
 			Coordinates []float64 `json:"coordinates"`
 		} `json:"geometry"`
 		Properties struct {
-			Name string `json:"name"`
+			Name        string `json:"name"`
+			FullAddress string `json:"full_address"`
+			Metadata    struct {
+				OpenHours struct {
+					Periods []mapboxOpeningPeriod `json:"periods"`
+				} `json:"open_hours"`
+			} `json:"metadata"`
 		} `json:"properties"`
 	} `json:"features"`
 }
@@ -411,7 +474,9 @@ func (finder *AmenityFinder) mapboxCategory(ctx context.Context, category, route
 		}
 		candidates = append(candidates, amenityCandidate{
 			kind: mapboxCategories[category], name: strings.TrimSpace(feature.Properties.Name),
-			latitude: feature.Geometry.Coordinates[1], longitude: feature.Geometry.Coordinates[0],
+			address:      strings.TrimSpace(feature.Properties.FullAddress),
+			openingHours: mapboxOpeningHours(feature.Properties.Metadata.OpenHours.Periods),
+			latitude:     feature.Geometry.Coordinates[1], longitude: feature.Geometry.Coordinates[0],
 			maxOffRouteM: placeMaxOffRouteM,
 		})
 	}
