@@ -7,7 +7,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/features"
+	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
 type readinessStub struct {
@@ -119,5 +124,23 @@ func TestSecurityHeadersAndCrossSitePostProtection(t *testing.T) {
 	handler.ServeHTTP(response, request)
 	if response.Code != http.StatusForbidden {
 		t.Fatalf("cross-site POST status = %d, want %d", response.Code, http.StatusForbidden)
+	}
+}
+
+func TestRoutePagesUseServerFeatureFlags(t *testing.T) {
+	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}} {
+		want, _ := json.Marshal(flags)
+		handler := NewHandler(Dependencies{
+			Features: flags, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+			Auth:   auth.NewService(authStoreStub{}, nil, auth.Config{}),
+			Routes: routelib.NewService(routeStoreStub{}, nil), MapboxPublicToken: "pk.test",
+		})
+		for _, path := range []string{"/", "/r/" + testRoute.Slug} {
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path+"?FEATURE_CRITS_ENABLED=true&FEATURE_ROUTE_SECTIONS_ENABLED=true", nil))
+			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), string(want)) {
+				t.Fatalf("%s status=%d, expected server feature flags %s", path, response.Code, want)
+			}
+		}
 	}
 }

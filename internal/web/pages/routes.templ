@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/munyac98/retki-go/internal/features"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 )
 
 type BuilderView struct {
+	Features           features.Flags
 	MapboxToken        string
 	GeocodingPermanent bool
 	SurfaceAvailable   bool
@@ -64,6 +66,7 @@ templ RouteBuilder(view BuilderView) {
 				data-login-url="/login"
 				data-draft-id={ builderDraftID(view.Route) }
 			><p role="status">Loading route builder…</p></main>
+			@templ.JSONScript("route-feature-flags", view.Features)
 			if view.Route != nil {
 				@templ.JSONScript("route-initial", view.Route)
 			}
@@ -271,6 +274,7 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 }
 
 type PublicRouteView struct {
+	Features    features.Flags
 	Route       routelib.SavedRoute
 	MapboxToken string
 	Preview3D   bool
@@ -318,6 +322,7 @@ templ PublicRoutePage(view PublicRouteView) {
 				<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
 				<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
 				@templ.JSONScript("public-route", view.Route)
+				@templ.JSONScript("route-feature-flags", view.Features)
 				<script type="module" src={ asset("/assets/mapper/preview.js") }></script>
 			} else {
 				<p class="ride-route__empty">The route map is unavailable right now. You can still download the GPX file.</p>

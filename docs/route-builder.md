@@ -151,3 +151,29 @@ It is an overview, not navigation; terrain tiles count toward provider usage.
 Current bounds include 12 variants, 50 stops and 10,000 points per flattened
 variant, a 1 MiB save request and 200,000 expanded GPX points. Detailed circuits
 may therefore support fewer laps.
+
+## Feature flags
+
+Experimental crit/lap tools and route sections use independent deployment flags:
+
+| Environment variable | Default | Enables |
+| --- | --- | --- |
+| `FEATURE_CRITS_ENABLED` | `false` | Crit/loop lap controls, circuit picking and editing, and circuit overlays on the map and elevation profile. |
+| `FEATURE_ROUTE_SECTIONS_ENABLED` | `false` | Section creation, management, context actions, boundary dragging, section overlays and their legend entries. |
+
+Set either variable to `true` in the server environment and restart the Go process.
+There is no frontend rebuild requirement when changing flags. Reload open pages to
+receive the new settings. Invalid boolean values fail startup rather than silently
+changing a rollout.
+
+`internal/features.Flags` is the server flag definition. Configuration parses it
+once at startup, handlers pass the resolved values to both builder and public
+route templates, and `web/mapper/feature-flags.ts` reads the same typed JSON
+manifest on either page. Missing flags are disabled. URL parameters and browser
+storage do not override them. These are deployment rollouts, not per-user
+entitlements or security permissions; existing API authorization still applies.
+
+Disabling a flag hides its tools and overlays without deleting saved sections,
+circuit repetitions or variants. Existing routes can still be edited and saved;
+anchor maintenance, validation, lap-aware totals and GPX exports retain their
+existing behavior. Re-enabling a flag makes the saved features available again.

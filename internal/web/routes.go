@@ -38,6 +38,7 @@ func (handlers authHandlers) builderView(request *http.Request, route *routelib.
 		GeocodingPermanent: handlers.geocodingPermanent,
 		SurfaceAvailable:   handlers.surfaceAnalyzer != nil,
 		Preview3D:          handlers.route3DPreviewEnabled,
+		Features:           handlers.features,
 		SignedIn:           handlers.currentUser(request) != nil,
 		Route:              route,
 	}
@@ -222,7 +223,7 @@ func (handlers authHandlers) publicRoute(response http.ResponseWriter, request *
 		}
 	}
 	handlers.renderPublic(response, request, http.StatusOK, pages.PublicRoutePage(pages.PublicRouteView{
-		Route: route, MapboxToken: handlers.mapboxToken, Preview3D: handlers.route3DPreviewEnabled,
+		Route: route, MapboxToken: handlers.mapboxToken, Preview3D: handlers.route3DPreviewEnabled, Features: handlers.features,
 	}))
 }
 

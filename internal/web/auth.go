@@ -12,6 +12,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/features"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	routelib "github.com/munyac98/retki-go/internal/routes"
@@ -29,6 +30,7 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
+	features              features.Flags
 	strava                *strava.Service
 	development           bool
 	service               *auth.Service

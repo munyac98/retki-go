@@ -6,10 +6,13 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v11"
+	"github.com/munyac98/retki-go/internal/features"
 	"github.com/munyac98/retki-go/internal/strava"
 )
 
 type Config struct {
+	Features features.Flags `envPrefix:"FEATURE_"`
+
 	StravaClientID           string        `env:"STRAVA_CLIENT_ID"`
 	StravaClientSecret       string        `env:"STRAVA_CLIENT_SECRET"`
 	StravaRedirectURL        string        `env:"STRAVA_REDIRECT_URL"`

@@ -52,7 +52,7 @@ import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
 import { useRouteSurfaces } from "./useRouteSurfaces";
 import {surfaceLegendEntries} from "../../surface-overlays";
-import {editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
+import {featureFlags, editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
 const markerAssets = new RendererImageRegistry();
 const defaultContextActions = new RouteContextActionRegistry();
@@ -383,6 +383,7 @@ export function RouteBuilder({
               if (anchor) editor.execute({ type: "marker.update", markerId, anchor });
             }}
             onSectionBoundaryMove={(sectionId, boundary, coordinate) => {
+              if (!featureFlags.sections) return;
               const anchor = nearestRouteAnchor(route, coordinate);
               if (anchor) {
                 editor.execute({ type: "section.update", sectionId, [boundary]: anchor });
@@ -397,7 +398,7 @@ export function RouteBuilder({
                 target: routeAction.target,
                 coordinate: routeAction.coordinate,
               }}
-              defaultActions={routeContextActions({route,routeAction,editor,planner,branch,onEditSection,setRouteAction,extendRouteAt,addWaypointAt,applyRouteAction,removeWaypoint})}
+              defaultActions={routeContextActions({sectionsEnabled:featureFlags.sections,route,routeAction,editor,planner,branch,onEditSection,setRouteAction,extendRouteAt,addWaypointAt,applyRouteAction,removeWaypoint})}
               title={routeContextTitle(route,routeAction)}
               renderIcon={(icon) => <MapActionIcon name={icon} />}
               className="route-action-popup"
@@ -418,7 +419,7 @@ export function RouteBuilder({
             </RouteContextMenu>
           )}
           <RouteLegend
-            route={route}
+            route={featureFlags.sections?route:{...route,sections:[]}}
             additionalEntries={surfaceLegendEntries(surfaceFacts ?? [])}
           />
         </div>
@@ -506,7 +507,7 @@ export function RouteBuilder({
             </div>
           </details>
           {ridePlan}
-          {route.waypoints.length>=2&&<details className="control-group">
+          {featureFlags.crits&&route.waypoints.length>=2&&<details className="control-group">
             <summary>Laps for crits &amp; loops <span className="control-optional">Optional</span></summary>
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>
           </details>}

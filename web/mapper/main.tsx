@@ -25,7 +25,7 @@ import {ElevationInspector} from './ElevationInspector';
 import {elevationRangeCoordinates} from './elevation-range';
 import {RouteBuilder} from './upstream/editor/RouteBuilder';
 import {createRouteRenderer} from './route-renderer';
-import {editor,onCircuitNotice,root,session,flattened,saveDocument,publishRoute,signedIn,routesURL,signInURL,signInToSave,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
+import {featureFlags,editor,onCircuitNotice,root,session,flattened,saveDocument,publishRoute,signedIn,routesURL,signInURL,signInToSave,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
 import './upstream/styles.css';
 import './retki.css';
 import {RidePlan} from './RidePlan';
@@ -59,7 +59,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
  profileZoomHighlight=createRangeHighlight(map,'retki-profile-zoom');
  if(profileZoomCoordinates)profileZoomHighlight.show(profileZoomCoordinates,'#0f766e');
- const circuits=bindMapCircuits(map,fitPadding);
+ const circuits=featureFlags.crits?bindMapCircuits(map,fitPadding):undefined;
  mapClimbs=bindMapSlopes(map,'climbs');mapDescents=bindMapSlopes(map,'descents');
  let disposed=false, request:AbortController|undefined;
  let flyover:{update():void;destroy():void}|undefined;
@@ -102,8 +102,8 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
   // Let rapid drawing edits settle before scanning the route and requesting terrain tiles.
   clearTimeout(elevationTimer);
   elevationTimer=setTimeout(()=>enrich(editor.document),180);
-  circuits.update(doc);flyover?.update();
- },destroy(){profileZoomHighlight?.destroy();profileZoomHighlight=undefined;clearTimeout(elevationTimer);circuits.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
+  circuits?.update(doc);flyover?.update();
+ },destroy(){profileZoomHighlight?.destroy();profileZoomHighlight=undefined;clearTimeout(elevationTimer);circuits?.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
@@ -164,14 +164,14 @@ function App(){
    if(profileZoomCoordinates)profileZoomHighlight?.show(profileZoomCoordinates,'#0f766e');else profileZoomHighlight?.clear();
    if(fit&&activeMap&&analysis){const coordinates=profileZoomCoordinates??elevationRangeCoordinates(analysis,0,analysis.total);fitRangeCoordinates(activeMap,coordinates,{padding:fitPadding(),duration:250});}
   },
-  circuitRepeats:repeats.length>0,circuits:circuitVisuals(document),
+  circuitRepeats:repeats.length>0,circuits:featureFlags.crits?circuitVisuals(document):[],
   ...(selecting?{onSelectRange:(start:number,end:number)=>setRange([start,end])}:{}),
-  onToggleSelection:toggleSectionSelection,
+  onToggleSelection:featureFlags.sections?toggleSectionSelection:undefined,
   onToggleClimbs:()=>openInspector(climbsOpen?null:'climbs'),climbsOpen,
   onToggleMapClimbs:()=>setShowClimbs(!showClimbs),mapClimbsVisible:showClimbs,
   onToggleDescents:()=>openInspector(descentsOpen?null:'descents'),descentsOpen,
   onToggleMapDescents:()=>setShowDescents(!showDescents),mapDescentsVisible:showDescents,
-  onManageSections:toggleSections,sectionsOpen,
+  onManageSections:featureFlags.sections?toggleSections:undefined,sectionsOpen,
  });profileControls.current=controls??null;activeProfileControls=profileControls.current;
   return()=>{controls?.destroy();if(activeProfileControls===controls)activeProfileControls=null;if(profileControls.current===controls)profileControls.current=null;};
  },[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps,repeats,document.style.color]);
@@ -194,7 +194,7 @@ function App(){
   if(m.getLayer('the-mapper-route'))apply();
   return()=>{m.off('style.load',apply);};
  },[terrain,theme]);
- const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
+ const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({sectionsVisible:featureFlags.sections,fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
  function openInspector(panel:typeof openPanel){
   if((climbsOpen||descentsOpen)&&panel!==openPanel){
    profileControls.current?.zoomTo(0,1);
@@ -202,9 +202,10 @@ function App(){
   }
   setSelecting(false);setPickingCircuit(false);setRange(null);setOpenPanel(panel);
  }
- function toggleSections(){openInspector(sectionsOpen?null:'sections');}
- function editSection(id:string){setSelectedSectionId(id);openInspector('sections');}
+ function toggleSections(){if(!featureFlags.sections)return;openInspector(sectionsOpen?null:'sections');}
+ function editSection(id:string){if(!featureFlags.sections)return;setSelectedSectionId(id);openInspector('sections');}
  function toggleSectionSelection(){
+  if(!featureFlags.sections)return;
   setRangePurpose('section');setPickingCircuit(false);setSelectedCircuitId(undefined);
   setOpenPanel(null);
   if(selecting){setSelecting(false);setRange(null);return;}
@@ -212,6 +213,7 @@ function App(){
   if(total>1){setSelecting(true);setRange(view&&(view[0]>0||view[1]<1)?view:[0,Math.min(1,5000/total)]);}
  }
  function selectCircuit(id?:string){
+  if(!featureFlags.crits)return;
   const circuit=repeats.find(item=>item.id===id),start=circuit&&routeAnchorOffset(document,circuit.start),end=circuit&&routeAnchorOffset(document,circuit.end);
   setOpenPanel(null);setRangePurpose('circuit');setSelectedCircuitId(id);setSelecting(true);setPickingCircuit(!id);setCircuitPickError('');
   const total=profileDistance(document),view=profileControls.current?.getViewport();
@@ -260,18 +262,18 @@ function App(){
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');
   }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} ridePlan={<RidePlan route={document} getMap={getActiveMap} rideType={type} api={root.dataset.routesApi||'/api/routes'}/>} stopFinder={(planner,markersVisible)=><StopsFinder markersVisible={markersVisible} planner={planner} route={document} editor={editor} api={root.dataset.routesApi||'/api/routes'} getMap={getActiveMap}/>} panelActions={panelActions} mapTools={mapTools}/>
-  {sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
+  {featureFlags.sections&&sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
   {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
    if(activeMap)fitRangeCoordinates(activeMap,elevationRangeCoordinates(analysis,start,end),{padding:fitPadding(),duration:0});
 
   }}/>}
-  {range && <ProfileSectionEditor key={`${rangePurpose}:${selectedCircuitId||'new'}`} purpose={rangePurpose} circuitId={selectedCircuitId} pickingCircuit={pickingCircuit} circuitPickError={circuitPickError} onPickCircuit={()=>{setPickingCircuit(true);setCircuitPickError('');}} analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>{if(start===null||end===null)profileControls.current?.clearSelection();else profileControls.current?.setSelection(start,end);}} onClose={()=>{setRange(null);setSelecting(false);setPickingCircuit(false);}} onAdded={()=>{setRange(null);setSelecting(false);setPickingCircuit(false);setMessage(`${rangePurpose==='circuit'?'Circuit updated':'Section added'}. Undo is available; save when ready.`);}}/>}
+  {range && (rangePurpose==='circuit'?featureFlags.crits:featureFlags.sections) && <ProfileSectionEditor key={`${rangePurpose}:${selectedCircuitId||'new'}`} purpose={rangePurpose} circuitId={selectedCircuitId} pickingCircuit={pickingCircuit} circuitPickError={circuitPickError} onPickCircuit={()=>{setPickingCircuit(true);setCircuitPickError('');}} analysis={analysis} document={document} editor={editor} range={range} getMap={()=>activeMap} onRangeChange={(start,end)=>{if(start===null||end===null)profileControls.current?.clearSelection();else profileControls.current?.setSelection(start,end);}} onClose={()=>{setRange(null);setSelecting(false);setPickingCircuit(false);}} onAdded={()=>{setRange(null);setSelecting(false);setPickingCircuit(false);setMessage(`${rangePurpose==='circuit'?'Circuit updated':'Section added'}. Undo is available; save when ready.`);}}/>}
   {document.segments.length>0 && !routeElevationMetrics(document) && <section className="retki-elevation-message" aria-label="Route elevation status">
-   <div className="elevation-profile__header"><span className="elevation-profile__title">Elevation</span><div className="elevation-profile__actions">
+   <div className="elevation-profile__header"><span className="elevation-profile__title">Elevation</span><div className="elevation-profile__actions">{featureFlags.sections&&<>
     <button type="button" aria-label="Select section" aria-pressed={selecting} onClick={toggleSectionSelection}>Add section</button>
     <button type="button" aria-label="Manage sections" aria-pressed={sectionsOpen} onClick={toggleSections}>Manage sections</button>
-   </div></div>
+   </>}</div></div>
    <div className="retki-elevation-status"><p role="status">{elevation==='loading'?'Loading terrain elevation…':'No elevation data is available for this route yet.'}</p>{elevation!=='loading'&&<button type="button" onClick={()=>retryElevation?.()}>Retry elevation</button>}</div>
   </section>}
   <div ref={profile} id="route-elevation-profile" className="elevation-profile retki-elevation" hidden role="region" aria-label="Route elevation profile"/>

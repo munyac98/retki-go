@@ -7,6 +7,9 @@ import {createRouteProviders} from './route-providers';
 import {RouteSession} from './route-session';
 export {flattened} from './route-document';
 
+import {readFeatureFlags} from './feature-flags';
+export const featureFlags=readFeatureFlags(document);
+
 export const root=document.getElementById('route-builder')!;
 export const surfaceAnalysisAvailable=root.dataset.surfaceAnalysisEnabled==='true';
 export const signedIn=root.dataset.signedIn==='true';

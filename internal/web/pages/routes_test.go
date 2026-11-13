@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
+	"github.com/munyac98/retki-go/internal/features"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/strava"
 )
@@ -129,5 +132,33 @@ func TestLibraryPaginationShowsTotalAndKeepsFilters(t *testing.T) {
 	}
 	if strings.Contains(body.String(), `aria-label="Route pages"`) {
 		t.Fatal("empty results should not display pagination")
+	}
+}
+
+func TestRouteFeatureManifest(t *testing.T) {
+	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}} {
+		want, _ := json.Marshal(flags)
+		for name, component := range map[string]templ.Component{
+			"builder": RouteBuilder(BuilderView{Features: flags}),
+			"public":  PublicRoutePage(PublicRouteView{Features: flags, MapboxToken: "pk.test", Route: routelib.SavedRoute{Name: "Route", Slug: "route-test"}}),
+		} {
+			t.Run(fmt.Sprintf("%s/%s", name, want), func(t *testing.T) {
+				var out bytes.Buffer
+				if err := component.Render(context.Background(), &out); err != nil {
+					t.Fatal(err)
+				}
+				html := out.String()
+				marker := `id="route-feature-flags"`
+				if strings.Count(html, marker) != 1 {
+					t.Fatalf("expected exactly one feature manifest on %s", name)
+				}
+				tail := html[strings.Index(html, marker):]
+				start := strings.Index(tail, ">") + 1
+				end := strings.Index(tail, "</script>")
+				if end < start || strings.TrimSpace(tail[start:end]) != string(want) {
+					t.Fatalf("manifest does not match server flags: %s", tail)
+				}
+			})
+		}
 	}
 }

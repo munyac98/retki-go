@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/munyac98/retki-go/internal/features"
 )
 
 func TestLoadDefaults(t *testing.T) {
@@ -93,5 +95,38 @@ func TestLoadStravaRequiresCompleteConfiguration(t *testing.T) {
 	t.Setenv("STRAVA_TOKEN_ENCRYPTION_KEY", "")
 	if _, err := Load(); err == nil {
 		t.Fatal("accepted a partial Strava configuration")
+	}
+}
+
+func TestFeatureFlags(t *testing.T) {
+	for _, test := range []struct {
+		name, crits, sections string
+		want                  features.Flags
+		invalid               bool
+	}{
+		{name: "defaults"},
+		{name: "crits only", crits: "true", sections: "false", want: features.Flags{Crits: true}},
+		{name: "sections only", crits: "false", sections: "true", want: features.Flags{Sections: true}},
+		{name: "both", crits: "true", sections: "true", want: features.Flags{Crits: true, Sections: true}},
+		{name: "invalid crits", crits: "tru", invalid: true},
+		{name: "invalid sections", sections: "enabled", invalid: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("FEATURE_CRITS_ENABLED", test.crits)
+			t.Setenv("FEATURE_ROUTE_SECTIONS_ENABLED", test.sections)
+			cfg, err := Load()
+			if test.invalid {
+				if err == nil {
+					t.Fatal("invalid flag must reject startup")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.Features != test.want {
+				t.Fatalf("features = %+v, want %+v", cfg.Features, test.want)
+			}
+		})
 	}
 }

@@ -158,6 +158,7 @@ func main() {
 		Auth:                      authService,
 		Routes:                    routeService,
 		Route3DPreviewEnabled:     cfg.Route3DPreviewEnabled,
+		Features:                  cfg.Features,
 		RateLimits:                rateLimits,
 		Metrics:                   metrics,
 		MapboxPublicToken:         cfg.MapboxPublicToken,

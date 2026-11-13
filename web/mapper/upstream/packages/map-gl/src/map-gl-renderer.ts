@@ -87,6 +87,8 @@ export type MapGlRendererOptions = Readonly<{
   linePatterns?: readonly MapGlLinePattern[];
   /** Disable decorative texture tiles while retaining detected surface overlays. */
   decorativePatterns?: boolean;
+  /** Hide section overlays and handles without changing the source document. */
+  sectionsVisible?: boolean;
   assets?: RendererImageRegistry;
   contributions?: MapGlContributionRegistry;
   /** @deprecated Use assets. */
@@ -204,7 +206,7 @@ class MapGlRendererSession implements RouteRendererSession {
     private readonly runtime: MapGlRuntime,
     private readonly options: MapGlRendererOptions,
   ) {
-    this.document = options.decorativePatterns === false ? withoutDecorativePatterns(document) : document;
+    this.document = presentationDocument(document, options);
     this.unsubscribeAssets = this.imageRegistry()?.subscribe((change) => {
       if (this.ready) this.updateRendererImage(change);
     });
@@ -289,7 +291,7 @@ class MapGlRendererSession implements RouteRendererSession {
       this.map.dragPan.enable();
       if (this.ready) source(this.map, ROUTE_DRAG_SOURCE_ID).setData(emptyLineGeoJson());
     }
-    this.document = this.options.decorativePatterns === false ? withoutDecorativePatterns(document) : document;
+    this.document = presentationDocument(document, this.options);
     this.render();
     for (const session of this.contributionSessions.values()) session.setDocument?.(document);
   }
@@ -916,4 +918,9 @@ function withoutDecorativePatterns(document: RouteDocument): RouteDocument {
       ? { ...section, style: { ...section.style, pattern: undefined } }
       : section),
   };
+}
+
+function presentationDocument(document: RouteDocument, options: MapGlRendererOptions): RouteDocument {
+ const visible = options.sectionsVisible === false && document.sections.length ? {...document, sections: []} : document;
+ return options.decorativePatterns === false ? withoutDecorativePatterns(visible) : visible;
 }

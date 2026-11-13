@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/munyac98/retki-go/internal/auth"
+	"github.com/munyac98/retki-go/internal/features"
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	routelib "github.com/munyac98/retki-go/internal/routes"
@@ -18,6 +19,7 @@ import (
 )
 
 type Dependencies struct {
+	Features                  features.Flags
 	Strava                    *strava.Service
 	Logger                    *slog.Logger
 	Release                   string
@@ -97,6 +99,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			service:               dependencies.Auth,
 			routeService:          dependencies.Routes,
 			route3DPreviewEnabled: dependencies.Route3DPreviewEnabled,
+			features:              dependencies.Features,
 			rateLimits:            dependencies.RateLimits,
 			metrics:               dependencies.Metrics,
 			mapboxToken:           dependencies.MapboxPublicToken,

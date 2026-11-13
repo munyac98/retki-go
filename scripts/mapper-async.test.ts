@@ -1,3 +1,4 @@
+import './feature-flags.test';
 import './wind-compass.test';
 import './surface-overlays.test';
 import './stop-popup-layout.test';
@@ -130,22 +131,31 @@ const click = (h: HookHarness<any>, label: string) => {
  } finally {globalThis.document = originalDocument; globalThis.ResizeObserver = originalResize; globalThis.requestAnimationFrame = originalFrame; globalThis.cancelAnimationFrame = originalCancel; delete (window as any).mapboxgl;}
 }
 
-// Waypoint visibility includes every custom marker layer and survives style changes.
-{
+// Waypoint and section visibility survives document updates and map style changes.
+for (const sectionsVisible of [false,true]) {
  const events: Record<string, Function> = {};
  const layers = new Map<string, any>(), sources = new Map<string, any>();
  const map = {
   dragPan:{enable() {}},
   addControl() {}, on(type: string, ...args: any[]) {if(args.length === 1) events[type] = args[0];},
-  addSource(id: string) {sources.set(id, {setData() {}});}, getSource(id: string) {return sources.get(id);},
+  addSource(id: string, spec: any) {sources.set(id, {data:spec.data, setData(data: any) {this.data=data;}});}, getSource(id: string) {return sources.get(id);},
   addLayer(layer: any) {layers.set(layer.id, {...layer, layout:{...layer.layout}});}, getLayer(id: string) {return layers.get(id);},
   setLayoutProperty(id: string, name: string, value: any) {assert.ok(layers.has(id)); layers.get(id).layout[name] = value;},
   setPaintProperty() {}, hasImage() {return false;}, addImage() {}, removeImage() {}, remove() {},
  };
- const renderer = new MapGlRenderer({id:'test', defaultStyle:'test', createMap:() => map, createNavigationControl:() => ({})} as any);
- const session = renderer.mount({} as any, fixture().document);
+ const renderer = new MapGlRenderer({id:'test', defaultStyle:'test', createMap:() => map, createNavigationControl:() => ({})} as any, {sectionsVisible});
+ const route = {...fixture().document, sections:[{id:'section',start:{segmentId:'ab',offset:0},end:{segmentId:'ab',offset:1},name:'Test section'}]};
+ const before=JSON.stringify(route);
+ const session = renderer.mount({} as any, route);
+ const assertSections=()=>{
+  assert.equal(sources.get('the-mapper-sections').data.features.length,sectionsVisible?1:0);
+  assert.equal(sources.get('the-mapper-section-boundaries').data.features.length,sectionsVisible?2:0);
+  assert.equal(JSON.stringify(route),before,'Presentation flags must never mutate stored route data');
+ };
  session.setWaypointVisibility!(false);
  events['style.load']();
+ assertSections();
+ session.setDocument({...route,name:'Updated'});assertSections();
  const pointLayers = () => [...layers.values()].filter(layer => /the-mapper-(waypoint|marker)/.test(layer.id));
  assert.equal(pointLayers().length, 10);
  const surfaceDashes = layers.get('the-mapper-route-overlays-dashed');
@@ -159,7 +169,7 @@ const click = (h: HookHarness<any>, label: string) => {
  session.setWaypointVisibility!(true);
  assert.ok(pointLayers().every(layer => layer.layout.visibility === 'visible'));
  session.setWaypointVisibility!(false);
- events.styledataloading(); events['style.load']();
+ events.styledataloading(); events['style.load']();assertSections();
  assert.ok(pointLayers().every(layer => layer.layout.visibility === 'none'));
  session.setDocument({...fixture().document, style:{direction:{enabled:false,size:2,spacing:90}}});
  const customisedArrow = layers.get('the-mapper-route-arrows');

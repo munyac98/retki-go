@@ -25,6 +25,8 @@ import { recoverElevation } from './terrain-elevation';
 import { legendEntries, legendTitle, routeBackground } from './route-legend';
 import { elevationRangeCoordinates, type ElevationAnalysis, type ElevationSlope } from './elevation-range';
 import { routeAnchorOffset } from '@the-mapper/engine';
+import {readFeatureFlags} from './feature-flags';
+const featureFlags=readFeatureFlags(document);
 const container = document.getElementById('public-route-map');
 const payload = document.getElementById('public-route');
 if (container && payload) {
@@ -90,7 +92,7 @@ if (container && payload) {
                 rangeHighlight=createRangeHighlight(map,'retki-public-range');
                 profileZoomHighlight=createRangeHighlight(map,'retki-public-profile-zoom');
                 if(profileZoomCoordinates)profileZoomHighlight.show(profileZoomCoordinates,'#0f766e');
-                const circuits=bindMapCircuits(map);circuits.update(doc);
+                const circuits=featureFlags.crits?bindMapCircuits(map):undefined;circuits?.update(doc);
                 const inspectSlope=(kind:'climbs'|'descents')=>(slope:ElevationSlope,index:number)=>{
                   showDetails(kind);
                   highlight(`${kind}:${index}`,slope.startM,slope.endM);
@@ -102,9 +104,9 @@ if (container && payload) {
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
             } });
-        const renderer = createRouteRenderer({ accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
+        const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
         session.setWaypointVisibility?.(true);
         session.fitToRoute();
@@ -136,7 +138,7 @@ if (container && payload) {
             const legend = document.getElementById('public-route-legend');
             if (!legend)
                 return;
-            const entries = legendEntries(doc);
+            const entries = legendEntries(featureFlags.sections?doc:{...doc,sections:[]});
             const surfaces = surfaceLegendEntries(reportFacts(doc, surfaceReport(doc)) || []);
             legend.hidden = entries.length === 0 && surfaces.length === 0;
             const list = document.createElement('ul');
@@ -203,12 +205,12 @@ if (container && payload) {
                      if(fit&&map&&analysis){const coordinates=profileZoomCoordinates??elevationRangeCoordinates(analysis,0,analysis.total);fitRangeCoordinates(map,coordinates,{padding:{top:40,bottom:40,left:40,right:56},duration:250});}
                     },
                     laps:activeCircuitLaps(doc),
-                    circuitRepeats:repeats.length>0,circuits:circuitVisuals(doc),
+                    circuitRepeats:repeats.length>0,circuits:featureFlags.crits?circuitVisuals(doc):[],
                     onToggleMapClimbs:()=>{showMapClimbs=!showMapClimbs;renderProfile();},mapClimbsVisible:showMapClimbs,
                     onToggleClimbs: () => showDetails(details === 'climbs' ? null : 'climbs'), climbsOpen: details === 'climbs',
                     onToggleMapDescents:()=>{showMapDescents=!showMapDescents;renderProfile();},mapDescentsVisible:showMapDescents,
                     onToggleDescents:()=>showDetails(details==='descents'?null:'descents'),descentsOpen:details==='descents',
-                    ...(doc.sections.length ? { onManageSections: () => showDetails(details === 'sections' ? null : 'sections'), sectionsOpen: details === 'sections', sectionCount: doc.sections.length } : {}),
+                    ...(featureFlags.sections && doc.sections.length ? { onManageSections: () => showDetails(details === 'sections' ? null : 'sections'), sectionsOpen: details === 'sections', sectionCount: doc.sections.length } : {}),
                 });
             renderDetails();
         };

@@ -7,6 +7,7 @@ export type RouteAction = Readonly<{
     screenPoint: RendererScreenPoint;
 }>;
 type RouteActionContext = Readonly<{
+ sectionsEnabled: boolean;
     route: RouteDocument;
     routeAction: RouteAction | undefined;
     editor: RouteEditor;
@@ -137,6 +138,7 @@ export function routeContextActions(context: RouteActionContext): readonly Route
                 tone: "danger",
                 run: () => { editor.execute({ type: "marker.remove", markerId: target.markerId }); },
             }];
+    if (target.kind === "section" && !context.sectionsEnabled) return returnActions;
     if (target.kind === "section")
         return [...returnActions, {
                 id: "section.edit",
