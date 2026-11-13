@@ -15194,30 +15194,36 @@ function No({ route: t, rideType: n, api: r, getMap: i, markersVisible: a = !0 }
 		})] }), /* @__PURE__ */ (0, L.jsxs)("div", {
 			className: "control-body ride-plan",
 			children: [
-				S > 0 ? /* @__PURE__ */ (0, L.jsxs)("p", {
-					className: "ride-plan__estimate",
-					children: [
-						/* @__PURE__ */ (0, L.jsxs)("strong", { children: ["≈ ", fo(S)] }),
-						" moving",
-						x.laps > 1 ? `, all ${x.laps} laps` : ""
-					]
-				}) : /* @__PURE__ */ (0, L.jsx)("p", {
-					className: "control-hint",
-					children: "Add two or more stops to estimate ride time."
+				/* @__PURE__ */ (0, L.jsxs)("div", {
+					className: "ride-plan__pace",
+					children: [S > 0 ? /* @__PURE__ */ (0, L.jsxs)("p", {
+						className: "ride-plan__estimate",
+						children: [
+							/* @__PURE__ */ (0, L.jsxs)("strong", { children: ["≈ ", fo(S)] }),
+							" moving",
+							x.laps > 1 ? `, all ${x.laps} laps` : ""
+						]
+					}) : /* @__PURE__ */ (0, L.jsx)("p", {
+						className: "control-hint",
+						children: "Add two or more stops to estimate ride time."
+					}), /* @__PURE__ */ (0, L.jsxs)("label", {
+						className: "ride-plan__speed",
+						title: "Average speed on the flat",
+						children: ["Flat speed", /* @__PURE__ */ (0, L.jsxs)("span", {
+							className: "ride-plan__unit",
+							children: [/* @__PURE__ */ (0, L.jsx)("input", {
+								type: "number",
+								min: 5,
+								max: 60,
+								step: .5,
+								value: l,
+								"aria-label": "Average speed on the flat in km/h",
+								onChange: (e) => k(e.target.value),
+								onBlur: () => u(String(s))
+							}), " km/h"]
+						})]
+					})]
 				}),
-				/* @__PURE__ */ (0, L.jsxs)("label", { children: ["Average speed on the flat", /* @__PURE__ */ (0, L.jsxs)("span", {
-					className: "ride-plan__unit",
-					children: [/* @__PURE__ */ (0, L.jsx)("input", {
-						type: "number",
-						min: 5,
-						max: 60,
-						step: .5,
-						value: l,
-						"aria-label": "Average speed on the flat in km/h",
-						onChange: (e) => k(e.target.value),
-						onBlur: () => u(String(s))
-					}), " km/h"]
-				})] }),
 				/* @__PURE__ */ (0, L.jsxs)("label", { children: ["Start", /* @__PURE__ */ (0, L.jsx)("input", {
 					type: "datetime-local",
 					value: p,

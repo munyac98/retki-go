@@ -119,13 +119,15 @@ export function RidePlan({route, rideType, api, getMap, markersVisible = true}: 
     <details className="control-group">
       <summary>Ride time{minutes > 0 && <span className="control-summary-value">≈ {formatDuration(minutes)}</span>}</summary>
       <div className="control-body ride-plan">
-        {minutes > 0
-          ? <p className="ride-plan__estimate"><strong>≈ {formatDuration(minutes)}</strong> moving{totals.laps > 1 ? `, all ${totals.laps} laps` : ''}</p>
-          : <p className="control-hint">Add two or more stops to estimate ride time.</p>}
-        <label>Average speed on the flat
-          <span className="ride-plan__unit"><input type="number" min={5} max={60} step={0.5} value={speedInput}
-            aria-label="Average speed on the flat in km/h" onChange={event => changeSpeed(event.target.value)} onBlur={() => setSpeedInput(String(speed))} /> km/h</span>
-        </label>
+        <div className="ride-plan__pace">
+          {minutes > 0
+            ? <p className="ride-plan__estimate"><strong>≈ {formatDuration(minutes)}</strong> moving{totals.laps > 1 ? `, all ${totals.laps} laps` : ''}</p>
+            : <p className="control-hint">Add two or more stops to estimate ride time.</p>}
+          <label className="ride-plan__speed" title="Average speed on the flat">Flat speed
+            <span className="ride-plan__unit"><input type="number" min={5} max={60} step={0.5} value={speedInput}
+              aria-label="Average speed on the flat in km/h" onChange={event => changeSpeed(event.target.value)} onBlur={() => setSpeedInput(String(speed))} /> km/h</span>
+          </label>
+        </div>
         <label>Start
           <input type="datetime-local" value={start} onChange={event => setStart(event.target.value)} />
         </label>
