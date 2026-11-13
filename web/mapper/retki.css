@@ -573,8 +573,8 @@ button.retki-stop-pin svg { width: 18px; height: 18px; }
 .editor-panel .stops-finder__choices label:has(input:checked) { border-color: #8aa67c; background: #f2f6ee; box-shadow: none; }
 .editor-panel .ride-plan .wind-map-toggle { display: flex; align-items: center; gap: 8px; }
 .wind-map-toggle input { margin: 0; }
-.retki-wind-marker { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #d9e1df; border-radius: 50%; background: #fff; color: #315d73; box-shadow: 0 1px 4px #0002; }
-.retki-wind-marker svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.retki-wind-marker { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #d9e1df; border-radius: 50%; background: #fff; color: #315d73; box-shadow: 0 1px 4px #0002; }
+.retki-wind-marker svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* A single compact action row; sharing acts immediately. */
 .editor-panel__actions:has(.retki-share__direct) { grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; padding-block: 8px; }
 .editor-panel__actions > .retki-save { grid-column: 1; grid-row: 1; min-height: 36px; border-radius: 8px; }

@@ -15125,7 +15125,7 @@ function No({ route: t, rideType: n, api: r, getMap: i }) {
 			let a = r[i]?.point;
 			if (!a) return [];
 			let o = document.createElement("div");
-			return o.className = "retki-wind-marker", o.addEventListener("click", (e) => e.stopPropagation()), o.title = `Wind from ${So(t.windFromDegrees)} · ${Math.round(t.windSpeedKph)} km/h`, o.setAttribute("role", "img"), o.setAttribute("aria-label", o.title), o.innerHTML = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 20V4M6 10l6-6 6 6\"/></svg>", [new n({
+			return o.className = "retki-wind-marker", o.addEventListener("click", (e) => e.stopPropagation()), o.title = `Wind from ${So(t.windFromDegrees)} · ${Math.round(t.windSpeedKph)} km/h`, o.setAttribute("role", "img"), o.setAttribute("aria-label", o.title), o.innerHTML = "<svg viewBox=\"0 0 28 28\" aria-hidden=\"true\"><path d=\"M14 24V5m-4 4 4-4 4 4M9 21v-5c0-3-4-3-4-6a3 3 0 0 1 3-3M19 23v-6c0-3 4-3 4-6a3 3 0 0 0-3-3\"/></svg>", [new n({
 				element: o,
 				rotation: t.windFromDegrees + 180,
 				rotationAlignment: "map"
@@ -15286,7 +15286,7 @@ function No({ route: t, rideType: n, api: r, getMap: i }) {
 							}),
 							i && u && /* @__PURE__ */ (0, L.jsx)("p", {
 								className: "control-hint",
-								children: "Arrows point where the wind is blowing. Hover for its source and speed."
+								children: "Wind symbols point where the wind is blowing. Hover for its source and speed."
 							})
 						] })
 					]

@@ -70,7 +70,8 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
       element.addEventListener('click', event => event.stopPropagation());
       element.title = `Wind from ${compassPoint(forecast.windFromDegrees)} · ${Math.round(forecast.windSpeedKph)} km/h`;
       element.setAttribute('role', 'img'); element.setAttribute('aria-label', element.title);
-      element.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg>';
+      // The gusts flow upwards; Mapbox rotates them with the map bearing.
+      element.innerHTML = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 24V5m-4 4 4-4 4 4M9 21v-5c0-3-4-3-4-6a3 3 0 0 1 3-3M19 23v-6c0-3 4-3 4-6a3 3 0 0 0-3-3"/></svg>';
       return [new Marker({element, rotation: forecast.windFromDegrees + 180, rotationAlignment: 'map'})
         .setLngLat([location.lng, location.lat]).addTo(map)];
     });
@@ -149,7 +150,7 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
             {currentWeather && <>
               <WeatherSummary weather={currentWeather} />
               {getMap && <label className="wind-map-toggle"><input type="checkbox" checked={showWind} onChange={event => setShowWind(event.target.checked)} />Show wind on map</label>}
-              {getMap && showWind && <p className="control-hint">Arrows point where the wind is blowing. Hover for its source and speed.</p>}
+              {getMap && showWind && <p className="control-hint">Wind symbols point where the wind is blowing. Hover for its source and speed.</p>}
             </>}
           </div>
         )}
