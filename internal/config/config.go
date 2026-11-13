@@ -6,9 +6,14 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v11"
+	"github.com/munyac98/retki-go/internal/strava"
 )
 
 type Config struct {
+	StravaClientID           string        `env:"STRAVA_CLIENT_ID"`
+	StravaClientSecret       string        `env:"STRAVA_CLIENT_SECRET"`
+	StravaRedirectURL        string        `env:"STRAVA_REDIRECT_URL"`
+	StravaEncryptionKey      string        `env:"STRAVA_TOKEN_ENCRYPTION_KEY"`
 	Environment              string        `env:"APP_ENV" envDefault:"development"`
 	HTTPAddress              string        `env:"HTTP_ADDR" envDefault:":3001"`
 	Release                  string        `env:"RELEASE_SHA" envDefault:"local"`
@@ -52,6 +57,13 @@ func Load() (Config, error) {
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)
+	}
+
+	if err := cfg.Strava().Validate(); err != nil {
+		return Config{}, err
+	}
+	if cfg.Strava().Enabled() && cfg.DatabaseURL == "" {
+		return Config{}, fmt.Errorf("Strava requires DATABASE_URL")
 	}
 
 	if cfg.HTTPAddress == "" {
@@ -103,4 +115,8 @@ func Load() (Config, error) {
 	}
 
 	return cfg, nil
+}
+
+func (c Config) Strava() strava.Config {
+	return strava.Config{ClientID: c.StravaClientID, ClientSecret: c.StravaClientSecret, RedirectURL: c.StravaRedirectURL, EncryptionKey: c.StravaEncryptionKey}
 }

@@ -85,3 +85,13 @@ func TestSecretMapboxTokenRejectedBeforeRendering(t *testing.T) {
 		t.Fatal("a secret map token must be rejected without exposing its value")
 	}
 }
+
+func TestLoadStravaRequiresCompleteConfiguration(t *testing.T) {
+	t.Setenv("STRAVA_CLIENT_ID", "123")
+	t.Setenv("STRAVA_CLIENT_SECRET", "")
+	t.Setenv("STRAVA_REDIRECT_URL", "")
+	t.Setenv("STRAVA_TOKEN_ENCRYPTION_KEY", "")
+	if _, err := Load(); err == nil {
+		t.Fatal("accepted a partial Strava configuration")
+	}
+}

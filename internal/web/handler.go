@@ -13,10 +13,12 @@ import (
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	routelib "github.com/munyac98/retki-go/internal/routes"
+	"github.com/munyac98/retki-go/internal/strava"
 	"github.com/unrolled/secure"
 )
 
 type Dependencies struct {
+	Strava                    *strava.Service
 	Logger                    *slog.Logger
 	Release                   string
 	Readiness                 ReadinessChecker
@@ -64,6 +66,10 @@ func NewHandler(dependencies Dependencies) http.Handler {
 	router.Use(middleware.RequestID)
 	router.Use(observability.HTTPOutcomes(dependencies.Logger, 2*time.Second))
 	router.Use(middleware.Recoverer)
+	formAction := "form-action 'self'; "
+	if dependencies.Strava != nil {
+		formAction = "form-action 'self' https://www.strava.com; "
+	}
 	security := secure.New(secure.Options{
 		IsDevelopment:                 dependencies.Environment != "production",
 		ContentTypeNosniff:            true,
@@ -76,7 +82,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		CrossOriginOpenerPolicy:       "same-origin",
 		XPermittedCrossDomainPolicies: "none",
 		ContentSecurityPolicy: "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; " +
-			"form-action 'self'; script-src 'self' https://api.mapbox.com; " +
+			formAction + "script-src 'self' https://api.mapbox.com; " +
 			"style-src 'self' 'unsafe-inline' https://api.mapbox.com; " +
 			"img-src 'self' data: blob: https://*.mapbox.com; font-src 'self' data:; " +
 			"connect-src 'self' https://api.mapbox.com https://events.mapbox.com; worker-src blob:",
@@ -86,6 +92,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 
 	if dependencies.Auth != nil && dependencies.Routes != nil {
 		h := authHandlers{
+			strava:                dependencies.Strava,
 			development:           dependencies.Environment == "development",
 			service:               dependencies.Auth,
 			routeService:          dependencies.Routes,
@@ -113,6 +120,11 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Get("/", h.builderPage)
 		router.Get("/routes/new", http.RedirectHandler("/", http.StatusFound).ServeHTTP)
 		router.Get("/routes", h.libraryPage)
+		router.Get("/settings/connections", h.connectionsPage)
+		router.Post("/settings/strava/connect", h.stravaConnect)
+		router.Get("/settings/strava/callback", h.stravaCallback)
+		router.Post("/settings/strava/refresh", h.stravaRefresh)
+		router.Post("/settings/strava/disconnect", h.stravaDisconnect)
 		// {routeID} also matches "{uuid}.gpx"; routePage dispatches on the suffix.
 		router.Get("/routes/{routeID}", h.routePage)
 		router.Get("/routes/{routeID}/preview.svg", h.routePreview)

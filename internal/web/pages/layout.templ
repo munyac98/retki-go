@@ -36,20 +36,30 @@ templ libraryPage(title string) {
 		<body class="management-body">
 			<a class="skip-link" href="#main">Skip to content</a>
 			<header class="management-mobile-header">
-				<a class="brand-home" href="/">@bikeMark()<span class="brand-home__name">Retki</span></a>
+				<a class="brand-home" href="/">@bikeMark()
+<span class="brand-home__name">Retki</span></a>
 				<details class="management-menu">
 					<summary>Menu</summary>
 					<nav aria-label="Library">
 						<a href="/">New route</a>
-						<a href="/routes" aria-current="page">Your routes</a>
+						if title == "Connections" {
+							<a href="/routes">Your routes</a><a href="/settings/connections" aria-current="page">Connections</a>
+						} else {
+							<a href="/routes" aria-current="page">Your routes</a><a href="/settings/connections">Connections</a>
+						}
 						<form method="post" action="/logout"><button type="submit">Sign out</button></form>
 					</nav>
 				</details>
 			</header>
 			<aside class="management-sidebar">
-				<a class="management-brand" href="/">@bikeMark()<span class="brand-home__name">Retki</span></a>
+				<a class="management-brand" href="/">@bikeMark()
+<span class="brand-home__name">Retki</span></a>
 				<nav class="management-nav" aria-label="Library">
-					<a href="/routes" aria-current="page">Your routes</a>
+					if title == "Connections" {
+						<a href="/routes">Your routes</a><a href="/settings/connections" aria-current="page">Connections</a>
+					} else {
+						<a href="/routes" aria-current="page">Your routes</a><a href="/settings/connections">Connections</a>
+					}
 				</nav>
 				<div class="management-sidebar__footer">
 					<a href="/">New route</a>
@@ -117,20 +127,21 @@ templ publicPage(title, description string) {
 
 // publicRouteShell keeps shared route pages focused on the route itself.
 templ publicRouteShell(title, description string) {
- <!DOCTYPE html>
- <html lang="en">
-  <head>
-   <meta charset="utf-8"/>
-   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-   @shareMeta(title, description)
-   <title>{ title } · Retki</title>
-   <link rel="stylesheet" href={ asset("/assets/app.css") }/>
-  </head>
-  <body class="public-body public-route-body">
-   <a class="skip-link" href="#main">Skip to route</a>
-   <main id="main" class="public-route-shell">{ children... }</main>
-  </body>
- </html>
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			@shareMeta(title, description)
+			<title>{ title } · Retki</title>
+			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
+		</head>
+		<body class="public-body public-route-body">
+			<a class="skip-link" href="#main">Skip to route</a>
+			<main id="main" class="public-route-shell">{ children... }
+</main>
+		</body>
+	</html>
 }
 
 // shareMeta describes a page for search results and for link previews in chat apps.

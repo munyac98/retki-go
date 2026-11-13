@@ -17,6 +17,7 @@ import (
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	routelib "github.com/munyac98/retki-go/internal/routes"
+	"github.com/munyac98/retki-go/internal/strava"
 	"github.com/munyac98/retki-go/internal/web"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
@@ -135,7 +136,17 @@ func main() {
 	if cfg.WeatherURL != "" {
 		weather = routelib.NewWeatherClient(cfg.WeatherURL, &http.Client{Timeout: 10 * time.Second})
 	}
+	var stravaService *strava.Service
+	if cfg.Strava().Enabled() {
+		stravaService, err = strava.NewService(databasePool, cfg.Strava())
+		if err != nil {
+			logger.Error("Strava configuration failed", "error", err)
+			os.Exit(1)
+		}
+	}
+
 	applicationHandler := web.NewHandler(web.Dependencies{
+		Strava:                    stravaService,
 		Weather:                   weather,
 		AmenityFinder:             amenityFinder,
 		SurfaceAnalyzer:           surfaceAnalyzer,
@@ -162,7 +173,7 @@ func main() {
 		Addr: cfg.HTTPAddress,
 		Handler: otelhttp.NewHandler(applicationHandler, "retki.http",
 			otelhttp.WithFilter(func(request *http.Request) bool {
-				return request.URL.Path != "/api/health" && request.URL.Path != "/api/ready"
+				return request.URL.Path != "/api/health" && request.URL.Path != "/api/ready" && request.URL.Path != "/settings/strava/callback"
 			}),
 		),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,

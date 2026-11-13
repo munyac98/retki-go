@@ -1,0 +1,45 @@
+package pages
+
+import "github.com/munyac98/retki-go/internal/strava"
+
+type ConnectionsView struct {
+	Enabled       bool
+	Status        strava.Status
+	Error, Notice string
+}
+
+templ Connections(view ConnectionsView) {
+	@libraryPage("Connections") {
+		<header class="route-library-header"><h1>Connections</h1></header>
+		<section class="management-panel connections-panel" aria-labelledby="strava-heading">
+			<h2 id="strava-heading">Strava</h2>
+			if view.Error != "" {
+				<p role="alert" class="route-library-error">{ view.Error }</p>
+			}
+			if view.Notice != "" {
+				<p role="status">{ view.Notice }</p>
+			}
+			if !view.Enabled {
+				<p>Strava is not configured on this server.</p>
+			} else if view.Status.Connected {
+				<p>Account connected.</p>
+				if view.Status.Subscriber == nil {
+					<p>Subscription status is unavailable.</p>
+				} else if *view.Status.Subscriber {
+					<p>Strava subscription active.</p>
+				} else {
+					<p>No active Strava subscription reported.</p>
+				}
+				<p class="field-help">{ "Last checked: " + view.Status.CheckedAt.UTC().Format("2 Jan 2006, 15:04 UTC") }</p>
+				<div class="connections-actions">
+					<form method="post" action="/settings/strava/refresh"><button type="submit" class="button button--secondary">Check subscription</button></form>
+					<form method="post" action="/settings/strava/connect"><button type="submit" class="button button--secondary">Reconnect</button></form>
+					<form method="post" action="/settings/strava/disconnect"><button type="submit" class="button button--secondary">Disconnect</button></form>
+				</div>
+			} else {
+				<form method="post" action="/settings/strava/connect"><button type="submit" class="button">Connect Strava</button></form>
+			}
+			<p class="connections-note">Strava’s public API does not support saving planned routes. Automatic route syncing is unavailable. Each Retki variant can be downloaded as GPX for manual import into Strava.</p>
+		</section>
+	}
+}

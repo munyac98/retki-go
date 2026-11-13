@@ -15,6 +15,7 @@ import (
 	"github.com/munyac98/retki-go/internal/observability"
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	routelib "github.com/munyac98/retki-go/internal/routes"
+	"github.com/munyac98/retki-go/internal/strava"
 	"github.com/munyac98/retki-go/internal/web/pages"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -28,6 +29,7 @@ const (
 type userContextKey struct{}
 
 type authHandlers struct {
+	strava                *strava.Service
 	development           bool
 	service               *auth.Service
 	routeService          *routelib.Service

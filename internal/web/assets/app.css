@@ -772,3 +772,8 @@ html:has(.delete-modal[open]) { overflow: hidden; }
  .public-route-shell .ride-route #public-route-map { height: 58dvh; min-height: 280px; }
  .public-route-shell .public-route-options { padding: 8px; }
 }
+.connections-panel { display: grid; gap: 16px; max-width: 720px; padding: 24px; }
+.connections-panel :is(h2,p,form) { margin: 0; }
+.connections-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.connections-actions .button { min-height: 40px; }
+.connections-note { padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; line-height: 1.6; }
