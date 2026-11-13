@@ -124,7 +124,12 @@ func main() {
 	if cfg.OverpassURL != "" {
 		amenityFinder = routelib.NewAmenityFinder(cfg.OverpassURL, &http.Client{Timeout: 25 * time.Second})
 	}
+	var weather *routelib.WeatherClient
+	if cfg.WeatherURL != "" {
+		weather = routelib.NewWeatherClient(cfg.WeatherURL, &http.Client{Timeout: 10 * time.Second})
+	}
 	applicationHandler := web.NewHandler(web.Dependencies{
+		Weather:                   weather,
 		AmenityFinder:             amenityFinder,
 		SurfaceAnalyzer:           surfaceAnalyzer,
 		Logger:                    logger,

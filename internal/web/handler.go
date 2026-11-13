@@ -32,6 +32,7 @@ type Dependencies struct {
 	GeocodingPermanent        bool
 	SurfaceAnalyzer           *routelib.SurfaceAnalyzer
 	AmenityFinder             *routelib.AmenityFinder
+	Weather                   *routelib.WeatherClient
 	SecureCookies             bool
 	SessionTTL                time.Duration
 	TrustProxyHeaders         bool
@@ -95,6 +96,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 			geocodingPermanent:    dependencies.GeocodingPermanent,
 			surfaceAnalyzer:       dependencies.SurfaceAnalyzer,
 			amenityFinder:         dependencies.AmenityFinder,
+			weather:               dependencies.Weather,
 			logger:                dependencies.Logger,
 			secureCookies:         dependencies.SecureCookies,
 			sessionTTL:            dependencies.SessionTTL,
@@ -122,6 +124,7 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/api/routes/snap", h.snapRoute)
 		router.Post("/api/routes/surface", h.analyzeSurface)
 		router.Post("/api/routes/amenities", h.findAmenities)
+		router.Post("/api/routes/weather", h.forecastWeather)
 		router.Post("/api/routes", h.saveRoute)
 		router.Put("/api/routes/{routeID}", h.saveRoute)
 		router.Post("/api/routes/{routeID}/publish", h.publishRouteAPI)

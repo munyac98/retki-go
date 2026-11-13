@@ -73,3 +73,75 @@ export function daylight(start: Date, finish: Date, latitude: number, longitude:
   if (finish > sun.sunset) return { kind: 'after-sunset', minutesAfter: minutes(finish.getTime() - sun.sunset.getTime()), sunset: sun.sunset };
   return { kind: 'ok', minutesToSpare: minutes(sun.sunset.getTime() - finish.getTime()), sunset: sun.sunset };
 }
+
+export type LngLat = Readonly<{ lng: number; lat: number }>;
+export type WindForecast = Readonly<{ windSpeedKph: number; windFromDegrees: number }>;
+export type WindSection = Readonly<{ startMeters: number; endMeters: number; headwindKph: number; kind: 'head' | 'cross' | 'tail' }>;
+
+const EARTH_RADIUS_M = 6_371_008.8;
+
+export function distanceMeters(a: LngLat, b: LngLat): number {
+  const dLat = (b.lat - a.lat) * RAD, dLon = (b.lng - a.lng) * RAD;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
+}
+
+/** Initial compass bearing of travel from a to b, degrees clockwise from north. */
+export function bearingDegrees(a: LngLat, b: LngLat): number {
+  const y = Math.sin((b.lng - a.lng) * RAD) * Math.cos(b.lat * RAD);
+  const x = Math.cos(a.lat * RAD) * Math.sin(b.lat * RAD) - Math.sin(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.cos((b.lng - a.lng) * RAD);
+  return (Math.atan2(y, x) / RAD + 360) % 360;
+}
+
+/** Wind against the rider (km/h): positive is headwind, negative is tailwind. */
+export function headwindKph(wind: WindForecast, travelBearing: number): number {
+  return wind.windSpeedKph * Math.cos((wind.windFromDegrees - travelBearing) * RAD);
+}
+
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+export const compassPoint = (degrees: number) => COMPASS[Math.round(((degrees % 360) + 360) % 360 / 45) % 8]!;
+
+/** Splits a route into equal sections and returns each section's midpoint and its distance along the route. */
+export function sectionMidpoints(points: readonly LngLat[], sections: number): { point: LngLat; meters: number }[] {
+  const along = [0];
+  for (let index = 1; index < points.length; index++) along.push(along[index - 1]! + distanceMeters(points[index - 1]!, points[index]!));
+  const total = along.at(-1) ?? 0;
+  const result: { point: LngLat; meters: number }[] = [];
+  let cursor = 0;
+  for (let section = 0; section < sections; section++) {
+    const target = total * (section + 0.5) / sections;
+    while (cursor < along.length - 2 && along[cursor + 1]! < target) cursor++;
+    const a = points[cursor]!, b = points[cursor + 1] ?? a, span = along[cursor + 1]! - along[cursor]!;
+    const t = span > 0 ? (target - along[cursor]!) / span : 0;
+    result.push({ point: { lng: a.lng + (b.lng - a.lng) * t, lat: a.lat + (b.lat - a.lat) * t }, meters: target });
+  }
+  return result;
+}
+
+/**
+ * Average headwind per section, weighting every piece of the route's actual
+ * shape by length, so a winding section isn't judged by its end points.
+ */
+export function windSections(points: readonly LngLat[], winds: readonly WindForecast[], thresholdKph = 4): WindSection[] {
+  const sections = winds.length;
+  const along = [0];
+  for (let index = 1; index < points.length; index++) along.push(along[index - 1]! + distanceMeters(points[index - 1]!, points[index]!));
+  const total = along.at(-1) ?? 0;
+  if (!sections || total <= 0) return [];
+  const sums = new Array<number>(sections).fill(0), lengths = new Array<number>(sections).fill(0);
+  for (let index = 1; index < points.length; index++) {
+    const length = along[index]! - along[index - 1]!;
+    if (length <= 0) continue;
+    const middle = (along[index]! + along[index - 1]!) / 2;
+    const section = Math.min(sections - 1, Math.floor(middle / total * sections));
+    sums[section]! += headwindKph(winds[section]!, bearingDegrees(points[index - 1]!, points[index]!)) * length;
+    lengths[section]! += length;
+  }
+  return winds.map((_, section) => {
+    const headwind = lengths[section]! > 0 ? sums[section]! / lengths[section]! : 0;
+    return {
+      startMeters: total * section / sections, endMeters: total * (section + 1) / sections, headwindKph: headwind,
+      kind: headwind > thresholdKph ? 'head' : headwind < -thresholdKph ? 'tail' : 'cross',
+    };
+  });
+}

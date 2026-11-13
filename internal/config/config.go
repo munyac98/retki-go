@@ -33,6 +33,7 @@ type Config struct {
 	RoutingTimeout           time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
 	SurfaceURL               string        `env:"SURFACE_ANALYSIS_URL"`
 	OverpassURL              string        `env:"OVERPASS_URL" envDefault:"https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter"`
+	WeatherURL               string        `env:"WEATHER_URL" envDefault:"https://api.open-meteo.com/v1/forecast"`
 	OTLPEndpoint             string        `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
 	TraceSampleRatio         float64       `env:"OTEL_TRACE_SAMPLE_RATIO" envDefault:"0.1"`
 	TelemetryShutdown        time.Duration `env:"OTEL_SHUTDOWN_TIMEOUT" envDefault:"5s"`

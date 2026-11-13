@@ -8,7 +8,7 @@ import (
 // Keep these in step with web/mapper/ride-plan.ts so the public page and the
 // builder estimate the same moving time.
 var (
-	defaultSpeedKPH      = map[string]float64{"road": 26, "gravel": 20, "mountain_bike": 13}
+	defaultSpeedKPH     = map[string]float64{"road": 26, "gravel": 20, "mountain_bike": 13}
 	climbMinutesPer100M = map[string]float64{"road": 4, "gravel": 5, "mountain_bike": 7}
 )
 

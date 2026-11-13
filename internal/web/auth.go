@@ -38,6 +38,7 @@ type authHandlers struct {
 	geocodingPermanent    bool
 	surfaceAnalyzer       *routelib.SurfaceAnalyzer
 	amenityFinder         *routelib.AmenityFinder
+	weather               *routelib.WeatherClient
 	logger                *slog.Logger
 	secureCookies         bool
 	sessionTTL            time.Duration

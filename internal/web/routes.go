@@ -443,3 +443,43 @@ func (handlers authHandlers) findAmenities(response http.ResponseWriter, request
 		}{amenities})
 	}
 }
+
+// forecastWeather returns hourly wind and weather at points along a planned ride.
+func (handlers authHandlers) forecastWeather(response http.ResponseWriter, request *http.Request) {
+	response.Header().Set("Cache-Control", "no-store")
+	if handlers.weather == nil {
+		writeJSONError(response, http.StatusServiceUnavailable, "Weather isn't available right now.")
+		return
+	}
+	allowed, retryAfter, err := handlers.allow(request, handlers.routingLimit(request, "weather", amenityPolicy))
+	if err != nil {
+		writeJSONError(response, http.StatusServiceUnavailable, "Weather is temporarily unavailable.")
+		return
+	}
+	if !allowed {
+		setRetryAfter(response, retryAfter)
+		writeJSONError(response, http.StatusTooManyRequests, "Wait a moment before checking the weather again.")
+		return
+	}
+	input, err := decodeJSONBody[struct {
+		Samples []routelib.WeatherSample `json:"samples"`
+	}](response, request, maxFormBytes)
+	if err != nil {
+		writeJSONError(response, http.StatusBadRequest, "Check the ride time and try again.")
+		return
+	}
+	points, err := handlers.weather.Forecast(request.Context(), input.Samples)
+	switch {
+	case errors.Is(err, routelib.ErrOutsideForecast):
+		writeJSONError(response, http.StatusUnprocessableEntity, "Forecasts cover the next 15 days. Pick a start time in that window.")
+	case errors.Is(err, routelib.ErrInvalidInput):
+		writeJSONError(response, http.StatusUnprocessableEntity, "Add two or more stops and a start time first.")
+	case err != nil:
+		handlers.logError(request, "forecast weather", err)
+		writeJSONError(response, http.StatusServiceUnavailable, "The forecast couldn't be reached. Try again in a minute.")
+	default:
+		writeJSON(response, http.StatusOK, struct {
+			Points []routelib.WeatherPoint `json:"points"`
+		}{points})
+	}
+}
