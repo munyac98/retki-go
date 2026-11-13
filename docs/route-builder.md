@@ -75,12 +75,16 @@ particular bike. Manual legs and loosely matched imports can have more gaps.
 ## Appearance
 
 Route appearance has three colour modes: **Solid**, **Colours** and
-**Steepness**. Colours takes 2–8 colours, with one-tap presets (Rainbow,
-Sunset, Ocean, Forest, Fire, Aurora, Neon, Racing, Mono), drawn as a **Blend**
+**Elevation**. Colours takes 2–8 colours, with one-tap presets (Terrain,
+Rainbow, Sunset, Ocean, Forest, Fire, Aurora, Neon, Racing), drawn as a **Blend**
 from start to finish, equal **Bands** along the route, or a **Ribbon** of
 stripes side by side across the line (first colour on the left).
-Steepness colours the line by grade (blue downhill, grey gentle, amber 3–6%,
-pink 6%+), matching the elevation profile. It needs elevation data and falls back to the solid colour until it loads.
+**Elevation** colours the line by height using the same palette, from the
+route's lowest point (first colour) to its highest (last): a smooth **Blend**,
+or contour-style **Bands** where each colour covers an equal slice of height.
+The legend shows the real lowest and highest heights. It needs elevation data
+and stays the solid colour until heights load. Routes saved with the older
+Steepness mode are drawn as Elevation.
 
 ## Ride time, wind and weather
 

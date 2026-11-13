@@ -335,7 +335,9 @@ func validMapperStyle(value any) bool {
 			return false
 		}
 	}
-	if style["colorBy"] != nil && style["colorBy"] != "grade" {
+	switch style["colorBy"] {
+	case nil, "elevation", "grade": // "grade" is the retired steepness mode, kept so older routes still save.
+	default:
 		return false
 	}
 	if colors, present := style["gradientColors"]; present && colors != nil {

@@ -1,4 +1,4 @@
-import { gradeGradientExpression } from "./grade-gradient.js";
+import { TERRAIN_COLORS, elevationGradientExpression } from "./elevation-gradient.js";
 import { colorProgressExpression, ribbonWidth, routeColors, syncRibbonLayers } from "./route-colors.js";
 import {installRouteLayers} from './route-layers';
 import {linePatternId,directionIconId} from './route-images';
@@ -805,9 +805,14 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-color", this.document.style.color ?? "#285b4d");
     // line-gradient overrides line-color; clearing it restores the solid colour.
     // Steepness falls back to the solid colour without usable elevations.
-    const grade = this.document.style.colorBy === "grade" ? gradeGradientExpression(this.document) : undefined;
-    const colors = grade ? undefined : routeColors(this.document.style);
     const colorMode = this.document.style.gradientMode ?? "blend";
+    // Elevation colours by height (falling back to the solid colour until heights load);
+    // the retired steepness mode ("grade") is drawn the same way.
+    const byHeight = this.document.style.colorBy === "elevation" || this.document.style.colorBy === "grade";
+    const grade = byHeight
+      ? elevationGradientExpression(this.document, routeColors(this.document.style) ?? TERRAIN_COLORS, colorMode === "bands" ? "bands" : "blend")
+      : undefined;
+    const colors = byHeight ? undefined : routeColors(this.document.style);
     const ribbon = colors && colorMode === "ribbon" ? colors : undefined;
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-gradient", (grade
       ?? (colors && !ribbon ? colorProgressExpression(colors, colorMode === "bands" ? "bands" : "blend") : undefined)) as any);

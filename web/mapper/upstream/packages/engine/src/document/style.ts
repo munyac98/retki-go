@@ -14,8 +14,8 @@ export type RouteLineStyle = Readonly<{
   gradientColors?: readonly string[];
   /** How `gradientColors` are drawn: a smooth blend, solid bands along the route, or stripes across it. */
   gradientMode?: "blend" | "bands" | "ribbon";
-  /** Colour the line by steepness instead of `color`/`gradientColor`. */
-  colorBy?: "grade";
+  /** Colour the line by height (using `gradientColors`, low to high). "grade" is a retired steepness mode, now drawn as elevation. */
+  colorBy?: "elevation" | "grade";
   dash?: readonly number[];
   direction?: RouteDirectionStyle;
   opacity?: number;

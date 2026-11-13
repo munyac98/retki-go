@@ -1,6 +1,8 @@
 import {variantName} from "./variant-name";
 import type { RouteDocument } from '@the-mapper/engine';
-import { GRADE_BANDS, routeColors } from '@the-mapper/map-gl';
+import { TERRAIN_COLORS, routeColors, routeElevationRange } from '@the-mapper/map-gl';
+
+const byHeight = (route: RouteDocument) => route.style.colorBy === 'elevation' || route.style.colorBy === 'grade';
 
 // Legend data shared by the builder's legend and the public route preview.
 export type LegendEntry = Readonly<{
@@ -25,8 +27,13 @@ export function legendEntries(route: RouteDocument): LegendEntry[] {
       color,
       ...(icon ? { icon } : {}),
     }));
-  if (route.style.colorBy === 'grade') {
-    for (const band of GRADE_BANDS) entries.push({ id: `grade:${band.id}`, label: band.label, color: band.color });
+  if (byHeight(route)) {
+    // Lowest and highest points with their colours, so the scale reads at a glance.
+    const colors = routeColors(route.style) ?? TERRAIN_COLORS, range = routeElevationRange(route);
+    if (range) {
+      entries.push({ id: 'elevation:low', label: `Lowest ${Math.round(range.min)} m`, color: colors[0]! });
+      entries.push({ id: 'elevation:high', label: `Highest ${Math.round(range.max)} m`, color: colors.at(-1)! });
+    }
   }
   for (const section of route.sections) {
     if (section.annotationTypeId || !section.name) continue;
@@ -48,7 +55,7 @@ export function legendTitle(route: RouteDocument): string {
 
 export function routeBackground(route: RouteDocument): string {
   const color = route.style.color ?? '#285b4d';
-  if (route.style.colorBy === 'grade') return `linear-gradient(90deg, ${GRADE_BANDS.map(band => band.color).join(', ')})`;
+  if (byHeight(route)) return `linear-gradient(90deg, ${(routeColors(route.style) ?? TERRAIN_COLORS).join(', ')})`;
   const colors = routeColors(route.style);
   if (!colors) return color;
   const mode = route.style.gradientMode ?? 'blend';

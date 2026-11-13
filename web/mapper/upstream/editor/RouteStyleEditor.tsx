@@ -1,6 +1,6 @@
 import { ColorPicker } from "./ColorPicker";
 import type { RouteDocument, RouteEditor, RouteLineStyle } from "@the-mapper/engine";
-import { MAX_ROUTE_COLORS, routeColors } from "@the-mapper/map-gl";
+import { MAX_ROUTE_COLORS, TERRAIN_COLORS, routeColors, routeElevationRange } from "@the-mapper/map-gl";
 import { COLOR_PRESETS, presetSwatch } from "../../route-color-presets";
 
 type RouteStyleEditorProps = Readonly<{
@@ -11,24 +11,35 @@ type RouteStyleEditorProps = Readonly<{
 const DEFAULT_COLOR = "#285b4d";
 const DEFAULT_COLORS = ["#285b4d", "#e4572e"];
 
-type ColorMode = "solid" | "colors" | "grade";
+type ColorMode = "solid" | "colors" | "elevation";
 type GradientMode = NonNullable<RouteLineStyle["gradientMode"]>;
 const MODES: readonly { id: ColorMode; label: string }[] = [
   { id: "solid", label: "Solid" },
   { id: "colors", label: "Colours" },
-  { id: "grade", label: "Steepness" },
+  { id: "elevation", label: "Elevation" },
 ];
-const GRADIENT_MODES: readonly { id: GradientMode; label: string; hint: string }[] = [
+const COLOR_DRAWING: readonly { id: GradientMode; label: string; hint: string }[] = [
   { id: "blend", label: "Blend", hint: "Colours flow into each other from start to finish." },
   { id: "bands", label: "Bands", hint: "Equal solid blocks of colour along the route." },
   { id: "ribbon", label: "Ribbon", hint: "Stripes side by side across the line. The first colour is on the left." },
 ];
+const ELEVATION_DRAWING: readonly { id: GradientMode; label: string; hint: string }[] = [
+  { id: "blend", label: "Blend", hint: "Colours fade smoothly from the lowest point to the highest." },
+  { id: "bands", label: "Bands", hint: "Contour-style steps: each colour covers an equal slice of height." },
+];
 
-/** Route colour: one colour, a set of colours (blend, bands or ribbon), or steepness. */
+/** Route colour: one colour, a set of colours along the route, or colours by height. */
 export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
-  const colors = routeColors(route.style);
-  const mode: ColorMode = route.style.colorBy === "grade" ? "grade" : colors ? "colors" : "solid";
-  const gradientMode: GradientMode = route.style.gradientMode ?? "blend";
+  const byHeight = route.style.colorBy === "elevation" || route.style.colorBy === "grade";
+  const stored = routeColors(route.style);
+  const mode: ColorMode = byHeight ? "elevation" : stored ? "colors" : "solid";
+  const colors = stored ?? (mode === "elevation" ? TERRAIN_COLORS : undefined);
+  const drawing = mode === "elevation" ? ELEVATION_DRAWING : COLOR_DRAWING;
+  const storedMode: GradientMode = route.style.gradientMode ?? "blend";
+  // A ribbon can't show height, so elevation treats it as a blend.
+  const gradientMode: GradientMode = drawing.some(option => option.id === storedMode) ? storedMode : "blend";
+  const range = mode === "elevation" ? routeElevationRange(route) : undefined;
+
   const update = (style: Partial<RouteLineStyle>, historyGroup?: string) =>
     editor.execute({ type: "route.style.update", style: style as RouteLineStyle }, historyGroup ? { historyGroup } : undefined);
   // Writing the list always retires the older two-colour `gradientColor` field.
@@ -36,8 +47,9 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
     update({ gradientColors: next, gradientColor: undefined }, historyGroup);
 
   const setMode = (next: ColorMode) => update({
-    colorBy: next === "grade" ? "grade" : undefined,
-    gradientColors: next === "colors" ? colors ?? DEFAULT_COLORS : undefined,
+    colorBy: next === "elevation" ? "elevation" : undefined,
+    gradientColors: next === "solid" ? undefined : stored ?? (next === "elevation" ? TERRAIN_COLORS : DEFAULT_COLORS),
+    gradientMode: next === "elevation" && storedMode === "ribbon" ? "blend" : route.style.gradientMode,
     gradientColor: undefined,
   });
 
@@ -60,19 +72,30 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
           </label>
         )}
 
-        {mode === "colors" && colors && (
+        {mode !== "solid" && colors && (
           <>
             <div className="route-presets" role="group" aria-label="Colour presets">
               {COLOR_PRESETS.map(preset => (
                 <button key={preset.id} type="button" className="route-preset" title={preset.label}
                   aria-pressed={colors.length === preset.colors.length && colors.every((c, i) => c.toLowerCase() === preset.colors[i])}
-                  onClick={() => update({ gradientColors: preset.colors, gradientMode: preset.mode, gradientColor: undefined })}>
+                  onClick={() => update({
+                    gradientColors: preset.colors, gradientColor: undefined,
+                    // Elevation keeps its own drawing choice; presets set it only along the route.
+                    ...(mode === "colors" ? { gradientMode: preset.mode } : {}),
+                  })}>
                   <span className="route-preset__swatch" style={{ background: presetSwatch(preset) }} aria-hidden="true" />
                   <span>{preset.label}</span>
                 </button>
               ))}
             </div>
-            <ol className="route-color-list" aria-label="Route colours">
+            {mode === "elevation" && (
+              <p className="route-elevation-scale">
+                <span>{range ? `Lowest ${Math.round(range.min)} m` : "Lowest"}</span>
+                <span className="route-elevation-scale__bar" style={{ background: `linear-gradient(90deg, ${colors.join(", ")})` }} aria-hidden="true" />
+                <span>{range ? `Highest ${Math.round(range.max)} m` : "Highest"}</span>
+              </p>
+            )}
+            <ol className="route-color-list" aria-label={mode === "elevation" ? "Colours from lowest to highest" : "Route colours"}>
               {colors.map((color, index) => (
                 <li key={index}>
                   <ColorPicker aria-label={`Colour ${index + 1}`} value={color}
@@ -90,18 +113,18 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
               onClick={() => setColors([...colors, colors.at(-1) ?? DEFAULT_COLOR])}>
               {colors.length >= MAX_ROUTE_COLORS ? `Up to ${MAX_ROUTE_COLORS} colours` : "Add colour"}
             </button>
-            <div className="route-appearance__modes" role="radiogroup" aria-label="How colours are drawn">
-              {GRADIENT_MODES.map(option => (
+            <div className="route-appearance__modes" role="radiogroup" aria-label="How colours are drawn"
+              style={{ gridTemplateColumns: `repeat(${drawing.length}, 1fr)` }}>
+              {drawing.map(option => (
                 <button key={option.id} type="button" role="radio" aria-checked={gradientMode === option.id}
                   onClick={() => gradientMode !== option.id && update({ gradientMode: option.id })}>{option.label}</button>
               ))}
             </div>
-            <p className="control-hint">{GRADIENT_MODES.find(option => option.id === gradientMode)!.hint}</p>
+            <p className="control-hint">
+              {drawing.find(option => option.id === gradientMode)!.hint}
+              {mode === "elevation" && !range && " Heights are still loading; the route stays solid until they arrive."}
+            </p>
           </>
-        )}
-
-        {mode === "grade" && (
-          <p className="control-hint">Blue is downhill, grey is gentle, amber is 3–6% and pink is 6% or steeper, matching the elevation profile. Needs elevation data; until then the route stays solid.</p>
         )}
       </section>
     </details>

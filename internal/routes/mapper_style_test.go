@@ -7,6 +7,7 @@ func TestValidMapperStyleAcceptsGradientsAndGradeColouring(t *testing.T) {
 		{"color": "#285b4d"},
 		{"color": "#285b4d", "gradientColor": "#e4572e"},
 		{"color": "#285b4d", "colorBy": "grade"},
+		{"colorBy": "elevation", "gradientColors": []any{"#2d6a4f", "#f4f1ea"}, "gradientMode": "bands"},
 		{"gradientColors": []any{"#e40303", "#ff8c00", "#ffed00", "#008026", "#24408e", "#732982"}, "gradientMode": "ribbon"},
 		{"gradientColors": []any{"#5bcefa", "#f5a9b8"}, "gradientMode": "bands"},
 	}

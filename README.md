@@ -7,7 +7,7 @@ A cycling route builder. Draw a route, add variants, style it, then share a publ
 - Draw routes on the map with no account needed, and import or export GPX
 - Add named variants, stops, sections and circuit laps
 - Explore elevation profiles, climbs, descents and estimated surfaces
-- Colour routes by steepness, or with up to 8 colours: a blend, bands, or a ribbon of stripes
+- Colour routes with up to 8 colours (a blend, bands, or a ribbon of stripes), or by elevation
 - Estimate ride time, check sunset, and see headwinds and weather along the ride
 - Find drinking water, cafés and shops along the route
 - Sign in with an emailed code to keep a route library
