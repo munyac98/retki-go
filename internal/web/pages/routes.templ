@@ -215,7 +215,7 @@ templ libraryCard(route routelib.SavedRoute) {
 					<span>{ fmt.Sprintf("%d variants", route.OptionCount) }</span>
 				}
 				if route.Published() {
-					<span>Public</span>
+					<a class="console-route__public-link" href={ templ.SafeURL(route.PublicURL) } title="Open public page">Public ↗</a>
 				}
 			</div>
 		</div>
@@ -225,19 +225,17 @@ templ libraryCard(route routelib.SavedRoute) {
 				<div><dt>Distance</dt><dd>{ routeDistance(route) }</dd></div>
 				<div><dt>Climbing</dt><dd>{ routeClimbing(route) }</dd></div>
 			</dl>
-			<form class="console-route__publish" method="post" action={ templ.SafeURL("/routes/" + route.ID + "/publish") }>
-				if route.Published() {
-					<input type="hidden" name="published" value="0"/>
-					<a class="console-route__public-link" href={ templ.SafeURL(route.PublicURL) }>Open public page</a>
-					<button type="submit" class="button button--secondary console-route__publish-toggle">Stop sharing</button>
-				} else {
-					<input type="hidden" name="published" value="1"/>
-					<span class="console-route__private">Not shared</span>
-					<button type="submit" class="button button--secondary console-route__publish-toggle">Share</button>
-				}
-			</form>
 			<div class="console-row-actions console-route__actions">
 				<a class="console-route__open" href={ templ.SafeURL(routeEditURL(route)) }>Open route <span aria-hidden="true">→</span></a>
+				<form class="console-route__publish" method="post" action={ templ.SafeURL("/routes/" + route.ID + "/publish") }>
+					if route.Published() {
+						<input type="hidden" name="published" value="0"/>
+						<button type="submit" class="console-route__icon" aria-label={ "Stop sharing " + route.Name } title="Stop sharing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 3 18 18M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+					} else {
+						<input type="hidden" name="published" value="1"/>
+						<button type="submit" class="console-route__icon" aria-label={ "Share " + route.Name } title="Share route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 13v7h14v-7" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+					}
+				</form>
 				<a class="console-route__icon" aria-label={ "Download GPX for " + route.Name } title="Download GPX" href={ templ.SafeURL("/routes/" + route.ID + ".gpx") }><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4v12m-4-4 4 4 4-4M5 17v4h14v-4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
 				@deleteLink("/routes/"+route.ID+"/delete", "Delete route: "+route.Name)
 			</div>
