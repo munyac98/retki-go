@@ -842,3 +842,20 @@ html:has(.delete-modal[open]) { overflow: hidden; }
 	.variant-compare tbody th a { display: block; }
 	.variant-compare__badge { margin: .3rem 0 0; }
 }
+
+/* Course sheet printing (public route page). */
+.print-only { display: none; }
+@media print {
+	@page { margin: 12mm; }
+	body.public-body { background: #fff; }
+	.site-header, .site-footer, .skip-link, .ride-ticket__actions, .public-route-options, .public-route-stage, #public-route-surface-summary { display: none !important; }
+	.print-only { display: block; }
+	.management-panel { border: 0; box-shadow: none; padding: 0; }
+	.ride-head { margin: 0 0 4mm; }
+	.public-route-print-map { width: 100%; height: auto; max-height: 150mm; object-fit: contain; border: 1px solid #ccc; border-radius: 4px; }
+	#public-route-elevation-profile { break-inside: avoid; margin-top: 4mm; }
+	#public-route-elevation-profile :is(button, .elevation-profile__actions) { display: none !important; }
+	.variant-compare { break-inside: avoid; margin-top: 6mm; }
+	.variant-compare tbody tr[aria-current="true"] { background: none; }
+	.print-source { margin-top: 6mm; color: #555; font-size: 9pt; }
+}

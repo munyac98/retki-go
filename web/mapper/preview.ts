@@ -98,6 +98,20 @@ if (container && payload) {
         const session = renderer.mount(container, doc);
         session.setWaypointVisibility?.(true);
         session.fitToRoute();
+        // Map canvases print blank, so the print button asks for a snapshot first.
+        // The buffer is only readable inside a render callback.
+        document.addEventListener('retki:print', () => {
+            const image = document.getElementById('public-route-print-map') as HTMLImageElement | null;
+            let printed = false;
+            const print = () => { if (!printed) { printed = true; window.print(); } };
+            if (!map || !image) { print(); return; }
+            image.onload = print;
+            map.once('render', () => {
+                try { image.src = map.getCanvas().toDataURL('image/png'); } catch { print(); }
+            });
+            map.triggerRepaint();
+            window.setTimeout(print, 2000);
+        });
         session.subscribe(event => {
             if (event.type !== 'target.activate' || event.target.kind !== 'marker' || !map)
                 return;

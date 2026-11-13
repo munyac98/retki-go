@@ -93,7 +93,18 @@ if (v && y) {
 			}),
 			waypointStyle: { hideViaPoints: !0 }
 		}).mount(v, C);
-		V.setWaypointVisibility?.(!0), V.fitToRoute(), V.subscribe((e) => {
+		V.setWaypointVisibility?.(!0), V.fitToRoute(), document.addEventListener("retki:print", () => {
+			let e = document.getElementById("public-route-print-map"), t = !1, n = () => {
+				t || (t = !0, window.print());
+			};
+			!T || !e ? n() : (e.onload = n, T.once("render", () => {
+				try {
+					e.src = T.getCanvas().toDataURL("image/png");
+				} catch {
+					n();
+				}
+			}), T.triggerRepaint(), window.setTimeout(n, 2e3));
+		}), V.subscribe((e) => {
 			if (e.type !== "target.activate" || e.target.kind !== "marker" || !T) return;
 			let t = e.target.markerId, n = C.markers.find((e) => e.id === t);
 			if (!n) return;
