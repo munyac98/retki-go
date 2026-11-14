@@ -1,0 +1,4 @@
+# Non-secret UUID creation keys in import regression tests. Exact historical
+# fingerprints only: all other findings, including future test changes, still fail.
+2c2f6d6e66209a10e9d53d3836dab97b985f5207:internal/routes/import_test.go:generic-api-key:90
+2c2f6d6e66209a10e9d53d3836dab97b985f5207:internal/routes/import_test.go:generic-api-key:129
