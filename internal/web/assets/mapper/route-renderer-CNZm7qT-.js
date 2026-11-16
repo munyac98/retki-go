@@ -1898,25 +1898,7 @@ function Kt({ map: e, document: t, options: n, defaultTextFont: r, alternatives:
 		},
 		paint: {
 			"line-color": ["get", "decorationColor"],
-			"line-opacity": [
-				"interpolate",
-				["linear"],
-				["zoom"],
-				11,
-				0,
-				14,
-				[
-					"*",
-					.5,
-					["get", "opacity"]
-				],
-				16,
-				[
-					"*",
-					.85,
-					["get", "opacity"]
-				]
-			],
+			"line-opacity": ["get", "opacity"],
 			"line-width": 1.25,
 			"line-dasharray": [1, 3]
 		}
@@ -1944,8 +1926,8 @@ function Kt({ map: e, document: t, options: n, defaultTextFont: r, alternatives:
 		paint: {
 			"line-color": ["get", "decorationColor"],
 			"line-opacity": ["get", "opacity"],
-			"line-width": 3,
-			"line-dasharray": [.1, 2]
+			"line-width": 1.8,
+			"line-dasharray": [.1, 3]
 		}
 	}), e.addLayer({
 		id: W,
@@ -3682,7 +3664,7 @@ function zn(e, t) {
 //#endregion
 //#region web/mapper/surface-overlays.ts
 function Bn(e, t) {
-	let n = e.style.width ?? 5, r = Math.min(4, Math.max(2.5, n * .5));
+	let n = e.style.width ?? 5, r = Math.max(5, n);
 	return Gn(e, t).flatMap((t) => {
 		let n = Kn(e, t), i = Jn();
 		return n ? [{
@@ -3698,7 +3680,7 @@ function Bn(e, t) {
 		}] : [];
 	});
 }
-var Vn = 10, Hn = 50, Un = 30, Wn = .01;
+var Vn = 200, Hn = 50, Un = 30, Wn = .01;
 function Gn(t, n) {
 	let r = /* @__PURE__ */ new Map(), a = 0, o, s = [];
 	for (let n of t.segments) {
@@ -3734,18 +3716,10 @@ function Gn(t, n) {
 		let t = d.at(-1);
 		t && e.start <= t.end + Wn && c(t.end, e.start) ? e.end > t.end && (d[d.length - 1] = u(t, e)) : d.push(e);
 	}
-	let f = (e, t) => {
-		let n = e;
-		for (let r of l) if (!(r.end <= e)) {
-			if (r.start >= t) break;
-			if (r.kind !== "paved" || r.start > n + Wn) return !1;
-			n = Math.max(n, r.end);
-		}
-		return n >= t - Wn;
-	}, p = [];
+	let f = (e, t) => l.some((n) => n.kind === "paved" && n.start < t - Wn && n.end > e + Wn), p = [];
 	for (let e of d) {
-		let t = p.at(-1), n = t ? e.start - t.end : Infinity, r = t ? Math.min(t.end - t.start, e.end - e.start) : 0, i = n <= Vn, a = t !== void 0 && n <= Math.min(Hn, r / 2) && f(t.end, e.start);
-		t && r >= Un && c(t.end, e.start) && (i || a) ? p[p.length - 1] = u(t, e) : p.push(e);
+		let t = p.at(-1), n = t ? e.start - t.end : Infinity, r = t ? Math.min(t.end - t.start, e.end - e.start) : 0, i = t && f(t.end, e.start) ? Hn : Vn;
+		t && r >= Un && n <= Math.min(i, r) && c(t.end, e.start) ? p[p.length - 1] = u(t, e) : p.push(e);
 	}
 	return p.map((e) => e.fact);
 }
@@ -3775,15 +3749,15 @@ function qn(e) {
 			label: Z(e).label,
 			color: t.color,
 			decoration: t.decoration,
-			description: "Tiny gaps and short paved crossings may be joined visually. Surface totals use the original data."
+			description: "Short gaps between trail sections may be joined visually. Surface totals use the original data."
 		};
 	});
 }
 function Jn() {
 	return {
-		color: "#997451",
-		decorationColor: "#f5efe5",
-		decoration: "dashed"
+		color: "#9a6700",
+		decorationColor: "#fff6df",
+		decoration: "dotted"
 	};
 }
 //#endregion

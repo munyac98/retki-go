@@ -70,11 +70,11 @@ routing tags. Gravel, compacted, dirt and other explicit unpaved tags can produc
 an overlay. Untagged or uncertain coverage stays unknown. OSM data can be
 incomplete; an unmarked trail is not proof of pavement or suitability for a
 particular bike. Manual legs and loosely matched imports can have more gaps.
-The display joins tiny tagging gaps up to 10 m, and known paved crossings up to
-50 m when the trail stretches on each side are at least 30 m and twice the gap's
-length. Longer unknown stretches stay separate. A narrow surface accent stays
-quiet at overview zooms, with fine texture appearing closer in. Saved surface
-evidence and statistics are unchanged.
+For display, unknown gaps up to 200 m can join two trail stretches when each
+stretch is at least as long as the gap and at least 30 m. Mapped road crossings
+remain limited to 50 m. Longer gaps and real geometry breaks stay separate.
+Unpaved sections use a full-width ochre stroke with fine light dots at every
+zoom level. Saved surface evidence and statistics are unchanged.
 
 ## Appearance
 

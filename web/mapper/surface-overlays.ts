@@ -3,8 +3,8 @@ import { isUnpavedSurfaceFact, surfaceCategory } from './surfaces';
 /** Shared overlays for editor and public map; no host draws its own route layers. */
 export function surfaceOverlays(route: RouteDocument, facts: readonly RouteSpanFact[]) {
     const baseWidth = route.style.width ?? 5;
-    // A narrow accent leaves the rider's route colour/ribbon visible underneath.
-    const width = Math.min(4, Math.max(2.5, baseWidth * .5));
+    // Use a full route stroke so surface remains legible at overview zooms.
+    const width = Math.max(5, baseWidth);
     return displayUnpavedSpans(route, facts).flatMap(fact => {
         const geometry = routeSpanGeometry(route, fact);
         const appearance = surfaceAppearance();
@@ -14,7 +14,7 @@ export function surfaceOverlays(route: RouteDocument, facts: readonly RouteSpanF
 }
 // Display-only grouping: bridge tiny tagging gaps and short known road crossings.
 // Longer unknown/paved sections remain visible; source facts and totals stay exact.
-const MAX_TAGGING_GAP_METERS = 10;
+const MAX_TAGGING_GAP_METERS = 200;
 const MAX_CROSSING_METERS = 50;
 const MIN_TRAIL_METERS = 30;
 const TOUCHING_METERS = .01;
@@ -52,24 +52,19 @@ function displayUnpavedSpans(route: RouteDocument, facts: readonly RouteSpanFact
             if (span.end > previous.end) stretches[stretches.length - 1] = combine(previous, span);
         } else stretches.push(span);
     }
-    const pavedCrossing = (start: number, end: number) => {
-        let covered = start;
-        for (const span of spans) {
-            if (span.end <= start) continue;
-            if (span.start >= end) break;
-            if (span.kind !== 'paved' || span.start > covered + TOUCHING_METERS) return false;
-            covered = Math.max(covered, span.end);
-        }
-        return covered >= end - TOUCHING_METERS;
-    };
+    const containsPavement = (start: number, end: number) => spans.some(span =>
+        span.kind === 'paved' && span.start < end - TOUCHING_METERS && span.end > start + TOUCHING_METERS);
     const grouped: SurfaceSpan[] = [];
     for (const span of stretches) {
         const previous = grouped.at(-1);
         const gap = previous ? span.start - previous.end : Infinity;
         const trailLength = previous ? Math.min(previous.end - previous.start, span.end - span.start) : 0;
-        const tinyGap = gap <= MAX_TAGGING_GAP_METERS;
-        const roadCrossing = previous !== undefined && gap <= Math.min(MAX_CROSSING_METERS, trailLength / 2) && pavedCrossing(previous.end, span.start);
-        if (previous && trailLength >= MIN_TRAIL_METERS && continuous(previous.end, span.start) && (tinyGap || roadCrossing)) {
+        const mappedRoad = previous && containsPavement(previous.end, span.start);
+        const maximumGap = mappedRoad ? MAX_CROSSING_METERS : MAX_TAGGING_GAP_METERS;
+        // A gap must be shorter than both flanking trails; isolated tiny patches
+        // cannot grow across long missing stretches or swallow a mapped road.
+        if (previous && trailLength >= MIN_TRAIL_METERS && gap <= Math.min(maximumGap, trailLength)
+            && continuous(previous.end, span.start)) {
             grouped[grouped.length - 1] = combine(previous, span);
         } else grouped.push(span);
     }
@@ -103,10 +98,10 @@ export function surfaceLegendEntries(facts: readonly RouteSpanFact[]) {
             label: surfaceCategory(value).label,
             color: appearance.color,
             decoration: appearance.decoration,
-            description: 'Tiny gaps and short paved crossings may be joined visually. Surface totals use the original data.',
+            description: 'Short gaps between trail sections may be joined visually. Surface totals use the original data.',
         };
     });
 }
 function surfaceAppearance() {
-    return { color: '#997451', decorationColor: '#f5efe5', decoration: 'dashed' as const };
+    return { color: '#9a6700', decorationColor: '#fff6df', decoration: 'dotted' as const };
 }

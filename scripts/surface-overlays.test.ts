@@ -11,10 +11,10 @@ const facts=[fact('paved',0,.25),fact('gravel',.25,.75),fact('unknown',.75,1)];
 const before=JSON.stringify(route);
 const overlays=surfaceOverlays(route,facts);
 assert.equal(overlays.length,1,'Only known unpaved spans receive the pattern');
-assert.ok(overlays[0].width < route.style.width!,'Surface accent must leave the route colour visible');
-assert.equal(overlays[0].decoration,'dashed');
-assert.equal(overlays[0].decorationColor,'#f5efe5');
-assert.equal(overlays[0].color,'#997451');
+assert.ok(overlays[0].width >= route.style.width!,'Unpaved must remain as legible as the main route at overview zooms');
+assert.equal(overlays[0].decoration,'dotted');
+assert.equal(overlays[0].decorationColor,'#fff6df');
+assert.equal(overlays[0].color,'#9a6700');
 assert.equal(overlays[0].placement,'above-route');
 assert.equal(overlays[0].interactive,false);
 assert.equal(alternativeGeoJson(overlays).features[0].properties.casingOpacity,0,'A surface accent must not add another white outline');
@@ -22,12 +22,12 @@ assert.ok(alternativeGeoJson([{...overlays[0],placement:'below-route'}]).feature
 assert.ok(Math.abs(overlays[0].geometry.coordinates[0].longitude-24.025)<1e-9);
 assert.ok(Math.abs(overlays[0].geometry.coordinates.at(-1)!.longitude-24.075)<1e-9);
 assert.equal(JSON.stringify(route),before,'Presentation must not modify route data');
-assert.deepEqual(surfaceLegendEntries(facts),[{id:'surface:unpaved',label:'Unpaved',color:'#997451',decoration:'dashed',description:'Tiny gaps and short paved crossings may be joined visually. Surface totals use the original data.'}]);
+assert.deepEqual(surfaceLegendEntries(facts),[{id:'surface:unpaved',label:'Unpaved',color:'#9a6700',decoration:'dotted',description:'Short gaps between trail sections may be joined visually. Surface totals use the original data.'}]);
 const wide={...route,style:{...route.style,width:14}};
-assert.ok(surfaceOverlays(wide,facts)[0].width <= 4,'Wide routes must not create oversized surface blocks');
+assert.ok(surfaceOverlays(wide,facts)[0].width === wide.style.width,'Unpaved follows the route width');
 const ribbon={...route,style:{...route.style,gradientMode:'ribbon' as const,gradientColors:Array(8).fill('#285b4d')}};
-assert.ok(surfaceOverlays(ribbon,facts)[0].width <= 4,'Surface accents must preserve the ribbon colours');
-console.log('PASS: narrow unpaved accents preserve route and ribbon colours, match the legend, and leave saved data unchanged.');
+assert.ok(surfaceOverlays(ribbon,facts)[0].width < 20,'Wide ribbons retain their outer colour stripes');
+console.log('PASS: unpaved strokes stay visible at overview zooms, match the legend, and leave saved data unchanged.');
 
 // Road crossings should not chop up a long trail into a fresh pattern each time.
 const crossingFacts=[fact('gravel',0,.4),fact('paved',.4,.402),fact('dirt',.402,1)];
@@ -38,8 +38,8 @@ assert.equal(continuous[0].geometry.coordinates[0].longitude,24);
 assert.equal(continuous[0].geometry.coordinates.at(-1)!.longitude,24.1);
 assert.equal(JSON.stringify(crossingFacts),evidence,'Display grouping must not rewrite mapped surfaces');
 assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('dirt',.4,1)]).length,1,'Adjacent unpaved types share one continuous pattern');
-assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('unknown',.4,.402),fact('dirt',.402,1)]).length,2,'Unknown gaps longer than 10 m must stay visible');
-assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('dirt',.402,1)]).length,2,'Missing evidence longer than 10 m must stay visible');
+assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('unknown',.4,.44),fact('dirt',.44,1)]).length,2,'Unknown gaps longer than 200 m must stay visible');
+assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('dirt',.44,1)]).length,2,'Missing evidence longer than 200 m must stay visible');
 assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('paved',.4,.42),fact('dirt',.42,1)]).length,2,'Long paved sections must remain visible');
 assert.equal(surfaceOverlays(route,[fact('gravel',0,.001),fact('paved',.001,.003),fact('dirt',.003,1)]).length,2,'A small gravel patch must not turn into a continuous trail');
 assert.equal(surfaceOverlays(route,[fact('paved',0,.4),fact('gravel',.4,1)]).length,1,'Paved route ends are never absorbed');
@@ -65,9 +65,20 @@ assert.equal(surfaceOverlays(route,[fact('gravel',0,.01),fact('paved',.01,.014),
 assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('unknown',.4,.401),fact('gravel',.401,1)]).length,1,'A tiny tagging gap is joined visually');
 assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('gravel',.401,1)]).length,1,'A tiny missing-data seam is joined visually');
 assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('paved',.4,.407),fact('gravel',.407,1)]).length,1,'A known 39 m road crossing is joined between long trail sections');
-assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('unknown',.4,.407),fact('gravel',.407,1)]).length,2,'A substantial unknown stretch remains visibly distinct');
+assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('unknown',.4,.44),fact('gravel',.44,1)]).length,2,'A substantial unknown stretch remains visibly distinct');
 console.log('PASS: tiny seams and short trail crossings join visually; substantial unknown/paved stretches and isolated patches remain distinct.');
 
 const disconnected={...multiple,segments:[multiple.segments[0],{...multiple.segments[1],geometry:{type:'LineString' as const,coordinates:[coordinate(24.06,60),b]}}]};
 const eastFull={...east,start:{segmentId:'east',offset:0}};
 assert.equal(surfaceOverlays(disconnected,[west,eastFull]).length,2,'Real geometry breaks must not acquire a straight connecting overlay');
+
+// The actual Cannonball trail contains 297/845/369 m trail stretches with
+// 169/89 m unknown spans between them. They should read as one trail on the map.
+const metersPerOffset=5559.75;
+const at=(meters:number)=>meters/metersPerOffset;
+const importedTrail=[fact('compacted',at(0),at(297)),fact('unknown',at(297),at(466)),fact('compacted',at(466),at(1311)),fact('unknown',at(1311),at(1400)),fact('compacted',at(1400),at(1769))];
+const importedBefore=JSON.stringify(importedTrail);
+assert.equal(surfaceOverlays(route,importedTrail).length,1,'Short unmapped gaps on the imported trail must not fragment its display');
+assert.equal(JSON.stringify(importedTrail),importedBefore,'Unknown metadata remains unknown in saved evidence');
+assert.equal(surfaceOverlays(route,[fact('gravel',at(0),at(80)),fact('unknown',at(80),at(249)),fact('gravel',at(249),at(1094))]).length,2,'A 169 m gap cannot absorb an isolated 80 m patch');
+assert.equal(surfaceOverlays(route,[fact('gravel',0,.4),fact('unknown',.4,.405),fact('paved',.405,.42),fact('gravel',.42,1)]).length,2,'Mixed unknown gaps must not conceal a known road longer than 50 m');

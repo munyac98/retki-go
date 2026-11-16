@@ -234,8 +234,8 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
   border-radius: 999px;
 }
 .route-legend-surface.is-dotted {
-  background-image: radial-gradient(circle, #422006 1.5px, transparent 1.7px);
-  background-size: 6px 6px;
+  background-image: radial-gradient(circle, #fff6df .9px, transparent 1.1px);
+  background-size: 5px 4px;
 }
 .route-legend-surface.is-dashed {
   background-image: repeating-linear-gradient(90deg, #f5efe5 0 1px, transparent 1px 5px);
