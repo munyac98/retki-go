@@ -4,12 +4,12 @@ import {routeContextActions} from '../web/mapper/upstream/editor/route-context-a
 import {createRouteDocument} from '../web/mapper/upstream/packages/engine/src/index';
 
 const manifest = (value: unknown) => ({getElementById: () => ({textContent: JSON.stringify(value)})}) as any;
-assert.deepEqual(readFeatureFlags({getElementById: () => null}), {crits:false, sections:false});
-for (const crits of [false,true]) for (const sections of [false,true]) {
- assert.deepEqual(readFeatureFlags(manifest({crits, sections})), {crits, sections});
+assert.deepEqual(readFeatureFlags({getElementById: () => null}), {crits:false, sections:false, surfaces:false});
+for (const crits of [false,true]) for (const sections of [false,true]) for (const surfaces of [false,true]) {
+ assert.deepEqual(readFeatureFlags(manifest({crits, sections, surfaces})), {crits, sections, surfaces});
 }
-assert.deepEqual(readFeatureFlags(manifest({crits:'true',sections:1,unknown:true})), {crits:false,sections:false});
-assert.deepEqual(readFeatureFlags(manifest({crits:true})), {crits:true,sections:false});
+assert.deepEqual(readFeatureFlags(manifest({crits:'true',sections:1,surfaces:'true',unknown:true})), {crits:false,sections:false,surfaces:false});
+assert.deepEqual(readFeatureFlags(manifest({crits:true})), {crits:true,sections:false,surfaces:false});
 assert.ok(Object.isFrozen(readFeatureFlags(manifest({}))));
 assert.throws(() => readFeatureFlags({getElementById: () => ({textContent:'broken JSON'})} as any), SyntaxError);
 

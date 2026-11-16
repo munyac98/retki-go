@@ -106,7 +106,7 @@ func main() {
 		})
 		routingClient := &http.Client{Timeout: cfg.RoutingTimeout}
 		brouterProvider := routelib.NewBRouter(cfg.BRouterURL, routingClient)
-		if cfg.SurfaceURL == "" {
+		if cfg.Features.Surfaces && cfg.SurfaceURL == "" {
 			surfaceAnalyzer = routelib.NewBRouterSurfaceAnalyzer(brouterProvider)
 		}
 		brouter := routelib.NewObservedEngine(
@@ -118,7 +118,7 @@ func main() {
 		routeService = routelib.NewService(routelib.NewPostgresStore(databasePool), routelib.NewConcurrentEngine(brouter, 4))
 	}
 
-	if cfg.SurfaceURL != "" {
+	if cfg.Features.Surfaces && cfg.SurfaceURL != "" {
 		surfaceAnalyzer = routelib.NewSurfaceAnalyzer(cfg.SurfaceURL, &http.Client{Timeout: 12 * time.Second})
 	}
 	var amenityFinder *routelib.AmenityFinder

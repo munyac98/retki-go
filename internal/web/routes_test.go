@@ -188,3 +188,12 @@ func withRouteParam(request *http.Request, routeID string) *http.Request {
 	routeContext.URLParams.Add("routeID", routeID)
 	return request.WithContext(context.WithValue(request.Context(), chi.RouteCtxKey, routeContext))
 }
+
+func TestSurfaceAnalysisDisabledBeforeProviderOrBody(t *testing.T) {
+	h := authHandlers{surfaceAnalyzer: &routelib.SurfaceAnalyzer{}}
+	response := httptest.NewRecorder()
+	h.analyzeSurface(response, httptest.NewRequest("POST", "/api/routes/surface", strings.NewReader("invalid JSON")))
+	if response.Code != http.StatusServiceUnavailable {
+		t.Fatalf("disabled surface analysis = %d", response.Code)
+	}
+}

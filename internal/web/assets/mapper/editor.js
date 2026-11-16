@@ -1,4 +1,4 @@
-import { $ as e, A as t, B as n, C as r, E as i, F as a, G as o, H as s, I as c, J as l, K as u, L as d, M as f, N as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, X as x, Y as S, Z as C, _ as w, a as T, at as E, b as ee, c as te, ct as D, d as O, et as k, f as ne, g as A, h as j, i as re, it as ie, k as ae, l as oe, m as M, n as N, nt as P, o as se, ot as ce, p as le, q as ue, r as de, rt as fe, s as pe, st as me, t as he, tt as ge, u as _e, v as ve, w as ye, x as be, y as xe, z as Se } from "./route-renderer-Ckv-DEre.js";
+import { $ as e, A as t, B as n, C as r, E as i, F as a, G as o, H as s, I as c, J as l, K as u, L as d, M as f, N as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, X as x, Y as S, Z as C, _ as w, a as T, at as E, b as ee, c as te, ct as D, d as O, et as k, f as ne, g as A, h as j, i as re, it as ie, k as ae, l as oe, m as M, n as N, nt as P, o as se, ot as ce, p as le, q as ue, r as de, rt as fe, s as pe, st as me, t as he, tt as ge, u as _e, v as ve, w as ye, x as be, y as xe, z as Se } from "./route-renderer-BhS2GKAU.js";
 import { a as Ce, c as we, i as Te, l as Ee, n as De, o as Oe, r as ke, s as Ae, t as je } from "./mapper-shared-Dz_00ooq.js";
 //#region \0rolldown/runtime.js
 var Me = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), Ne = class {
@@ -13887,11 +13887,14 @@ function xa({ editor: e, route: t, markerId: n, kinds: r }) {
 //#endregion
 //#region web/mapper/upstream/editor/useRouteSurfaces.ts
 function Sa({ route: e, enrichmentProvider: t, surfaceAnalysisAvailable: n, plannerStatus: r, hasUnroutedWaypoints: a }) {
-	let o = e.segments.some(({ source: e }) => e?.providerId === "manual"), [s, c] = (0, L.useState)(), l = ee(e), u = e.activeVariantId || "primary", d = (0, L.useMemo)(() => i(e) ?? ye(e) ?? (s?.shape === l && s.variant === u ? s.facts : void 0), [
+	let o = e.segments.some(({ source: e }) => e?.providerId === "manual"), [s, c] = (0, L.useState)(), l = ee(e), u = e.activeVariantId || "primary", d = (0, L.useMemo)(() => {
+		if (n) return i(e) ?? ye(e) ?? (s?.shape === l && s.variant === u ? s.facts : void 0);
+	}, [
 		e.segments,
 		e.extensions,
 		e.activeVariantId,
-		s
+		s,
+		n
 	]), f = (0, L.useRef)(void 0), p = (0, L.useRef)(void 0), m = (0, L.useRef)(0);
 	(0, L.useEffect)(() => {
 		f.current?.abort();

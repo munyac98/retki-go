@@ -3903,7 +3903,8 @@ function tr(e) {
 	let t = e.getElementById("route-feature-flags")?.textContent, n = t ? JSON.parse(t) : null;
 	return Object.freeze({
 		crits: n?.crits === !0,
-		sections: n?.sections === !0
+		sections: n?.sections === !0,
+		surfaces: n?.surfaces === !0
 	});
 }
 //#endregion

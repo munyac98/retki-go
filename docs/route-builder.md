@@ -71,7 +71,9 @@ Markers cover café, food, water, regroup, repair, first aid, hazards, toilets,
 parking, lodging, viewpoints and photo stops. Select one to name it, fill its
 details or choose which variants use it.
 
-Surface detection runs automatically after editing pauses and reuses supplied
+Surface detection and highlighting are disabled by default while accuracy is
+being reviewed. Saved surface data is retained. Set `FEATURE_SURFACES_ENABLED=true`
+to re-enable it for testing. When enabled, detection runs after editing pauses and reuses supplied
 routing tags. Gravel, compacted, dirt and other explicit unpaved tags can produce
 an overlay. Untagged or uncertain coverage stays unknown. OSM data can be
 incomplete; an unmarked trail is not proof of pavement or suitability for a
@@ -172,6 +174,7 @@ Experimental crit/lap tools and route sections use independent deployment flags:
 
 | Environment variable | Default | Enables |
 | --- | --- | --- |
+| `FEATURE_SURFACES_ENABLED` | `false` | Surface detection, unpaved overlays, surface legend and public surface summary. |
 | `FEATURE_CRITS_ENABLED` | `false` | Crit/loop lap controls, circuit picking and editing, and circuit overlays on the map and elevation profile. |
 | `FEATURE_ROUTE_SECTIONS_ENABLED` | `false` | Section creation, management, context actions, boundary dragging, section overlays and their legend entries. |
 

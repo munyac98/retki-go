@@ -39,7 +39,7 @@ func (handlers authHandlers) builderView(request *http.Request, route *routelib.
 		CanonicalURL:       handlers.publicBaseURL + "/",
 		MapboxToken:        handlers.mapboxToken,
 		GeocodingPermanent: handlers.geocodingPermanent,
-		SurfaceAvailable:   handlers.surfaceAnalyzer != nil,
+		SurfaceAvailable:   handlers.features.Surfaces && handlers.surfaceAnalyzer != nil,
 		Preview3D:          handlers.route3DPreviewEnabled,
 		Features:           handlers.features,
 		SignedIn:           handlers.currentUser(request) != nil,
@@ -306,7 +306,7 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 
 func (handlers authHandlers) analyzeSurface(response http.ResponseWriter, request *http.Request) {
 	response.Header().Set("Cache-Control", "no-store")
-	if handlers.surfaceAnalyzer == nil {
+	if !handlers.features.Surfaces || handlers.surfaceAnalyzer == nil {
 		writeJSONError(response, http.StatusServiceUnavailable, "Surface analysis is not configured yet. You can still edit the route.")
 		return
 	}

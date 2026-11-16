@@ -100,11 +100,13 @@ func TestLoadStravaRequiresCompleteConfiguration(t *testing.T) {
 
 func TestFeatureFlags(t *testing.T) {
 	for _, test := range []struct {
-		name, crits, sections string
-		want                  features.Flags
-		invalid               bool
+		name, crits, sections, surfaces string
+		want                            features.Flags
+		invalid                         bool
 	}{
 		{name: "defaults"},
+		{name: "surfaces only", surfaces: "true", want: features.Flags{Surfaces: true}},
+		{name: "invalid surfaces", surfaces: "enabled", invalid: true},
 		{name: "crits only", crits: "true", sections: "false", want: features.Flags{Crits: true}},
 		{name: "sections only", crits: "false", sections: "true", want: features.Flags{Sections: true}},
 		{name: "both", crits: "true", sections: "true", want: features.Flags{Crits: true, Sections: true}},
@@ -112,6 +114,7 @@ func TestFeatureFlags(t *testing.T) {
 		{name: "invalid sections", sections: "enabled", invalid: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("FEATURE_SURFACES_ENABLED", test.surfaces)
 			t.Setenv("FEATURE_CRITS_ENABLED", test.crits)
 			t.Setenv("FEATURE_ROUTE_SECTIONS_ENABLED", test.sections)
 			cfg, err := Load()

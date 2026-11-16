@@ -1,3 +1,5 @@
+import {useRouteSurfaces} from '../web/mapper/upstream/editor/useRouteSurfaces';
+import {geometryKey} from '../web/mapper/surfaces';
 import './feature-flags.test';
 import './wind-compass.test';
 import './surface-overlays.test';
@@ -294,4 +296,21 @@ console.log('PASS: shared marker visibility, popup cleanup, style reloads, reque
   next.discardForNewRoute();
  } finally { globalThis.localStorage=originalStorage; }
  console.log('PASS: New route clears its draft, blocks late autosaves and waits for an in-flight save.');
+}
+
+// Turning off surface detection also hides previously saved overlays. It must
+// neither enrich the route nor delete saved evidence when disabled.
+{
+ const base=fixture().document;
+ const route={...base,extensions:{...base.extensions,'retki.surfaces':{primary:{geometry:geometryKey(base),report:{provider:'test',checkedAt:new Date().toISOString(),totalMeters:100,segments:[{kind:'unpaved',lengthMeters:100}]}}}}} as any;
+ const original=JSON.stringify(route);
+ let available=false,calls=0;
+ const provider={id:'test',enrich:async()=>{calls++;return {facts:[]};}};
+ const h=new HookHarness(()=>useRouteSurfaces({route,enrichmentProvider:provider,surfaceAnalysisAvailable:available,plannerStatus:'idle',hasUnroutedWaypoints:false}));
+ assert.equal(h.flush(),undefined);
+ available=true;h.render();assert.ok(h.value?.length);
+ available=false;h.render();assert.equal(h.value,undefined);
+ assert.equal(calls,0);assert.equal(JSON.stringify(route),original);
+ h.dispose();
+ console.log('PASS: disabled surface detection hides saved overlays without requests or data changes.');
 }

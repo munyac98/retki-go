@@ -18,11 +18,12 @@ export function useRouteSurfaces({ route, enrichmentProvider, surfaceAnalysisAva
   }>>();
   const surfaceShape = geometryKey(route);
   const surfaceVariant = route.activeVariantId || "primary";
-  const surfaceFacts = useMemo(() => (
-    savedSurfaceFacts(route) ?? routedSurfaceFacts(route)
+  const surfaceFacts = useMemo(() => {
+    if (!surfaceAnalysisAvailable) return undefined;
+    return savedSurfaceFacts(route) ?? routedSurfaceFacts(route)
       ?? (checkedSurface?.shape === surfaceShape && checkedSurface.variant === surfaceVariant
-        ? checkedSurface.facts : undefined)
-  ), [route.segments, route.extensions, route.activeVariantId, checkedSurface]);
+        ? checkedSurface.facts : undefined);
+  }, [route.segments, route.extensions, route.activeVariantId, checkedSurface, surfaceAnalysisAvailable]);
   const surfaceRequest = useRef<AbortController | undefined>(undefined);
   const automaticSurfaceAttempt = useRef<string | undefined>(undefined);
   const lastAutomaticSurfaceStart = useRef(0);

@@ -1,4 +1,4 @@
-import { $ as e, B as t, C as n, D as r, F as i, I as a, J as o, K as s, L as c, O as l, P as ee, R as te, U as ne, V as re, W as ie, _ as ae, a as oe, at as u, c as se, d as ce, f as d, g as f, i as le, j as ue, m as de, n as p, o as fe, p as pe, r as m, s as me, t as he, u as ge, z as h } from "./route-renderer-Ckv-DEre.js";
+import { $ as e, B as t, C as n, D as r, F as i, I as a, J as o, K as s, L as c, O as l, P as ee, R as te, U as ne, V as re, W as ie, _ as ae, a as oe, at as u, c as se, d as ce, f as d, g as f, i as le, j as ue, m as de, n as p, o as fe, p as pe, r as m, s as me, t as he, u as ge, z as h } from "./route-renderer-BhS2GKAU.js";
 import { c as g, t as _e } from "./mapper-shared-Dz_00ooq.js";
 //#region web/mapper/public-route-style.ts
 function _(e) {
@@ -70,7 +70,7 @@ if (y && b) {
 			}).catch(() => {});
 		}, H = () => {
 			if (!T) return;
-			let t = r(C), i = document.getElementById("public-route-surface-summary");
+			let t = v.surfaces ? r(C) : void 0, i = document.getElementById("public-route-surface-summary");
 			U.setRouteAlternatives?.(se(C, n(C, t) || [])), W(), l(t, i, { repeats: o(C) > 1 || e(C).length > 0 }), i && (i.hidden = !t);
 		};
 		w.register({
@@ -130,7 +130,7 @@ if (y && b) {
 			let t = le(v.sections ? C : {
 				...C,
 				sections: []
-			}), i = me(n(C, r(C)) || []);
+			}), i = v.surfaces ? me(n(C, r(C)) || []) : [];
 			e.hidden = t.length === 0 && i.length === 0;
 			let a = document.createElement("ul"), o = document.createElement("li");
 			o.className = "public-route-legend__route";

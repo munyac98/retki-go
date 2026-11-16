@@ -76,7 +76,7 @@ if (container && payload) {
         const renderSurfaces = () => {
             if (!map)
                 return;
-            const report = surfaceReport(doc);
+            const report = featureFlags.surfaces ? surfaceReport(doc) : undefined;
             const summary = document.getElementById('public-route-surface-summary');
             session.setRouteAlternatives?.(surfaceOverlays(doc, reportFacts(doc, report) || []));
             renderLegend();
@@ -139,7 +139,7 @@ if (container && payload) {
             if (!legend)
                 return;
             const entries = legendEntries(featureFlags.sections?doc:{...doc,sections:[]});
-            const surfaces = surfaceLegendEntries(reportFacts(doc, surfaceReport(doc)) || []);
+            const surfaces = featureFlags.surfaces ? surfaceLegendEntries(reportFacts(doc, surfaceReport(doc)) || []) : [];
             legend.hidden = entries.length === 0 && surfaces.length === 0;
             const list = document.createElement('ul');
             const routeItem = document.createElement('li');
