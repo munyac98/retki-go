@@ -57,8 +57,12 @@ func TestBuilderIsAnonymousAndLibraryRequiresSignIn(t *testing.T) {
 
 	for _, request := range [][2]string{{http.MethodPost, "/api/routes"}, {http.MethodPut, "/api/routes/" + testRouteID}, {http.MethodPost, "/api/routes/" + testRouteID + "/publish"}} {
 		response := serve(handler, request[0], request[1], `{}`, false)
-		if response.Code != http.StatusUnauthorized || !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
-			t.Errorf("%s %s anonymous = %d %s, want 401 JSON", request[0], request[1], response.Code, response.Header().Get("Content-Type"))
+		want := http.StatusUnprocessableEntity
+		if request[0] == http.MethodPut || strings.HasSuffix(request[1], "/publish") {
+			want = http.StatusUnauthorized
+		}
+		if response.Code != want || !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
+			t.Errorf("%s %s anonymous = %d %s, want %d JSON", request[0], request[1], response.Code, response.Header().Get("Content-Type"), want)
 		}
 	}
 }

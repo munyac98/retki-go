@@ -41,7 +41,7 @@ var testRoute = func() routelib.SavedRoute {
 	}
 }()
 
-func (stub routeStoreStub) Get(context.Context, string, string) (routelib.SavedRoute, error) {
+func (stub routeStoreStub) Get(context.Context, routelib.Owner, string) (routelib.SavedRoute, error) {
 	return testRoute, stub.err
 }
 

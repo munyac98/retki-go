@@ -147,7 +147,10 @@ func optionalDistanceKM(value int) string {
 }
 
 templ Library(page routelib.LibraryPage, errorMessage string) {
-	@libraryPage("Your routes") {
+ @libraryPage("Your routes") {
+ if !signedIn(ctx) {
+ <p class="console-muted">These routes belong to this browser. Clearing its cookies loses editing access. Sign in to keep them in your account.</p>
+ }
 		<script src={ asset("/assets/route-library.js") } defer></script>
 		<link rel="stylesheet" href={ asset("/assets/route-library.css") }/>
 		<header class="route-library-header" data-route-library-page>

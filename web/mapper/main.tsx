@@ -25,7 +25,7 @@ import {ElevationInspector} from './ElevationInspector';
 import {elevationRangeCoordinates} from './elevation-range';
 import {RouteBuilder} from './upstream/editor/RouteBuilder';
 import {createRouteRenderer} from './route-renderer';
-import {featureFlags,editor,onCircuitNotice,root,session,flattened,saveDocument,publishRoute,signedIn,routesURL,signInURL,signInToSave,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
+import {featureFlags,editor,onCircuitNotice,root,session,startNewRoute,flattened,saveDocument,publishRoute,signedIn,routesURL,signInURL,signInToSave,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
 import './upstream/styles.css';
 import './retki.css';
 import {RidePlan} from './RidePlan';
@@ -236,12 +236,12 @@ function App(){
   }finally{setSaving(false);}
  }
  const saveIcon=saveFeedback&&<span className={`retki-save-icon retki-save-icon--${saveFeedback.kind}`} aria-hidden="true">{saveFeedback.kind==='saving'?<span className="retki-save-spinner"/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{saveFeedback.kind==='success'?<path d="m5 12 4 4L19 6"/>:<><path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></>}</svg>}</span>;
- const panelHeader=<header className="retki-editor-heading"><h1>Route builder</h1>{signedIn?<a href={routesURL}>Your routes</a>:<a href={signInURL()} onClick={e=>{e.preventDefault();void signInToSave();}}>Sign in</a>}</header>;
+ const panelHeader=<header className="retki-editor-heading"><h1>Route builder</h1><nav aria-label="Route navigation"><button type="button" disabled={saving} onClick={()=>{try{startNewRoute();}catch(error){setMessage((error as Error).message);}}}>New route</button><a href={routesURL}>Your routes</a></nav></header>;
  const routingPreferences=<RoutingPreferences value={type} onChange={value=>{changeType(value);setRideType(value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}/>;
- const publishControls=signedIn&&(session.routeID
+ const publishControls=(session.routeID
   ?<ShareRoute publication={publication} publish={publishRoute} onChange={setPublication}/>
   :<button type="button" className="retki-share__direct" disabled title="Save the route before sharing">Share</button>);
- const panelActions=!signedIn?<><a className="retki-save" href={signInURL()} onClick={e=>{e.preventDefault();void signInToSave();}}>Sign in to save</a>{message?<p className="retki-save-status" role="status">{message}</p>:<p className="retki-save-status">Sign in to save and share. Drawing and GPX export work without an account.</p>}</>:<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}{publishControls}</>;
+ const panelActions=<><button type="button" className="retki-save" disabled={saving || !document.segments.length} aria-busy={saving} onClick={()=>void save()}>{saving?'Saving…':saveConflict?'Save as a new route':saveFeedback?.kind==='success'?'✓ Saved':'Save route'}</button>{saveFeedback?<div className={`retki-save-result retki-save-result--${saveFeedback.kind}`}>{saveIcon}<span>{saveFeedback.title}</span></div>:message&&<p className="retki-save-status" role="status">{message}</p>}{publishControls}{!signedIn&&<p className="retki-guest-note">Guest routes belong to this browser. Clearing cookies loses editing access. <a href={signInURL()} onClick={e=>{e.preventDefault();void signInToSave();}}>Sign in to keep them</a>.</p>}</>;
  const mapTools=<><label>Map<span className="map-theme-select"><select aria-label="Map theme" value={theme} onChange={e=>{setTheme(e.target.value);activeMap?.setStyle((MAPBOX_STYLES as any)[e.target.value]);}}>{['outdoors','streets','satelliteStreets','light','dark'].map(s=><option key={s} value={s}>{s==='satelliteStreets'?'Satellite':s[0].toUpperCase()+s.slice(1)}</option>)}</select><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label><button type="button" aria-pressed={terrain} onClick={()=>setTerrain(!terrain)}>3D terrain</button></>;
  return <>
   {circuitNotice&&<div className="retki-save-notice retki-save-result--warning" role="status" aria-atomic="true">
@@ -257,7 +257,7 @@ function App(){
    try{const stale=staleDraftPending();resolveNewRouteDraft(restore);if(stale&&restore)setSaveConflict(true);setPendingDraft(undefined);setDraftError('');if(restore)setMessage(stale?'Older local edits restored. Save as a new route to keep both versions.':'Draft restored. Save to create this route.');}
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
-  {signedIn&&<a className="retki-editor-close" href={routesURL} aria-label="Close route builder">×</a>}
+  <a className="retki-editor-close" href={routesURL} aria-label="Close route builder">×</a>
   <RouteBuilder onPickCircuit={pickingCircuit?coordinate=>{
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}

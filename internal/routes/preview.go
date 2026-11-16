@@ -13,10 +13,10 @@ func (service *Service) PreviewGeometry(ctx context.Context, userID, routeID str
 		return nil, ErrInvalidInput
 	}
 	if store, ok := service.store.(interface {
-		PreviewGeometry(context.Context, string, string) (json.RawMessage, error)
+		PreviewGeometry(context.Context, Owner, string) (json.RawMessage, error)
 	}); ok {
-		return store.PreviewGeometry(ctx, userID, routeID)
+		return store.PreviewGeometry(ctx, service.owner(userID), routeID)
 	}
-	route, err := service.store.Get(ctx, userID, routeID)
+	route, err := service.store.Get(ctx, service.owner(userID), routeID)
 	return route.Geometry, err
 }

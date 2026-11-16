@@ -16,9 +16,10 @@ make dev
 Open [localhost:3001](http://localhost:3001). This starts PostgreSQL and Redis,
 applies migrations and runs the app. Drawing works without an account.
 
-The Makefile loads `.env` and `.env.local`. Keep them out of Git. For saving and
-sharing, sign in with an email address. When email delivery is unset in
-development, codes appear in the terminal.
+The Makefile loads `.env` and `.env.local`. Keep them out of Git. Saving and
+sharing work without an account: a secure browser cookie controls guest routes.
+Sign in to move those routes into an account and access them across devices.
+When email delivery is unset in development, codes appear in the terminal.
 Place-search results can only be saved when `MAPBOX_GEOCODING_PERMANENT` is enabled
 for an eligible Mapbox account. See `.env.example` for configuration.
 

@@ -17,6 +17,8 @@ import (
 	"github.com/munyac98/retki-go/internal/web/pages"
 )
 
+var guestRouteCreatePolicy = ratelimit.Policy{Rate: 10, Burst: 3, Period: time.Hour}
+
 var surfacePolicy = ratelimit.Policy{Rate: 6, Burst: 2, Period: time.Minute}
 
 func loginURL(next string) string { return "/login?next=" + url.QueryEscape(next) }
@@ -47,21 +49,31 @@ func (handlers authHandlers) builderView(request *http.Request, route *routelib.
 
 // builderPage is the anonymous-friendly home page: a new route.
 func (handlers authHandlers) builderPage(response http.ResponseWriter, request *http.Request) {
+	if handlers.currentUser(request) == nil {
+		if _, err := handlers.ensureGuestCookie(response, request); err != nil {
+			handlers.logError(request, "create guest route cookie", err)
+			handlers.unavailable(response, request, "The route builder could not be opened. Try again.")
+			return
+		}
+	}
 	handlers.render(response, request, http.StatusOK, pages.RouteBuilder(handlers.builderView(request, nil)))
 }
 
 // routePage serves /routes/{id} (owner builder) and /routes/{id}.gpx (owner download).
 func (handlers authHandlers) routePage(response http.ResponseWriter, request *http.Request) {
 	gpx := strings.HasSuffix(chi.URLParam(request, "routeID"), ".gpx")
-	user := handlers.currentUser(request)
-	if user == nil {
+	_, userID, access := handlers.routeAccess(request)
+	if !access {
 		http.Redirect(response, request, loginURL(request.URL.RequestURI()), http.StatusSeeOther)
+		return
+	}
+	if handlers.currentUser(request) == nil && !handlers.limitRouteRequest(response, request, "route:guest-read", publicReadPolicy) {
 		return
 	}
 	if gpx && !handlers.limitRouteRequest(response, request, "route:download", downloadPolicy) {
 		return
 	}
-	route, ok := handlers.ownedRoute(response, request, user.ID, map[bool]string{true: ".gpx", false: ""}[gpx])
+	route, ok := handlers.ownedRoute(response, request, userID, map[bool]string{true: ".gpx", false: ""}[gpx])
 	if !ok {
 		return
 	}
@@ -78,7 +90,8 @@ func (handlers authHandlers) ownedRoute(response http.ResponseWriter, request *h
 		handlers.notFound(response, request)
 		return routelib.SavedRoute{}, false
 	}
-	route, err := handlers.routeService.Get(request.Context(), userID, routeID)
+	service, _, _ := handlers.routeAccess(request)
+	route, err := service.Get(request.Context(), userID, routeID)
 	if errors.Is(err, routelib.ErrForbidden) || errors.Is(err, routelib.ErrInvalidInput) {
 		handlers.notFound(response, request)
 		return routelib.SavedRoute{}, false
@@ -112,8 +125,11 @@ func (handlers authHandlers) writeGPX(response http.ResponseWriter, request *htt
 }
 
 func (handlers authHandlers) libraryPage(response http.ResponseWriter, request *http.Request) {
-	user := handlers.currentUser(request)
-	if user == nil {
+	if handlers.currentUser(request) == nil && !handlers.limitRouteRequest(response, request, "route:guest-library", publicReadPolicy) {
+		return
+	}
+	service, userID, access := handlers.routeAccess(request)
+	if !access {
 		http.Redirect(response, request, loginURL("/routes"), http.StatusSeeOther)
 		return
 	}
@@ -123,7 +139,7 @@ func (handlers authHandlers) libraryPage(response http.ResponseWriter, request *
 		Search: values.Get("q"), Activity: values.Get("activity"), Sort: values.Get("sort"),
 		MinKM: number("min_km"), MaxKM: number("max_km"), Page: number("page"),
 	}).Normalize()
-	page, err := handlers.routeService.ListLibrary(request.Context(), user.ID, query)
+	page, err := service.ListLibrary(request.Context(), userID, query)
 	if err != nil {
 		handlers.logError(request, "list route library", err)
 		page.Query = query
@@ -134,27 +150,27 @@ func (handlers authHandlers) libraryPage(response http.ResponseWriter, request *
 }
 
 func (handlers authHandlers) deleteRoutePage(response http.ResponseWriter, request *http.Request) {
-	user := handlers.currentUser(request)
-	if user == nil {
+	_, userID, access := handlers.routeAccess(request)
+	if !access {
 		http.Redirect(response, request, loginURL("/routes"), http.StatusSeeOther)
 		return
 	}
-	if route, ok := handlers.ownedRoute(response, request, user.ID, ""); ok {
+	if route, ok := handlers.ownedRoute(response, request, userID, ""); ok {
 		handlers.render(response, request, http.StatusOK, pages.ArchiveRoute(route, ""))
 	}
 }
 
 func (handlers authHandlers) deleteRoute(response http.ResponseWriter, request *http.Request) {
-	user := handlers.currentUser(request)
-	if user == nil {
+	service, userID, access := handlers.routeAccess(request)
+	if !access {
 		http.Redirect(response, request, loginURL("/routes"), http.StatusSeeOther)
 		return
 	}
-	route, ok := handlers.ownedRoute(response, request, user.ID, "")
+	route, ok := handlers.ownedRoute(response, request, userID, "")
 	if !ok {
 		return
 	}
-	err := handlers.routeService.Archive(request.Context(), user.ID, route.ID)
+	err := service.Archive(request.Context(), userID, route.ID)
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -169,8 +185,8 @@ func (handlers authHandlers) deleteRoute(response http.ResponseWriter, request *
 
 // publishRouteForm handles the library's Publish/Unpublish buttons.
 func (handlers authHandlers) publishRouteForm(response http.ResponseWriter, request *http.Request) {
-	user := handlers.currentUser(request)
-	if user == nil {
+	service, userID, access := handlers.routeAccess(request)
+	if !access {
 		http.Redirect(response, request, loginURL("/routes"), http.StatusSeeOther)
 		return
 	}
@@ -185,7 +201,7 @@ func (handlers authHandlers) publishRouteForm(response http.ResponseWriter, requ
 		return
 	}
 	published := request.FormValue("published") == "1"
-	_, err := handlers.routeService.SetPublished(request.Context(), user.ID, routeID, published)
+	_, err := service.SetPublished(request.Context(), userID, routeID, published)
 	if errors.Is(err, routelib.ErrForbidden) {
 		handlers.notFound(response, request)
 		return
@@ -327,9 +343,21 @@ func (handlers authHandlers) analyzeSurface(response http.ResponseWriter, reques
 // saveRoute creates (POST) or updates (PUT) a route document with its variants atomically.
 func (handlers authHandlers) saveRoute(response http.ResponseWriter, request *http.Request) {
 	response.Header().Set("Cache-Control", "no-store")
-	user := handlers.currentUser(request)
-	if user == nil {
-		writeJSONError(response, http.StatusUnauthorized, "Sign in to save routes.")
+	service, userID, access := handlers.routeAccess(request)
+	if !access {
+		if request.Method != http.MethodPost {
+			writeJSONError(response, http.StatusUnauthorized, "Open this route in the browser that saved it, or sign in to edit it.")
+			return
+		}
+		hash, err := handlers.ensureGuestCookie(response, request)
+		if err != nil {
+			handlers.logError(request, "create guest route cookie", err)
+			writeJSONError(response, http.StatusServiceUnavailable, "The route could not be saved. Try again.")
+			return
+		}
+		service = handlers.routeService.ForGuest(hash)
+	}
+	if handlers.currentUser(request) == nil && request.Method == http.MethodPost && !handlers.limitRouteRequest(response, request, "route:guest-create", guestRouteCreatePolicy) {
 		return
 	}
 	if !handlers.limitRouteRequest(response, request, "route:save", routeSavePolicy) {
@@ -364,10 +392,10 @@ func (handlers authHandlers) saveRoute(response http.ResponseWriter, request *ht
 			writeJSONError(response, http.StatusPreconditionRequired, "Reload this route before saving. Your local changes are still here.")
 			return
 		}
-		route, err = handlers.routeService.UpdateDrawn(request.Context(), user.ID, routeID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, input.Revision, projection.Variants)
+		route, err = service.UpdateDrawn(request.Context(), userID, routeID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, input.Revision, projection.Variants)
 		status = http.StatusOK
 	} else {
-		route, err = handlers.routeService.SaveDrawn(request.Context(), user.ID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, input.CreationKey, projection.Variants)
+		route, err = service.SaveDrawn(request.Context(), userID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, input.CreationKey, projection.Variants)
 	}
 	switch {
 	case errors.Is(err, routelib.ErrConflict):
@@ -388,10 +416,13 @@ func (handlers authHandlers) saveRoute(response http.ResponseWriter, request *ht
 }
 
 func (handlers authHandlers) publishRouteAPI(response http.ResponseWriter, request *http.Request) {
+	if !handlers.limitRouteRequest(response, request, "route:publish", routeSavePolicy) {
+		return
+	}
 	response.Header().Set("Cache-Control", "no-store")
-	user := handlers.currentUser(request)
-	if user == nil {
-		writeJSONError(response, http.StatusUnauthorized, "Sign in to publish routes.")
+	service, userID, access := handlers.routeAccess(request)
+	if !access {
+		writeJSONError(response, http.StatusUnauthorized, "Open this route in the browser that saved it to share it.")
 		return
 	}
 	routeID := routeIDParam(request, "")
@@ -406,7 +437,7 @@ func (handlers authHandlers) publishRouteAPI(response http.ResponseWriter, reque
 		writeJSONError(response, http.StatusBadRequest, "Choose whether the route is published.")
 		return
 	}
-	route, err := handlers.routeService.SetPublished(request.Context(), user.ID, routeID, *input.Published)
+	route, err := service.SetPublished(request.Context(), userID, routeID, *input.Published)
 	switch {
 	case errors.Is(err, routelib.ErrForbidden):
 		writeJSONError(response, http.StatusNotFound, "Route not found.")

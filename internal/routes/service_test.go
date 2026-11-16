@@ -17,28 +17,28 @@ type routeStoreStub struct {
 	slugTaken   int
 }
 
-func (*routeStoreStub) ListLibrary(context.Context, string, LibraryQuery) (LibraryPage, error) {
+func (*routeStoreStub) ListLibrary(context.Context, Owner, LibraryQuery) (LibraryPage, error) {
 	return LibraryPage{}, nil
 }
-func (store *routeStoreStub) Get(context.Context, string, string) (SavedRoute, error) {
+func (store *routeStoreStub) Get(context.Context, Owner, string) (SavedRoute, error) {
 	return store.stored, nil
 }
 func (store *routeStoreStub) GetPublicBySlug(_ context.Context, slug string) (SavedRoute, error) {
 	store.publicSlug = slug
 	return store.stored, nil
 }
-func (store *routeStoreStub) Create(_ context.Context, _ string, route SavedRoute) (SavedRoute, error) {
+func (store *routeStoreStub) Create(_ context.Context, _ Owner, route SavedRoute) (SavedRoute, error) {
 	store.created = route
 	return route, nil
 }
-func (store *routeStoreStub) UpdateDrawn(_ context.Context, _, _ string, route SavedRoute) (SavedRoute, error) {
+func (store *routeStoreStub) UpdateDrawn(_ context.Context, _ Owner, _ string, route SavedRoute) (SavedRoute, error) {
 	return route, nil
 }
-func (store *routeStoreStub) Archive(_ context.Context, _, routeID string) error {
+func (store *routeStoreStub) Archive(_ context.Context, _ Owner, routeID string) error {
 	store.archivedID = routeID
 	return nil
 }
-func (store *routeStoreStub) SetPublished(_ context.Context, _, _ string, published bool, slug string) (SavedRoute, error) {
+func (store *routeStoreStub) SetPublished(_ context.Context, _ Owner, _ string, published bool, slug string) (SavedRoute, error) {
 	store.publishSlug = append(store.publishSlug, slug)
 	if store.slugTaken > 0 {
 		store.slugTaken--
@@ -223,3 +223,5 @@ func TestGPXExportPreservesNameAndPoints(t *testing.T) {
 		t.Fatalf("exported GPX did not preserve route metadata and points: %s", exported)
 	}
 }
+
+func (*routeStoreStub) ClaimGuestRoutes(context.Context, []byte, string) error { return nil }

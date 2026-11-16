@@ -122,18 +122,20 @@ func publicURL(slug string, publishedAt *time.Time) string {
 }
 
 type Store interface {
-	ListLibrary(context.Context, string, LibraryQuery) (LibraryPage, error)
-	Get(context.Context, string, string) (SavedRoute, error)
+	ClaimGuestRoutes(context.Context, []byte, string) error
+	ListLibrary(context.Context, Owner, LibraryQuery) (LibraryPage, error)
+	Get(context.Context, Owner, string) (SavedRoute, error)
 	GetPublicBySlug(context.Context, string) (SavedRoute, error)
-	Create(context.Context, string, SavedRoute) (SavedRoute, error)
-	UpdateDrawn(context.Context, string, string, SavedRoute) (SavedRoute, error)
-	Archive(context.Context, string, string) error
-	SetPublished(context.Context, string, string, bool, string) (SavedRoute, error)
+	Create(context.Context, Owner, SavedRoute) (SavedRoute, error)
+	UpdateDrawn(context.Context, Owner, string, SavedRoute) (SavedRoute, error)
+	Archive(context.Context, Owner, string) error
+	SetPublished(context.Context, Owner, string, bool, string) (SavedRoute, error)
 }
 
 type Service struct {
-	store  Store
-	engine Engine
+	guestHash []byte
+	store     Store
+	engine    Engine
 }
 
 func NewService(store Store, engine Engine) *Service {
@@ -144,7 +146,7 @@ func (service *Service) Get(ctx context.Context, userID, routeID string) (SavedR
 	if strings.TrimSpace(routeID) == "" {
 		return SavedRoute{}, ErrInvalidInput
 	}
-	return service.store.Get(ctx, userID, routeID)
+	return service.store.Get(ctx, service.owner(userID), routeID)
 }
 
 // GetPublicBySlug returns a published route; unpublished or unknown slugs are
@@ -177,7 +179,7 @@ func (service *Service) Archive(ctx context.Context, userID, routeID string) err
 	if strings.TrimSpace(routeID) == "" {
 		return ErrInvalidInput
 	}
-	return service.store.Archive(ctx, userID, routeID)
+	return service.store.Archive(ctx, service.owner(userID), routeID)
 }
 
 const slugAttempts = 5
@@ -188,19 +190,19 @@ func (service *Service) SetPublished(ctx context.Context, userID, routeID string
 	if strings.TrimSpace(routeID) == "" {
 		return SavedRoute{}, ErrInvalidInput
 	}
-	route, err := service.store.Get(ctx, userID, routeID)
+	route, err := service.store.Get(ctx, service.owner(userID), routeID)
 	if err != nil {
 		return SavedRoute{}, err
 	}
 	if !published || route.Slug != "" {
-		return service.store.SetPublished(ctx, userID, routeID, published, "")
+		return service.store.SetPublished(ctx, service.owner(userID), routeID, published, "")
 	}
 	for attempt := 0; attempt < slugAttempts; attempt++ {
 		candidate, err := newSlug(route.Name)
 		if err != nil {
 			return SavedRoute{}, err
 		}
-		published, err := service.store.SetPublished(ctx, userID, routeID, true, candidate)
+		published, err := service.store.SetPublished(ctx, service.owner(userID), routeID, true, candidate)
 		if !errors.Is(err, ErrSlugTaken) {
 			return published, err
 		}
@@ -248,7 +250,7 @@ func (service *Service) SaveDrawn(ctx context.Context, userID, name, rideType st
 		return SavedRoute{}, err
 	}
 	route.CreationKey = creationKey
-	return service.store.Create(ctx, userID, route)
+	return service.store.Create(ctx, service.owner(userID), route)
 }
 
 func (service *Service) UpdateDrawn(ctx context.Context, userID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, revision int64, variants ...json.RawMessage) (SavedRoute, error) {
@@ -260,7 +262,7 @@ func (service *Service) UpdateDrawn(ctx context.Context, userID, routeID, name, 
 		return SavedRoute{}, err
 	}
 	route.Revision = revision
-	return service.store.UpdateDrawn(ctx, userID, routeID, route)
+	return service.store.UpdateDrawn(ctx, service.owner(userID), routeID, route)
 }
 
 // drawnRoute validates and measures a builder submission into a storable row.

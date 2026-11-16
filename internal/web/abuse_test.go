@@ -26,6 +26,8 @@ func TestRouteLimitsRejectBeforeDatabaseReadsOrDocumentProjection(t *testing.T) 
 			{"GET", "/r/" + testRoute.Slug + ".gpx", "route:download:ip", false},
 			{"GET", "/routes/" + testRouteID + ".gpx", "route:download:user", true},
 			{"POST", "/api/routes", "route:save:user", true},
+			{"POST", "/api/routes", "route:guest-create:ip", false},
+			{"POST", "/api/routes/" + testRouteID + "/publish", "route:publish:ip", false},
 			{"PUT", "/api/routes/" + testRouteID, "route:save:user", true},
 		} {
 			t.Run(tc.method+tc.path+fmt.Sprint(outage), func(t *testing.T) {
@@ -54,11 +56,11 @@ func TestRouteLimitsRejectBeforeDatabaseReadsOrDocumentProjection(t *testing.T) 
 // An unexpected database call panics, exposing a limit placed too late.
 type panicRouteStore struct{ routelib.Store }
 
-func TestUnauthenticatedSaveDoesNotConsumeUserBudget(t *testing.T) {
+func TestGuestSaveUsesIPBudgetsBeforeValidation(t *testing.T) {
 	limiter := &rateLimitStub{}
 	handler := NewHandler(Dependencies{RateLimits: limiter, Auth: auth.NewService(authStoreStub{}, nil, auth.Config{}), Routes: routelib.NewService(panicRouteStore{}, nil)})
 	w := serve(handler, "POST", "/api/routes", "{}", false)
-	if w.Code != 401 || len(limiter.calls) != 0 {
+	if w.Code != 422 || len(limiter.calls) != 2 || limiter.calls[0] != "route:guest-create:ip" || limiter.calls[1] != "route:save:ip" {
 		t.Fatalf("status=%d calls=%v", w.Code, limiter.calls)
 	}
 }

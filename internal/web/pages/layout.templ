@@ -20,7 +20,7 @@ templ page(title string) {
 	</html>
 }
 
-// libraryPage is the signed-in shell for the route library and its confirmations.
+// libraryPage is the account or guest shell for the route library and its confirmations.
 templ libraryPage(title string) {
 	<!DOCTYPE html>
 	<html lang="en">
@@ -32,31 +32,43 @@ templ libraryPage(title string) {
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 			<script src={ asset("/assets/delete-confirmation.js") } defer></script>
 			<script src={ asset("/assets/management-feedback.js") } defer></script>
- @syncNotifications()
+			@syncNotifications()
 		</head>
 		<body class="management-body">
 			<a class="skip-link" href="#main">Skip to content</a>
 			<header class="management-mobile-header">
-				<a class="brand-home" href="/">@bikeMark()
-<span class="brand-home__name">Retki</span></a>
+				<a class="brand-home" href="/">
+					@bikeMark()
+					<span class="brand-home__name">Retki</span>
+				</a>
 				<details class="management-menu">
 					<summary>Menu</summary>
 					<nav aria-label="Library">
 						<a href="/">New route</a>
-						if title == "Connections" {
+						if !signedIn(ctx) {
+							<a href="/routes" aria-current="page">Your routes</a>
+						} else if title == "Connections" {
 							<a href="/routes">Your routes</a><a href="/settings/connections" aria-current="page">Connections</a>
 						} else {
 							<a href="/routes" aria-current="page">Your routes</a><a href="/settings/connections">Connections</a>
 						}
-						<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+						if signedIn(ctx) {
+							<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+						} else {
+							<a href="/login?next=%2Froutes">Sign in to keep your routes</a>
+						}
 					</nav>
 				</details>
 			</header>
 			<aside class="management-sidebar">
-				<a class="management-brand" href="/">@bikeMark()
-<span class="brand-home__name">Retki</span></a>
+				<a class="management-brand" href="/">
+					@bikeMark()
+					<span class="brand-home__name">Retki</span>
+				</a>
 				<nav class="management-nav" aria-label="Library">
-					if title == "Connections" {
+					if !signedIn(ctx) {
+						<a href="/routes" aria-current="page">Your routes</a>
+					} else if title == "Connections" {
 						<a href="/routes">Your routes</a><a href="/settings/connections" aria-current="page">Connections</a>
 					} else {
 						<a href="/routes" aria-current="page">Your routes</a><a href="/settings/connections">Connections</a>
@@ -64,7 +76,11 @@ templ libraryPage(title string) {
 				</nav>
 				<div class="management-sidebar__footer">
 					<a href="/">New route</a>
-					<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+					if signedIn(ctx) {
+						<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+					} else {
+						<a href="/login?next=%2Froutes">Sign in to keep your routes</a>
+					}
 				</div>
 			</aside>
 			@feedbackNotice()
@@ -134,15 +150,16 @@ templ publicRouteShell(title, description, canonicalURL string) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			@shareMeta(title + " · Retki", description)
+			@shareMeta(title+" · Retki", description)
 			@canonicalMeta(canonicalURL)
 			<title>{ title } · Retki</title>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="public-body public-route-body">
 			<a class="skip-link" href="#main">Skip to route</a>
-			<main id="main" class="public-route-shell">{ children... }
-</main>
+			<main id="main" class="public-route-shell">
+				{ children... }
+			</main>
 		</body>
 	</html>
 }
@@ -197,10 +214,10 @@ templ deleteLink(path, label string) {
 
 // One stream supplies progress and aggregate completion notices throughout the app.
 templ syncNotifications() {
- if syncEnabled(ctx) {
-  <link rel="stylesheet" href={ asset("/assets/strava-sync.css") }/>
-  <script type="module" src={ asset("/assets/strava-sync.js") }></script>
- }
+	if syncEnabled(ctx) {
+		<link rel="stylesheet" href={ asset("/assets/strava-sync.css") }/>
+		<script type="module" src={ asset("/assets/strava-sync.js") }></script>
+	}
 }
 
 // Canonical URLs come from server configuration, never the request Host header.

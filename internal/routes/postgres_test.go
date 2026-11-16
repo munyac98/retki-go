@@ -20,36 +20,36 @@ func TestPostgresRoutesAreOwnerScopedUntilPublished(t *testing.T) {
 	geometry := json.RawMessage(`[[24.94,60.17],[24.95,60.18]]`)
 	draft := SavedRoute{Name: "Loop " + suffix, RideType: "road", Geometry: geometry, Waypoints: geometry, DistanceM: 1200}
 
-	route, err := store.Create(ctx, owner, draft)
+	route, err := store.Create(ctx, Owner{UserID: owner}, draft)
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
 	if route.Revision != 1 || route.Published() || route.PublicURL != "" {
 		t.Fatalf("created route = %#v, want unpublished revision 1", route)
 	}
-	if _, err := store.Get(ctx, stranger, route.ID); !errors.Is(err, ErrForbidden) {
+	if _, err := store.Get(ctx, Owner{UserID: stranger}, route.ID); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("stranger Get() error = %v, want ErrForbidden", err)
 	}
 	draft.Revision = 1
-	if _, err := store.UpdateDrawn(ctx, stranger, route.ID, draft); !errors.Is(err, ErrForbidden) {
+	if _, err := store.UpdateDrawn(ctx, Owner{UserID: stranger}, route.ID, draft); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("stranger UpdateDrawn() error = %v, want ErrForbidden", err)
 	}
-	if err := store.Archive(ctx, stranger, route.ID); !errors.Is(err, ErrForbidden) {
+	if err := store.Archive(ctx, Owner{UserID: stranger}, route.ID); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("stranger Archive() error = %v, want ErrForbidden", err)
 	}
-	updated, err := store.UpdateDrawn(ctx, owner, route.ID, draft)
+	updated, err := store.UpdateDrawn(ctx, Owner{UserID: owner}, route.ID, draft)
 	if err != nil || updated.Revision != 2 {
 		t.Fatalf("owner UpdateDrawn() = %#v, %v, want revision 2", updated, err)
 	}
-	if _, err := store.UpdateDrawn(ctx, owner, route.ID, draft); !errors.Is(err, ErrConflict) {
+	if _, err := store.UpdateDrawn(ctx, Owner{UserID: owner}, route.ID, draft); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale UpdateDrawn() error = %v, want ErrConflict", err)
 	}
 
-	page, err := store.ListLibrary(ctx, owner, LibraryQuery{Search: suffix})
+	page, err := store.ListLibrary(ctx, Owner{UserID: owner}, LibraryQuery{Search: suffix})
 	if err != nil || len(page.Routes) != 1 || page.Routes[0].ID != route.ID {
 		t.Fatalf("ListLibrary() = %#v, %v, want the owner's route", page, err)
 	}
-	if page, err := store.ListLibrary(ctx, stranger, LibraryQuery{Search: suffix}); err != nil || len(page.Routes) != 0 {
+	if page, err := store.ListLibrary(ctx, Owner{UserID: stranger}, LibraryQuery{Search: suffix}); err != nil || len(page.Routes) != 0 {
 		t.Fatalf("stranger ListLibrary() = %#v, %v, want empty", page, err)
 	}
 
@@ -81,7 +81,7 @@ func TestPostgresRoutesAreOwnerScopedUntilPublished(t *testing.T) {
 		t.Fatalf("republished route = %#v, %v, want the original slug", republished, err)
 	}
 
-	if err := store.Archive(ctx, owner, route.ID); err != nil {
+	if err := store.Archive(ctx, Owner{UserID: owner}, route.ID); err != nil {
 		t.Fatalf("owner Archive() error = %v", err)
 	}
 	if _, err := store.GetPublicBySlug(ctx, published.Slug); !errors.Is(err, ErrForbidden) {
@@ -98,16 +98,16 @@ func TestPostgresCreateIsIdempotentPerCreationKey(t *testing.T) {
 	geometry := json.RawMessage(`[[24.94,60.17],[24.95,60.18]]`)
 	draft := SavedRoute{CreationKey: dbtest.UUID(t), Name: "Keyed " + suffix, RideType: "gravel", Geometry: geometry, Waypoints: geometry, DistanceM: 900}
 
-	first, err := store.Create(ctx, owner, draft)
+	first, err := store.Create(ctx, Owner{UserID: owner}, draft)
 	if err != nil {
 		t.Fatalf("first Create() error = %v", err)
 	}
-	again, err := store.Create(ctx, owner, draft)
+	again, err := store.Create(ctx, Owner{UserID: owner}, draft)
 	if err != nil || again.ID != first.ID {
 		t.Fatalf("retried Create() = %#v, %v, want the same route", again, err)
 	}
 	draft.Name = "Changed " + suffix
-	if _, err := store.Create(ctx, owner, draft); !errors.Is(err, ErrConflict) {
+	if _, err := store.Create(ctx, Owner{UserID: owner}, draft); !errors.Is(err, ErrConflict) {
 		t.Fatalf("Create() with reused key and new content error = %v, want ErrConflict", err)
 	}
 }
@@ -141,7 +141,7 @@ func TestPostgresLibraryCountsFilteredPagesAndClampsMissingPages(t *testing.T) {
 		{LibraryQuery{Search: "no match", Page: 99}, 0, 1, 1, 0, false},
 	}
 	for _, item := range cases {
-		page, err := store.ListLibrary(ctx, owner, item.query)
+		page, err := store.ListLibrary(ctx, Owner{UserID: owner}, item.query)
 		if err != nil {
 			t.Fatal(err)
 		}

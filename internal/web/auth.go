@@ -91,7 +91,7 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 	email := auth.NormalizeEmail(request.FormValue("email"))
 	next = formNext(request)
 	if handlers.devAuthBypass {
-		_, token, err := handlers.service.DevelopmentLogin(request.Context(), email)
+		user, token, err := handlers.service.DevelopmentLogin(request.Context(), email)
 		if errors.Is(err, auth.ErrInvalidEmail) {
 			handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next))
 			return
@@ -99,6 +99,9 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 		if err != nil {
 			handlers.logError(request, "development login", err)
 			handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly.", next))
+			return
+		}
+		if !handlers.claimGuestRoutes(response, request, user.ID) {
 			return
 		}
 		handlers.setSessionCookie(response, token)
@@ -172,7 +175,7 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		handlers.render(response, request, http.StatusTooManyRequests, pages.VerifyLogin(email, "Too many incorrect attempts. Wait a few minutes, then request a new code.", next))
 		return
 	}
-	_, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
+	user, token, err := handlers.service.VerifyCode(request.Context(), email, strings.TrimSpace(request.FormValue("code")))
 	if errors.Is(err, auth.ErrInvalidCode) {
 		handlers.render(response, request, http.StatusUnprocessableEntity, pages.VerifyLogin(email, "That code is invalid or has expired.", next))
 		return
@@ -187,6 +190,9 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 		limitCheck{scope: "verify:email", identifier: email},
 	)
 
+	if !handlers.claimGuestRoutes(response, request, user.ID) {
+		return
+	}
 	handlers.setSessionCookie(response, token)
 	http.Redirect(response, request, safeNext(next), http.StatusSeeOther)
 }

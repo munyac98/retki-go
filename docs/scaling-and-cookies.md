@@ -28,6 +28,9 @@ An expensive provider request can cost money even if our own server is idle.
 **A rate limit controls how often one caller can do something.** For example,
 a save limit allows normal edits but slows a script repeatedly saving documents.
 Limits identify signed-in users by account, and anonymous visitors by IP address.
+Guest route creation has a separate 10/hour refill rate and burst of 3; clearing
+the guest cookie does not reset this IP limit. Updates and publication use the
+existing save limits.
 People sharing a network can share an anonymous limit; a distributed attacker
 can have many IPs. This is useful protection, not proof a caller is human.
 
@@ -131,6 +134,7 @@ email or Strava token. The server hashes it to look up the session in PostgreSQL
 
 | Cookie | Purpose | Current lifetime |
 | --- | --- | --- |
+| `retki_guest` | Own saved guest routes without an account; only its SHA-256 hash is stored on routes | One year; cleared after guest routes transfer into an account on sign-in |
 | `retki_session` | Keep the user signed in | 30 days by default (`SESSION_TTL`); logout revokes it and clears the cookie |
 | `retki_strava_state` | Tie the Strava callback to the connection started in this browser | 10 minutes; cleared on callback |
 | `retki_feedback` | Carry a confirmation code across a redirect, such as a successful deletion | Up to 2 minutes; cleared when read |

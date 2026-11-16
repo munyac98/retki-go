@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -42,7 +43,7 @@ func scanRoute(row pgx.Row) (SavedRoute, error) {
 	return route, nil
 }
 
-func (store *PostgresStore) ListLibrary(ctx context.Context, userID string, q LibraryQuery) (LibraryPage, error) {
+func (store *PostgresStore) ListLibrary(ctx context.Context, owner Owner, q LibraryQuery) (LibraryPage, error) {
 	q = q.Normalize()
 	// ORDER BY is selected from fixed SQL, never interpolated from user input.
 	order := "routes.created_at DESC, routes.id DESC"
@@ -61,14 +62,14 @@ func (store *PostgresStore) ListLibrary(ctx context.Context, userID string, q Li
 		return LibraryPage{}, err
 	}
 	defer tx.Rollback(ctx)
-	const where = ` FROM routes
-  WHERE routes.owner_id = $1 AND routes.deleted_at IS NULL
+	where := ` FROM routes
+  WHERE ` + owner.column() + ` = $1 AND routes.deleted_at IS NULL
    AND ($2='' OR strpos(lower(routes.name),lower($2))>0)
    AND ($3='' OR routes.ride_type=$3)
    AND ($4=0 OR routes.distance_m >= $4::bigint*1000)
    AND ($5=0 OR routes.distance_m <= $5::bigint*1000)`
 	var total int
-	if err = tx.QueryRow(ctx, "SELECT count(*)"+where, userID, q.Search, q.Activity, q.MinKM, q.MaxKM).Scan(&total); err != nil {
+	if err = tx.QueryRow(ctx, "SELECT count(*)"+where, owner.value(), q.Search, q.Activity, q.MinKM, q.MaxKM).Scan(&total); err != nil {
 		return LibraryPage{}, err
 	}
 	page := LibraryPage{Total: total}
@@ -79,7 +80,7 @@ func (store *PostgresStore) ListLibrary(ctx context.Context, userID string, q Li
   SELECT routes.id::text, routes.name, routes.ride_type, routes.distance_m, routes.elevation_gain_m,
          COALESCE(routes.slug, ''), routes.published_at, routes.variant_count
  `+where+` ORDER BY `+order+` LIMIT $6 OFFSET $7`,
-		userID, q.Search, q.Activity, q.MinKM, q.MaxKM, LibraryPageSize, (q.Page-1)*LibraryPageSize)
+		owner.value(), q.Search, q.Activity, q.MinKM, q.MaxKM, LibraryPageSize, (q.Page-1)*LibraryPageSize)
 	if err != nil {
 		return LibraryPage{}, err
 	}
@@ -103,12 +104,12 @@ func (store *PostgresStore) ListLibrary(ctx context.Context, userID string, q Li
 	return page, nil
 }
 
-func (store *PostgresStore) Get(ctx context.Context, userID, routeID string) (SavedRoute, error) {
+func (store *PostgresStore) Get(ctx context.Context, owner Owner, routeID string) (SavedRoute, error) {
 	return scanRoute(store.pool.QueryRow(ctx, `
 		SELECT `+routeColumns+`
 		FROM routes
-		WHERE routes.id = $2 AND routes.owner_id = $1 AND routes.deleted_at IS NULL
-	`, userID, routeID))
+		WHERE routes.id = $2 AND `+owner.column()+` = $1 AND routes.deleted_at IS NULL
+	`, owner.value(), routeID))
 }
 
 func (store *PostgresStore) GetPublicBySlug(ctx context.Context, slug string) (SavedRoute, error) {
@@ -119,12 +120,12 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, slug string) (S
 	`, slug))
 }
 
-func (store *PostgresStore) PreviewGeometry(ctx context.Context, userID, routeID string) (json.RawMessage, error) {
+func (store *PostgresStore) PreviewGeometry(ctx context.Context, owner Owner, routeID string) (json.RawMessage, error) {
 	var geometry json.RawMessage
 	err := store.pool.QueryRow(ctx, `
 		SELECT routes.geometry FROM routes
-		WHERE routes.id = $2 AND routes.owner_id = $1 AND routes.deleted_at IS NULL
-	`, userID, routeID).Scan(&geometry)
+		WHERE routes.id = $2 AND `+owner.column()+` = $1 AND routes.deleted_at IS NULL
+	`, owner.value(), routeID).Scan(&geometry)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrForbidden
 	}
@@ -150,7 +151,7 @@ func CreateImportedTx(ctx context.Context, tx pgx.Tx, userID string, route Saved
 	if err == nil {
 		saved, err = scanRoute(tx.QueryRow(ctx, `UPDATE routes SET creation_key=$3::uuid WHERE owner_id=$1 AND id=$2 RETURNING `+routeColumns, userID, id, route.CreationKey))
 	} else if errors.Is(err, pgx.ErrNoRows) {
-		saved, err = createRoute(ctx, tx, userID, route)
+		saved, err = createRoute(ctx, tx, Owner{UserID: userID}, route)
 	}
 	if err != nil {
 		return SavedRoute{}, false, err
@@ -162,67 +163,67 @@ type routeWriter interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-func (store *PostgresStore) Create(ctx context.Context, userID string, route SavedRoute) (SavedRoute, error) {
-	return createRoute(ctx, store.pool, userID, route)
+func (store *PostgresStore) Create(ctx context.Context, owner Owner, route SavedRoute) (SavedRoute, error) {
+	return createRoute(ctx, store.pool, owner, route)
 }
 
-func createRoute(ctx context.Context, writer routeWriter, userID string, route SavedRoute) (SavedRoute, error) {
+func createRoute(ctx context.Context, writer routeWriter, owner Owner, route SavedRoute) (SavedRoute, error) {
 	created, err := scanRoute(writer.QueryRow(ctx, `
 		INSERT INTO routes AS routes
-		    (owner_id, name, ride_type, geometry, waypoints, annotations, distance_m, elevation_gain_m, alternatives, creation_key, creation_digest)
+		    (`+strings.TrimPrefix(owner.column(), "routes.")+`, name, ride_type, geometry, waypoints, annotations, distance_m, elevation_gain_m, alternatives, creation_key, creation_digest)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE($9::jsonb, '[]'::jsonb), NULLIF($10,'')::uuid, $11)
-		ON CONFLICT (owner_id, creation_key) DO NOTHING
+		ON CONFLICT (`+strings.TrimPrefix(owner.column(), "routes.")+`, creation_key) DO NOTHING
 		RETURNING `+routeColumns,
-		userID, route.Name, route.RideType, route.Geometry, route.Waypoints, route.Annotations,
+		owner.value(), route.Name, route.RideType, route.Geometry, route.Waypoints, route.Annotations,
 		route.DistanceM, route.ElevationGainM, route.Variants, route.CreationKey, creationDigest(route)))
 	if errors.Is(err, ErrForbidden) && route.CreationKey != "" {
 		// A retried first save with the same key and content is idempotent;
 		// a different payload under a used key is a conflict.
 		var existingID string
-		lookupErr := writer.QueryRow(ctx, `SELECT id::text FROM routes WHERE owner_id=$1 AND creation_key=$2::uuid AND deleted_at IS NULL AND revision=1 AND creation_digest=$3`, userID, route.CreationKey, creationDigest(route)).Scan(&existingID)
+		lookupErr := writer.QueryRow(ctx, `SELECT id::text FROM routes WHERE `+owner.column()+`=$1 AND creation_key=$2::uuid AND deleted_at IS NULL AND revision=1 AND creation_digest=$3`, owner.value(), route.CreationKey, creationDigest(route)).Scan(&existingID)
 		if lookupErr == nil {
-			return scanRoute(writer.QueryRow(ctx, `SELECT `+routeColumns+` FROM routes WHERE owner_id=$1 AND id=$2 AND deleted_at IS NULL`, userID, existingID))
+			return scanRoute(writer.QueryRow(ctx, `SELECT `+routeColumns+` FROM routes WHERE `+owner.column()+`=$1 AND id=$2 AND deleted_at IS NULL`, owner.value(), existingID))
 		}
 		return SavedRoute{}, ErrConflict
 	}
 	return created, err
 }
 
-func (store *PostgresStore) UpdateDrawn(ctx context.Context, userID, routeID string, route SavedRoute) (SavedRoute, error) {
+func (store *PostgresStore) UpdateDrawn(ctx context.Context, owner Owner, routeID string, route SavedRoute) (SavedRoute, error) {
 	updated, err := scanRoute(store.pool.QueryRow(ctx, `
 		UPDATE routes AS routes
 		SET name = $3, ride_type = $4, geometry = $5, waypoints = $6, annotations = $7,
 		    distance_m = $8, elevation_gain_m = $9, alternatives = COALESCE($10::jsonb, routes.alternatives), updated_at = now()
-		WHERE routes.id = $2 AND routes.owner_id = $1 AND routes.revision = $11 AND routes.deleted_at IS NULL
+		WHERE routes.id = $2 AND `+owner.column()+` = $1 AND routes.revision = $11 AND routes.deleted_at IS NULL
 		RETURNING `+routeColumns,
-		userID, routeID, route.Name, route.RideType, route.Geometry, route.Waypoints, route.Annotations,
+		owner.value(), routeID, route.Name, route.RideType, route.Geometry, route.Waypoints, route.Annotations,
 		route.DistanceM, route.ElevationGainM, route.Variants, route.Revision))
 	if errors.Is(err, ErrForbidden) {
-		if _, accessErr := store.Get(ctx, userID, routeID); accessErr == nil {
+		if _, accessErr := store.Get(ctx, owner, routeID); accessErr == nil {
 			return SavedRoute{}, ErrConflict
 		}
 	}
 	return updated, err
 }
 
-func (store *PostgresStore) Archive(ctx context.Context, userID, routeID string) error {
+func (store *PostgresStore) Archive(ctx context.Context, owner Owner, routeID string) error {
 	return affectedOrForbidden(store.pool.Exec(ctx, `
 		UPDATE routes SET deleted_at = now(), updated_at = now()
-		WHERE routes.id = $2 AND routes.owner_id = $1 AND routes.deleted_at IS NULL
-	`, userID, routeID))
+		WHERE routes.id = $2 AND `+owner.column()+` = $1 AND routes.deleted_at IS NULL
+	`, owner.value(), routeID))
 }
 
 // SetPublished toggles the public page. A non-empty slug is only assigned when
 // the route has none yet, so re-publishing restores the original link.
-func (store *PostgresStore) SetPublished(ctx context.Context, userID, routeID string, published bool, slug string) (SavedRoute, error) {
+func (store *PostgresStore) SetPublished(ctx context.Context, owner Owner, routeID string, published bool, slug string) (SavedRoute, error) {
 	route, err := scanRoute(store.pool.QueryRow(ctx, `
 		UPDATE routes AS routes
 		SET published_at = CASE WHEN $3 THEN COALESCE(routes.published_at, now()) ELSE NULL END,
 		    slug = COALESCE(routes.slug, NULLIF($4, '')),
 		    updated_at = now()
-		WHERE routes.id = $2 AND routes.owner_id = $1 AND routes.deleted_at IS NULL
+		WHERE routes.id = $2 AND `+owner.column()+` = $1 AND routes.deleted_at IS NULL
 		RETURNING `+routeColumns,
-		userID, routeID, published, slug))
+		owner.value(), routeID, published, slug))
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return SavedRoute{}, ErrSlugTaken
@@ -247,4 +248,9 @@ func creationDigest(route SavedRoute) string {
 		Geometry, Waypoints, Annotations, Variants json.RawMessage
 	}{route.Name, route.RideType, route.Geometry, route.Waypoints, route.Annotations, route.Variants})
 	return fmt.Sprintf("%x", sha256.Sum256(payload))
+}
+
+func (store *PostgresStore) ClaimGuestRoutes(ctx context.Context, hash []byte, userID string) error {
+	_, err := store.pool.Exec(ctx, `UPDATE routes SET owner_id=$2,guest_owner_hash=NULL,updated_at=now() WHERE guest_owner_hash=$1 AND owner_id IS NULL`, hash, userID)
+	return err
 }

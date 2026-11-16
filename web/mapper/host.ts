@@ -69,10 +69,16 @@ export const resolveNewRouteDraft=(restore:boolean)=>session.resolveRecovery(res
 export const saveDocument=(asCopy=false)=>session.save(asCopy);
 export const publishRoute=(published:boolean)=>session.publish(published);
 window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
-let leavingToSignIn=false;
+let intentionalNavigation=false;
+export function startNewRoute(){
+ if(session.dirty&&!window.confirm("Start a new route? Unsaved changes to this route will be discarded."))return;
+ session.discardForNewRoute();
+ intentionalNavigation=true;
+ location.assign("/");
+}
 /** Keeps the draft in this browser, then signs in and returns here to restore it. */
-export async function signInToSave(){leavingToSignIn=true;await draftStore.save(editor.document).catch(()=>{});location.assign(signInURL());}
-window.addEventListener('beforeunload',event=>{if(session.dirty&&!leavingToSignIn){event.preventDefault();event.returnValue='';}});
+export async function signInToSave(){intentionalNavigation=true;await draftStore.save(editor.document).catch(()=>{});location.assign(signInURL());}
+window.addEventListener('beforeunload',event=>{if(session.dirty&&!intentionalNavigation){event.preventDefault();event.returnValue='';}});
 export const {geocoder,createRoutingProvider,createEnrichmentProvider}=createRouteProviders({
  editor,mapboxToken:root.dataset.mapboxToken||'',geocodingPermanent:root.dataset.geocodingPermanent==='true',snapUrl:root.dataset.snapUrl!,
  library:routesAPI,surfaceAnalysisAvailable,currentRideType,

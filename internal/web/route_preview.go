@@ -13,9 +13,12 @@ import (
 
 func (handlers authHandlers) routePreview(response http.ResponseWriter, request *http.Request) {
 	response.Header().Set("Cache-Control", "no-store")
-	user := handlers.currentUser(request)
-	if user == nil {
+	service, userID, access := handlers.routeAccess(request)
+	if !access {
 		http.Error(response, "Sign in to view this route.", http.StatusUnauthorized)
+		return
+	}
+	if handlers.currentUser(request) == nil && !handlers.limitRouteRequest(response, request, "route:guest-read", publicReadPolicy) {
 		return
 	}
 	routeID := routeIDParam(request, "")
@@ -23,7 +26,7 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 		http.NotFound(response, request)
 		return
 	}
-	geometry, err := handlers.routeService.PreviewGeometry(request.Context(), user.ID, routeID)
+	geometry, err := service.PreviewGeometry(request.Context(), userID, routeID)
 	if err != nil {
 		http.NotFound(response, request)
 		return

@@ -1,9 +1,15 @@
 # Route builder
 
-Open the home page to draw a route; no account is needed. Sign in to save it to
-your library at `/routes`, where you can reopen, publish or delete it. Local
-drafts help recovery (an anonymous draft is restored after signing in) but are
-not server-side history or cross-device saves.
+Open the home page to draw, save and share a route without an account. Saved
+routes appear at `/routes`, where you can reopen, publish or delete them.
+Guest ownership uses a one-year HttpOnly cookie; only its SHA-256 hash is stored
+in PostgreSQL. The public sharing link grants viewing, not editing access.
+Clearing or losing the cookie loses guest editing access. Signing in transfers
+that browser's guest routes into the account, keeping their IDs and public links.
+
+Use **New route** in the builder header to start again. Unsaved changes require
+confirmation before the current draft is discarded. Local drafts aid recovery;
+they are not server-side history or cross-device saves.
 
 ## Draw and edit
 

@@ -10,6 +10,7 @@ import {StopsFinder} from '../web/mapper/StopsFinder';
 import {ShareRoute} from '../web/mapper/ShareRoute';
 import {RidePlan} from '../web/mapper/RidePlan';
 import {RoutingPreferences} from '../web/mapper/RoutingPreferences';
+import {RouteSession} from '../web/mapper/route-session';
 import {useRouteDraft} from '../web/mapper/upstream/packages/react/src/use-route-draft';
 import {coordinate, createRouteDocument, RouteEditor} from '../web/mapper/upstream/packages/engine/src/index';
 
@@ -266,4 +267,31 @@ console.log('PASS: shared marker visibility, popup cleanup, style reloads, reque
  assert.deepEqual(inputs().filter(node => node.props.checked).map(node => node.props.value), ['gravel']);
  assert.deepEqual(changes, ['mountain_bike'], 'Switching variants must not change their routing profile');
  h.dispose();
+}
+
+// Starting another route must remove the current draft and prevent pagehide or
+// an already queued autosave from restoring the draft on the next home page.
+{
+ const originalStorage = globalThis.localStorage;
+ const stored = new Map<string,string>();
+ globalThis.localStorage = {getItem:(key:string)=>stored.get(key)??null,setItem:(key:string,value:string)=>stored.set(key,value),removeItem:(key:string)=>stored.delete(key)} as any;
+ try {
+  const editor = fixture();
+  const session = new RouteSession({editor,api:'/api/routes',initial:null,encode:()=>({})});
+  await session.draftStore.save(editor.document);
+  assert.ok(stored.has('retki.mapper-draft.new'));
+  session.discardForNewRoute();
+  await session.draftStore.save(editor.document);
+  assert.equal(stored.has('retki.mapper-draft.new'),false);
+  const next = new RouteSession({editor:fixture(),api:'/api/routes',initial:null,encode:()=>({})});
+  assert.equal(next.recovery,undefined);
+  const pending = deferred();
+  globalThis.fetch = (()=>pending.promise) as any;
+  const save = next.save();
+  assert.throws(()=>next.discardForNewRoute(),/finish saving/);
+  pending.reject(new Error('Offline'));
+  await assert.rejects(save,/Offline/);
+  next.discardForNewRoute();
+ } finally { globalThis.localStorage=originalStorage; }
+ console.log('PASS: New route clears its draft, blocks late autosaves and waits for an in-flight save.');
 }

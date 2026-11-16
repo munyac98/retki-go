@@ -249,7 +249,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
  .editor-panel[data-collapsed="true"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(112px, 40%); align-items: stretch; border-radius: 12px 12px 0 0; }
  .editor-panel[data-collapsed="true"] .retki-mobile-drawer-toggle { border: 0; padding: 8px 12px; gap: 8px; }
  .editor-panel[data-collapsed="true"] .editor-panel__actions { border: 0; padding: 8px; }
- .editor-panel[data-collapsed="true"] .editor-panel__actions :is(.retki-save-result,.retki-save-status) { display: none; }
+ .editor-panel[data-collapsed="true"] .editor-panel__actions :is(.retki-save-result,.retki-save-status,.retki-guest-note) { display: none; }
  .editor-panel__actions .retki-save { min-height: 44px; }
  .retki-mobile-drawer-toggle { min-height: 48px; }
  .editor-panel__scroll { gap: 14px; }
@@ -592,3 +592,9 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
  .editor-panel__actions > .retki-save, .editor-panel .retki-share__direct { min-height: 44px; }
  .editor-panel .retki-share__icon { width: 36px; height: 44px; }
 }
+
+.retki-editor-heading nav { display: flex; align-items: center; gap: 12px; }
+.editor-panel .retki-editor-heading nav button { min-height: 28px; padding: 0; border: 0; background: transparent; color: #365b4e; font-size: 11px; }
+.retki-editor-heading nav a { margin: 0; }
+.retki-guest-note { grid-column: 1 / -1; margin: 0; color: #65716a; font-size: 10px; line-height: 1.5; }
+.retki-guest-note a { color: #365b4e; text-underline-offset: 2px; }

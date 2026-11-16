@@ -81,5 +81,5 @@ func (page LibraryPage) TotalPages() int {
 }
 
 func (service *Service) ListLibrary(ctx context.Context, userID string, q LibraryQuery) (LibraryPage, error) {
-	return service.store.ListLibrary(ctx, userID, q.Normalize())
+	return service.store.ListLibrary(ctx, service.owner(userID), q.Normalize())
 }

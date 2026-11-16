@@ -36,6 +36,7 @@ export class RouteSession {
  private pendingDraft:Draft|undefined;
  private pendingKind:'new'|'stale'|undefined;
  private hasWrittenNewDraft=false;
+ private discarding=false;
  private inFlight:Promise<RouteSaveResult>|undefined;
  publication:RoutePublication;
 
@@ -72,6 +73,12 @@ export class RouteSession {
  get recovery(){return this.pendingDraft?.document;}
  get recoveryIsStale(){return this.pendingKind==='stale';}
  get dirty(){return this.editor.document!==this.savedDocument&&JSON.stringify(this.editor.document)!==this.savedJSON;}
+
+ discardForNewRoute():void {
+  if(this.inFlight)throw new Error('Wait for the route to finish saving before starting another.');
+  this.clearOwnedDraft(this.editor.document);
+  this.discarding=true;
+ }
 
  resolveRecovery(restore:boolean):void {
   const draft=this.pendingDraft;
@@ -170,7 +177,7 @@ export class RouteSession {
   return draft?.baseline===this.baseline?this.restoreElevations(draft.document):undefined;
  }
  private persistDraft(document:RouteDocument){
-  if(this.pendingDraft)return;
+  if(this.pendingDraft||this.discarding)return;
   if(!this.identity&&!document.waypoints.length&&!document.segments.length){
    if(this.hasWrittenNewDraft){this.clearOwnedDraft();this.hasWrittenNewDraft=false;}
    return;
