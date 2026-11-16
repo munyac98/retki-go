@@ -1,34 +1,38 @@
-import { lineDistanceMeters, sliceLine, type Coordinate, type RouteDocument, type RouteSpanFact } from '@the-mapper/engine';
+import { coordinateDistanceMeters, lineDistanceMeters, sliceLine, type Coordinate, type RouteDocument, type RouteSpanFact } from '@the-mapper/engine';
 import { isUnpavedSurfaceFact, surfaceCategory } from './surfaces';
-import {routeColors, ribbonWidth} from './upstream/packages/map-gl/src/route-colors';
 /** Shared overlays for editor and public map; no host draws its own route layers. */
 export function surfaceOverlays(route: RouteDocument, facts: readonly RouteSpanFact[]) {
     const baseWidth = route.style.width ?? 5;
-    const colors = routeColors(route.style);
-    const ribbon = colors && route.style.gradientMode === 'ribbon' && route.style.colorBy !== 'elevation' && route.style.colorBy !== 'grade';
-    const width = Math.max(7, (ribbon ? ribbonWidth(colors, baseWidth) : baseWidth) + 2);
+    // A narrow accent leaves the rider's route colour/ribbon visible underneath.
+    const width = Math.min(4, Math.max(2.5, baseWidth * .5));
     return displayUnpavedSpans(route, facts).flatMap(fact => {
         const geometry = routeSpanGeometry(route, fact);
-        const appearance = surfaceAppearance(String(fact.value));
+        const appearance = surfaceAppearance();
         return geometry ? [{ id: `surface:${fact.id}`, geometry, interactive: false, placement: 'above-route' as const,
                 color: appearance.color, decoration: appearance.decoration, decorationColor: appearance.decorationColor, opacity: 1, width }] : [];
     });
 }
-// Show a trail as a continuous stretch across a short, explicitly paved crossing.
-// Missing/unknown evidence and longer road sections remain separate. Source facts
-// and surface totals are never changed by this display-only grouping.
-const MAX_CROSSING_METERS = 30;
-const MIN_TRAIL_METERS = 100;
+// Display-only grouping: bridge tiny tagging gaps and short known road crossings.
+// Longer unknown/paved sections remain visible; source facts and totals stay exact.
+const MAX_TAGGING_GAP_METERS = 10;
+const MAX_CROSSING_METERS = 50;
+const MIN_TRAIL_METERS = 30;
 const TOUCHING_METERS = .01;
 type SurfaceSpan = {fact: RouteSpanFact; start: number; end: number; kind: string};
 function displayUnpavedSpans(route: RouteDocument, facts: readonly RouteSpanFact[]): RouteSpanFact[] {
     const positions = new Map<string, {start: number; length: number}>();
     let distance = 0;
+    let previousEnd: Coordinate | undefined;
+    const breaks: number[] = [];
     for (const segment of route.segments) {
+        const start = segment.geometry.coordinates[0];
+        if (previousEnd && start && coordinateDistanceMeters(previousEnd, start) > 1) breaks.push(distance);
+        previousEnd = segment.geometry.coordinates.at(-1);
         const length = lineDistanceMeters(segment.geometry);
         positions.set(segment.id, {start: distance, length});
         distance += length;
     }
+    const continuous = (start: number, end: number) => !breaks.some(at => at >= start - TOUCHING_METERS && at <= end + TOUCHING_METERS);
     const spans: SurfaceSpan[] = [];
     for (const fact of facts) {
         const start = positions.get(fact.start.segmentId), end = positions.get(fact.end.segmentId);
@@ -44,7 +48,7 @@ function displayUnpavedSpans(route: RouteDocument, facts: readonly RouteSpanFact
     for (const span of spans) {
         if (span.kind !== 'unpaved') continue;
         const previous = stretches.at(-1);
-        if (previous && span.start <= previous.end + TOUCHING_METERS) {
+        if (previous && span.start <= previous.end + TOUCHING_METERS && continuous(previous.end, span.start)) {
             if (span.end > previous.end) stretches[stretches.length - 1] = combine(previous, span);
         } else stretches.push(span);
     }
@@ -61,9 +65,11 @@ function displayUnpavedSpans(route: RouteDocument, facts: readonly RouteSpanFact
     const grouped: SurfaceSpan[] = [];
     for (const span of stretches) {
         const previous = grouped.at(-1);
-        if (previous && span.start - previous.end <= MAX_CROSSING_METERS
-            && previous.end - previous.start >= MIN_TRAIL_METERS && span.end - span.start >= MIN_TRAIL_METERS
-            && pavedCrossing(previous.end, span.start)) {
+        const gap = previous ? span.start - previous.end : Infinity;
+        const trailLength = previous ? Math.min(previous.end - previous.start, span.end - span.start) : 0;
+        const tinyGap = gap <= MAX_TAGGING_GAP_METERS;
+        const roadCrossing = previous !== undefined && gap <= Math.min(MAX_CROSSING_METERS, trailLength / 2) && pavedCrossing(previous.end, span.start);
+        if (previous && trailLength >= MIN_TRAIL_METERS && continuous(previous.end, span.start) && (tinyGap || roadCrossing)) {
             grouped[grouped.length - 1] = combine(previous, span);
         } else grouped.push(span);
     }
@@ -91,16 +97,16 @@ function routeSpanGeometry(route: RouteDocument, fact: RouteSpanFact) {
 }
 export function surfaceLegendEntries(facts: readonly RouteSpanFact[]) {
     return [...new Set(facts.filter(isUnpavedSurfaceFact).map(({ value }) => surfaceCategory(String(value)).key))].map((value) => {
-        const appearance = surfaceAppearance(value);
+        const appearance = surfaceAppearance();
         return {
             id: `surface:${value}`,
             label: surfaceCategory(value).label,
             color: appearance.color,
             decoration: appearance.decoration,
-            description: 'Short paved crossings may be joined visually. Surface totals use the original data.',
+            description: 'Tiny gaps and short paved crossings may be joined visually. Surface totals use the original data.',
         };
     });
 }
-function surfaceAppearance(value: string) {
-    return { color: surfaceCategory(value).color, decorationColor: '#fff0c2', decoration: 'dashed' as const };
+function surfaceAppearance() {
+    return { color: '#997451', decorationColor: '#f5efe5', decoration: 'dashed' as const };
 }

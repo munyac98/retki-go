@@ -159,8 +159,10 @@ for (const sectionsVisible of [false,true]) {
  const pointLayers = () => [...layers.values()].filter(layer => /the-mapper-(waypoint|marker)/.test(layer.id));
  assert.equal(pointLayers().length, 10);
  const surfaceDashes = layers.get('the-mapper-route-overlays-dashed');
- assert.deepEqual(surfaceDashes.paint['line-width'],['max',4,['-',['get','width'],2]]);
- assert.deepEqual(surfaceDashes.paint['line-dasharray'],[1,1.5]);
+ assert.ok(surfaceDashes.paint['line-width'] < 2,'Surface detail must remain a fine stroke');
+ assert.deepEqual(surfaceDashes.paint['line-dasharray'],[1,3]);
+ assert.equal(surfaceDashes.paint['line-opacity'][0],'interpolate');
+ assert.deepEqual(surfaceDashes.paint['line-opacity'].slice(3,5),[11,0],'Overview zoom must not show pale blocks');
  const arrow = layers.get('the-mapper-route-arrows');
  assert.equal(arrow.layout['icon-image'], 'the-mapper-direction-chevron');
  assert.equal(arrow.layout['symbol-spacing'], 200);

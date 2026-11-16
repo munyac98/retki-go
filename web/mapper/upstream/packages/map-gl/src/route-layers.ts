@@ -186,9 +186,10 @@ export function installRouteLayers({ map, document, options, defaultTextFont, al
         layout: { "line-cap": "butt", "line-join": "round" },
         paint: {
             "line-color": ["get", "decorationColor"],
-            "line-opacity": ["get", "opacity"],
-            "line-width": ["max", 4, ["-", ["get", "width"], 2]],
-            "line-dasharray": [1, 1.5],
+            // Quiet at route overview; fine texture emerges only at street scale.
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0, 14, ["*", 0.5, ["get", "opacity"]], 16, ["*", 0.85, ["get", "opacity"]]],
+            "line-width": 1.25,
+            "line-dasharray": [1, 3],
         },
     });
     map.addLayer({

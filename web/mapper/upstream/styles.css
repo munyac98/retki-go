@@ -229,7 +229,7 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
 .route-legend-line { width: 24px; height: 4px; flex: 0 0 auto; border-radius: 999px; }
 .route-legend-surface {
   width: 24px;
-  height: 7px;
+  height: 4px;
   flex: 0 0 auto;
   border-radius: 999px;
 }
@@ -238,7 +238,7 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
   background-size: 6px 6px;
 }
 .route-legend-surface.is-dashed {
-  background-image: repeating-linear-gradient(90deg, #fff0c2 0 6px, transparent 6px 15px);
+  background-image: repeating-linear-gradient(90deg, #f5efe5 0 1px, transparent 1px 5px);
 }
 .route-legend-marker {
   display: grid;

@@ -1,4 +1,4 @@
-import { $ as e, B as t, C as n, D as r, F as i, I as a, J as o, K as s, L as c, O as l, P as ee, R as te, U as ne, V as re, W as ie, _ as ae, a as oe, at as u, c as se, d as ce, f as d, g as f, i as le, j as ue, m as de, n as p, o as fe, p as pe, r as m, s as me, t as he, u as ge, z as h } from "./route-renderer-DSGGmM7A.js";
+import { $ as e, B as t, C as n, D as r, F as i, I as a, J as o, K as s, L as c, O as l, P as ee, R as te, U as ne, V as re, W as ie, _ as ae, a as oe, at as u, c as se, d as ce, f as d, g as f, i as le, j as ue, m as de, n as p, o as fe, p as pe, r as m, s as me, t as he, u as ge, z as h } from "./route-renderer-B9oZxM3W.js";
 import { c as g, t as _e } from "./mapper-shared-Dz_00ooq.js";
 //#region web/mapper/public-route-style.ts
 function _(e) {
@@ -84,7 +84,7 @@ if (y && b) {
 				};
 				P = ce(T, "climbs", r("climbs")), F = ce(T, "descents", r("descents")), y.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-Bb4yjPVE.js").then(({ mountRouteFlyover: e }) => {
 					T && (R = e(T, () => ae(C)));
-				}), P.update(K, I), F.update(K, L), T.scrollZoom.disable(), H(), V();
+				}), P.update(K, I), F.update(K, L), T.scrollZoom.enable(), H(), V();
 				let i = pe(T, () => C, () => M ?? null);
 				return {
 					setDocument() {

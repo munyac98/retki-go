@@ -100,7 +100,7 @@ if (container && payload) {
                 mapClimbs=bindMapSlopes(map,'climbs',inspectSlope('climbs'));mapDescents=bindMapSlopes(map,'descents',inspectSlope('descents'));
                 if(container.getAttribute('data-preview-3d-enabled')==='true')void import('./route-flyover').then(({mountRouteFlyover})=>{if(map)flyover=mountRouteFlyover(map,()=>flattened(doc));});
                 mapClimbs.update(analysis,showMapClimbs);mapDescents.update(analysis,showMapDescents);
-                map.scrollZoom.disable();
+                map.scrollZoom.enable();
                 renderSurfaces();
                 enrichElevation();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);

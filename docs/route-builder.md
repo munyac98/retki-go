@@ -69,9 +69,12 @@ Surface detection runs automatically after editing pauses and reuses supplied
 routing tags. Gravel, compacted, dirt and other explicit unpaved tags can produce
 an overlay. Untagged or uncertain coverage stays unknown. OSM data can be
 incomplete; an unmarked trail is not proof of pavement or suitability for a
-particular bike. Manual legs and loosely matched imports can have more gaps. The display joins
-known paved crossings up to 30 m between unpaved stretches of at least 100 m.
-Unknown coverage stays separate, and the saved evidence/statistics are unchanged.
+particular bike. Manual legs and loosely matched imports can have more gaps.
+The display joins tiny tagging gaps up to 10 m, and known paved crossings up to
+50 m when the trail stretches on each side are at least 30 m and twice the gap's
+length. Longer unknown stretches stay separate. A narrow surface accent stays
+quiet at overview zooms, with fine texture appearing closer in. Saved surface
+evidence and statistics are unchanged.
 
 ## Appearance
 
