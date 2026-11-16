@@ -22,7 +22,7 @@ assert.ok(alternativeGeoJson([{...overlays[0],placement:'below-route'}]).feature
 assert.ok(Math.abs(overlays[0].geometry.coordinates[0].longitude-24.025)<1e-9);
 assert.ok(Math.abs(overlays[0].geometry.coordinates.at(-1)!.longitude-24.075)<1e-9);
 assert.equal(JSON.stringify(route),before,'Presentation must not modify route data');
-assert.deepEqual(surfaceLegendEntries(facts),[{id:'surface:unpaved',label:'Unpaved',color:'#9a6700',decoration:'dotted',description:'Short gaps between trail sections may be joined visually. Surface totals use the original data.'}]);
+assert.deepEqual(surfaceLegendEntries(facts),[{id:'surface:unpaved',label:'Unpaved',color:'#9a6700',decoration:'dotted',description:'Known unpaved surfaces. The route color does not imply pavement; missing surface tags remain unknown. Short gaps may be joined visually without changing surface totals.'}]);
 const wide={...route,style:{...route.style,width:14}};
 assert.ok(surfaceOverlays(wide,facts)[0].width === wide.style.width,'Unpaved follows the route width');
 const ribbon={...route,style:{...route.style,gradientMode:'ribbon' as const,gradientColors:Array(8).fill('#285b4d')}};

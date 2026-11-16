@@ -432,6 +432,7 @@ export function RouteBuilder({
             <div><strong>{elevation ? Math.round(circuit.gain ?? elevation.gainMeters) : '—'}<small> m</small></strong><span>Climbing</span></div>
             <div><strong>{route.waypoints.length}</strong><span>Waypoints</span></div>
           </div>
+          {routingPreferences}
           <div className="studio-tabs" role="tablist" aria-label="Route tools">
             {(['build', 'stops', 'style'] as const).map((tab, index, tabs) => <button key={tab} id={`studio-tab-${tab}`} role="tab" type="button"
               aria-selected={sidebarTab === tab} aria-controls={`studio-panel-${tab}`} tabIndex={sidebarTab === tab ? 0 : -1}
@@ -479,7 +480,7 @@ export function RouteBuilder({
           />}
           {rendererError && <p className="notice is-error" role="alert">Map rendering failed: {rendererError}</p>}
           <details className="control-group">
-            <summary>Routing settings</summary>
+            <summary>Drawing options</summary>
             <div className="control-body">
               <fieldset className="route-drawing-mode">
                 <legend>Drawing mode</legend>
@@ -503,7 +504,6 @@ export function RouteBuilder({
                     : "New points follow roads and trails allowed by the routing provider."}
                 </small>
               </fieldset>
-              {routingPreferences}
             </div>
           </details>
           {ridePlan}

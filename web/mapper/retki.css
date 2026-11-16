@@ -37,10 +37,17 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .editor-panel .control-group > summary { padding: 13px 0; font-size: 13px; }
 .editor-panel .control-body { padding: 4px 0 8px; }
 .editor-panel .control-group[open] > summary { border-bottom: 0; }
-.routing-preferences { display: grid; gap: 6px; }
-.routing-preferences label { display: grid; gap: 6px; }
-.routing-preferences select { width: 100%; }
-.routing-preferences p { margin: 0; }
+/* Keep routing choices visible without expanding the scrolling controls. */
+.editor-panel .routing-preferences { flex-shrink: 0; min-width: 0; margin: 0 var(--studio-inset) 12px; padding: 0; border: 0; }
+.routing-preferences legend { margin-bottom: 6px; padding: 0; font-size: 11px; font-weight: 550; }
+.routing-preferences__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.routing-preferences__choices label { position: relative; min-width: 0; cursor: pointer; }
+.editor-panel .routing-preferences input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.routing-preferences__choices span { display: flex; align-items: center; justify-content: center; min-height: 32px; border: 1px solid #d8dfd5; border-radius: 6px; color: #526452; font-size: 12px; }
+.routing-preferences__choices label:hover span { border-color: #8a9f90; }
+.routing-preferences input:checked + span { border-color: #365b4e; background: #365b4e; color: #fff; }
+.routing-preferences input:focus-visible + span { outline: 2px solid #365b4e; outline-offset: 2px; }
+.routing-preferences p { margin: 5px 0 0; color: #788276; font-size: 10px; line-height: 1.4; }
 .route-identity { display: grid; min-width: 0; margin: 0; }
 .route-identity label { display: grid; gap: 6px; }
 .route-identity input { width: 100%; min-width: 0; }
@@ -513,7 +520,7 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
  .retki-editor-intro { display: none; }
  .studio-overview { padding: 9px 0; }
  .studio-overview strong { font-size: 19px; }
- .editor-panel[data-collapsed="true"] > :is(.retki-editor-heading,.studio-overview,.studio-tabs) { display: none; }
+ .editor-panel[data-collapsed="true"] > :is(.retki-editor-heading,.studio-overview,.routing-preferences,.studio-tabs) { display: none; }
 }
 @media (max-height: 600px) {
  .editor-panel > .retki-editor-heading { padding-top: 10px; padding-bottom: 8px; }

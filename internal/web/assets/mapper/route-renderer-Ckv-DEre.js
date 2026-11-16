@@ -3749,7 +3749,7 @@ function qn(e) {
 			label: Z(e).label,
 			color: t.color,
 			decoration: t.decoration,
-			description: "Short gaps between trail sections may be joined visually. Surface totals use the original data."
+			description: "Known unpaved surfaces. The route color does not imply pavement; missing surface tags remain unknown. Short gaps may be joined visually without changing surface totals."
 		};
 	});
 }

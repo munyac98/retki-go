@@ -98,7 +98,7 @@ export function surfaceLegendEntries(facts: readonly RouteSpanFact[]) {
             label: surfaceCategory(value).label,
             color: appearance.color,
             decoration: appearance.decoration,
-            description: 'Short gaps between trail sections may be joined visually. Surface totals use the original data.',
+            description: 'Known unpaved surfaces. The route color does not imply pavement; missing surface tags remain unknown. Short gaps may be joined visually without changing surface totals.',
         };
     });
 }

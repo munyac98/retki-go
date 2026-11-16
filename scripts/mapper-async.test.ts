@@ -9,6 +9,7 @@ import {MapGlRenderer} from '../web/mapper/upstream/packages/map-gl/src/map-gl-r
 import {StopsFinder} from '../web/mapper/StopsFinder';
 import {ShareRoute} from '../web/mapper/ShareRoute';
 import {RidePlan} from '../web/mapper/RidePlan';
+import {RoutingPreferences} from '../web/mapper/RoutingPreferences';
 import {useRouteDraft} from '../web/mapper/upstream/packages/react/src/use-route-draft';
 import {coordinate, createRouteDocument, RouteEditor} from '../web/mapper/upstream/packages/engine/src/index';
 
@@ -249,3 +250,20 @@ for (const sectionsVisible of [false,true]) {
 }
 
 console.log('PASS: shared marker visibility, popup cleanup, style reloads, request cancellation, stale stop responses, partial results, failed detours, malformed forecasts, and draft write ordering.');
+
+// Profile controls follow the active variant's value and send the routing IDs,
+// including mountain_bike rather than the abbreviated label shown to the user.
+{
+ let value = 'road';
+ const changes: string[] = [];
+ const h = new HookHarness(() => RoutingPreferences({value, onChange: next => {changes.push(next); value = next;}}));
+ const inputs = () => nodes(h.flush()).filter(node => node.type === 'input');
+ assert.deepEqual(inputs().filter(node => node.props.checked).map(node => node.props.value), ['road']);
+ inputs().find(node => node.props.value === 'mountain_bike')!.props.onChange(); h.render();
+ assert.deepEqual(changes, ['mountain_bike']);
+ assert.deepEqual(inputs().filter(node => node.props.checked).map(node => node.props.value), ['mountain_bike']);
+ value = 'gravel'; h.render();
+ assert.deepEqual(inputs().filter(node => node.props.checked).map(node => node.props.value), ['gravel']);
+ assert.deepEqual(changes, ['mountain_bike'], 'Switching variants must not change their routing profile');
+ h.dispose();
+}

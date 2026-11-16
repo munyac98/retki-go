@@ -29,6 +29,7 @@ import {featureFlags,editor,onCircuitNotice,root,session,flattened,saveDocument,
 import './upstream/styles.css';
 import './retki.css';
 import {RidePlan} from './RidePlan';
+import {RoutingPreferences} from './RoutingPreferences';
 import {ShareRoute} from './ShareRoute';
 import {StopsFinder} from './StopsFinder';
 
@@ -236,7 +237,7 @@ function App(){
  }
  const saveIcon=saveFeedback&&<span className={`retki-save-icon retki-save-icon--${saveFeedback.kind}`} aria-hidden="true">{saveFeedback.kind==='saving'?<span className="retki-save-spinner"/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{saveFeedback.kind==='success'?<path d="m5 12 4 4L19 6"/>:<><path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></>}</svg>}</span>;
  const panelHeader=<header className="retki-editor-heading"><h1>Route builder</h1>{signedIn?<a href={routesURL}>Your routes</a>:<a href={signInURL()} onClick={e=>{e.preventDefault();void signInToSave();}}>Sign in</a>}</header>;
- const routingPreferences=<div className="routing-preferences"><label>Routing preference<select aria-label="Routing preference" value={type} onChange={e=>{changeType(e.target.value);setRideType(e.target.value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}><option value="road">Prefer paved roads</option><option value="gravel">Mixed roads and trails</option><option value="mountain_bike">Mountain bike trails</option></select></label><p className="control-hint">Chooses roads for new or recalculated legs. Actual surfaces are detected from map data; missing tags stay unknown.</p></div>;
+ const routingPreferences=<RoutingPreferences value={type} onChange={value=>{changeType(value);setRideType(value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}/>;
  const publishControls=signedIn&&(session.routeID
   ?<ShareRoute publication={publication} publish={publishRoute} onChange={setPublication}/>
   :<button type="button" className="retki-share__direct" disabled title="Save the route before sharing">Share</button>);
