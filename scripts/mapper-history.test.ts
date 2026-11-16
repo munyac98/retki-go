@@ -47,5 +47,8 @@ console.log('PASS: public arrow styling preserves saved data and hidden-arrow pr
 const hill = (grade: number) => Array.from({length: 17}, (_, i) => ({lng: i * 100 / 111195, lat: 0, elevation: 100 + i * grade}));
 assert.equal(analyzeElevation(hill(4.9))?.climbs.length, 0);
 assert.equal(analyzeElevation(hill(5.1))?.climbs.length, 1);
-assert.equal(analyzeElevation(hill(-4))?.descents.length, 1);
-console.log('PASS: climbs require 5% average grade; descent threshold stays at 3%.');
+assert.equal(analyzeElevation(hill(-4))?.descents.length, 0);
+assert.equal(analyzeElevation(hill(-5.9))?.descents.length, 0);
+assert.equal(analyzeElevation(hill(-6.1))?.descents.length, 1);
+assert.equal(analyzeElevation(hill(-7))?.descents.length, 1);
+console.log('PASS: climbs require 5% average grade; descents require 6% average grade.');

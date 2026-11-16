@@ -61,7 +61,7 @@ types, colors and boundaries. Selecting a section highlights its range. Types
 in use cannot be deleted. Sections are rider annotations, not terrain evidence.
 
 Climbs and descents can be listed or highlighted on the map. They require at
-least 1 km and 5% average grade for climbs (3% for descents). Maximum grade is an estimate over 100 m.
+least 1 km and 5% average grade for climbs (6% for descents). Maximum grade is an estimate over 100 m.
 Select an item to frame it; closing inspection returns to the route. Grade mode
 colors the profile by slope. Estimates depend on elevation quality.
 

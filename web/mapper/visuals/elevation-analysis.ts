@@ -67,7 +67,7 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 		return { maxGrade: steepest * direction, maxGradeWindowM: windowM };
 	};
 	const detectSlopes = (direction:number) => {
- const minimumGrade = direction > 0 ? 5 : 3;
+ const minimumGrade = direction > 0 ? 5 : 6;
 	const ranges:ElevationSlope[] = [];
 	const climbSample = (distance:number) => {
 		const sample = filteredAt(distance);
