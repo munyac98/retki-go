@@ -4,7 +4,8 @@ import {HookHarness,nodes} from './mapper-hooks-harness';
 import {configureCustomCursor,loadCustomCursor,readCustomCursor,releaseCustomCursor,replaceCustomCursor,subscribeCustomCursor} from '../web/mapper/custom-cursor';
 import {createRouteCursor,readCursorChoice,setCursorChoice} from '../web/mapper/route-cursor';
 const originalWindow=globalThis.window,originalDocument=globalThis.document,originalImage=globalThis.Image,originalStorage=globalThis.localStorage;
-const originalCreate=URL.createObjectURL,originalRevoke=URL.revokeObjectURL;
+const originalCreate=URL.createObjectURL,originalRevoke=URL.revokeObjectURL,originalReader=globalThis.FileReader;
+globalThis.FileReader=class{result='';onload?:()=>void;readAsDataURL(blob:Blob){this.result=`data:${blob.type};base64,eA==`;queueMicrotask(()=>this.onload?.());}} as any;
 let defer=false;const pendingImages:(()=>void)[]=[];
 let next=0,width=64,broken=false;const revoked:string[]=[];const elements:any[]=[];
 const mediaListeners=new Set<()=>void>();
@@ -45,12 +46,12 @@ try{
  const picker=new HookHarness(()=>CustomCursorPicker({selected:readCursorChoice()}));picker.flush();
  const choose=()=>nodes(picker.value).find(node=>node.type==='input'&&node.props.type==='file').props.onChange({target:{files:[new File(['png'],'delayed.png',{type:'image/png'})],value:'file'}});
  choose();setCursorChoice('snail');pendingImages.shift()!();
- for(let i=0;i<8;i++)await Promise.resolve();picker.flush();
+ for(let i=0;i<16;i++)await Promise.resolve();picker.flush();
  assert.equal(readCursorChoice(),'snail','Choosing a different animal while decoding must win');assert.ok(readCustomCursor());
  replaceCustomCursor(null);picker.flush();const before=next;
  choose();picker.dispose();pendingImages.shift()!();
- for(let i=0;i<8;i++)await Promise.resolve();
+ for(let i=0;i<16;i++)await Promise.resolve();
  assert.equal(readCustomCursor(),null,'Unmounted upload controls must not install a decoded image');
  assert.ok(revoked.includes(`blob:test-${before+1}`));assert.ok(revoked.includes(`blob:test-${before+2}`));
  console.log('PASS: custom image validation, decode failures, still frames, size/crop/offset/flip, live marker updates, removal fallback and object URL cleanup.');
-}finally{replaceCustomCursor(null);setCursorChoice('dot');globalThis.window=originalWindow;globalThis.document=originalDocument;globalThis.Image=originalImage;globalThis.localStorage=originalStorage;URL.createObjectURL=originalCreate;URL.revokeObjectURL=originalRevoke;}
+}finally{replaceCustomCursor(null);setCursorChoice('dot');globalThis.window=originalWindow;globalThis.document=originalDocument;globalThis.Image=originalImage;globalThis.localStorage=originalStorage;URL.createObjectURL=originalCreate;URL.revokeObjectURL=originalRevoke;globalThis.FileReader=originalReader;}

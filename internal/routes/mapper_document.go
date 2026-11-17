@@ -8,7 +8,7 @@ import (
 // Preserve the mapper's complete graph, anchors and styles instead of flattening
 // away editable state. The parent route's existing authorization covers it.
 func validMapperDocument(raw json.RawMessage) bool {
-	if len(raw) > 1<<20 {
+	if len(raw) > MaxPresentationDocumentBytes {
 		return false
 	}
 	var doc map[string]any
@@ -23,10 +23,22 @@ func validMapperDocument(raw json.RawMessage) bool {
 		return false
 	}
 	if extensions, ok := doc["extensions"].(map[string]any); ok {
+		if value, exists := extensions["retki.presentation"]; exists {
+			if !validPresentation(value) {
+				return false
+			}
+			delete(extensions, "retki.presentation")
+		}
 		if value, exists := extensions["retki.circuitSections"]; exists && !validMapperCircuits(value) {
 			return false
 		}
 	}
+	// Only the validated presentation may contain larger image strings.
+	geometry, err := json.Marshal(doc)
+	if err != nil || len(geometry) > 1<<20 {
+		return false
+	}
+
 	nodes, points := 0, 0
 	var walk func(any, int) bool
 	walk = func(value any, depth int) bool {

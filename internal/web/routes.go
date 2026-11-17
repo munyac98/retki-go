@@ -375,7 +375,7 @@ func (handlers authHandlers) saveRoute(response http.ResponseWriter, request *ht
 		CreationKey string          `json:"creationKey"`
 		Revision    int64           `json:"revision"`
 		RideType    string          `json:"rideType"`
-	}](response, request, maxRouteJSONBytes)
+	}](response, request, routelib.MaxPresentationDocumentBytes+4096)
 	if err != nil {
 		writeJSONError(response, http.StatusBadRequest, "Check the route and try again.")
 		return

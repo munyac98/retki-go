@@ -33,5 +33,13 @@ try{
  nodes(harness.value).find(node=>node.type==='button'&&node.props.children==='Remove music').props.onClick();harness.flush();
  assert.equal(controls,null);assert.equal(destroyed,2);const count=states.length;stale.onStateChange({target:new Player(null,options),data:1});assert.equal(states.length,count,'Removed player callbacks cannot restart the route');
  assert.equal(paused,0,'Ready and buffering events do not force video playback');
+ let removedClip:unknown='unchanged';const beforeReopen=created;
+ const reopened=new HookHarness(()=>RouteMusic({onReady:ready,onPlaying:playing,initialClip:{videoId:'dQw4w9WgXcQ',start:30,duration:30},onClipChange:value=>{removedClip=value;}}));
+ reopened.flush();assert.equal(created,beforeReopen,'Reopening saved music does not contact YouTube before previewing');
+ nodes(reopened.value).find(node=>node.type==='button'&&node.props.children==='Remove music').props.onClick();reopened.flush();
+ assert.equal(removedClip,null,'Creators can remove a saved soundtrack without loading it first');
+ assert.equal(nodes(reopened.value).some(node=>node.type==='button'&&node.props.children==='Remove music'),false);reopened.dispose();
+ const publicMusic=new HookHarness(()=>RouteMusic({onReady:ready,onPlaying:playing,readOnly:true,initialClip:{videoId:'dQw4w9WgXcQ',start:30,duration:30}}));
+ publicMusic.flush();assert.equal(nodes(publicMusic.value).filter(node=>['input','select','form','summary'].includes(node.type)).length,0,'Public soundtrack must not expose editing controls');publicMusic.dispose();
  console.log('PASS: music loads only on request, honors clip bounds, reports autoplay/embedding failures, clears recovered errors, destroys replaced players and ignores stale callbacks.');
 }finally{harness.dispose();globalThis.window=originalWindow;globalThis.document=originalDocument;}

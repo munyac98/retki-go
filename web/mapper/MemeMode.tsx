@@ -1,3 +1,6 @@
+import {defaultPresentation,savedCustomCursor,restoreCustomCursor,type PresentationSettings} from './presentation-settings';
+import {readCustomCursor,replaceCustomCursor,subscribeCustomCursor} from './custom-cursor';
+import type {MusicClip} from './route-music';
 import {CustomCursorPicker} from './CustomCursorPicker';
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {cursorChoices,cursorArtwork,readCursorChoice,setCursorChoice,subscribeCursorChoice} from './route-cursor';
@@ -10,15 +13,20 @@ import type {Map} from 'mapbox-gl';
 
 export type PlaybackControls={pause():void};
 type Point={lng:number;lat:number};
-export function MemeMode({points,onPoint,onPlaying,getMap,onControls}:{onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
+export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentation,onPresentationChange}:{presentation?:PresentationSettings;onPresentationChange?:(settings:PresentationSettings)=>void;onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
+ const [initial]=useState(()=>presentation??defaultPresentation);
+ const [hydrated,setHydrated]=useState(false),[enabled,setEnabled]=useState(initial.enabled);
+ const [clip,setClip]=useState<MusicClip|null>(initial.music);
+ const [offset,setOffset]=useState(initial.beatOffset);
+ const custom=useSyncExternalStore(subscribeCustomCursor,readCustomCursor,()=>null);
  const [playing,setPlaying]=useState(false);
  const [available,setAvailable]=useState(false);
- const [speed,setSpeed]=useState(4),[tempo,setTempo]=useState('128'),[intensity,setIntensity]=useState(.2);
+ const [speed,setSpeed]=useState(initial.speed),[tempo,setTempo]=useState(String(initial.bpm)),[intensity,setIntensity]=useState(initial.intensity);
  const bpm=Math.max(40,Math.min(240,Number(tempo)||128));
  const [musicReady,setMusicReady]=useState(false);
  const music=useRef<MusicControls|null>(null),camera=useRef<ReturnType<typeof createBeatCamera>|null>(null);
  const taps=useRef<number[]>([]);
- const beatOffset=useRef(0);
+ const beatOffset=useRef(initial.beatOffset);
  const settings=useRef({speed,bpm,intensity});settings.current={speed,bpm,intensity};
  const isPlaying=useRef(false),fromMusic=useRef(false);
  const playback=useRef<ReturnType<typeof createCursorPlayback>|null>(null);
@@ -46,28 +54,34 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls}:{onControl
  },[points,onPoint,onPlaying,getMap,pauseAll]);
  useEffect(()=>{playback.current?.setSpeed(speed);},[speed]);
  useEffect(()=>{if(intensity===0)camera.current?.reset();},[intensity]);
- const ready=useCallback((controls:MusicControls|null)=>{playback.current?.pause();music.current=controls;beatOffset.current=0;setMusicReady(!!controls);},[]);
+ const ready=useCallback((controls:MusicControls|null)=>{playback.current?.pause();music.current=controls;setMusicReady(!!controls);},[]);
  const musicPlaying=useCallback((value:boolean)=>{fromMusic.current=true;try{if(value)playback.current?.play();else playback.current?.pause();}finally{fromMusic.current=false;}},[]);
  function tapBeat(){
   const now=performance.now(),previous=taps.current.at(-1);
-  beatOffset.current=music.current?.time()??0;
+  beatOffset.current=Math.min(120,music.current?.time()??0);setOffset(beatOffset.current);
   if(previous===undefined||now-previous>=2000)taps.current=[];
   taps.current=[...taps.current.slice(-7),now];
   const detected=tappedTempo(taps.current);
   if(detected)setTempo(String(detected));
  }
  const selected=useSyncExternalStore(subscribeCursorChoice,readCursorChoice,()=> 'dot' as const);
+ useEffect(()=>{replaceCustomCursor(restoreCustomCursor(initial.custom));setCursorChoice(initial.cursor);setHydrated(true);},[initial]);
+ useEffect(()=>{
+  if(!hydrated)return;
+  onPresentationChange?.({version:1,enabled,cursor:selected,speed,bpm,intensity,beatOffset:offset,music:clip,custom:savedCustomCursor(custom)});
+ },[hydrated,enabled,selected,speed,bpm,intensity,offset,clip,custom,onPresentationChange]);
  return <details className="control-group route-cursor-picker" onToggle={event=>{if(!event.currentTarget.open)pauseAll();}}>
   <summary>Meme mode <small>Experiment</small></summary>
   <div className="control-body">
-   <p className="control-hint">Pick who follows the route as you move over the map or elevation profile. Only changes your view.</p>
+   <p className="control-hint">Choose how this route looks when shared. Save the route to update its public presentation.</p>
+   <label className="route-custom-cursor__checkbox"><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>Show this presentation on the public page</label>
    <div className="route-cursor-picker__playback">
     <button type="button" disabled={!available} aria-pressed={playing} onClick={()=>{if(playing)playback.current?.pause();else if(music.current)music.current.play();else playback.current?.play();}}>{playing?'Pause':'Play route'}</button>
     <button type="button" disabled={!available} onClick={()=>{playback.current?.restart();music.current?.restart();}}>Restart</button>
    </div>
    <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. Loops until paused.`:'Draw or import a route to play it.'}</p>
    <label className="route-music__slider">Playback speed <output>{speed}×</output><input aria-label="Playback speed" type="range" min=".5" max="16" step=".5" value={speed} onChange={event=>setSpeed(Number(event.target.value))}/></label>
-   <RouteMusic onReady={ready} onPlaying={musicPlaying}/>
+   <RouteMusic initialClip={initial.music} onClipChange={setClip} onReady={ready} onPlaying={musicPlaying}/>
    {musicReady&&<div className="route-music__settings">
     <div className="route-music__row">
      <label>Tempo (BPM)<input type="number" min="40" max="240" value={tempo} onChange={event=>setTempo(event.target.value)} onBlur={()=>setTempo(String(bpm))}/></label>

@@ -1,3 +1,4 @@
+import {presentationKey,readPresentation,type PresentationSettings} from './presentation-settings';
 import {MemeMode} from './MemeMode';
 import {createRouteCursor} from './route-cursor';
 import {circuitVisuals} from './circuit-visuals';
@@ -39,6 +40,11 @@ let activeMap:any=null, routeCursor:ReturnType<typeof createRouteCursor>|null=nu
 let cursorPlaying=false;
 const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>routeCursor?.show(point);
 const setCursorPlaying=(playing:boolean)=>{cursorPlaying=playing;};
+const savePresentation=(settings:PresentationSettings)=>{
+ const previous=readPresentation(editor.document);
+ if(JSON.stringify(previous)===JSON.stringify(settings))return;
+ editor.execute({type:'route.extension.set',pluginId:presentationKey,value:settings},{history:'ignore'});
+};
 const getActiveMap=()=>activeMap;
 let profileZoomHighlight:ReturnType<typeof createRangeHighlight>|undefined;
 let profileZoomCoordinates:[number,number][]|null=null;
@@ -114,6 +120,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
+ const presentation=useMemo(()=>readPresentation(document),[document.extensions?.[presentationKey]]);
  const [pendingDraft,setPendingDraft]=useState(recoverableNewDraft);
  const [draftError,setDraftError]=useState('');
  const [saveConflict,setSaveConflict]=useState(false);
@@ -268,7 +275,7 @@ function App(){
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
   <a className="retki-editor-close" href={routesURL} aria-label="Close route builder">×</a>
-  <RouteBuilder memeMode={<MemeMode getMap={getActiveMap} points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>} onPickCircuit={pickingCircuit?coordinate=>{
+  <RouteBuilder memeMode={<MemeMode key={document.id} presentation={presentation} onPresentationChange={savePresentation} getMap={getActiveMap} points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>} onPickCircuit={pickingCircuit?coordinate=>{
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');

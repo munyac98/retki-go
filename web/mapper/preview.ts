@@ -1,6 +1,8 @@
 import {createElement} from 'react';
 import {createRoot} from 'react-dom/client';
-import {MemeMode,type PlaybackControls} from './MemeMode';
+import type {PlaybackControls} from './MemeMode';
+import {PublicPresentation} from './PublicPresentation';
+import {readPresentation,presentationAppearance} from './presentation-settings';
 import {createRouteCursor} from './route-cursor';
 import {ROUTE_ARROW_LAYER_ID} from './upstream/packages/map-gl/src/layer-ids';
 import {publicRouteDocument} from './public-route-style';
@@ -46,7 +48,7 @@ if (container && payload) {
         const contributions = new MapGlContributionRegistry();
         let map: any = null, cursor:ReturnType<typeof createRouteCursor>|null=null, popup: any = null;
         let cursorPlaying=false,playbackControls:PlaybackControls|null=null;
-        const playbackHost=document.createElement('div');playbackHost.className='public-route-playback';
+        const playbackHost=document.createElement('div');playbackHost.className='public-route-presentation';
         container.parentElement!.append(playbackHost);
         const playbackRoot=createRoot(playbackHost);
         const getPlaybackMap=()=>map;
@@ -115,7 +117,8 @@ if (container && payload) {
                 map.scrollZoom.enable();
                 renderSurfaces();
                 enrichElevation();
-                const routeCursor=createRouteCursor(map,element=>new Marker({element}));cursor=routeCursor;
+                const routeCursor=createRouteCursor(map,element=>new Marker({element}),()=>presentationAppearance(readPresentation(doc)));cursor=routeCursor;
+                if(readPresentation(doc).enabled)routeCursor.show(flattened(doc)[0]??null);
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
                 return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { playbackControls?.pause();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
@@ -189,7 +192,8 @@ if (container && payload) {
             cursor?.show(null);
             const points = flattened(doc);
             playbackControls?.pause();
-            playbackRoot.render(createElement(MemeMode,{points,getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
+            cursor?.refresh();
+            playbackRoot.render(createElement(PublicPresentation,{points,settings:readPresentation(doc),getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
             const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
             if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM??0)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;

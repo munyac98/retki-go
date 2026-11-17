@@ -13,39 +13,35 @@ they are not server-side history or cross-device saves.
 
 ## Meme mode
 
-Under **Style → Meme mode**, replace the moving inspection dot with a
-choice of thirteen animated animals. The dot stays the default. This browser's
-choice also applies when inspecting shared routes. Public pages have a collapsed
-**Meme mode** panel at the bottom-left of the map, with the same animal, speed,
-playback and optional music controls. Switching variants pauses playback. These settings aren't saved into the route.
-Use **Play route** to loop the full active route, **Pause** to
-inspect it yourself, or **Restart** to return to the beginning. Changing the route
-resets playback; hiding the browser tab or closing Meme mode pauses it.
-Playback defaults to 4× (15 seconds per lap); the speed slider ranges from 0.5×
-to 16× and changes speed without restarting. Animals use a compact 24px marker
-positioned against the route.
+Creators configure the route's presentation under **Style → Meme mode**. Choose
+an animal or custom image, playback speed, and optional YouTube clip, tempo,
+beat alignment and camera intensity. Enable **Show this presentation on the public
+page**, then **Save route**. Settings are stored with the route, including custom
+images, and apply to all variants. Existing routes without settings stay unchanged.
 
-**Use your own image** accepts a local PNG, JPG, WebP or animated GIF up to 2 MB
-and 2048 × 2048 pixels. It is decoded in the browser, with controls for 16–64px
-size, vertical position, a circle crop and optional direction flipping. Reduced
-motion uses a still frame. Replacement/removal releases the previous image URLs.
-Custom images stay in the current page's memory: they are never uploaded, stored
-on routes, or carried across a reload. Other visitors choose their own image.
+Public visitors see the creator's saved presentation. They have no animal picker,
+upload, speed, tempo or camera settings. Visual playback starts automatically and
+loops. Reduced motion uses still artwork and disables autoplay/camera pulses.
+Sound requires **Play with music**, which loads the creator's fixed clip in
+YouTube's visible player. This is a playback gesture, not a settings editor.
+Switching variants resets the presentation; leaving the tab pauses it.
 
-**Music & camera** accepts a YouTube video URL, a start time in seconds and a
-5–120 second clip length. **Load clip** explicitly loads YouTube's official player
-using its privacy-enhanced embed host; nothing is fetched from YouTube beforehand.
-Press **Play route** or the video's play control. The rider waits for actual video
-playback and pauses while the video buffers, pauses or ends. Use BPM or **Tap beat**
-to set tempo and beat alignment; this does not detect beats from the audio.
-Camera pulse intensity can be turned off, reduced motion disables camera movement,
-and dragging the map pauses the preview. Pausing restores the original camera,
-except when the user takes over by dragging it. Settings and music stay in the
-current view, not saved route data. Videos that disallow embedding need another URL.
+Builder playback has **Play route**, **Pause**, and **Restart**. Speed ranges from
+0.5× to 16×, defaulting to 4× (15 seconds per lap). Standard animals are 24px.
+Custom PNG/JPG/WebP/GIF images support size, vertical offset, circle crop and
+optional flipping. Static uploads are normalized to a small PNG; animated GIFs
+retain their animation and a separate still frame. Files are limited to 2 MB and
+2048 × 2048 pixels. Saved images become visible to anyone with the public route.
+Replacement/removal releases temporary browser image URLs.
 
-Characters flip with movement across the map. Reduced-motion settings use still
-artwork. The cat is original Retki pixel artwork. The other animals are locally hosted VS Code Pets assets; their credits and license
-are in `internal/web/assets/route-cursors/`.
+YouTube clips have a start time in seconds and a 5–120 second length. **Load clip**
+previews the soundtrack in the builder; saving keeps the selection even when its
+preview is collapsed. BPM and **Tap beat** are manual, not audio beat detection.
+Public YouTube connections start only after the viewer chooses **Play with music**.
+Videos that disallow embedding need a different URL.
+
+The cat is original Retki pixel artwork. Other animals come from VS Code Pets;
+credits and licenses are in `internal/web/assets/route-cursors/`.
 
 ## Draw and edit
 
@@ -205,8 +201,9 @@ It is an overview, not navigation; terrain tiles count toward provider usage.
 
 Current bounds include 12 variants, 600 saved waypoints per variant, 50 marker
 annotations and 10,000 geometry points per variant. A single routing request
-accepts at most 50 waypoints. Saves are limited to 1 MiB and expanded GPX exports
-to 200,000 points; detailed circuits may therefore support fewer laps.
+accepts at most 50 waypoints. Route geometry retains a 1 MiB budget; validated
+presentation images have their own bounded budget (up to 4 MiB for the complete
+document). Expanded GPX exports are capped at 200,000 points; detailed circuits may therefore support fewer laps.
 
 ## Feature flags
 

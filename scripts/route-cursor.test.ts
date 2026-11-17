@@ -2,20 +2,21 @@ import assert from 'node:assert/strict';
 import {createRouteCursor,cursorArtwork,cursorChoices,readCursorChoice,setCursorChoice,subscribeCursorChoice} from '../web/mapper/route-cursor';
 
 const originalWindow=globalThis.window,originalDocument=globalThis.document,originalStorage=globalThis.localStorage;
-const saved=new Map<string,string>([['retki.route-cursor','not-a-cursor']]);
+
 const mediaListeners=new Set<()=>void>();
 const media={matches:false,addEventListener:(_type:string,listener:()=>void)=>mediaListeners.add(listener),removeEventListener:(_type:string,listener:()=>void)=>mediaListeners.delete(listener)};
 const browser=Object.assign(new EventTarget(),{matchMedia:()=>media});
 const elements:any[]=[];
 globalThis.window=browser as any;
 globalThis.document={createElement:()=>{const element={className:'',innerHTML:'',setAttribute(){},style:{values:{} as Record<string,string>,setProperty(key:string,value:string){this.values[key]=value;}}};elements.push(element);return element;}} as any;
-globalThis.localStorage={getItem:(key:string)=>saved.get(key)??null,setItem:(key:string,value:string)=>saved.set(key,value)} as any;
+globalThis.localStorage={getItem:()=>assert.fail('Route presentation must not read browser preferences'),setItem:()=>assert.fail('Route presentation must not write browser preferences')} as any;
 try {
- assert.equal(readCursorChoice(),'dot','Invalid browser preferences keep the standard marker');
+ assert.equal(readCursorChoice(),'dot','Unsaved routes start with the standard marker');
  let notifications=0;const unsubscribe=subscribeCursorChoice(()=>notifications++);
- setCursorChoice('panda');assert.equal(readCursorChoice(),'panda');assert.equal(saved.get('retki.route-cursor'),'panda');assert.equal(notifications,1);
+ setCursorChoice('panda');assert.equal(readCursorChoice(),'panda');assert.equal(notifications,1);
  const storage=new Event('storage');Object.assign(storage,{key:'retki.route-cursor',newValue:'duck'});browser.dispatchEvent(storage);
- assert.equal(readCursorChoice(),'duck');assert.equal(notifications,2);
+ assert.equal(readCursorChoice(),'panda','Another tab cannot override this route’s creator settings');assert.equal(notifications,1);
+ setCursorChoice('duck');assert.equal(notifications,2);
  unsubscribe();
  let creates=0,adds=0,removes=0;let position:unknown;
  const marker={setLngLat(value:unknown){position=value;return this;},addTo(){adds++;return this;},remove(){removes++;return this;}};
@@ -40,5 +41,5 @@ try {
  assert.match(cursorArtwork('cat',true),/cat-walk.svg/);assert.match(cursorArtwork('cat',false),/cat.svg/);
  setCursorChoice('cat');assert.equal(readCursorChoice(),'cat');setCursorChoice('dot');
  assert.match(cursorArtwork('snail',true),/snail-walk.gif/);
- console.log('PASS: optional route cursors persist locally, update across tabs, follow travel direction, respect reduced motion, reuse markers and clean up.');
+ console.log('PASS: route cursors isolate tabs, follow creator settings and travel direction, respect reduced motion, reuse markers and clean up.');
 }finally{setCursorChoice('dot');globalThis.window=originalWindow;globalThis.document=originalDocument;globalThis.localStorage=originalStorage;}

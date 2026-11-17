@@ -1,4 +1,4 @@
-import {readCustomCursor,subscribeCustomCursor} from './custom-cursor';
+import {readCustomCursor,subscribeCustomCursor,type CustomCursor} from './custom-cursor';
 import type {Map, Marker} from 'mapbox-gl';
 
 type Point = {lng:number;lat:number};
@@ -19,31 +19,25 @@ export const cursorChoices = [
  {id:'monkey',label:'Monkey'},
 ] as const;
 export type CursorChoice = typeof cursorChoices[number]['id']|'custom';
-const storageKey='retki.route-cursor';
 const changeEvent='retki:route-cursor';
-let selected:CursorChoice|undefined;
+let selected:CursorChoice='dot';
 const validated=(value:unknown):CursorChoice=>{
  if(value==='custom'&&readCustomCursor())return 'custom';
  return cursorChoices.find(choice=>choice.id===value)?.id??'dot';
 };
+// The route document owns saved settings. This page-local store only connects
+// its builder controls to the map; another tab must never change this route.
 export function readCursorChoice():CursorChoice {
- if(selected){selected=validated(selected);return selected;}
- try{selected=validated(localStorage.getItem(storageKey));}catch{selected='dot';}
- return selected;
+ selected=validated(selected);return selected;
 }
 export function setCursorChoice(value:CursorChoice){
  selected=validated(value);
- try{if(selected!=='custom')localStorage.setItem(storageKey,selected);}catch{/* The current view still works when browser storage is unavailable. */}
  window.dispatchEvent(new Event(changeEvent));
 }
 export function subscribeCursorChoice(listener:()=>void){
- const storage=(event:StorageEvent)=>{
-  if(event.key!==storageKey&&event.key!==null)return;
-  selected=validated(event.newValue);listener();
- };
  const unsubscribeCustom=subscribeCustomCursor(listener);
- window.addEventListener(changeEvent,listener);window.addEventListener('storage',storage);
- return ()=>{unsubscribeCustom();window.removeEventListener(changeEvent,listener);window.removeEventListener('storage',storage);};
+ window.addEventListener(changeEvent,listener);
+ return ()=>{unsubscribeCustom();window.removeEventListener(changeEvent,listener);};
 }
 
 // All markup is fixed artwork, never route names or other user input.
@@ -55,14 +49,15 @@ export function cursorArtwork(choice:CursorChoice,moving:boolean):string {
 }
 
 /** One view-only marker, shared by map hover and elevation inspection. */
-export function createRouteCursor(map:Pick<Map,'project'>,createMarker:(element:HTMLElement)=>Marker){
+export function createRouteCursor(map:Pick<Map,'project'>,createMarker:(element:HTMLElement)=>Marker,appearance?:()=>{choice:CursorChoice;custom:CustomCursor|null}){
  const element=document.createElement('span');
  element.setAttribute('aria-hidden','true');
  const media=window.matchMedia('(prefers-reduced-motion: reduce)');
  let marker:Marker|undefined,visible=false,previous:Point|undefined,disposed=false;
  const paint=()=>{
-  const choice=readCursorChoice();
-  const custom=choice==='custom'?readCustomCursor():null;
+  const configured=appearance?.();
+  const choice=configured?.choice??readCursorChoice();
+  const custom=choice==='custom'?(configured?configured.custom:readCustomCursor()):null;
   if(custom){
    element.className='route-cursor route-cursor--character route-cursor--custom';
    element.style.setProperty('--cursor-size',`${custom.size}px`);
@@ -78,9 +73,10 @@ export function createRouteCursor(map:Pick<Map,'project'>,createMarker:(element:
   element.innerHTML=choice==='dot'?'':`<span class="route-cursor__character">${cursorArtwork(choice,!media.matches)}</span>`;
  };
  paint();
- const unsubscribe=subscribeCursorChoice(paint);
+ const unsubscribe=appearance?()=>{}:subscribeCursorChoice(paint);
  media.addEventListener('change',paint);
  return {
+  refresh:paint,
   show(point:Point|null){
    if(disposed)return;
    if(!point){marker?.remove();visible=false;previous=undefined;return;}

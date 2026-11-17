@@ -20,7 +20,7 @@ export function CustomCursorPicker({selected}:{selected:CursorChoice}){
  return <details className="route-custom-cursor">
   <summary>Use your own image</summary>
   <div className="route-custom-cursor__controls">
-   <p className="control-hint">A face, bike, pet—whatever. PNG, JPG, WebP or GIF, up to 2 MB and 2048 × 2048 pixels. Stays on this page; never uploaded or saved with the route.</p>
+   <p className="control-hint">A face, bike, pet—whatever. PNG, JPG, WebP or GIF, up to 2 MB and 2048 × 2048 pixels. Saved with the route. When the route is shared, public viewers can see this image.</p>
    <label>Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={loading} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void upload(file);}}/></label>
    {loading&&<p role="status">Preparing image…</p>}
    {error&&<p className="notice is-error" role="alert">{error}</p>}

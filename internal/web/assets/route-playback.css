@@ -39,15 +39,13 @@
 .route-cursor-picker .route-music__slider { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12px; margin: 12px 0; }
 .route-music__slider input { grid-column: 1 / -1; width: 100%; accent-color: #365b4e; }
 
-.public-route-playback { position: absolute; z-index: 3; bottom: 32px; left: 12px; width: fit-content; max-width: calc(100% - 24px); max-height: calc(100% - 48px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow-overlay); }
-.public-route-playback:has(>details[open]) { width: 320px; }
-.public-route-playback > details > summary { position: sticky; top: 0; z-index: 1; padding: 10px 12px; background: var(--paper); }
-.public-route-playback .control-body { padding: 4px 12px 12px; }
-.public-route-playback .route-cursor-picker__choices label { margin: 0; }
-@media (pointer:coarse) {
- .public-route-playback button, .public-route-playback summary { min-height: 44px; }
- .public-route-playback input:not([type="range"]):not([type="radio"]) { font-size: 16px; }
-}
+/* Public viewers get only a soundtrack start gesture, never editing controls. */
+.public-route-presentation { position: absolute; z-index: 3; bottom: 32px; left: 12px; width: min(300px,calc(100% - 24px)); background: var(--paper); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-overlay); overflow: hidden; }
+.public-route-presentation:empty { display: none; }
+.route-presentation > button { padding: 10px 14px; width: 100%; }
+.route-presentation__music { padding: 8px; }
+.route-presentation__music .route-music__video { margin: 0; }
+.route-custom-cursor__checkbox { display: flex; align-items: center; gap: 8px; }
 
 .route-custom-cursor { border-top: 1px solid #dce3d8; padding-top: 12px; }
 .route-custom-cursor__controls { display: grid; gap: 12px; padding-top: 12px; }
