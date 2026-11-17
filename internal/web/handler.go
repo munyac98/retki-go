@@ -15,6 +15,7 @@ import (
 	"github.com/munyac98/retki-go/internal/ratelimit"
 	routelib "github.com/munyac98/retki-go/internal/routes"
 	"github.com/munyac98/retki-go/internal/strava"
+	"github.com/munyac98/retki-go/internal/web/pages"
 	"github.com/unrolled/secure"
 )
 
@@ -160,6 +161,16 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		router.Post("/api/routes/{routeID}/publish", h.publishRouteAPI)
 		router.NotFound(h.notFound)
 	}
+	if dependencies.Environment == "development" {
+		router.Get("/experiments/durand", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			if err := pages.DurandExperiment(dependencies.MapboxPublicToken).Render(r.Context(), w); err != nil {
+				dependencies.Logger.Error("render Durand experiment", "error", err)
+			}
+		})
+	}
+
 	registerSearchEndpoints(router, dependencies.PublicBaseURL, dependencies.Environment == "production")
 	assetHandler := http.FileServer(http.FS(assetFiles))
 	router.Handle("/assets/*", http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {

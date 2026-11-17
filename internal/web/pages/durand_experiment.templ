@@ -1,0 +1,21 @@
+package pages
+
+templ DurandExperiment(mapboxToken string) {
+ <!DOCTYPE html>
+ <html lang="en">
+  <head>
+   <meta charset="utf-8"/>
+   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+   <meta name="robots" content="noindex,nofollow"/>
+   <title>Durand replay experiment · Retki</title>
+   <link rel="stylesheet" href={ asset("/assets/app.css") }/>
+   <link rel="stylesheet" href={ asset("/assets/durand-experiment.css") }/>
+   <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.css"/>
+  </head>
+  <body class="durand-experiment">
+   <div id="durand-replay" data-mapbox-token={ mapboxToken }></div>
+   <script src="https://api.mapbox.com/mapbox-gl-js/v3.27.0/mapbox-gl.js" defer></script>
+   <script type="module" src={ asset("/assets/mapper/durand.js") }></script>
+  </body>
+ </html>
+}

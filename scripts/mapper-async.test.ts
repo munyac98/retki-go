@@ -1,3 +1,4 @@
+import './durand-replay.test';
 import './route-music-player.test';
 import './route-music.test';
 import './cursor-playback.test';
