@@ -10,4 +10,6 @@ assert.equal(buttons[2].props['aria-pressed'],true);assert.equal(buttons[3].prop
 buttons[0].props.onClick();buttons[1].props.onClick();buttons[3].props.onClick();assert.equal(plays,1);assert.equal(restarts,1);assert.equal(repeat,'loop');
 const paused=nodes(PlaybackButtons({...props,subject:'comparison',playing:true,disabled:true})).filter(node=>node.type==='button');
 assert.equal(paused[0].props['aria-label'],'Pause comparison');assert.equal(paused[0].props.disabled,true);assert.equal(paused[1].props.disabled,true);
+const compact=nodes(PlaybackButtons({...props,showRepeat:false})).filter(node=>node.type==='button');
+assert.deepEqual(compact.map(button=>button.props['aria-label']),['Play route','Restart route'],'Map strip leaves secondary repeat settings in its options menu');
 console.log('PASS: compact playback icons expose accessible labels, repeat selection, disabled states and play/restart actions.');

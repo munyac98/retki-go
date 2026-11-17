@@ -632,8 +632,8 @@ function ct({ name: e }) {
 		children: t
 	});
 }
-function lt({ playing: e, disabled: t = !1, restartDisabled: n = !1, repeat: r, onRepeatChange: i, onPlayPause: a, onRestart: o, subject: s = "route" }) {
-	let c = `${e ? "Pause" : "Play"} ${s}`;
+function lt({ playing: e, disabled: t = !1, restartDisabled: n = !1, repeat: r, onRepeatChange: i, onPlayPause: a, onRestart: o, subject: s = "route", showRepeat: c = !0 }) {
+	let l = `${e ? "Pause" : "Play"} ${s}`;
 	return /* @__PURE__ */ (0, F.jsxs)("div", {
 		className: "route-playback-controls",
 		role: "group",
@@ -642,8 +642,8 @@ function lt({ playing: e, disabled: t = !1, restartDisabled: n = !1, repeat: r, 
 			/* @__PURE__ */ (0, F.jsx)("button", {
 				type: "button",
 				className: "route-playback-controls__play",
-				"aria-label": c,
-				title: c,
+				"aria-label": l,
+				title: l,
 				"aria-pressed": e,
 				disabled: t,
 				onClick: a,
@@ -657,26 +657,28 @@ function lt({ playing: e, disabled: t = !1, restartDisabled: n = !1, repeat: r, 
 				onClick: o,
 				children: /* @__PURE__ */ (0, F.jsx)(ct, { name: "restart" })
 			}),
-			/* @__PURE__ */ (0, F.jsx)("span", {
-				className: "route-playback-controls__separator",
-				"aria-hidden": "true"
-			}),
-			/* @__PURE__ */ (0, F.jsx)("button", {
-				type: "button",
-				"aria-label": "Play once",
-				title: "Play once",
-				"aria-pressed": r === "once",
-				onClick: () => i("once"),
-				children: /* @__PURE__ */ (0, F.jsx)(ct, { name: "once" })
-			}),
-			/* @__PURE__ */ (0, F.jsx)("button", {
-				type: "button",
-				"aria-label": "Loop continuously",
-				title: "Loop continuously",
-				"aria-pressed": r === "loop",
-				onClick: () => i("loop"),
-				children: /* @__PURE__ */ (0, F.jsx)(ct, { name: "loop" })
-			})
+			c && /* @__PURE__ */ (0, F.jsxs)(F.Fragment, { children: [
+				/* @__PURE__ */ (0, F.jsx)("span", {
+					className: "route-playback-controls__separator",
+					"aria-hidden": "true"
+				}),
+				/* @__PURE__ */ (0, F.jsx)("button", {
+					type: "button",
+					"aria-label": "Play once",
+					title: "Play once",
+					"aria-pressed": r === "once",
+					onClick: () => i("once"),
+					children: /* @__PURE__ */ (0, F.jsx)(ct, { name: "once" })
+				}),
+				/* @__PURE__ */ (0, F.jsx)("button", {
+					type: "button",
+					"aria-label": "Loop continuously",
+					title: "Loop continuously",
+					"aria-pressed": r === "loop",
+					onClick: () => i("loop"),
+					children: /* @__PURE__ */ (0, F.jsx)(ct, { name: "loop" })
+				})
+			] })
 		]
 	});
 }
@@ -1445,7 +1447,7 @@ function xt({ points: e, getMap: t, splits: n = bt, onStart: r, onControls: i, f
 		ie(""), e.fitBounds(E.bounds(k, se), {
 			padding: a?.() ?? {
 				top: c ? 48 : 128,
-				bottom: c ? Math.min(220, e.getContainer().clientHeight * .45) : 48,
+				bottom: c ? Math.min(96, e.getContainer().clientHeight * .25) : 48,
 				left: 32,
 				right: 32
 			},
@@ -1488,10 +1490,26 @@ function xt({ points: e, getMap: t, splits: n = bt, onStart: r, onControls: i, f
 	function me(e) {
 		v((t) => t.length <= 2 ? t : t.filter((t) => t.id !== e));
 	}
-	let he = (0, I.useRef)(null), ge = /* @__PURE__ */ (0, F.jsxs)("div", {
+	let he = (0, I.useRef)(null), ge = /* @__PURE__ */ (0, F.jsxs)("label", {
+		className: "pace-comparison__rate",
+		children: [
+			"Replay speed ",
+			/* @__PURE__ */ (0, F.jsxs)("output", { children: [p, "×"] }),
+			/* @__PURE__ */ (0, F.jsx)("input", {
+				"aria-label": "Comparison replay speed",
+				type: "range",
+				min: ".5",
+				max: "16",
+				step: ".5",
+				value: p,
+				onChange: (e) => m(Number(e.target.value))
+			})
+		]
+	}), _e = /* @__PURE__ */ (0, F.jsxs)("div", {
 		className: "pace-comparison__playback",
 		children: [
 			/* @__PURE__ */ (0, F.jsx)(lt, {
+				showRepeat: !c,
 				subject: "comparison",
 				playing: d,
 				disabled: !j || A <= 0 || ae,
@@ -1505,26 +1523,11 @@ function xt({ points: e, getMap: t, splits: n = bt, onStart: r, onControls: i, f
 					N.current?.player.restart(), ne(0);
 				}
 			}),
-			/* @__PURE__ */ (0, F.jsxs)("label", {
-				className: "pace-comparison__rate",
-				children: [
-					c ? "Speed" : "Replay speed",
-					" ",
-					/* @__PURE__ */ (0, F.jsxs)("output", { children: [p, "×"] }),
-					/* @__PURE__ */ (0, F.jsx)("input", {
-						"aria-label": "Comparison replay speed",
-						type: "range",
-						min: ".5",
-						max: "16",
-						step: ".5",
-						value: p,
-						onChange: (e) => m(Number(e.target.value))
-					})
-				]
-			}),
+			!c && ge,
 			/* @__PURE__ */ (0, F.jsxs)("span", {
 				className: "pace-comparison__clock",
-				children: ["Ride clock ", /* @__PURE__ */ (0, F.jsx)("strong", { children: ke(te) })]
+				"aria-label": `Ride clock ${ke(te)}`,
+				children: [!c && "Ride clock", /* @__PURE__ */ (0, F.jsx)("strong", { children: ke(te) })]
 			})
 		]
 	});
@@ -1697,21 +1700,43 @@ function xt({ points: e, getMap: t, splits: n = bt, onStart: r, onControls: i, f
 					className: "pace-map-controls pace-comparison",
 					"aria-label": "Race controls",
 					children: [
-						/* @__PURE__ */ (0, F.jsxs)("header", { children: [/* @__PURE__ */ (0, F.jsxs)("div", { children: [/* @__PURE__ */ (0, F.jsx)("strong", { children: "Pace comparison" }), /* @__PURE__ */ (0, F.jsx)("span", { children: O.name })] }), /* @__PURE__ */ (0, F.jsx)("button", {
-							type: "button",
-							onClick: () => he.current?.scrollIntoView({
-								block: "center",
-								behavior: ae ? "instant" : "smooth"
-							}),
-							children: "Edit riders"
-						})] }),
-						ge,
+						_e,
+						/* @__PURE__ */ (0, F.jsxs)("details", {
+							className: "pace-map-controls__options",
+							children: [/* @__PURE__ */ (0, F.jsx)("summary", {
+								"aria-label": "Comparison options",
+								title: "Comparison options",
+								children: "···"
+							}), /* @__PURE__ */ (0, F.jsxs)("div", {
+								className: "pace-map-controls__menu",
+								children: [
+									/* @__PURE__ */ (0, F.jsx)("span", { children: O.name }),
+									ge,
+									/* @__PURE__ */ (0, F.jsxs)("label", {
+										className: "pace-map-controls__loop",
+										children: [/* @__PURE__ */ (0, F.jsx)("input", {
+											type: "checkbox",
+											checked: S === "loop",
+											onChange: (e) => C(e.target.checked ? "loop" : "once")
+										}), "Loop playback"]
+									}),
+									/* @__PURE__ */ (0, F.jsx)("button", {
+										type: "button",
+										onClick: () => he.current?.scrollIntoView({
+											block: "center",
+											behavior: ae ? "instant" : "smooth"
+										}),
+										children: "Edit riders"
+									})
+								]
+							})]
+						}),
 						re && /* @__PURE__ */ (0, F.jsx)("p", {
 							role: "alert",
 							children: re
 						})
 					]
-				}), c)] }) : ge,
+				}), c)] }) : _e,
 				/* @__PURE__ */ (0, F.jsxs)("p", {
 					className: "pace-comparison__hint",
 					children: [ae ? "Reduced motion is on; animation is disabled." : `${S === "loop" ? "Loops" : "Plays once"} in about ${Math.round(60 / p)} seconds.`, " Constant speeds; hills, wind, drafting and stops aren’t modelled."]

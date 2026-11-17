@@ -96,7 +96,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
             return;
         }
         setError('');
-        map.fitBounds(track.bounds(from, to), { padding: fitPadding?.() ?? { top: controlsHost?48:128, bottom: controlsHost?Math.min(220,map.getContainer().clientHeight*.45):48, left: 32, right: 32 }, maxZoom: 15, duration: 400 });
+        map.fitBounds(track.bounds(from, to), { padding: fitPadding?.() ?? { top: controlsHost?48:128, bottom: controlsHost?Math.min(96,map.getContainer().clientHeight*.25):48, left: 32, right: 32 }, maxZoom: 15, duration: 400 });
         const pins = createPaceMarkers(map, configured, (element, offset) => new Marker({ element, offset, anchor: 'bottom' }), false);
         pins.resize(sizes);pins.images(images);
         let painted = -Infinity;
@@ -121,11 +121,12 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
         setRiders(previous=>previous.length<=2?previous:previous.filter(rider=>rider.id!==id));
     }
     const panel=useRef<HTMLDetailsElement|null>(null);
+    const rateControl=<label className="pace-comparison__rate">Replay speed <output>{rate}×</output><input aria-label="Comparison replay speed" type="range" min=".5" max="16" step=".5" value={rate} onChange={event=>setRate(Number(event.target.value))}/></label>;
     const playbackControls=<div className="pace-comparison__playback">
-      <PlaybackButtons subject="comparison" playing={playing} disabled={!valid||distance<=0||reduced} restartDisabled={!active.current} repeat={repeat} onRepeatChange={setRepeat}
+      <PlaybackButtons showRepeat={!controlsHost} subject="comparison" playing={playing} disabled={!valid||distance<=0||reduced} restartDisabled={!active.current} repeat={repeat} onRepeatChange={setRepeat}
         onPlayPause={()=>{if(playing)active.current?.player.pause();else play();}} onRestart={()=>{active.current?.player.restart();setElapsed(0);}}/>
-      <label className="pace-comparison__rate">{controlsHost?'Speed':'Replay speed'} <output>{rate}×</output><input aria-label="Comparison replay speed" type="range" min=".5" max="16" step=".5" value={rate} onChange={event=>setRate(Number(event.target.value))}/></label>
-      <span className="pace-comparison__clock">Ride clock <strong>{paceTime(elapsed)}</strong></span>
+      {!controlsHost&&rateControl}
+      <span className="pace-comparison__clock" aria-label={`Ride clock ${paceTime(elapsed)}`}>{!controlsHost&&'Ride clock'}<strong>{paceTime(elapsed)}</strong></span>
     </div>;
     if(!enabled)return null;
     return <details ref={panel} className="pace-comparison" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
@@ -179,8 +180,15 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
         {controlsHost?<>
           <button type="button" disabled={!valid||distance<=0||reduced} onClick={play}>Watch comparison on map</button>
           {createPortal(<section className="pace-map-controls pace-comparison" aria-label="Race controls">
-            <header><div><strong>Pace comparison</strong><span>{selected.name}</span></div><button type="button" onClick={()=>panel.current?.scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'})}>Edit riders</button></header>
             {playbackControls}
+            <details className="pace-map-controls__options"><summary aria-label="Comparison options" title="Comparison options">···</summary>
+              <div className="pace-map-controls__menu">
+                <span>{selected.name}</span>
+                {rateControl}
+                <label className="pace-map-controls__loop"><input type="checkbox" checked={repeat==='loop'} onChange={event=>setRepeat(event.target.checked?'loop':'once')}/>Loop playback</label>
+                <button type="button" onClick={()=>panel.current?.scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'})}>Edit riders</button>
+              </div>
+            </details>
             {error&&<p role="alert">{error}</p>}
           </section>,controlsHost)}
         </>:playbackControls}

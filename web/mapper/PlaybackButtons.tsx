@@ -11,13 +11,13 @@ function PlaybackIcon({name}:{name:Icon}){
  }
  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{shape}</svg>;
 }
-export function PlaybackButtons({playing,disabled=false,restartDisabled=false,repeat,onRepeatChange,onPlayPause,onRestart,subject='route'}:{playing:boolean;disabled?:boolean;restartDisabled?:boolean;repeat:PlaybackRepeat;onRepeatChange:(repeat:PlaybackRepeat)=>void;onPlayPause:()=>void;onRestart:()=>void;subject?:string}){
+export function PlaybackButtons({playing,disabled=false,restartDisabled=false,repeat,onRepeatChange,onPlayPause,onRestart,subject='route',showRepeat=true}:{showRepeat?:boolean;playing:boolean;disabled?:boolean;restartDisabled?:boolean;repeat:PlaybackRepeat;onRepeatChange:(repeat:PlaybackRepeat)=>void;onPlayPause:()=>void;onRestart:()=>void;subject?:string}){
  const playLabel=`${playing?'Pause':'Play'} ${subject}`;
  return <div className="route-playback-controls" role="group" aria-label={`${subject} playback`}>
   <button type="button" className="route-playback-controls__play" aria-label={playLabel} title={playLabel} aria-pressed={playing} disabled={disabled} onClick={onPlayPause}><PlaybackIcon name={playing?'pause':'play'}/></button>
   <button type="button" aria-label={`Restart ${subject}`} title={`Restart ${subject}`} disabled={disabled||restartDisabled} onClick={onRestart}><PlaybackIcon name="restart"/></button>
-  <span className="route-playback-controls__separator" aria-hidden="true"/>
+  {showRepeat&&<><span className="route-playback-controls__separator" aria-hidden="true"/>
   <button type="button" aria-label="Play once" title="Play once" aria-pressed={repeat==='once'} onClick={()=>onRepeatChange('once')}><PlaybackIcon name="once"/></button>
-  <button type="button" aria-label="Loop continuously" title="Loop continuously" aria-pressed={repeat==='loop'} onClick={()=>onRepeatChange('loop')}><PlaybackIcon name="loop"/></button>
+  <button type="button" aria-label="Loop continuously" title="Loop continuously" aria-pressed={repeat==='loop'} onClick={()=>onRepeatChange('loop')}><PlaybackIcon name="loop"/></button></>}
  </div>;
 }
