@@ -1,3 +1,5 @@
+import {PlaybackButtons} from './PlaybackButtons';
+import type {PlaybackRepeat} from './cursor-playback';
 import {PaceComparison} from './PaceComparison';
 import type {PaceSplit} from './pace-comparison';
 import {defaultPresentation,savedCustomCursor,restoreCustomCursor,type PresentationSettings} from './presentation-settings';
@@ -18,6 +20,7 @@ type Point={lng:number;lat:number};
 export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentation,onPresentationChange,musicEnabled=false,comparisonSplits,fitPadding}:{fitPadding?:()=>{top:number;bottom:number;left:number;right:number};comparisonSplits?:readonly PaceSplit[];musicEnabled?:boolean;presentation?:PresentationSettings;onPresentationChange?:(settings:PresentationSettings)=>void;onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
  const [initial]=useState(()=>presentation??defaultPresentation);
  const [hydrated,setHydrated]=useState(false),[enabled,setEnabled]=useState(initial.enabled);
+ const [repeat,setRepeat]=useState<PlaybackRepeat>(initial.repeat);
  const [clip,setClip]=useState<MusicClip|null>(initial.music);
  const [offset,setOffset]=useState(initial.beatOffset);
  const custom=useSyncExternalStore(subscribeCustomCursor,readCustomCursor,()=>null);
@@ -29,7 +32,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
  const music=useRef<MusicControls|null>(null),camera=useRef<ReturnType<typeof createBeatCamera>|null>(null);
  const taps=useRef<number[]>([]);
  const beatOffset=useRef(initial.beatOffset);
- const settings=useRef({speed,bpm,intensity});settings.current={speed,bpm,intensity};
+ const settings=useRef({speed,bpm,intensity,repeat});settings.current={speed,bpm,intensity,repeat};
  const isPlaying=useRef(false),fromMusic=useRef(false);
  const playback=useRef<ReturnType<typeof createCursorPlayback>|null>(null);
  const comparison=useRef<PlaybackControls|null>(null);
@@ -50,13 +53,14 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
    isPlaying.current=value;setPlaying(value);onPlaying(value);
    if(!value){if(!fromMusic.current)music.current?.pause();beatCamera?.reset();}
   });
-  player.setSpeed(settings.current.speed);
+  player.setSpeed(settings.current.speed);player.setRepeat(settings.current.repeat);
   playback.current=player;setAvailable(player.available);
   const hidden=()=>{if(document.hidden)pauseAll();};
   document.addEventListener('visibilitychange',hidden);
   return ()=>{player.destroy();beatCamera?.destroy();camera.current=null;playback.current=null;document.removeEventListener('visibilitychange',hidden);};
  },[points,onPoint,onPlaying,getMap,pauseAll,musicEnabled]);
  useEffect(()=>{playback.current?.setSpeed(speed);},[speed]);
+ useEffect(()=>{playback.current?.setRepeat(repeat);},[repeat]);
  useEffect(()=>{if(intensity===0)camera.current?.reset();},[intensity]);
  const ready=useCallback((controls:MusicControls|null)=>{playback.current?.pause();music.current=controls;setMusicReady(!!controls);},[]);
  const musicPlaying=useCallback((value:boolean)=>{fromMusic.current=true;try{if(value)playback.current?.play();else playback.current?.pause();}finally{fromMusic.current=false;}},[]);
@@ -76,18 +80,15 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
  useEffect(()=>{replaceCustomCursor(restoreCustomCursor(initial.custom));setCursorChoice(initial.cursor);setHydrated(true);},[initial]);
  useEffect(()=>{
   if(!hydrated)return;
-  onPresentationChange?.({version:1,enabled,cursor:selected,speed,bpm,intensity,beatOffset:offset,music:clip,custom:savedCustomCursor(custom)});
- },[hydrated,enabled,selected,speed,bpm,intensity,offset,clip,custom,onPresentationChange]);
+  onPresentationChange?.({version:1,enabled,repeat,cursor:selected,speed,bpm,intensity,beatOffset:offset,music:clip,custom:savedCustomCursor(custom)});
+ },[hydrated,enabled,repeat,selected,speed,bpm,intensity,offset,clip,custom,onPresentationChange]);
  return <details className="control-group route-cursor-picker" onToggle={event=>{if(!event.currentTarget.open)pauseAll();}}>
   <summary>Meme mode <small>Experiment</small></summary>
   <div className="control-body">
    <p className="control-hint">Choose how this route looks when shared. Save the route to update its public presentation.</p>
    <label className="route-custom-cursor__checkbox"><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>Show this presentation on the public page</label>
-   <div className="route-cursor-picker__playback">
-    <button type="button" disabled={!available} aria-pressed={playing} onClick={()=>{if(playing)playback.current?.pause();else if(music.current)music.current.play();else playback.current?.play();}}>{playing?'Pause':'Play route'}</button>
-    <button type="button" disabled={!available} onClick={()=>{playback.current?.restart();music.current?.restart();}}>Restart</button>
-   </div>
-   <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. Loops until paused.`:'Draw or import a route to play it.'}</p>
+   <PlaybackButtons playing={playing} disabled={!available} repeat={repeat} onRepeatChange={setRepeat} onPlayPause={()=>{if(playing)playback.current?.pause();else if(music.current)music.current.play();else playback.current?.play();}} onRestart={()=>{playback.current?.restart();music.current?.restart();}}/>
+   <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. ${repeat==='loop'?'Loops until paused.':'Stops at the finish.'}`:'Draw or import a route to play it.'}</p>
    <label className="route-music__slider">Playback speed <output>{speed}×</output><input aria-label="Playback speed" type="range" min=".5" max="16" step=".5" value={speed} onChange={event=>setSpeed(Number(event.target.value))}/></label>
    <PaceComparison fitPadding={fitPadding} points={points} getMap={getMap} splits={comparisonSplits} onControls={setComparisonControls} onStart={()=>{pauseAll();onPoint(null);}}/>
    {musicEnabled&&<RouteMusic initialClip={initial.music} onClipChange={setClip} onReady={ready} onPlaying={musicPlaying}/>}

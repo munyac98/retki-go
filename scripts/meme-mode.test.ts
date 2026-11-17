@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {HookHarness,nodes} from './mapper-hooks-harness';
 import {MemeMode,type PlaybackControls} from '../web/mapper/MemeMode';
+import {PlaybackButtons} from '../web/mapper/PlaybackButtons';
 import {RouteMusic} from '../web/mapper/RouteMusic';
 import {defaultPresentation,type PresentationSettings} from '../web/mapper/presentation-settings';
 const originalWindow=globalThis.window,originalDocument=globalThis.document,originalStorage=globalThis.localStorage,originalRequest=globalThis.requestAnimationFrame,originalCancel=globalThis.cancelAnimationFrame;
@@ -12,9 +13,11 @@ let controls:PlaybackControls|null=null,playing=false;let points=[{lng:0,lat:0},
 const saved:PresentationSettings[]=[];
 const props={musicEnabled:true,presentation:{...defaultPresentation,enabled:true,cursor:'cat' as const,speed:8},onPresentationChange(value:PresentationSettings){saved.push(value);},onPoint(){},onPlaying(value:boolean){playing=value;},getMap:()=>null,onControls(value:PlaybackControls|null){controls=value;}};
 const harness=new HookHarness(()=>MemeMode({...props,points}));
-const play=()=>nodes(harness.value).find(node=>node.type==='button'&&node.props['aria-pressed']!==undefined);
+const play=()=>nodes(harness.value).find(node=>node.type===PlaybackButtons);
 try{
  harness.flush();assert.ok(controls);assert.equal(saved.at(-1)?.cursor,'cat','Hydration must not overwrite the saved animal with browser preferences');assert.equal(saved.at(-1)?.enabled,true);
+ play().props.onRepeatChange('once');harness.flush();assert.equal(saved.at(-1)?.repeat,'once','The public presentation saves the creator’s repeat choice');
+ play().props.onRepeatChange('loop');harness.flush();
  const soundtrack=nodes(harness.value).find(node=>node.type===RouteMusic);
  soundtrack.props.onReady({play(){},pause(){},restart(){},time:()=>.5});harness.flush();
  nodes(harness.value).find(node=>node.type==='button'&&node.props.children==='25 ms earlier').props.onClick();harness.flush();
@@ -22,11 +25,11 @@ try{
  nodes(harness.value).find(node=>node.type==='button'&&node.props.children==='25 ms later').props.onClick();harness.flush();
  assert.ok(Math.abs(saved.at(-1)!.beatOffset)<1e-9,'Opposite nudge restores alignment');
  soundtrack.props.onReady(null);harness.flush();
- const speed=nodes(harness.value).find(node=>node.type==='input'&&node.props['aria-label']==='Playback speed');speed.props.onChange({target:{value:'6'}});harness.flush();assert.equal(saved.at(-1)?.speed,6,'Creator configuration emits settings for the normal route save');play().props.onClick();harness.flush();assert.equal(playing,true);assert.equal(frames.size,1);
+ const speed=nodes(harness.value).find(node=>node.type==='input'&&node.props['aria-label']==='Playback speed');speed.props.onChange({target:{value:'6'}});harness.flush();assert.equal(saved.at(-1)?.speed,6,'Creator configuration emits settings for the normal route save');play().props.onPlayPause();harness.flush();assert.equal(playing,true);assert.equal(frames.size,1);
  controls!.pause();harness.flush();assert.equal(playing,false);assert.equal(frames.size,0,'Public variant changes can pause playback before fitting a new route');
- play().props.onClick();harness.flush();points=[{lng:2,lat:0},{lng:3,lat:0}];harness.render();assert.equal(playing,false);assert.equal(frames.size,0,'Replacing public geometry cancels the old animation');
- play().props.onClick();harness.flush();page.hidden=true;page.dispatchEvent(new Event('visibilitychange'));harness.flush();assert.equal(playing,false);
- page.hidden=false;play().props.onClick();harness.flush();harness.dispose();assert.equal(controls,null);assert.equal(frames.size,0);assert.equal(playing,false);
+ play().props.onPlayPause();harness.flush();points=[{lng:2,lat:0},{lng:3,lat:0}];harness.render();assert.equal(playing,false);assert.equal(frames.size,0,'Replacing public geometry cancels the old animation');
+ play().props.onPlayPause();harness.flush();page.hidden=true;page.dispatchEvent(new Event('visibilitychange'));harness.flush();assert.equal(playing,false);
+ page.hidden=false;play().props.onPlayPause();harness.flush();harness.dispose();assert.equal(controls,null);assert.equal(frames.size,0);assert.equal(playing,false);
  const disabled=new HookHarness(()=>MemeMode({...props,musicEnabled:false,presentation:{...props.presentation,music:{videoId:'dQw4w9WgXcQ',start:0,duration:30}},points}));disabled.flush();
  assert.equal(nodes(disabled.value).some(node=>node.type===RouteMusic),false,'The disabled flag must prevent loading music even when a clip is saved');
  assert.ok(nodes(disabled.value).some(node=>node.type==='input'&&node.props['aria-label']==='Playback speed'),'Animal playback remains available');

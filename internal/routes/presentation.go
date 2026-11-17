@@ -23,6 +23,7 @@ func validPresentation(value any) bool {
 	var p struct {
 		Version    int     `json:"version"`
 		Enabled    bool    `json:"enabled"`
+		Repeat     *string `json:"repeat"`
 		Cursor     string  `json:"cursor"`
 		Speed      float64 `json:"speed"`
 		BPM        float64 `json:"bpm"`
@@ -45,6 +46,9 @@ func validPresentation(value any) bool {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&p) != nil || p.Version != 1 || !boundedPresentation(p.Speed, .5, 16) || !boundedPresentation(p.BPM, 40, 240) || !boundedPresentation(p.Intensity, 0, .6) || !boundedPresentation(p.BeatOffset, 0, 120) {
+		return false
+	}
+	if p.Repeat != nil && *p.Repeat != "once" && *p.Repeat != "loop" {
 		return false
 	}
 	switch p.Cursor {

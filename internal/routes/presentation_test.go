@@ -102,3 +102,21 @@ func TestPresentationSurvivesProjectionWithoutWeakeningGeometryLimits(t *testing
 		t.Fatal("presentation support weakened the existing geometry/string budget")
 	}
 }
+
+func TestPresentationRepeatModes(t *testing.T) {
+	for _, mode := range []string{"once", "loop"} {
+		value := presentationFixture()
+		value["repeat"] = mode
+		if !validPresentation(value) {
+			t.Fatalf("valid repeat mode %q rejected", mode)
+		}
+	}
+	value := presentationFixture()
+	value["repeat"] = "forever-ish"
+	if validPresentation(value) {
+		t.Fatal("unknown repeat mode was accepted")
+	}
+	if !validPresentation(presentationFixture()) {
+		t.Fatal("older presentations without repeat must remain valid")
+	}
+}

@@ -37,8 +37,8 @@ visible as generic stops. Only stops in the selected variant are shown.
 six named riders. Set each rider's average moving speed in km/h and choose an
 animal marker. Each rider has an independent **Marker size** slider (16–48 px,
 default 24 px), which updates live without restarting the race. Every rider starts together and follows the same ride clock;
-faster riders pull ahead and wait at the finish. Playback finishes when the
-last rider arrives. Replay speed changes how quickly you watch, not the estimates.
+faster riders pull ahead and wait at the finish. In **Play once** mode, playback finishes when the
+last rider arrives. **Loop continuously** restarts all riders together. Replay speed changes how quickly you watch, not the estimates.
 
 Compare the whole active route, a saved section (when sections are enabled), or
 5 km splits. Times and signed gaps are relative to the first rider. Speeds are
@@ -62,13 +62,15 @@ page**, then **Save route**. Settings are stored with the route, including custo
 images, and apply to all variants. Existing routes without settings stay unchanged.
 
 Public visitors see the creator's saved presentation. They have no animal picker,
-upload, speed, tempo or camera settings. Visual playback starts automatically and
-loops. Reduced motion uses still artwork and disables autoplay/camera pulses.
+upload, speed, tempo or camera settings. Visual playback starts automatically and follows the creator’s saved
+once/loop choice. Reduced motion uses still artwork and disables autoplay/camera pulses.
 Sound requires **Play with music**, which loads the creator's fixed clip in
 YouTube's visible player. This is a playback gesture, not a settings editor.
 Switching variants resets the presentation; leaving the tab pauses it.
 
-Builder playback has **Play route**, **Pause**, and **Restart**. Speed ranges from
+Builder playback uses icon buttons for **Play/Pause**, **Restart**, **Play once**
+(1), and **Loop continuously** (∞). Hover labels and accessible names identify
+each control. The repeat choice is saved with the public presentation. Speed ranges from
 0.5× to 16×, defaulting to 4× (15 seconds per lap). Standard animals are 24px.
 Custom PNG/JPG/WebP/GIF images support size, vertical offset, circle crop and
 optional flipping. Static uploads are normalized to a small PNG; animated GIFs

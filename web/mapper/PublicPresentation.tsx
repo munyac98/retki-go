@@ -26,12 +26,12 @@ export function PublicPresentation({points,settings,getMap,onPoint,onPlaying,onC
    playing.current=value;onPlaying(value);
    if(!value){if(!fromMusic.current)music.current?.pause();camera?.reset();}
   });
-  player.current=playback;playback.setSpeed(settings.speed);onControls({pause});
-  const motion=()=>{if(media.matches)pause();else if(!document.hidden&&!musicRequested.current)playback.play();};
-  const visibility=()=>{if(document.hidden)pause();else if(!media.matches&&!musicRequested.current)playback.play();};
+  player.current=playback;playback.setSpeed(settings.speed);playback.setRepeat(settings.repeat);onControls({pause});
+  const motion=()=>{if(media.matches)pause();else if(!document.hidden&&!musicRequested.current&&!playback.finished)playback.play();};
+  const visibility=()=>{if(document.hidden)pause();else if(!media.matches&&!musicRequested.current&&!playback.finished)playback.play();};
   media.addEventListener('change',motion);document.addEventListener('visibilitychange',visibility);
   playback.restart();
-  if(!media.matches&&!document.hidden&&!musicRequested.current)playback.play();
+  if(!media.matches&&!document.hidden&&!musicRequested.current&&!playback.finished)playback.play();
   return ()=>{playback.destroy();camera?.destroy();player.current=null;onControls(null);media.removeEventListener('change',motion);document.removeEventListener('visibilitychange',visibility);};
  },[points,settings,getMap,onPoint,onPlaying,onControls,pause,musicEnabled]);
  const ready=useCallback((controls:MusicControls|null)=>{music.current=controls;if(controls)controls.play();},[]);

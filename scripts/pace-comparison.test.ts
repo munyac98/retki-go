@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createPaceTrack,createPacePlayback,paceSeconds,paceTime,defaultPaceRiders} from '../web/mapper/pace-comparison';
 import {createPaceMarkers} from '../web/mapper/pace-markers';
+import {PlaybackButtons} from '../web/mapper/PlaybackButtons';
 import {PaceComparison} from '../web/mapper/PaceComparison';
 import {HookHarness,nodes,text} from './mapper-hooks-harness';
 const originalRequest=globalThis.requestAnimationFrame,originalCancel=globalThis.cancelAnimationFrame,originalWindow=globalThis.window,originalDocument=globalThis.document;
@@ -22,6 +23,10 @@ try{
  tick(507500);assert.equal(positions[1].finished,true);assert.equal(positions[0].finished,false,'Fast riders wait at the finish');
  tick(522500);assert.equal(playing,false);assert.ok(positions.every(value=>value.finished));assert.equal(frames.size,0,'A race ends after the slowest rider finishes');
  player.play();assert.equal(elapsed,0,'Playing a finished race restarts it');player.destroy();assert.equal(frames.size,0);
+ const looping=createPacePlayback(track,riders,0,track.total,(value,time)=>{positions=[...value];elapsed=time;},value=>{playing=value;});
+ looping.setRepeat('loop');looping.play();tick(0);tick(30000);assert.equal(playing,true);assert.equal(elapsed,0);assert.ok(positions.every(value=>value.distanceM===0),'Every rider restarts on the same loop clock');
+ tick(45000);assert.equal(positions[1].finished,true);assert.equal(positions[0].finished,false);
+ looping.setRepeat('once');tick(60000);assert.equal(playing,false);assert.ok(positions.every(value=>value.finished));assert.equal(frames.size,0);looping.destroy();
  const split=createPacePlayback(track,riders,track.total/4,track.total/2,(value)=>{positions=[...value];},()=>{});split.play();assert.ok(Math.abs(positions[0].point.lng-.025)<1e-9);tick(0);tick(30000);assert.ok(Math.abs(positions[0].point.lng-.05)<1e-9);split.destroy();
  for(const empty of [[],[{lng:0,lat:0}],[{lng:0,lat:0},{lng:0,lat:0}]]){
   const invalid=createPacePlayback(createPaceTrack(empty),riders,0,0,()=>assert.fail('Empty geometry cannot draw'),()=>{});assert.equal(invalid.available,false);invalid.play();assert.equal(frames.size,0);invalid.destroy();
@@ -37,7 +42,7 @@ try{
  assert.match(text(h.value),/Heavy hitter/);assert.match(text(h.value),/Estimated moving times/);
  const speed=()=>nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 1 speed');
  speed().props.onChange({target:{value:''}});h.flush();assert.equal(speed().props.value,'');assert.match(text(h.value),/speed from 5 to 80/);
- assert.ok(nodes(h.value).find(node=>node.type==='button'&&text(node)==='Race riders').props.disabled);
+ assert.ok(nodes(h.value).find(node=>node.type===PlaybackButtons).props.disabled);
  speed().props.onChange({target:{value:'27.5'}});h.flush();assert.equal(speed().props.value,'27.5');
  assert.match(text(h.value),/27.5\s+km\/h/);
  nodes(h.value).find(node=>node.type==='button'&&text(node)==='Add rider').props.onClick();h.flush();assert.ok(nodes(h.value).some(node=>node.props?.['aria-label']==='Rider 4 name'));

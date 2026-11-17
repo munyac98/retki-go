@@ -43,6 +43,9 @@ try{
  viewer.dispose();assert.equal(controls,null);assert.equal(mediaListeners.size,0);
  const disabled=new HookHarness(()=>PublicPresentation({...props,settings:{...initial,enabled:false}}));disabled.flush();assert.equal(disabled.value,null);assert.equal(frames.size,0);disabled.dispose();
  media.matches=false;
+ const onceViewer=new HookHarness(()=>PublicPresentation({...props,settings:{...initial,repeat:'once'}}));onceViewer.flush();tick(0);tick(8000);assert.equal(playing,false);assert.equal(frames.size,0);
+ page.hidden=true;page.dispatchEvent(new Event('visibilitychange'));page.hidden=false;page.dispatchEvent(new Event('visibilitychange'));
+ assert.equal(frames.size,0,'A completed once-only public presentation cannot restart on tab visibility changes');onceViewer.dispose();
  settings={...initial,music:{videoId:'dQw4w9WgXcQ',start:30,duration:20}};
  const noMusic=new HookHarness(()=>PublicPresentation({...props,settings}));noMusic.flush();
  assert.equal(noMusic.value,null,'Saved music cannot enable the public player when the flag defaults off');

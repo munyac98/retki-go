@@ -1,11 +1,12 @@
 import type {RouteDocument} from '@the-mapper/engine';
 import {cursorChoices,type CursorChoice} from './route-cursor';
 import type {CustomCursor} from './custom-cursor';
+import type {PlaybackRepeat} from './cursor-playback';
 import type {MusicClip} from './route-music';
 export const presentationKey='retki.presentation';
 export type SavedCustomCursor={image:string;still:string;size:number;offset:number;circle:boolean;flip:boolean};
-export type PresentationSettings={version:1;enabled:boolean;cursor:CursorChoice;speed:number;bpm:number;intensity:number;beatOffset:number;music:MusicClip|null;custom:SavedCustomCursor|null};
-export const defaultPresentation:PresentationSettings={version:1,enabled:false,cursor:'dot',speed:4,bpm:128,intensity:.2,beatOffset:0,music:null,custom:null};
+export type PresentationSettings={version:1;enabled:boolean;repeat:PlaybackRepeat;cursor:CursorChoice;speed:number;bpm:number;intensity:number;beatOffset:number;music:MusicClip|null;custom:SavedCustomCursor|null};
+export const defaultPresentation:PresentationSettings={version:1,enabled:false,repeat:'loop',cursor:'dot',speed:4,bpm:128,intensity:.2,beatOffset:0,music:null,custom:null};
 function imageData(value:unknown,moving=false):value is string{
  return typeof value==='string'&&value.length<3*1024*1024&&(moving?/^data:image\/(?:png|gif);base64,[A-Za-z0-9+/]+={0,2}$/:/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/).test(value);
 }
@@ -22,7 +23,7 @@ export function readPresentation(document:Pick<RouteDocument,'extensions'>):Pres
  let music:MusicClip|null=null;
  const clip=raw.music;
  if(record(clip)&&typeof clip.videoId==='string'&&/^[\w-]{11}$/.test(clip.videoId)&&typeof clip.start==='number'&&Number.isInteger(clip.start)&&clip.start>=0&&clip.start<=86400&&typeof clip.duration==='number'&&Number.isInteger(clip.duration)&&clip.duration>=5&&clip.duration<=120)music={videoId:clip.videoId,start:clip.start,duration:clip.duration};
- return {version:1,enabled:raw.enabled===true,cursor,speed:bounded(raw.speed,.5,16,4),bpm:bounded(raw.bpm,40,240,128),intensity:bounded(raw.intensity,0,.6,.2),beatOffset:bounded(raw.beatOffset,0,120,0),music,custom};
+ return {version:1,enabled:raw.enabled===true,repeat:raw.repeat==='once'?'once':'loop',cursor,speed:bounded(raw.speed,.5,16,4),bpm:bounded(raw.bpm,40,240,128),intensity:bounded(raw.intensity,0,.6,.2),beatOffset:bounded(raw.beatOffset,0,120,0),music,custom};
 }
 export function savedCustomCursor(cursor:CustomCursor|null):SavedCustomCursor|null{
  if(!cursor?.imageData||!cursor.stillData)return null;

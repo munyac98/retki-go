@@ -26,5 +26,12 @@ try{
  fast.setSpeed(2);fast.play();tick(0);tick(15000);assert.ok(Math.abs(point!.lng-.5)<.00001);
  fast.setSpeed(4);tick(22500);assert.ok(Math.abs(point!.lng)<.00001,'Changing speed keeps the current position and applies immediately');
  fast.setSpeed(NaN);fast.setSpeed(0);fast.setSpeed(100);tick(30000);assert.ok(Math.abs(point!.lng-.5)<.00001,'Invalid speed cannot corrupt playback');fast.destroy();
+ let oncePoint:{lng:number;lat:number}|null=null,oncePlaying=false;
+ const once=createCursorPlayback([{lng:0,lat:0},{lng:1,lat:0}],value=>{oncePoint=value;},value=>{oncePlaying=value;});
+ once.setRepeat('once');once.play();tick(0);tick(60000);
+ assert.equal(oncePoint!.lng,1);assert.equal(oncePlaying,false);assert.equal(once.finished,true);assert.equal(frames.size,0,'One-shot playback stops exactly at the finish');
+ once.play();assert.equal(oncePoint!.lng,0,'An explicit Play starts a completed one-shot again');
+ tick(0);tick(30000);once.setRepeat('loop');tick(60000);assert.equal(oncePoint!.lng,0);assert.equal(oncePlaying,true);
+ once.setRepeat('once');tick(120000);assert.equal(oncePoint!.lng,1);assert.equal(oncePlaying,false);once.destroy();
  console.log('PASS: animal playback follows distance, loops, pauses/resumes, restarts, rejects empty routes, and cancels frames on teardown.');
 }finally{globalThis.requestAnimationFrame=originalRequest;globalThis.cancelAnimationFrame=originalCancel;}

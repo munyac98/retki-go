@@ -1,4 +1,5 @@
 import { coordinateDistanceMeters, routeAnchorOffset, type RouteDocument } from '@the-mapper/engine';
+import type {PlaybackRepeat} from './cursor-playback';
 import type { CursorChoice } from './route-cursor';
 export type PacePoint = {
     lng: number;
@@ -83,6 +84,7 @@ export function createPacePlayback(track: ReturnType<typeof createPaceTrack>, ri
     const available = distance > 0 && riders.length > 0 && riders.every(rider => Number.isFinite(rider.speedKph) && rider.speedKph >= 5 && rider.speedKph <= 80);
     const duration = available ? Math.max(...riders.map(rider => paceSeconds(distance, rider.speedKph))) : 0;
     let elapsed = 0, rate = 2, playing = false, disposed = false, last: number | undefined, frame = 0;
+    let repeat:PlaybackRepeat='once';
     function draw() {
         const positions = riders.map(rider => {
             const meters = Math.min(to, from + rider.speedKph / 3.6 * elapsed);
@@ -101,18 +103,19 @@ export function createPacePlayback(track: ReturnType<typeof createPaceTrack>, ri
         if (!playing || disposed)
             return;
         if (last !== undefined)
-            elapsed = Math.min(duration, elapsed + Math.max(0, now - last) / 1000 * duration / 60 * rate);
+            elapsed += Math.max(0, now - last) / 1000 * duration / 60 * rate;
         last = now;
-        draw();
         if (elapsed >= duration) {
-            pause();
-            return;
+            if(repeat==='loop')elapsed%=duration;
+            else {elapsed=duration;draw();pause();return;}
         }
+        draw();
         frame = requestAnimationFrame(tick);
     }
     return {
         available,
         duration,
+        setRepeat(value:PlaybackRepeat){repeat=value;},
         play() {
             if (!available || playing || disposed) return;
             if (elapsed >= duration) elapsed = 0;

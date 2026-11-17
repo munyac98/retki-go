@@ -1,3 +1,5 @@
+import {PlaybackButtons} from './PlaybackButtons';
+import type {PlaybackRepeat} from './cursor-playback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map } from 'mapbox-gl';
 import { cursorChoices } from './route-cursor';
@@ -25,6 +27,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
 }) {
     const [open, setOpen] = useState(false), [playing, setPlaying] = useState(false), [rate, setRate] = useState(2), [selection, setSelection] = useState('all');
     const [riders, setRiders] = useState<readonly EditableRider[]>(() => defaultPaceRiders.map(rider => ({ ...rider, speed: String(rider.speedKph) })));
+    const [repeat,setRepeat]=useState<PlaybackRepeat>('once');
     const [sizes, setSizes] = useState<Readonly<Record<string, number>>>({});
     const [elapsed, setElapsed] = useState(0), [error, setError] = useState(''), [reduced, setReduced] = useState(false);
     const track = useMemo(() => createPaceTrack(points), [points]);
@@ -58,6 +61,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
     }
     useEffect(() => { clear(); setElapsed(0); setError(''); return clear; }, [track, configured, from, to, open]);
     useEffect(() => { active.current?.player.setRate(rate); }, [rate]);
+    useEffect(() => { active.current?.player.setRepeat(repeat); }, [repeat]);
     useEffect(() => { active.current?.pins.resize(sizes); }, [sizes]);
     useEffect(() => { onControls?.({ pause: () => active.current?.player.pause() }); return () => onControls?.(null); }, [onControls]);
     useEffect(() => {
@@ -97,7 +101,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
                 setElapsed(time);
             }
         }, setPlaying);
-        player.setRate(rateRef.current);
+        player.setRate(rateRef.current);player.setRepeat(repeat);
         const pause = () => player.pause();
         map.on('dragstart', pause);
         active.current = { player, pins, map, pause };
@@ -123,12 +127,9 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
                     const time = paceSeconds(distance, rider.speedKph), gap = time - baseline;
                     return <tr key={rider.id}><th scope="row">{rider.name}<small>{rider.speedKph} km/h{elapsed >= time ? ' · Finished' : ''}</small></th><td>{paceTime(time)}</td><td>{Math.abs(gap) < .5 ? '—' : `${gap > 0 ? '+' : '−'}${paceTime(gap)}`}</td></tr>;
                 })}</tbody></table></div>}
-   <div className="pace-comparison__actions"><button type="button" disabled={!valid || distance <= 0 || reduced} onClick={() => { if (playing)
-            active.current?.player.pause();
-        else
-            play(); }}>{playing ? 'Pause' : 'Race riders'}</button><button type="button" disabled={!active.current} onClick={() => { active.current?.player.restart(); setElapsed(0); }}>Restart</button></div>
+   <PlaybackButtons subject="comparison" playing={playing} disabled={!valid||distance<=0||reduced} restartDisabled={!active.current} repeat={repeat} onRepeatChange={setRepeat} onPlayPause={()=>{if(playing)active.current?.player.pause();else play();}} onRestart={()=>{active.current?.player.restart();setElapsed(0);}}/>
    <label>Replay speed <output>{rate}×</output><input aria-label="Comparison replay speed" type="range" min=".5" max="16" step=".5" value={rate} onChange={event => setRate(Number(event.target.value))}/></label>
-   <p className="pace-comparison__hint">{reduced ? 'Reduced motion is on; times are available without animation.' : `Shared ride clock: ${paceTime(elapsed)}. One replay takes about ${Math.round(60 / rate)} seconds.`} Gaps are relative to {reference.name || 'the first rider'}; negative means faster. Each rider holds a constant speed—hills, wind, drafting and stops are not modelled.</p>
+   <p className="pace-comparison__hint">{reduced ? 'Reduced motion is on; times are available without animation.' : `Shared ride clock: ${paceTime(elapsed)}. One replay takes about ${Math.round(60 / rate)} seconds. ${repeat==='loop'?'Repeats until paused.':'Stops after one race.'}`} Gaps are relative to {reference.name || 'the first rider'}; negative means faster. Each rider holds a constant speed—hills, wind, drafting and stops are not modelled.</p>
    {error && <p role="alert">{error}</p>}
   </div>}
  </details>;

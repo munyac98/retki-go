@@ -23,8 +23,6 @@
 .route-cursor-picker__art img { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; }
 .route-cursor-dot { width: 12px; height: 12px; border: 2px solid white; border-radius: 50%; background: #285b4d; box-shadow: 0 0 0 2px #285b4d26; }
 
-.route-cursor-picker__playback { display: flex; gap: 8px; }
-.route-cursor-picker__playback button { flex: 1; min-height: 36px; }
 
 .route-music { border-top: 1px solid #dce3d8; padding-top: 12px; }
 .route-cursor-picker .route-music summary { margin-bottom: 12px; }
@@ -71,9 +69,6 @@
 .pace-comparison__rider { display: grid; gap: 6px; padding: 10px; border: 1px solid #dddcd5; border-radius: 8px; }
 .pace-comparison__name { display: grid; grid-template-columns: minmax(0,1fr) 34px; gap: 8px; align-items: end; }
 .pace-comparison__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pace-comparison__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pace-comparison__actions button:first-child { background: #285b4d; color: #fff; }
-.pace-comparison__actions button:first-child:hover:not(:disabled) { background: #204b3f; color: #fff; }
 .pace-comparison__hint { color: #65716a; font-size: 11px; line-height: 1.5; }
 .pace-comparison__table { overflow-x: auto; }
 .pace-comparison table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -93,3 +88,12 @@
 .pace-map-rider__art img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .pace-map-rider__art .route-cursor-dot { display: block; width: 50%; height: 50%; margin: 25%; background: var(--rider-color); border: 2px solid #fff; border-radius: 50%; box-sizing: border-box; }
 .pace-map-rider.is-finished .pace-map-rider__label { border-style: dashed; }
+
+.route-playback-controls { display: flex; align-items: center; gap: 6px; width: max-content; }
+.route-playback-controls button { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; cursor: pointer; }
+.route-playback-controls button:hover:not(:disabled) { background: #eef4eb; color: #283e36; }
+.route-playback-controls button[aria-pressed=true] { background: #285b4d; border-color: #285b4d; color: #fff; }
+.route-playback-controls button[aria-pressed=true]:hover:not(:disabled) { background: #204b3f; color: #fff; }
+.route-playback-controls button:disabled { opacity: .5; cursor: default; }
+.route-playback-controls svg { display: block; width: 18px; height: 18px; color: inherit; pointer-events: none; }
+.route-playback-controls__separator { width: 1px; height: 20px; background: #dddcd5; margin: 0 3px; }

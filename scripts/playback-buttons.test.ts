@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {PlaybackButtons} from '../web/mapper/PlaybackButtons';
+import {nodes,text} from './mapper-hooks-harness';
+let repeat='',plays=0,restarts=0;
+const props={playing:false,repeat:'once' as const,onRepeatChange:(value:string)=>{repeat=value;},onPlayPause:()=>{plays++;},onRestart:()=>{restarts++;}};
+const controls=nodes(PlaybackButtons(props)),buttons=controls.filter(node=>node.type==='button');
+assert.deepEqual(buttons.map(button=>button.props['aria-label']),['Play route','Restart route','Play once','Loop continuously']);
+assert.ok(buttons.every(button=>button.props.title===button.props['aria-label']&&text(button)===''),'Icon buttons retain accessible names and hover labels');
+assert.equal(buttons[2].props['aria-pressed'],true);assert.equal(buttons[3].props['aria-pressed'],false);
+buttons[0].props.onClick();buttons[1].props.onClick();buttons[3].props.onClick();assert.equal(plays,1);assert.equal(restarts,1);assert.equal(repeat,'loop');
+const paused=nodes(PlaybackButtons({...props,subject:'comparison',playing:true,disabled:true})).filter(node=>node.type==='button');
+assert.equal(paused[0].props['aria-label'],'Pause comparison');assert.equal(paused[0].props.disabled,true);assert.equal(paused[1].props.disabled,true);
+console.log('PASS: compact playback icons expose accessible labels, repeat selection, disabled states and play/restart actions.');
