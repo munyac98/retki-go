@@ -135,7 +135,7 @@ func TestSecurityHeadersAndCrossSitePostProtection(t *testing.T) {
 }
 
 func TestRoutePagesUseServerFeatureFlags(t *testing.T) {
-	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}} {
+	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}, {MemeMusic: true}} {
 		want, _ := json.Marshal(flags)
 		handler := NewHandler(Dependencies{RateLimits: &rateLimitStub{},
 			Features: flags, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -144,7 +144,7 @@ func TestRoutePagesUseServerFeatureFlags(t *testing.T) {
 		})
 		for _, path := range []string{"/", "/r/" + testRoute.Slug} {
 			response := httptest.NewRecorder()
-			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path+"?FEATURE_CRITS_ENABLED=true&FEATURE_ROUTE_SECTIONS_ENABLED=true", nil))
+			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path+"?FEATURE_CRITS_ENABLED=true&FEATURE_ROUTE_SECTIONS_ENABLED=true&FEATURE_MEME_MUSIC_ENABLED=true", nil))
 			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), string(want)) {
 				t.Fatalf("%s status=%d, expected server feature flags %s", path, response.Code, want)
 			}

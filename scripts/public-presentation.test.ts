@@ -44,7 +44,11 @@ try{
  const disabled=new HookHarness(()=>PublicPresentation({...props,settings:{...initial,enabled:false}}));disabled.flush();assert.equal(disabled.value,null);assert.equal(frames.size,0);disabled.dispose();
  media.matches=false;
  settings={...initial,music:{videoId:'dQw4w9WgXcQ',start:30,duration:20}};
- const soundtrack=new HookHarness(()=>PublicPresentation({...props,settings}));soundtrack.flush();
+ const noMusic=new HookHarness(()=>PublicPresentation({...props,settings}));noMusic.flush();
+ assert.equal(noMusic.value,null,'Saved music cannot enable the public player when the flag defaults off');
+ assert.equal(playing,true,'The music flag must not disable animal playback');
+ noMusic.dispose();
+ const soundtrack=new HookHarness(()=>PublicPresentation({...props,settings,musicEnabled:true}));soundtrack.flush();
  assert.equal(nodes(soundtrack.value).filter(node=>node.type==='input'||node.type==='select'||node.type==='form').length,0);
  assert.match(text(soundtrack.value),/Play with music/);
  nodes(soundtrack.value).find(node=>node.type==='button')!.props.onClick();soundtrack.flush();

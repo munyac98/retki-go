@@ -228,7 +228,7 @@ if (container && payload) {
             const points = flattened(doc);
             playbackControls?.pause();
             cursor?.refresh();
-            playbackRoot.render(createElement(PublicPresentation,{points,settings:readPresentation(doc),getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
+            playbackRoot.render(createElement(PublicPresentation,{musicEnabled:featureFlags.memeMusic,points,settings:readPresentation(doc),getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
             const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
             if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM??0)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;

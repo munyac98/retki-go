@@ -13,7 +13,7 @@ import type {Map} from 'mapbox-gl';
 
 export type PlaybackControls={pause():void};
 type Point={lng:number;lat:number};
-export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentation,onPresentationChange}:{presentation?:PresentationSettings;onPresentationChange?:(settings:PresentationSettings)=>void;onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
+export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentation,onPresentationChange,musicEnabled=false}:{musicEnabled?:boolean;presentation?:PresentationSettings;onPresentationChange?:(settings:PresentationSettings)=>void;onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
  const [initial]=useState(()=>presentation??defaultPresentation);
  const [hydrated,setHydrated]=useState(false),[enabled,setEnabled]=useState(initial.enabled);
  const [clip,setClip]=useState<MusicClip|null>(initial.music);
@@ -41,7 +41,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
   };
   const player=createCursorPlayback(points,point=>{
    onPoint(point);
-   if(point&&isPlaying.current&&music.current)cameraForMap()?.show(point,music.current.time()-beatOffset.current,settings.current.bpm,settings.current.intensity);
+   if(musicEnabled&&point&&isPlaying.current&&music.current)cameraForMap()?.show(point,music.current.time()-beatOffset.current,settings.current.bpm,settings.current.intensity);
   },value=>{
    isPlaying.current=value;setPlaying(value);onPlaying(value);
    if(!value){if(!fromMusic.current)music.current?.pause();beatCamera?.reset();}
@@ -51,7 +51,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
   const hidden=()=>{if(document.hidden)pauseAll();};
   document.addEventListener('visibilitychange',hidden);
   return ()=>{player.destroy();beatCamera?.destroy();camera.current=null;playback.current=null;document.removeEventListener('visibilitychange',hidden);};
- },[points,onPoint,onPlaying,getMap,pauseAll]);
+ },[points,onPoint,onPlaying,getMap,pauseAll,musicEnabled]);
  useEffect(()=>{playback.current?.setSpeed(speed);},[speed]);
  useEffect(()=>{if(intensity===0)camera.current?.reset();},[intensity]);
  const ready=useCallback((controls:MusicControls|null)=>{playback.current?.pause();music.current=controls;setMusicReady(!!controls);},[]);
@@ -85,8 +85,8 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
    </div>
    <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. Loops until paused.`:'Draw or import a route to play it.'}</p>
    <label className="route-music__slider">Playback speed <output>{speed}×</output><input aria-label="Playback speed" type="range" min=".5" max="16" step=".5" value={speed} onChange={event=>setSpeed(Number(event.target.value))}/></label>
-   <RouteMusic initialClip={initial.music} onClipChange={setClip} onReady={ready} onPlaying={musicPlaying}/>
-   {musicReady&&<div className="route-music__settings">
+   {musicEnabled&&<RouteMusic initialClip={initial.music} onClipChange={setClip} onReady={ready} onPlaying={musicPlaying}/>}
+   {musicEnabled&&musicReady&&<div className="route-music__settings">
     <div className="route-music__row">
      <label>Tempo (BPM)<input type="number" min="40" max="240" step=".1" value={tempo} onChange={event=>setTempo(event.target.value)} onBlur={()=>setTempo(String(bpm))}/></label>
      <button type="button" onClick={tapBeat}>Tap beat</button>

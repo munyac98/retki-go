@@ -10,7 +10,7 @@ let next=0;const frames=new Set<number>();
 globalThis.requestAnimationFrame=()=>{frames.add(++next);return next;};globalThis.cancelAnimationFrame=id=>{frames.delete(id);};
 let controls:PlaybackControls|null=null,playing=false;let points=[{lng:0,lat:0},{lng:1,lat:0}];
 const saved:PresentationSettings[]=[];
-const props={presentation:{...defaultPresentation,enabled:true,cursor:'cat' as const,speed:8},onPresentationChange(value:PresentationSettings){saved.push(value);},onPoint(){},onPlaying(value:boolean){playing=value;},getMap:()=>null,onControls(value:PlaybackControls|null){controls=value;}};
+const props={musicEnabled:true,presentation:{...defaultPresentation,enabled:true,cursor:'cat' as const,speed:8},onPresentationChange(value:PresentationSettings){saved.push(value);},onPoint(){},onPlaying(value:boolean){playing=value;},getMap:()=>null,onControls(value:PlaybackControls|null){controls=value;}};
 const harness=new HookHarness(()=>MemeMode({...props,points}));
 const play=()=>nodes(harness.value).find(node=>node.type==='button'&&node.props['aria-pressed']!==undefined);
 try{
@@ -27,5 +27,10 @@ try{
  play().props.onClick();harness.flush();points=[{lng:2,lat:0},{lng:3,lat:0}];harness.render();assert.equal(playing,false);assert.equal(frames.size,0,'Replacing public geometry cancels the old animation');
  play().props.onClick();harness.flush();page.hidden=true;page.dispatchEvent(new Event('visibilitychange'));harness.flush();assert.equal(playing,false);
  page.hidden=false;play().props.onClick();harness.flush();harness.dispose();assert.equal(controls,null);assert.equal(frames.size,0);assert.equal(playing,false);
+ const disabled=new HookHarness(()=>MemeMode({...props,musicEnabled:false,presentation:{...props.presentation,music:{videoId:'dQw4w9WgXcQ',start:0,duration:30}},points}));disabled.flush();
+ assert.equal(nodes(disabled.value).some(node=>node.type===RouteMusic),false,'The disabled flag must prevent loading music even when a clip is saved');
+ assert.ok(nodes(disabled.value).some(node=>node.type==='input'&&node.props['aria-label']==='Playback speed'),'Animal playback remains available');
+ assert.equal(saved.at(-1)?.music?.videoId,'dQw4w9WgXcQ','Hiding music must not erase saved settings');
+ disabled.dispose();
  console.log('PASS: shared playback exposes synchronous pause, resets with public geometry, pauses hidden pages and unregisters controls on unmount.');
 }finally{harness.dispose();globalThis.window=originalWindow;globalThis.document=originalDocument;globalThis.localStorage=originalStorage;globalThis.requestAnimationFrame=originalRequest;globalThis.cancelAnimationFrame=originalCancel;}
