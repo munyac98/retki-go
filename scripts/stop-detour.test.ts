@@ -10,6 +10,7 @@ function fixture(){
  return editor;
 }
 const at=coordinate(24.04,60.04);
+const insertion={type:'waypoint.insert' as const,segmentId:'ab',coordinate:at,name:'Café'};
 const routeResult=(request:any)=>{
  const leg={geometry:{type:'LineString' as const,coordinates:request.waypoints},distanceMeters:100};
  return {routes:[{...leg,legs:[leg]}]};
@@ -23,19 +24,19 @@ const routeResult=(request:any)=>{
  }};
  const planner=new RoutePlanner(editor,provider,{debounceMs:0});await pause();
  const state=planner.state;
- await assert.rejects(planner.prepareWaypointInsertion('ab',at,new AbortController().signal),/No cycling connection/);
+ await assert.rejects(planner.insertWaypoint(insertion,new AbortController().signal),/No cycling connection/);
  assert.equal(editor.document,before);assert.equal(editor.canUndo,false);assert.equal(planner.state,state);assert.equal(siblingSignal?.aborted,true);
  planner.destroy();
 }
-// Successful preparation is read-only and both legs are reused by the normal
-// insertion. Undo/redo must retain the original and the fully routed detour.
+// No intermediate document is exposed until both legs succeed. The completed
+// detour commits without a second routing cycle and remains a single undo step.
 {
  const editor=fixture(),before=editor.document;let calls=0;
  const provider:RoutingProvider={id:'test',capabilities:{},async route(request){calls++;return routeResult(request);}};
  const planner=new RoutePlanner(editor,provider,{debounceMs:0});await pause();
- await planner.prepareWaypointInsertion('ab',at,new AbortController().signal);
- assert.equal(editor.document,before);assert.equal(editor.canUndo,false);assert.equal(calls,2);
- editor.execute({type:'waypoint.insert',segmentId:'ab',coordinate:at,name:'Café'});await pause();
+ await planner.insertWaypoint(insertion,new AbortController().signal);
+ assert.equal(editor.canUndo,true);assert.equal(calls,2);
+ await pause();
  assert.equal(planner.state.status,'success');assert.equal(calls,2,'Commit must reuse both prepared legs');
  const after=editor.document;assert.equal(after.waypoints.length,3);
  editor.undo();assert.deepEqual(editor.document,before);
@@ -50,11 +51,11 @@ for(const canceled of [false,true]){
  const provider:RoutingProvider={id:'test',capabilities:{},async route(request){await waiting;return routeResult(request);}};
  const planner=new RoutePlanner(editor,provider,{debounceMs:0});await pause();
  const controller=new AbortController();
- const pending=planner.prepareWaypointInsertion('ab',at,controller.signal);
+ const pending=planner.insertWaypoint(insertion,controller.signal);
  if(canceled)controller.abort();else editor.execute({type:'route.rename',name:'Changed'});
  const before=editor.document;resolve();
  await assert.rejects(pending,canceled?undefined:/route changed/);
  assert.equal(editor.document,before);assert.equal(editor.document.waypoints.length,2);
  planner.destroy();
 }
-console.log('PASS: detours preflight both legs without edits/errors, cancel siblings, reject stale/canceled results, reuse requests and preserve undo/redo.');
+console.log('PASS: detours preflight both legs without edits/errors, cancel siblings, reject stale/canceled results, commit routed geometry without further requests and preserve undo/redo.');

@@ -172,10 +172,16 @@ variable/calm conditions when there is no meaningful single direction. Set
 Choose **Cafés & bakeries**, **Restaurants & food**, or both, then search along
 the route. Only selected categories are requested; water taps are not checked.
 Results show distance along the route and distance off it. Click a result to
-see it on the map, or **Add** to insert it as a routed waypoint. After routing,
-the builder shows the added distance and offers Undo while that edit is current.
-Places come from Mapbox Search, with OpenStreetMap as the fallback when no
-Mapbox token is configured. Searches are explicit and can be refreshed.
+see it on the map, or **Add** to insert it as a routed waypoint. Both detour
+legs must route successfully before the stop is added. A failed connection
+leaves the route and found places intact. Successful additions show the added
+distance and can be undone with the normal Undo control.
+
+Results stay visible while editing and during a failed refresh. When the route
+changes, a hint identifies distances from the previous search; **Search again**
+updates them. Adding a stop does not automatically run another place search.
+Places use OpenStreetMap unless the server has explicitly enabled Mapbox Search
+Box storage under a separate agreement (see above).
 
 ## Laps for crits and loops
 

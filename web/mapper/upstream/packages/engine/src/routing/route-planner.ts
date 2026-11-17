@@ -1,4 +1,4 @@
-import type { Coordinate } from "../geo/coordinate.js";
+import type { RouteEditorCommand } from "../editor/command.js";
 import type { LineStringGeometry, RouteSegment, Waypoint } from "../document/geometry.js";
 import type { RouteDocument } from "../document/route-document.js";
 import type { RouteEditor, RouteEditorChange } from "../editor/route-editor.js";
@@ -135,10 +135,9 @@ export class RoutePlanner {
     this.schedule();
   }
 
-  /** Validate both detour legs without changing the document or planner error state.
-   * Successful legs are cached for the normal insertion, avoiding duplicate requests.
-   */
-  async prepareWaypointInsertion(segmentId: string, coordinate: Coordinate, signal: AbortSignal): Promise<void> {
+  /** Route both detour legs before committing a single undoable insertion. */
+  async insertWaypoint(command: Extract<RouteEditorCommand, {type: "waypoint.insert"}>, signal: AbortSignal): Promise<RouteDocument> {
+    const {segmentId, coordinate} = command;
     const document = this.editor.document;
     const segment = document.segments.find(segment => segment.id === segmentId);
     const start = document.waypoints.find(point => point.id === segment?.startWaypointId);
@@ -147,18 +146,26 @@ export class RoutePlanner {
     const request = new AbortController();
     const combined = AbortSignal.any([signal, request.signal]);
     try {
-      await Promise.all([[start.coordinate, coordinate], [coordinate, end.coordinate]].map(async waypoints => {
+      const legs = await Promise.all([[start.coordinate, coordinate], [coordinate, end.coordinate]].map(async waypoints => {
         const result = await this.routeRequest({
           waypoints,
           ...(this.options.profileId ? { profileId: this.options.profileId } : {}),
           ...(this.options.routingOptions ? { options: this.options.routingOptions } : {}),
         }, combined);
-        if (!result.routes.some(route => route.legs.length === 1)) {
-          throw new Error(`${this.provider.id} returned no route leg.`);
-        }
+        const candidate = result.routes.find(route => route.legs.length === 1);
+        if (!candidate) throw new Error(`${this.provider.id} returned no route leg.`);
+        return candidate.legs[0]!;
       }));
       combined.throwIfAborted();
       if (this.editor.document !== document) throw new Error("The route changed. Add the stop again.");
+      const inserted = this.editor.execute(command);
+      const waypoint = inserted.waypoints.find(point => !document.waypoints.some(previous => previous.id === point.id))!;
+      this.replacePairs(inserted, new Map([
+        [pairKey(start, waypoint), legs[0]!],
+        [pairKey(waypoint, end), legs[1]!],
+      ]));
+      this.acceptCurrentGeometry();
+      return this.editor.document;
     } catch (error) {
       request.abort();
       throw error;

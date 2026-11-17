@@ -21,6 +21,7 @@ import {
   routeElevationMetrics,
   RoutePlanner,
   type Coordinate,
+  type RouteDocument,
   type RouteEnrichmentProvider,
   type RoutingProvider,
 } from "@the-mapper/engine";
@@ -115,7 +116,7 @@ export function RouteBuilder({
   const [drawingMode, setDrawingMode] = useState<"manual" | "routed">("routed");
   const [compareVariants, setCompareVariants] = useState(false);
   const pendingWaypointAddition = useRef<Readonly<{
-    waypointId: string;
+    document: RouteDocument;
     coordinate: Coordinate;
   }> | undefined>(undefined);
   const [failedConnection, setFailedConnection] = useState<Readonly<{
@@ -128,6 +129,7 @@ export function RouteBuilder({
   });
   const {branchDraft,setBranchDraft,finishBranch,finishBranchAtSegment,cancelBranch}=branch;
   const plannerState = useRoutePlanner(planner);
+  const [dismissedRoutingError,setDismissedRoutingError] = useState<Error>();
   const draftStatus = useRouteDraft(editor, draftStore);
   // Both walk every coordinate; recompute only when the route itself changes.
   const circuit = useMemo(() => circuitTotals(route), [route]);
@@ -166,8 +168,10 @@ export function RouteBuilder({
     const pending = pendingWaypointAddition.current;
     if (!pending) return;
     pendingWaypointAddition.current = undefined;
+    // Only undo our own pending addition; never discard a newer user edit.
+    if (editor.document !== pending.document) return;
     setFailedConnection({ coordinate: pending.coordinate, message: plannerState.error.message });
-    editor.execute({ type: "waypoint.remove", waypointId: pending.waypointId }, { history: "ignore" });
+    editor.undo();
   }, [plannerState]);
 
   function commitRouteName() {
@@ -193,7 +197,7 @@ export function RouteBuilder({
       name: `Waypoint ${index + 1}`,
     });
     const end = document.waypoints.at(-1);
-    if (start && end) pendingWaypointAddition.current = { waypointId: end.id, coordinate };
+    if (start && end) pendingWaypointAddition.current = { document, coordinate };
   }
 
   function addManualWaypointAt(coordinate: Coordinate) {
@@ -515,22 +519,13 @@ export function RouteBuilder({
           </details>}
 
           <GpxTools editor={editor} route={route}/>
-          </div>
-          <div className="studio-page" id="studio-panel-stops" role="tabpanel" aria-labelledby="studio-tab-stops" hidden={sidebarTab !== "stops"}>
-            {stopFinder?.(planner, waypointsVisible)}
-            <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
-          </div>
-          <div className="studio-page" id="studio-panel-style" role="tabpanel" aria-labelledby="studio-tab-style" hidden={sidebarTab !== "style"}>
-            <RouteStyleEditor editor={editor} route={route} />
-            {memeMode}
-          </div>
-
           {plannerState.status === "routing" && <p className="notice" role="status">Calculating route…</p>}
-          {plannerState.status === "error" && !failedConnection && (
+          {plannerState.status === "error" && plannerState.error !== dismissedRoutingError && !failedConnection && (
             <div className="notice is-error" role="alert">
               <p>Routing failed: {plannerState.error.message}</p>
               <div className="notice-actions">
                 <button type="button" onClick={() => planner.recalculate()}>Try again</button>
+                <button type="button" onClick={() => setDismissedRoutingError(plannerState.error)}>Dismiss</button>
                 {unroutedWaypoints.length > 0 && (
                   <button type="button" onClick={() => editor.executeAll(unroutedWaypoints.map(({ id }) => ({
                     type: "waypoint.remove" as const,
@@ -556,10 +551,19 @@ export function RouteBuilder({
                 }}>
                   Connect manually
                 </button>
+                <button type="button" onClick={() => setFailedConnection(undefined)}>Dismiss</button>
               </div>
             </div>
           )}
-
+          </div>
+          <div className="studio-page" id="studio-panel-stops" role="tabpanel" aria-labelledby="studio-tab-stops" hidden={sidebarTab !== "stops"}>
+            {stopFinder?.(planner, waypointsVisible)}
+            <MarkersEditor editor={editor} route={route} kinds={markerKinds} />
+          </div>
+          <div className="studio-page" id="studio-panel-style" role="tabpanel" aria-labelledby="studio-tab-style" hidden={sidebarTab !== "style"}>
+            <RouteStyleEditor editor={editor} route={route} />
+            {memeMode}
+          </div>
 
           </div>
           {panelActions && <footer className="editor-panel__actions" aria-label="Save route">{panelActions}</footer>}

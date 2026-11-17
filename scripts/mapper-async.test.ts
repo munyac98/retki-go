@@ -66,7 +66,7 @@ const click = (h: HookHarness<any>, label: string) => {
 
 // One failed category must not throw away the other category's results.
 {
- const editor = fixture(), planner = {state:{status:'idle'}, subscribe:() => () => {}, prepareWaypointInsertion:async () => {throw new Error('No cycling connection');}} as any;
+ const editor = fixture(), planner = {state:{status:'idle'}, subscribe:() => () => {}, insertWaypoint:async () => {throw new Error('No cycling connection');}} as any;
  globalThis.fetch = (async (url: string) => response(url.endsWith('cafe') ? {amenities:[amenity('Available café')]} : {placesUnavailable:true})) as any;
  const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap:() => null}));
  h.flush(); nodes(h.value).filter(node => node.type === 'input')[1].props.onChange({target:{checked:true}}); h.flush();
@@ -82,13 +82,29 @@ const click = (h: HookHarness<any>, label: string) => {
 // Duplicate clicks share the pending check; leaving the panel cancels it.
 {
  const editor = fixture(), original = editor.document, check = deferred(); let calls = 0, signal: AbortSignal | undefined;
- const planner = {state:{status:'idle'}, subscribe:() => () => {}, prepareWaypointInsertion:async (_id: string, _at: unknown, nextSignal: AbortSignal) => {calls++;signal=nextSignal;await check.promise;}} as any;
+ const planner = {state:{status:'idle'}, subscribe:() => () => {}, insertWaypoint:async (_command: unknown, nextSignal: AbortSignal) => {calls++;signal=nextSignal;await check.promise;}} as any;
  globalThis.fetch = (async () => response({amenities:[amenity('Pending café')]})) as any;
  const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap:() => null}));
  click(h,'Explore'); await tick();h.flush();click(h,'Add');click(h,'Add');
  assert.equal(calls,1);assert.equal(editor.document,original);
  h.dispose();assert.equal(signal?.aborted,true);check.resolve(undefined);await tick();
  assert.equal(editor.document,original);assert.equal(editor.canUndo,false);
+}
+
+// Routing/geometry changes and failed refreshes must not discard found places.
+{
+ const editor = fixture();let route=editor.document,failSearch=false;
+ const planner = {state:{status:'idle'},subscribe:() => () => {},insertWaypoint:async () => {throw new Error('No cycling connection');}} as any;
+ globalThis.fetch=(async () => response(failSearch?{placesUnavailable:true}:{amenities:[amenity('Keep this café')]})) as any;
+ const h=new HookHarness(() => StopsFinder({route,editor,planner,api:'/routes',getMap:()=>null}));
+ click(h,'Explore');await tick();h.flush();
+ click(h,'Add');await tick();h.flush();
+ assert.match(text(h.value),/Keep this café/);assert.match(text(h.value),/Your route hasn’t been changed/);
+ route={...route,segments:[{...route.segments[0],geometry:{type:'LineString',coordinates:[coordinate(24,60),coordinate(24.2,60.2)]}}]};h.render();
+ assert.match(text(h.value),/Keep this café/);assert.match(text(h.value),/distances are from your last search/);
+ failSearch=true;click(h,'Search again');assert.match(text(h.value),/Keep this café/);
+ await tick();h.flush();assert.match(text(h.value),/Keep this café/);assert.match(text(h.value),/couldn’t be checked/);
+ h.dispose();
 }
 
 // Hiding points removes search pins and open popups without losing results.
