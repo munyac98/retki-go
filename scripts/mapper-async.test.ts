@@ -2,6 +2,7 @@ import './route-music-player.test';
 import './route-music.test';
 import './cursor-playback.test';
 import './playback-buttons.test';
+import './playback-arrows.test';
 import './pace-comparison.test';
 import './route-cursor.test';
 import './meme-mode.test';

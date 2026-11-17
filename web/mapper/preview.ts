@@ -1,3 +1,4 @@
+import {bindPlaybackArrows} from './playback-arrows';
 import {PaceComparison} from './PaceComparison';
 import {paceRouteSplits} from './pace-comparison';
 import {plannedStops,type PlannedStop} from './planned-stops';
@@ -53,7 +54,7 @@ if (container && payload) {
         let doc = publicRouteDocument(editor.document);
         const contributions = new MapGlContributionRegistry();
         let map: any = null, cursor:ReturnType<typeof createRouteCursor>|null=null, popup: any = null;
-        let cursorPlaying=false,playbackControls:PlaybackControls|null=null,comparisonControls:PlaybackControls|null=null;
+        let cursorPlaying=false,comparisonPlaying=false,playbackArrows:ReturnType<typeof bindPlaybackArrows>|null=null,playbackControls:PlaybackControls|null=null,comparisonControls:PlaybackControls|null=null;
         const pausePresentations=()=>{playbackControls?.pause();comparisonControls?.pause();};
         const playbackHost=document.createElement('div');playbackHost.className='public-route-presentation';
         container.parentElement!.append(playbackHost);
@@ -62,7 +63,8 @@ if (container && payload) {
         const comparisonRoot=comparisonHost?createRoot(comparisonHost):null;
         const getPlaybackMap=()=>map;
         const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>cursor?.show(point);
-        const setPlaybackPlaying=(playing:boolean)=>{cursorPlaying=playing;};
+        const setPlaybackPlaying=(playing:boolean)=>{cursorPlaying=playing;playbackArrows?.setPlaying(cursorPlaying||comparisonPlaying);};
+        const setComparisonPlaying=(playing:boolean)=>{comparisonPlaying=playing;playbackArrows?.setPlaying(cursorPlaying||comparisonPlaying);};
         const setPlaybackControls=(controls:PlaybackControls|null)=>{playbackControls=controls;};
         const setComparisonControls=(controls:PlaybackControls|null)=>{comparisonControls=controls;};
         const startComparison=()=>{playbackControls?.pause();cursor?.show(null);releaseStopPopup();popup?.remove();container!.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
@@ -140,6 +142,7 @@ if (container && payload) {
         };
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
+                const arrows=bindPlaybackArrows(map,()=>doc);playbackArrows=arrows;arrows.setPlaying(cursorPlaying||comparisonPlaying);
                 // Sparse direction cues should yield to one another on tight loops.
                 map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, 'icon-allow-overlap', false);
                 map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, 'icon-ignore-placement', false);
@@ -161,7 +164,7 @@ if (container && payload) {
                 if(readPresentation(doc).enabled)routeCursor.show(flattened(doc)[0]??null);
                 renderStops();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -236,7 +239,7 @@ if (container && payload) {
             pausePresentations();
             cursor?.refresh();
             playbackRoot.render(createElement(PublicPresentation,{musicEnabled:featureFlags.memeMusic,points,settings:readPresentation(doc),getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
-            comparisonRoot?.render(createElement(PaceComparison,{points,splits:featureFlags.sections?paceRouteSplits(doc):undefined,getMap:getPlaybackMap,onStart:startComparison,onControls:setComparisonControls}));
+            comparisonRoot?.render(createElement(PaceComparison,{points,splits:featureFlags.sections?paceRouteSplits(doc):undefined,getMap:getPlaybackMap,onStart:startComparison,onPlaying:setComparisonPlaying,onControls:setComparisonControls}));
             const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
             if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM??0)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;
@@ -245,7 +248,7 @@ if (container && payload) {
             const profile = document.getElementById('public-route-elevation-profile');
             if (profile)
                 profileControls = renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
-                    if(!cursorPlaying)cursor?.show(p);
+                    if(!cursorPlaying&&!comparisonPlaying)cursor?.show(p);
 
                 }, {
                     onZoomRange:(range,fit)=>{

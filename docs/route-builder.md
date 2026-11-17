@@ -50,7 +50,9 @@ Visitors can change names, speeds and animals locally. Nothing is sent to the
 server, stored with the shared route, or retained after reloading. Changing the
 route, rider names/speeds/animals, or selected section resets playback; size
 adjustments preserve progress. Closing the comparison removes its markers.
-Dragging the map or leaving the browser tab pauses it. Reduced motion keeps the
+Direction arrows are hidden while a race is running and restored to the saved
+route preference when it pauses or finishes. Dragging the map or leaving the
+browser tab pauses it. Reduced motion keeps the
 time comparison available without animation. Music's feature flag is independent.
 
 ## Meme mode
@@ -70,7 +72,9 @@ Switching variants resets the presentation; leaving the tab pauses it.
 
 Builder playback uses icon buttons for **Play/Pause**, **Restart**, **Play once**
 (1), and **Loop continuously** (∞). Hover labels and accessible names identify
-each control. The repeat choice is saved with the public presentation. Speed ranges from
+each control. The repeat choice is saved with the public presentation.
+Direction arrows are hidden during playback on builder and public maps; pausing
+or finishing restores the saved arrow preference. Speed ranges from
 0.5× to 16×, defaulting to 4× (15 seconds per lap). Standard animals are 24px.
 Custom PNG/JPG/WebP/GIF images support size, vertical offset, circle crop and
 optional flipping. Static uploads are normalized to a small PNG; animated GIFs

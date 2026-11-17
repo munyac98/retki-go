@@ -1,3 +1,4 @@
+import {bindPlaybackArrows} from './playback-arrows';
 import {paceRouteSplits} from './pace-comparison';
 import {presentationKey,readPresentation,type PresentationSettings} from './presentation-settings';
 import {MemeMode} from './MemeMode';
@@ -38,9 +39,9 @@ import {ShareRoute} from './ShareRoute';
 import {StopsFinder} from './StopsFinder';
 
 let activeMap:any=null, routeCursor:ReturnType<typeof createRouteCursor>|null=null, activeProfileControls:ProfileControls|null=null;
-let cursorPlaying=false;
+let cursorPlaying=false,playbackArrows:ReturnType<typeof bindPlaybackArrows>|null=null;
 const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>routeCursor?.show(point);
-const setCursorPlaying=(playing:boolean)=>{cursorPlaying=playing;};
+const setCursorPlaying=(playing:boolean)=>{cursorPlaying=playing;playbackArrows?.setPlaying(playing);};
 const savePresentation=(settings:PresentationSettings)=>{
  const previous=readPresentation(editor.document);
  if(JSON.stringify(previous)===JSON.stringify(settings))return;
@@ -70,6 +71,7 @@ function fitPadding(){
 const contributions=new MapGlContributionRegistry();
 contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
+ const arrows=bindPlaybackArrows(map,getDocument);playbackArrows=arrows;arrows.setPlaying(cursorPlaying);
  profileZoomHighlight=createRangeHighlight(map,'retki-profile-zoom');
  if(profileZoomCoordinates)profileZoomHighlight.show(profileZoomCoordinates,'#0f766e');
  const circuits=featureFlags.crits?bindMapCircuits(map,fitPadding):undefined;
@@ -117,7 +119,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
   clearTimeout(elevationTimer);
   elevationTimer=setTimeout(()=>enrich(editor.document),180);
   circuits?.update(doc);flyover?.update();
- },destroy(){profileZoomHighlight?.destroy();profileZoomHighlight=undefined;clearTimeout(elevationTimer);circuits?.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;cursor.destroy();if(routeCursor===cursor)routeCursor=null;if(activeMap===map)activeMap=null;}};
+ },destroy(){arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;profileZoomHighlight?.destroy();profileZoomHighlight=undefined;clearTimeout(elevationTimer);circuits?.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;cursor.destroy();if(routeCursor===cursor)routeCursor=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);

@@ -36,6 +36,8 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
  const isPlaying=useRef(false),fromMusic=useRef(false);
  const playback=useRef<ReturnType<typeof createCursorPlayback>|null>(null);
  const comparison=useRef<PlaybackControls|null>(null);
+ const comparisonPlaying=useRef(false);
+ const setComparisonPlaying=useCallback((value:boolean)=>{comparisonPlaying.current=value;onPlaying(value||isPlaying.current);},[onPlaying]);
  const setComparisonControls=useCallback((controls:PlaybackControls|null)=>{comparison.current=controls;},[]);
  const pauseAll=useCallback(()=>{music.current?.pause();playback.current?.pause();comparison.current?.pause();},[]);
  useEffect(()=>{onControls?.({pause:pauseAll});return ()=>onControls?.(null);},[pauseAll,onControls]);
@@ -50,7 +52,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
    onPoint(point);
    if(musicEnabled&&point&&isPlaying.current&&music.current)cameraForMap()?.show(point,music.current.time()-beatOffset.current,settings.current.bpm,settings.current.intensity);
   },value=>{
-   isPlaying.current=value;setPlaying(value);onPlaying(value);
+   isPlaying.current=value;setPlaying(value);onPlaying(value||comparisonPlaying.current);
    if(!value){if(!fromMusic.current)music.current?.pause();beatCamera?.reset();}
   });
   player.setSpeed(settings.current.speed);player.setRepeat(settings.current.repeat);
@@ -90,7 +92,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
    <PlaybackButtons playing={playing} disabled={!available} repeat={repeat} onRepeatChange={setRepeat} onPlayPause={()=>{if(playing)playback.current?.pause();else if(music.current)music.current.play();else playback.current?.play();}} onRestart={()=>{playback.current?.restart();music.current?.restart();}}/>
    <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. ${repeat==='loop'?'Loops until paused.':'Stops at the finish.'}`:'Draw or import a route to play it.'}</p>
    <label className="route-music__slider">Playback speed <output>{speed}×</output><input aria-label="Playback speed" type="range" min=".5" max="16" step=".5" value={speed} onChange={event=>setSpeed(Number(event.target.value))}/></label>
-   <PaceComparison fitPadding={fitPadding} points={points} getMap={getMap} splits={comparisonSplits} onControls={setComparisonControls} onStart={()=>{pauseAll();onPoint(null);}}/>
+   <PaceComparison onPlaying={setComparisonPlaying} fitPadding={fitPadding} points={points} getMap={getMap} splits={comparisonSplits} onControls={setComparisonControls} onStart={()=>{pauseAll();onPoint(null);}}/>
    {musicEnabled&&<RouteMusic initialClip={initial.music} onClipChange={setClip} onReady={ready} onPlaying={musicPlaying}/>}
    {musicEnabled&&musicReady&&<div className="route-music__settings">
     <div className="route-music__row">

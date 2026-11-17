@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {HookHarness,nodes} from './mapper-hooks-harness';
 import {MemeMode,type PlaybackControls} from '../web/mapper/MemeMode';
+import {PaceComparison} from '../web/mapper/PaceComparison';
 import {PlaybackButtons} from '../web/mapper/PlaybackButtons';
 import {RouteMusic} from '../web/mapper/RouteMusic';
 import {defaultPresentation,type PresentationSettings} from '../web/mapper/presentation-settings';
@@ -18,6 +19,9 @@ try{
  harness.flush();assert.ok(controls);assert.equal(saved.at(-1)?.cursor,'cat','Hydration must not overwrite the saved animal with browser preferences');assert.equal(saved.at(-1)?.enabled,true);
  play().props.onRepeatChange('once');harness.flush();assert.equal(saved.at(-1)?.repeat,'once','The public presentation saves the creator’s repeat choice');
  play().props.onRepeatChange('loop');harness.flush();
+ const comparison=nodes(harness.value).find(node=>node.type===PaceComparison);
+ comparison.props.onPlaying(true);assert.equal(playing,true,'Comparison playback must suppress the same map decorations as single playback');
+ comparison.props.onPlaying(false);assert.equal(playing,false);
  const soundtrack=nodes(harness.value).find(node=>node.type===RouteMusic);
  soundtrack.props.onReady({play(){},pause(){},restart(){},time:()=>.5});harness.flush();
  nodes(harness.value).find(node=>node.type==='button'&&node.props.children==='25 ms earlier').props.onClick();harness.flush();

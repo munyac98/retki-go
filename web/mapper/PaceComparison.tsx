@@ -10,7 +10,8 @@ type EditableRider = Omit<PaceRider, 'speedKph'> & {
 };
 const noSplits: readonly PaceSplit[] = [];
 /** Local what-if comparison. Visitor edits never write to the shared route. */
-export function PaceComparison({ points, getMap, splits = noSplits, onStart, onControls, fitPadding }: {
+export function PaceComparison({ points, getMap, splits = noSplits, onStart, onControls, fitPadding, onPlaying }: {
+    onPlaying?:(playing:boolean)=>void;
     fitPadding?: () => {
         top: number;
         bottom: number;
@@ -100,7 +101,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
                 painted = now;
                 setElapsed(time);
             }
-        }, setPlaying);
+        }, value=>{setPlaying(value);onPlaying?.(value);});
         player.setRate(rateRef.current);player.setRepeat(repeat);
         const pause = () => player.pause();
         map.on('dragstart', pause);
