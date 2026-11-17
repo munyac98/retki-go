@@ -288,7 +288,7 @@ if (container && payload) {
             note.textContent = details === 'climbs' || details === 'descents' || details === 'steepDrops'
                 ? (items.length ? '' : `No sustained ${details} detected.`)
                 : 'Sections are marked by the organizer.';
-            if(details==='steepDrops')note.textContent='10%+ average downhill over at least 100 m. Select a drop to see it on the map and elevation profile.';
+            if(details==='steepDrops')note.textContent='Above 12% average downhill for more than 500 m. Select a drop to see it on the map and elevation profile.';
             const list = document.createElement('ol');
             for (const item of items) {
                 const entry = document.createElement('li');

@@ -31,7 +31,7 @@ export function ElevationInspector({analysis,kind,getMap,onInspect,onClose,showR
     <div className="retki-range-heading" tabIndex={0} aria-label={`Move ${label} panel with arrow keys`}><span>{title} <small>{ranges.length}</small></span><button type="button" aria-label={minimized?`Expand ${label}`:`Minimize ${label}`} aria-expanded={!minimized} onClick={()=>setMinimized(!minimized)}>{minimized?'＋':'−'}</button><button type="button" aria-label={`Close ${label}`} onClick={onClose}>×</button></div>
     <div className="retki-climb-body" hidden={minimized}>
     {kind!=='steepDrops'&&<label className="retki-climb-toggle"><input type="checkbox" checked={showRanges} onChange={onToggleMapRanges}/>{`Show ${kind} on map`}</label>}
-    {kind==='steepDrops'&&<p>10%+ average downhill over at least 100 m. Select a drop to see it on the map and elevation profile.</p>}
+    {kind==='steepDrops'&&<p>Above 12% average downhill for more than 500 m. Select a drop to see it on the map and elevation profile.</p>}
 
     {ranges.length===0?<p>{`No ${label} meet these minimums.`}</p>:<ol>{ranges.slice(0,20).map((slope,index)=><li key={index}><button type="button" aria-pressed={selected===index} onClick={()=>{setSelected(index);onInspect(slope.startM,slope.endM);}}>
       <span>{name} {index+1}<small>{Number((slope.startM/1000).toFixed(1))}–{Number((slope.endM/1000).toFixed(1))} km</small></span>

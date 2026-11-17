@@ -51,7 +51,7 @@ try{
  controls.zoomTo(.1,.4);near(updates.at(-1)!.range,.1,.4);
  controls.destroy();assert.equal(updates.at(-1)!.range,null);
  console.log('PASS: profile zoom previews, committed ranges, map geometry clipping, cancel, reset and cleanup.');
- const steepPoints=Array.from({length:21},(_,i)=>({lat:0,lng:i*10/111195,elevation:100-i*1.2}));
+ const steepPoints=Array.from({length:61},(_,i)=>({lat:0,lng:i*10/111195,elevation:200-i*1.3}));
  let warningClicks=0;
  const warningControls=renderElevationProfile(container as any,steepPoints,true,null,{onToggleSteepDrops:()=>warningClicks++})!;
  const warning=button('Inspect steep drops (1)');

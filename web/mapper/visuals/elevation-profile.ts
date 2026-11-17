@@ -67,7 +67,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
   const warning = button(`Inspect steep drops (${analysis.steepDrops.length})`, `Steep drops ${analysis.steepDrops.length}`, '<path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5m0 3h.01"/>', options.onToggleSteepDrops);
   warning.classList.toggle('is-warning', true);
   attribute(warning, 'aria-pressed', String(!!options.steepDropsOpen));
-  warning.title = 'Steep downhill sections: at least 10% average over 100 m. Select to inspect.';
+  warning.title = 'Steep downhill sections: above 12% average for more than 500 m. Select to inspect.';
  }
 
 	if (options.onToggleSelection) {

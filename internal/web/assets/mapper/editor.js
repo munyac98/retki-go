@@ -1,4 +1,4 @@
-import { $ as e, A as t, B as n, C as r, E as i, F as a, G as o, H as s, I as c, J as l, K as u, L as d, M as f, N as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, X as x, Y as S, Z as C, _ as w, a as T, at as E, b as ee, c as te, ct as D, d as O, et as k, f as ne, g as A, h as j, i as M, it as re, k as ie, l as ae, m as N, n as P, nt as F, o as oe, ot as se, p as ce, q as le, r as ue, rt as de, s as fe, st as pe, t as me, tt as he, u as ge, v as _e, w as ve, x as ye, y as be, z as xe } from "./route-renderer-H8D11bnR.js";
+import { $ as e, A as t, B as n, C as r, E as i, F as a, G as o, H as s, I as c, J as l, K as u, L as d, M as f, N as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, X as x, Y as S, Z as C, _ as w, a as T, at as E, b as ee, c as te, ct as D, d as O, et as k, f as ne, g as A, h as j, i as M, it as re, k as ie, l as ae, m as N, n as P, nt as F, o as oe, ot as se, p as ce, q as le, r as ue, rt as de, s as fe, st as pe, t as me, tt as he, u as ge, v as _e, w as ve, x as ye, y as be, z as xe } from "./route-renderer-BovxjhqE.js";
 import { a as Se, c as Ce, i as we, l as Te, n as Ee, o as De, r as Oe, s as ke, t as Ae } from "./mapper-shared-Dz_00ooq.js";
 //#region \0rolldown/runtime.js
 var je = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), Me = class {
@@ -9121,7 +9121,7 @@ function mt({ analysis: e, kind: t, getMap: r, onInspect: i, onClose: a, showRan
 						onChange: s
 					}), `Show ${t} on map`]
 				}),
-				t === "steepDrops" && /* @__PURE__ */ (0, R.jsx)("p", { children: "10%+ average downhill over at least 100 m. Select a drop to see it on the map and elevation profile." }),
+				t === "steepDrops" && /* @__PURE__ */ (0, R.jsx)("p", { children: "Above 12% average downhill for more than 500 m. Select a drop to see it on the map and elevation profile." }),
 				c.length === 0 ? /* @__PURE__ */ (0, R.jsx)("p", { children: `No ${f} meet these minimums.` }) : /* @__PURE__ */ (0, R.jsx)("ol", { children: c.slice(0, 20).map((e, n) => /* @__PURE__ */ (0, R.jsx)("li", { children: /* @__PURE__ */ (0, R.jsxs)("button", {
 					type: "button",
 					"aria-pressed": _ === n,

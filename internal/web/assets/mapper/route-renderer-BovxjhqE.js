@@ -679,7 +679,7 @@ function de(e) {
 			}
 		}
 		return g(), i;
-	}, g = h(1, 5, 1e3, 15), _ = h(-1, 6, 1e3, 15), v = h(-1, 10, 100, 10), y = {
+	}, g = h(1, 5, 1e3, 15), _ = h(-1, 6, 1e3, 15), v = h(-1, 12, 500, 60).filter((e) => e.distanceM > 500 + 1e-6 && e.grade < -12 - 1e-6), y = {
 		points: n,
 		samples: o,
 		total: r,
@@ -763,7 +763,7 @@ function R(e, t, n, r, i) {
 	let le = M("Reset profile zoom", "Reset", "<path d=\"M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5\"/>", () => be(0, o));
 	if (le.hidden = c[0] === 0 && c[1] === o, i.onToggleSteepDrops && n.steepDrops.length > 0) {
 		let e = M(`Inspect steep drops (${n.steepDrops.length})`, `Steep drops ${n.steepDrops.length}`, "<path d=\"M12 3 2 21h20L12 3Z\"/><path d=\"M12 9v5m0 3h.01\"/>", i.onToggleSteepDrops);
-		e.classList.toggle("is-warning", !0), L(e, "aria-pressed", String(!!i.steepDropsOpen)), e.title = "Steep downhill sections: at least 10% average over 100 m. Select to inspect.";
+		e.classList.toggle("is-warning", !0), L(e, "aria-pressed", String(!!i.steepDropsOpen)), e.title = "Steep downhill sections: above 12% average for more than 500 m. Select to inspect.";
 	}
 	if (i.onToggleSelection && L(M("Select section", "Add section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", i.onToggleSelection), "aria-pressed", String(!!i.onSelectRange)), i.onManageSections && L(M(i.sectionCount == null ? "Manage sections" : "Show sections", i.sectionCount == null ? "Sections" : `Sections ${i.sectionCount}`, "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", i.onManageSections), "aria-pressed", String(!!i.sectionsOpen)), i.onToggleMapClimbs && n.climbs.length > 0) {
 		let e = M("Show climbs on map", "Map climbs", "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/><path d=\"M17 3v5m-2-2 2 2 2-2\"/>", i.onToggleMapClimbs);

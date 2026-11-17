@@ -131,7 +131,8 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 	};
 	const climbs = detectSlopes(1, 5, 1000, 15), descents = detectSlopes(-1, 6, 1000, 15);
 	// Short steep drops are warnings, independent of surface tags and long descents.
-	const steepDrops = detectSlopes(-1, 10, 100, 10);
+	const steepDrops = detectSlopes(-1, 12, 500, 60).filter(slope =>
+		slope.distanceM > 500 + 1e-6 && slope.grade < -12 - 1e-6);
 	const result = { points, samples, total, ascent, descent, at, range, gradeAt, climbs, descents, steepDrops, sampleStepM: step };
 	elevationAnalyses.set(rawPoints, result);
 	return result;

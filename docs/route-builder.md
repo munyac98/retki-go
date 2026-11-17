@@ -62,8 +62,8 @@ in use cannot be deleted. Sections are rider annotations, not terrain evidence.
 
 Climbs and descents can be listed or highlighted on the map. They require at
 least 1 km and 5% average grade for climbs (6% for descents). Maximum grade is an estimate over 100 m.
-A separate **Steep drops** warning flags downhill sections averaging at least 10%
-over 100 m or more, including sections shorter than 1 km. Selecting a warning
+A separate **Steep drops** warning flags downhill sections averaging above 12%
+for more than 500 m, including sections shorter than 1 km. Selecting a warning
 zooms the elevation profile and highlights that part of the map. These warnings
 use elevation only and remain active while surface detection is disabled.
 Select an item to frame it; closing inspection returns to the route. Grade mode
