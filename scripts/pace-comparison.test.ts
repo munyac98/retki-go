@@ -33,6 +33,7 @@ try{
  globalThis.window={matchMedia:()=>media} as any;globalThis.document=page as any;
  const h=new HookHarness(()=>PaceComparison({points,getMap:()=>null}));h.flush();
  nodes(h.value).find(node=>node.type==='details').props.onToggle({currentTarget:{open:true}});h.flush();
+ const size=nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 1 marker size');assert.equal(size.props.value,24);size.props.onChange({target:{value:'40'}});h.flush();assert.equal(nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 1 marker size').props.value,40);
  assert.match(text(h.value),/Heavy hitter/);assert.match(text(h.value),/Estimated moving times/);
  const speed=()=>nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 1 speed');
  speed().props.onChange({target:{value:''}});h.flush();assert.equal(speed().props.value,'');assert.match(text(h.value),/speed from 5 to 80/);
@@ -49,7 +50,7 @@ try{
  media.matches=true;media.dispatchEvent(new Event('change'));h.flush();assert.match(text(h.value),/Reduced motion/);h.dispose();assert.equal(frames.size,0);
  class Element {
   className='';textContent='';title='';innerHTML='';children:Element[]=[];
-  style={setProperty(){},transform:''};classList={toggle(){}};
+  properties:Record<string,string>={};style={setProperty:(key:string,value:string)=>{this.properties[key]=value;},transform:''};classList={toggle(){}};
   append(...children:Element[]){this.children.push(...children);}
  }
  globalThis.document={createElement:()=>new Element()} as any;
@@ -59,6 +60,8 @@ try{
  },true);
  assert.equal(elements[0].children[0].textContent,'<img onerror=alert(1)> · 20 km/h');
  assert.equal(elements[0].children[0].innerHTML,'','Rider names never become HTML');
+ pins.resize({[riders[0].id]:40});assert.equal(elements[0].properties['--rider-size'],'40px');assert.equal(elements[1].properties['--rider-size'],'24px','Other riders retain their size');
+ pins.resize({[riders[0].id]:16,[riders[1].id]:48});assert.equal(elements[0].properties['--rider-size'],'16px');assert.equal(elements[1].properties['--rider-size'],'48px');
  pins.show(riders.map(rider=>({id:rider.id,point:{lng:1,lat:2},distanceM:0,finished:false})));
  assert.equal(markers.length,2);assert.deepEqual(markers[0].position,[1,2]);
  pins.destroy();assert.ok(markers.every(marker=>marker.removed),'Closing/unmounting removes every marker');

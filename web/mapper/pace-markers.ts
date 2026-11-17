@@ -30,8 +30,12 @@ export function createPaceMarkers(map: Map, riders: readonly PaceRider[], create
                     visible = true;
                 }
                 element.classList.toggle('is-finished', position.finished);
+            }, resize(size: number) {
+                element.style.setProperty('--rider-size', `${size}px`);
             }, destroy() { marker.remove(); } };
     });
-    return { show(positions: readonly PacePosition[]) { for (const position of positions)
+    return { resize(sizes: Readonly<Record<string, number>>) {
+            for (const marker of markers) marker.resize(sizes[marker.id] ?? 24);
+        }, show(positions: readonly PacePosition[]) { for (const position of positions)
             markers.find(marker => marker.id === position.id)?.show(position); }, destroy() { markers.forEach(marker => marker.destroy()); } };
 }

@@ -35,7 +35,8 @@ visible as generic stops. Only stops in the selected variant are shown.
 
 **Style → Meme mode → Pace comparison** runs a local what-if race with two to
 six named riders. Set each rider's average moving speed in km/h and choose an
-animal marker. Every rider starts together and follows the same ride clock;
+animal marker. Each rider has an independent **Marker size** slider (16–48 px,
+default 24 px), which updates live without restarting the race. Every rider starts together and follows the same ride clock;
 faster riders pull ahead and wait at the finish. Playback finishes when the
 last rider arrives. Replay speed changes how quickly you watch, not the estimates.
 
@@ -47,7 +48,8 @@ or how long someone can sustain an effort. These are not Strava segment records.
 Public pages have the same **Pace comparison** below the elevation profile.
 Visitors can change names, speeds and animals locally. Nothing is sent to the
 server, stored with the shared route, or retained after reloading. Changing the
-route or a rider resets playback; closing the comparison removes its markers.
+route, rider names/speeds/animals, or selected section resets playback; size
+adjustments preserve progress. Closing the comparison removes its markers.
 Dragging the map or leaving the browser tab pauses it. Reduced motion keeps the
 time comparison available without animation. Music's feature flag is independent.
 

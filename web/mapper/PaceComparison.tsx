@@ -25,6 +25,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
 }) {
     const [open, setOpen] = useState(false), [playing, setPlaying] = useState(false), [rate, setRate] = useState(2), [selection, setSelection] = useState('all');
     const [riders, setRiders] = useState<readonly EditableRider[]>(() => defaultPaceRiders.map(rider => ({ ...rider, speed: String(rider.speedKph) })));
+    const [sizes, setSizes] = useState<Readonly<Record<string, number>>>({});
     const [elapsed, setElapsed] = useState(0), [error, setError] = useState(''), [reduced, setReduced] = useState(false);
     const track = useMemo(() => createPaceTrack(points), [points]);
     const options = useMemo(() => {
@@ -57,6 +58,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
     }
     useEffect(() => { clear(); setElapsed(0); setError(''); return clear; }, [track, configured, from, to, open]);
     useEffect(() => { active.current?.player.setRate(rate); }, [rate]);
+    useEffect(() => { active.current?.pins.resize(sizes); }, [sizes]);
     useEffect(() => { onControls?.({ pause: () => active.current?.player.pause() }); return () => onControls?.(null); }, [onControls]);
     useEffect(() => {
         const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -85,6 +87,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
         setError('');
         map.fitBounds(track.bounds(from, to), { padding: fitPadding?.() ?? { top: 128, bottom: 48, left: 32, right: 32 }, maxZoom: 15, duration: 400 });
         const pins = createPaceMarkers(map, configured, (element, offset) => new Marker({ element, offset, anchor: 'bottom' }), false);
+        pins.resize(sizes);
         let painted = -Infinity;
         const player = createPacePlayback(track, configured, from, to, (positions, time) => {
             pins.show(positions);
@@ -109,6 +112,9 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
    <div className="pace-comparison__riders">{riders.map((rider, index) => <div className="pace-comparison__rider" key={rider.id}>
     <div className="pace-comparison__name"><label>Name{index === 0 ? ' (reference)' : ''}<input aria-label={`Rider ${index + 1} name`} maxLength={40} value={rider.name} onChange={event => update(rider.id, { name: event.target.value })}/></label><button type="button" disabled={riders.length <= 2} aria-label={`Remove rider ${index + 1}`} onClick={() => setRiders(previous => previous.length <= 2 ? previous : previous.filter(value => value.id !== rider.id))}>×</button></div>
     <div className="pace-comparison__fields"><label>Speed · km/h<input aria-label={`Rider ${index + 1} speed`} type="number" min="5" max="80" step=".1" value={rider.speed} onChange={event => update(rider.id, { speed: event.target.value })}/></label><label>Marker<select aria-label={`Rider ${index + 1} marker`} value={rider.avatar} onChange={event => update(rider.id, { avatar: event.target.value as PaceRider['avatar'] })}>{cursorChoices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</select></label></div>
+    <label className="pace-comparison__size">Marker size <output>{sizes[rider.id] ?? 24} px</output>
+     <input aria-label={`Rider ${index + 1} marker size`} type="range" min="16" max="48" step="2" value={sizes[rider.id] ?? 24} onChange={event => setSizes(previous => ({...previous, [rider.id]: Number(event.target.value)}))}/>
+    </label>
    </div>)}</div>
    {riders.length < 6 && <button type="button" onClick={() => setRiders(previous => previous.length >= 6 ? previous : [...previous, { id: crypto.randomUUID(), name: `Rider ${previous.length + 1}`, speed: '28', avatar: 'turtle' }])}>Add rider</button>}
    {!valid && <p className="pace-comparison__hint" role="status">Give each rider a name and a speed from 5 to 80 km/h.</p>}
