@@ -79,7 +79,7 @@ function Replay({token}:{token:string}){
  const finished=elapsed>=duration;
  return <div className="durand-shell">
   <header className="durand-header"><a href="/" className="durand-brand">Retki<span>/ Durand</span></a><span className="durand-experiment-tag">Replay experiment</span></header>
-  <div className="durand-title"><div><h1>A little friendly competition.</h1><p>A shared clock. Real changes of pace. A race you can rewind.</p></div><span className="durand-disclaimer">Simulated riders & timings<br/>Illustrative Hamilton course</span></div>
+  <div className="durand-title"><div><h1>Durand replay</h1><p>Hamilton · {riders.length} riders · shared start</p></div><span className="durand-disclaimer">Simulated riders & timings<br/>Illustrative Hamilton course</span></div>
   <main className="durand-layout">
    <section className="durand-stage" aria-label="Race replay map">
     <div className="durand-map" ref={canvas}/>

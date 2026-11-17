@@ -55,6 +55,9 @@ import { useRouteSurfaces } from "./useRouteSurfaces";
 import {surfaceLegendEntries} from "../../surface-overlays";
 import {featureFlags, editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
+const TAB_LABELS = {build: "Route", stops: "Cafés", style: "Line", play: "Play"};
+type SidebarTab = keyof typeof TAB_LABELS;
+
 const markerAssets = new RendererImageRegistry();
 const defaultContextActions = new RouteContextActionRegistry();
 
@@ -103,7 +106,8 @@ export function RouteBuilder({
     debounceMs: 100,
   }); if (editor.document.segments.length) planner.acceptCurrentGeometry(); return planner; }, [routingProvider]);
   useEditorHistoryShortcuts(editor);
-  const [sidebarTab, setSidebarTab] = useState<"build" | "stops" | "style">("build");
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>("build");
+  const sidebarTabs: readonly SidebarTab[] = memeMode ? ["build", "stops", "style", "play"] : ["build", "stops", "style"];
   const [name, setName] = useState(route.name);
   const [drawerCollapsed,setDrawerCollapsed]=useState(true);
   const routeMap = useRef<RouteMapHandle>(null);
@@ -433,15 +437,29 @@ export function RouteBuilder({
         <aside className="editor-panel" aria-label="Route controls" data-collapsed={drawerCollapsed}>
           <button type="button" className="retki-mobile-drawer-toggle" aria-expanded={!drawerCollapsed} onClick={()=>setDrawerCollapsed(!drawerCollapsed)}>{drawerCollapsed?"Edit route":"Hide route controls"}<span aria-hidden="true">{drawerCollapsed?"＋":"−"}</span></button>
           {panelHeader}
+          <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
+            <label>
+              <span className="visually-hidden">Route name</span>
+              <input aria-label="Route name" value={name} maxLength={100} required
+                onChange={(event) => setName(event.target.value)}
+                onBlur={commitRouteName}
+                onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setName(route.name); } }}
+              />
+            </label>
+          </form>
+          <div className="studio-overview" aria-label="Route overview">
+            <div><strong>{distanceKilometers.toFixed(1)}<small> km</small></strong><span>Distance</span></div>
+            <div><strong>{elevation ? Math.round(circuit.gain ?? elevation.gainMeters) : '—'}<small> m</small></strong><span>Climbing</span></div>
+          </div>
           {routingPreferences}
           <div className="studio-tabs" role="tablist" aria-label="Route tools">
-            {(['build', 'stops', 'style'] as const).map((tab, index, tabs) => <button key={tab} id={`studio-tab-${tab}`} role="tab" type="button"
+            {sidebarTabs.map((tab, index, tabs) => <button key={tab} id={`studio-tab-${tab}`} role="tab" type="button"
               aria-selected={sidebarTab === tab} aria-controls={`studio-panel-${tab}`} tabIndex={sidebarTab === tab ? 0 : -1}
               onClick={() => setSidebarTab(tab)} onKeyDown={event => {
                 const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
                 if (next < 0) return; event.preventDefault(); setSidebarTab(tabs[next]);
                 event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
-              }}>{tab === 'build' ? 'Build' : tab === 'stops' ? 'Stops' : 'Style'}</button>)}
+              }}>{TAB_LABELS[tab]}</button>)}
           </div>
           {(route.variants?.length ?? 0) > 1 && <label className="route-variant-picker">
             <span>Editing variant</span>
@@ -455,27 +473,6 @@ export function RouteBuilder({
           {draftStatus === "error" && <p className="notice is-error" role="alert">Local recovery is unavailable. Save your route or download GPX before closing this tab.</p>}
           {assistantPanel}
           <div className="studio-page" id="studio-panel-build" role="tabpanel" aria-labelledby="studio-tab-build" hidden={sidebarTab !== "build"}>
-          <div className="studio-overview" aria-label="Route overview">
-            <div><strong>{distanceKilometers.toFixed(1)}<small> km</small></strong><span>Distance</span></div>
-            <div><strong>{elevation ? Math.round(circuit.gain ?? elevation.gainMeters) : '—'}<small> m</small></strong><span>Climbing</span></div>
-            <div><strong>{route.waypoints.length}</strong><span>Waypoints</span></div>
-          </div>
-          <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
-            <label>
-              Route name
-              <input value={name} maxLength={100} required
-                onChange={(event) => setName(event.target.value)}
-                onBlur={commitRouteName}
-                onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setName(route.name); } }}
-              />
-            </label>
-          </form>
-          <RouteVariantsEditor
-            editor={editor}
-            route={route}
-            compare={compareVariants}
-            onCompareChange={setCompareVariants}
-          />
           {<LocationSearch
             provider={geocoder}
             onResult={(result) => {
@@ -486,7 +483,7 @@ export function RouteBuilder({
           />}
           {rendererError && <p className="notice is-error" role="alert">Map rendering failed: {rendererError}</p>}
           <details className="control-group">
-            <summary>Drawing options</summary>
+            <summary>Drawing options <small>{route.waypoints.length} points</small></summary>
             <div className="control-body">
               <fieldset className="route-drawing-mode">
                 <legend>Drawing mode</legend>
@@ -518,6 +515,12 @@ export function RouteBuilder({
             <div className="control-body"><CircuitLaps route={route} editor={editor} onSelect={onSelectCircuit}/></div>
           </details>}
 
+          <RouteVariantsEditor
+            editor={editor}
+            route={route}
+            compare={compareVariants}
+            onCompareChange={setCompareVariants}
+          />
           <GpxTools editor={editor} route={route}/>
           {plannerState.status === "routing" && <p className="notice" role="status">Calculating route…</p>}
           {plannerState.status === "error" && plannerState.error !== dismissedRoutingError && !failedConnection && (
@@ -562,8 +565,8 @@ export function RouteBuilder({
           </div>
           <div className="studio-page" id="studio-panel-style" role="tabpanel" aria-labelledby="studio-tab-style" hidden={sidebarTab !== "style"}>
             <RouteStyleEditor editor={editor} route={route} />
-            {memeMode}
           </div>
+          {memeMode&&<div className="studio-page" id="studio-panel-play" role="tabpanel" aria-labelledby="studio-tab-play" hidden={sidebarTab !== "play"}>{memeMode}</div>}
 
           </div>
           {panelActions && <footer className="editor-panel__actions" aria-label="Save route">{panelActions}</footer>}

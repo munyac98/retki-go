@@ -16,7 +16,7 @@ averaging 5% uphill. Sustained descents still require 1 km averaging 6% downhill
 
 ## Stops on shared routes
 
-**Stops → Find stops** searches for cafés/bakeries and food within approximately
+**Cafés → Find cafés & food** searches for cafés/bakeries and food within approximately
 3 km of the route. Off-route distances are straight-line distances; the actual
 cycling detour can be longer. Select **Add** to include a place in the route, then
 save. Search results that were not added never appear on the public page.
@@ -42,9 +42,17 @@ are a saved snapshot, not live opening status. Older named waypoints remain
 visible as generic stops. Automatically named drawing waypoints (such as
 “Waypoint 1”) are excluded. Only stops in the selected variant are shown.
 
+## Route appearance
+
+**Line** shows a live stroke preview. Choose solid colour, multiple colours or
+elevation, then fine, regular or bold weight. Colour presets show their actual
+strokes; expand **Edit colours** for the individual colours. Changes apply to
+the map immediately and support undo. The route name stays visible while switching between Route, Cafés, Line and
+Play.
+
 ## Pace comparison
 
-**Style → Meme mode → Pace comparison** runs a local what-if race with two to
+**Play → Pace comparison** runs a local what-if race with two to
 six named riders. Set each rider's average moving speed in km/h and choose an
 animal marker. Click a rider’s avatar to choose an animal or **Upload image**
 (PNG, JPG, WebP or GIF, up to 2 MB and 2048 × 2048 pixels). Face images default
@@ -83,7 +91,7 @@ server restart. The flag defaults off on builder and public pages. Disabling it
 hides the controls and stops saved presentations from playing; saved settings
 are retained so enabling it again restores them.
 
-Creators configure the route's presentation under **Style → Meme mode**. Choose
+Creators configure the route's presentation under **Play**. Choose
 an animal or custom image, playback speed, and optional YouTube clip, tempo,
 beat alignment and camera intensity. Enable **Show this presentation on the public
 page**, then **Save route**. Settings are stored with the route, including custom

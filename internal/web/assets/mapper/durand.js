@@ -333,7 +333,11 @@ function _({ token: t }) {
 			}),
 			/* @__PURE__ */ (0, g.jsxs)("div", {
 				className: "durand-title",
-				children: [/* @__PURE__ */ (0, g.jsxs)("div", { children: [/* @__PURE__ */ (0, g.jsx)("h1", { children: "A little friendly competition." }), /* @__PURE__ */ (0, g.jsx)("p", { children: "A shared clock. Real changes of pace. A race you can rewind." })] }), /* @__PURE__ */ (0, g.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, g.jsxs)("div", { children: [/* @__PURE__ */ (0, g.jsx)("h1", { children: "Durand replay" }), /* @__PURE__ */ (0, g.jsxs)("p", { children: [
+					"Hamilton · ",
+					f.length,
+					" riders · shared start"
+				] })] }), /* @__PURE__ */ (0, g.jsxs)("span", {
 					className: "durand-disclaimer",
 					children: [
 						"Simulated riders & timings",

@@ -58,11 +58,11 @@ const click = (h: HookHarness<any>, label: string) => {
  const pending: any[] = [];
  globalThis.fetch = ((_url: string, options: any) => {const request = deferred(); pending.push({...request, signal:options.signal}); return request.promise;}) as any;
  const h = new HookHarness(() => StopsFinder({route, editor, planner, api:'/routes', getMap: () => null}));
- click(h, 'Explore');
+ click(h, 'Find cafés & food');
  const initial = route;
  route = {...route, segments: [{...route.segments[0], geometry: {type:'LineString', coordinates:[coordinate(25,60), coordinate(25.1,60.1)]}}]}; h.render();
  assert.equal(pending[0].signal.aborted, true);
- route = initial; h.render(); click(h, 'Explore');
+ route = initial; h.render(); click(h, 'Find cafés & food');
  pending[1].resolve(response({amenities:[amenity('Latest café')]})); await tick(); h.flush();
  pending[0].resolve(response({amenities:[amenity('Stale café')]})); await tick(); h.flush();
  assert.match(text(h.value), /Latest café/); assert.doesNotMatch(text(h.value), /Stale café/);
@@ -75,7 +75,7 @@ const click = (h: HookHarness<any>, label: string) => {
  globalThis.fetch = (async (url: string) => response(url.endsWith('cafe') ? {amenities:[amenity('Available café')]} : {placesUnavailable:true})) as any;
  const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap:() => null}));
  h.flush(); nodes(h.value).filter(node => node.type === 'input')[1].props.onChange({target:{checked:true}}); h.flush();
- click(h,'Explore'); await tick(); h.flush();
+ click(h,'Find cafés & food'); await tick(); h.flush();
  assert.match(text(h.value), /Available café/); assert.match(text(h.value), /Food places couldn’t/);
  const original = editor.document;
  click(h,'Add'); await tick(); h.flush();
@@ -90,7 +90,7 @@ const click = (h: HookHarness<any>, label: string) => {
  const planner = {state:{status:'idle'}, subscribe:() => () => {}, insertWaypoint:async (_command: unknown, nextSignal: AbortSignal) => {calls++;signal=nextSignal;await check.promise;}} as any;
  globalThis.fetch = (async () => response({amenities:[amenity('Pending café')]})) as any;
  const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap:() => null}));
- click(h,'Explore'); await tick();h.flush();click(h,'Add');click(h,'Add');
+ click(h,'Find cafés & food'); await tick();h.flush();click(h,'Add');click(h,'Add');
  assert.equal(calls,1);assert.equal(editor.document,original);
  h.dispose();assert.equal(signal?.aborted,true);check.resolve(undefined);await tick();
  assert.equal(editor.document,original);assert.equal(editor.canUndo,false);
@@ -102,7 +102,7 @@ const click = (h: HookHarness<any>, label: string) => {
  const planner = {state:{status:'idle'},subscribe:() => () => {},insertWaypoint:async () => {throw new Error('No cycling connection');}} as any;
  globalThis.fetch=(async () => response(failSearch?{placesUnavailable:true}:{amenities:[amenity('Keep this café')]})) as any;
  const h=new HookHarness(() => StopsFinder({route,editor,planner,api:'/routes',getMap:()=>null}));
- click(h,'Explore');await tick();h.flush();
+ click(h,'Find cafés & food');await tick();h.flush();
  click(h,'Add');await tick();h.flush();
  assert.match(text(h.value),/Keep this café/);assert.match(text(h.value),/Your route hasn’t been changed/);
  route={...route,segments:[{...route.segments[0],geometry:{type:'LineString',coordinates:[coordinate(24,60),coordinate(24.2,60.2)]}}]};h.render();
@@ -146,7 +146,7 @@ const click = (h: HookHarness<any>, label: string) => {
   const map = {getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() => null}),getBearing:()=>0,on() {},off() {},addControl(control:any) {compassCards.push(control.onAdd());},removeControl(control:any) {control.onRemove();}}, getMap = () => map;
   globalThis.fetch = (async () => {requests++; return response({amenities:[amenity('Coffee')]});}) as any;
   const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap, markersVisible:visible}));
-  click(h, 'Explore'); await tick(); h.flush();
+  click(h, 'Find cafés & food'); await tick(); h.flush();
   assert.equal(pins.length, 1);
   pins[0].options.element.listeners.click({stopPropagation() {}}); h.flush();
   assert.equal(popups.length, 1);

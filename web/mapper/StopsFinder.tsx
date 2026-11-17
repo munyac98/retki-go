@@ -142,8 +142,8 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
 
   return (
     <section className="control-group stops-finder-panel">
-      <header className="stops-finder-heading"><h2>Find stops</h2></header>
-      <p className="control-hint">Cafés and food within 3 km of the route. Distances off route are measured in a straight line.</p>
+      <header className="stops-finder-heading"><h2>Cafés &amp; food</h2></header>
+      <p className="control-hint">Search within 3 km of your route. Off-route distances are straight-line distances.</p>
       <div className="control-body stops-finder">
 
         {stale && <p className="control-hint">The route changed. These distances are from your last search; search again to update them.</p>}
@@ -154,7 +154,7 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
             {kind === 'cafe' ? 'Cafés & bakeries' : 'Restaurants & food'}</label>)}
         </fieldset>
         <button type="button" disabled={!selected.length || loading || adding || !route.segments.length} aria-busy={loading} onClick={find}>
-          {loading ? 'Searching…' : search ? 'Search again' : 'Explore along this route'}
+          {loading ? 'Searching…' : search ? 'Search again' : 'Find cafés & food'}
         </button>
         {error && <p className="stops-finder__note" role="alert">{error}</p>}
         {adding && <p className="stops-finder__pending" role="status">Checking the cycling connection…</p>}

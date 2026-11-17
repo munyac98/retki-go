@@ -89,8 +89,8 @@ export function LocationSearch({
   }
 
   return (
-    <section className="control-card location-search" aria-labelledby="location-heading">
-      <h3 id="location-heading">{provider ? "Find a place" : "Add a place"}</h3>
+    <section className="control-card location-search" aria-label={provider ? "Find a place" : "Map location"}>
+      {provider && <h3>Find a place</h3>}
       {provider && <form className="inline-form" onSubmit={(event) => void search(event)}>
         <input
           aria-label="Address or place"

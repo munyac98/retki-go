@@ -84,10 +84,9 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
   if(!hydrated)return;
   onPresentationChange?.({version:1,enabled,repeat,cursor:selected,speed,bpm,intensity,beatOffset:offset,music:clip,custom:savedCustomCursor(custom)});
  },[hydrated,enabled,repeat,selected,speed,bpm,intensity,offset,clip,custom,onPresentationChange]);
- return <details className="control-group route-cursor-picker" onToggle={event=>{if(!event.currentTarget.open)pauseAll();}}>
+ return <details open className="control-group route-cursor-picker" onToggle={event=>{if(!event.currentTarget.open)pauseAll();}}>
   <summary>Meme mode <small>Experiment</small></summary>
   <div className="control-body">
-   <p className="control-hint">Choose how this route looks when shared. Save the route to update its public presentation.</p>
    <label className="route-custom-cursor__checkbox"><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>Show this presentation on the public page</label>
    <PlaybackButtons playing={playing} disabled={!available} repeat={repeat} onRepeatChange={setRepeat} onPlayPause={()=>{if(playing)playback.current?.pause();else if(music.current)music.current.play();else playback.current?.play();}} onRestart={()=>{playback.current?.restart();music.current?.restart();}}/>
    <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. ${repeat==='loop'?'Loops until paused.':'Stops at the finish.'}`:'Draw or import a route to play it.'}</p>

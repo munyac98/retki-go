@@ -12,10 +12,3 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
   { id: 'neon', label: 'Neon', colors: ['#ff00a8', '#00e5ff', '#b2ff00'], mode: 'bands' },
   { id: 'racing', label: 'Racing', colors: ['#ffffff', '#d62828', '#ffffff'], mode: 'ribbon' },
 ];
-
-/** CSS for a preset chip, drawn the way the preset draws the route. */
-export function presetSwatch(preset: ColorPreset): string {
-  const { colors } = preset;
-  if (preset.mode === 'blend') return `linear-gradient(90deg, ${colors.join(', ')})`;
-  return `linear-gradient(180deg, ${colors.map((color, index) => `${color} ${index / colors.length * 100}% ${(index + 1) / colors.length * 100}%`).join(', ')})`;
-}

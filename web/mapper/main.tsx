@@ -257,7 +257,7 @@ function App(){
   }finally{setSaving(false);}
  }
  const saveIcon=saveFeedback&&<span className={`retki-save-icon retki-save-icon--${saveFeedback.kind}`} aria-hidden="true">{saveFeedback.kind==='saving'?<span className="retki-save-spinner"/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{saveFeedback.kind==='success'?<path d="m5 12 4 4L19 6"/>:<><path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></>}</svg>}</span>;
- const panelHeader=<header className="retki-editor-heading"><h1>Route builder</h1><nav aria-label="Route navigation"><button type="button" disabled={saving} onClick={()=>{try{startNewRoute();}catch(error){setMessage((error as Error).message);}}}>New route</button><a href={routesURL}>Your routes</a></nav></header>;
+ const panelHeader=<header className="retki-editor-heading"><h1>Retki</h1><nav aria-label="Route navigation"><button type="button" disabled={saving} onClick={()=>{try{startNewRoute();}catch(error){setMessage((error as Error).message);}}}>New route</button><a href={routesURL}>Your routes</a></nav></header>;
  const routingPreferences=<RoutingPreferences value={type} onChange={value=>{changeType(value);setRideType(value);setMessage('Routing preference changed. New and recalculated legs will use it.');}}/>;
  const publishControls=(session.routeID
   ?<ShareRoute publication={publication} publish={publishRoute} onChange={setPublication}/>
