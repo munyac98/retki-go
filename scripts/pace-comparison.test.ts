@@ -89,5 +89,17 @@ try{
  assert.ok(elements[1].children[1].innerHTML.includes('dog'),'One rider’s upload cannot replace another animal');
  const position=markers[0].position;pins.images({});assert.equal(markers[0].position,position,'Changing artwork preserves the map position');assert.ok(elements[0].children[1].innerHTML.includes('cat'));
  pins.destroy();assert.ok(markers.every(marker=>marker.removed),'Closing/unmounting removes every marker');
+ // Map gestures and page scrolling must not pause a spectator race.
+ media.matches=false;page.hidden=false;
+ const events=new Map<string,Set<()=>void>>();
+ const raceMap={project:([lng,lat]:number[])=>({x:lng,y:lat}),fitBounds(){},on(name:string,callback:()=>void){if(!events.has(name))events.set(name,new Set());events.get(name)!.add(callback);},off(name:string,callback:()=>void){events.get(name)?.delete(callback);}};
+ globalThis.document=Object.assign(page,{createElement:()=>new Element()}) as any;
+ globalThis.window={matchMedia:()=>media,mapboxgl:{Marker:class{setLngLat(){return this;}addTo(){return this;}remove(){return this;}}}} as any;
+ const race=new HookHarness(()=>PaceComparison({points,getMap:()=>raceMap as any}));race.flush();
+ nodes(race.value).find(node=>node.type==='details').props.onToggle({currentTarget:{open:true}});race.flush();
+ nodes(race.value).find(node=>node.type===PlaybackButtons).props.onPlayPause();race.flush();tick(0);tick(1000);
+ events.get('dragstart')?.forEach(callback=>callback());events.get('zoomstart')?.forEach(callback=>callback());page.dispatchEvent(new Event('scroll'));race.flush();
+ assert.equal(nodes(race.value).find(node=>node.type===PlaybackButtons).props.playing,true,'Panning, zooming and scrolling keep the race running');assert.equal(frames.size,1);
+ page.hidden=true;page.dispatchEvent(new Event('visibilitychange'));race.flush();assert.equal(frames.size,0,'Leaving the tab still pauses playback');race.dispose();
  console.log('PASS: pace riders share time, separate by speed, finish independently, resume safely, compare splits, cross the antimeridian, and validate local edits.');
 }finally{globalThis.requestAnimationFrame=originalRequest;globalThis.cancelAnimationFrame=originalCancel;globalThis.window=originalWindow;globalThis.document=originalDocument;}

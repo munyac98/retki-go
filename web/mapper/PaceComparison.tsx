@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {PaceSectionPicker} from './PaceSectionPicker';
 import {PlaybackButtons} from './PlaybackButtons';
 import type {PlaybackRepeat} from './cursor-playback';
@@ -13,7 +14,8 @@ type EditableRider = Omit<PaceRider, 'speedKph'> & {
 };
 const noSplits: readonly PaceSplit[] = [];
 /** Local what-if comparison. Visitor edits never write to the shared route. */
-export function PaceComparison({ points, getMap, splits = noSplits, onStart, onControls, fitPadding, onPlaying, enabled=true }: {
+export function PaceComparison({ points, getMap, splits = noSplits, onStart, onControls, fitPadding, onPlaying, enabled=true, controlsHost }: {
+    controlsHost?:HTMLElement;
     enabled?:boolean;
     onPlaying?:(playing:boolean)=>void;
     fitPadding?: () => {
@@ -53,8 +55,6 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
     const active = useRef<{
         player: ReturnType<typeof createPacePlayback>;
         pins: ReturnType<typeof createPaceMarkers>;
-        map: Map;
-        pause: () => void;
     } | null>(null);
     const rateRef = useRef(rate);
     rateRef.current = rate;
@@ -62,7 +62,6 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
         const current = active.current;
         active.current = null;
         if (!current) return;
-        current.map.off('dragstart', current.pause);
         current.player.destroy();
         current.pins.destroy();
     }
@@ -97,7 +96,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
             return;
         }
         setError('');
-        map.fitBounds(track.bounds(from, to), { padding: fitPadding?.() ?? { top: 128, bottom: 48, left: 32, right: 32 }, maxZoom: 15, duration: 400 });
+        map.fitBounds(track.bounds(from, to), { padding: fitPadding?.() ?? { top: controlsHost?48:128, bottom: controlsHost?Math.min(220,map.getContainer().clientHeight*.45):48, left: 32, right: 32 }, maxZoom: 15, duration: 400 });
         const pins = createPaceMarkers(map, configured, (element, offset) => new Marker({ element, offset, anchor: 'bottom' }), false);
         pins.resize(sizes);pins.images(images);
         let painted = -Infinity;
@@ -110,9 +109,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
             }
         }, value=>{setPlaying(value);onPlaying?.(value);});
         player.setRate(rateRef.current);player.setRepeat(repeat);
-        const pause = () => player.pause();
-        map.on('dragstart', pause);
-        active.current = { player, pins, map, pause };
+        active.current = { player, pins };
         player.play();
     }
     function update(id: string, values: Partial<EditableRider>) { setRiders(previous => previous.map(rider => rider.id === id ? { ...rider, ...values } : rider)); }
@@ -123,8 +120,15 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
     function removeRider(id:string){
         setRiders(previous=>previous.length<=2?previous:previous.filter(rider=>rider.id!==id));
     }
+    const panel=useRef<HTMLDetailsElement|null>(null);
+    const playbackControls=<div className="pace-comparison__playback">
+      <PlaybackButtons subject="comparison" playing={playing} disabled={!valid||distance<=0||reduced} restartDisabled={!active.current} repeat={repeat} onRepeatChange={setRepeat}
+        onPlayPause={()=>{if(playing)active.current?.player.pause();else play();}} onRestart={()=>{active.current?.player.restart();setElapsed(0);}}/>
+      <label className="pace-comparison__rate">{controlsHost?'Speed':'Replay speed'} <output>{rate}×</output><input aria-label="Comparison replay speed" type="range" min=".5" max="16" step=".5" value={rate} onChange={event=>setRate(Number(event.target.value))}/></label>
+      <span className="pace-comparison__clock">Ride clock <strong>{paceTime(elapsed)}</strong></span>
+    </div>;
     if(!enabled)return null;
-    return <details className="pace-comparison" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+    return <details ref={panel} className="pace-comparison" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
       <summary>Pace comparison <small>Experiment</small></summary>
       {open&&<div className="pace-comparison__body">
         <p className="pace-comparison__intro">Set moving speeds in km/h. Click an avatar for custom images.</p>
@@ -172,12 +176,14 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
           </table>
         </div>
         {!valid&&<p className="pace-comparison__hint" role="status">Give each rider a name and a speed from 5 to 80 km/h.</p>}
-        <div className="pace-comparison__playback">
-          <PlaybackButtons subject="comparison" playing={playing} disabled={!valid||distance<=0||reduced} restartDisabled={!active.current} repeat={repeat} onRepeatChange={setRepeat}
-            onPlayPause={()=>{if(playing)active.current?.player.pause();else play();}} onRestart={()=>{active.current?.player.restart();setElapsed(0);}}/>
-          <label className="pace-comparison__rate">Replay speed <output>{rate}×</output><input aria-label="Comparison replay speed" type="range" min=".5" max="16" step=".5" value={rate} onChange={event=>setRate(Number(event.target.value))}/></label>
-          <span className="pace-comparison__clock">Ride clock <strong>{paceTime(elapsed)}</strong></span>
-        </div>
+        {controlsHost?<>
+          <button type="button" disabled={!valid||distance<=0||reduced} onClick={play}>Watch comparison on map</button>
+          {createPortal(<section className="pace-map-controls pace-comparison" aria-label="Race controls">
+            <header><div><strong>Pace comparison</strong><span>{selected.name}</span></div><button type="button" onClick={()=>panel.current?.scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'})}>Edit riders</button></header>
+            {playbackControls}
+            {error&&<p role="alert">{error}</p>}
+          </section>,controlsHost)}
+        </>:playbackControls}
         <p className="pace-comparison__hint">{reduced?'Reduced motion is on; animation is disabled.':`${repeat==='loop'?'Loops':'Plays once'} in about ${Math.round(60/rate)} seconds.`} Constant speeds; hills, wind, drafting and stops aren’t modelled.</p>
         <p className="pace-comparison__privacy">Names, settings and uploaded images stay on this page. Reloading clears them.</p>
         {error&&<p role="alert">{error}</p>}

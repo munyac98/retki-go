@@ -62,10 +62,18 @@ if (container && payload) {
         const playbackRoot=createRoot(playbackHost);
         const comparisonHost=document.getElementById('public-route-pace-comparison');
         const comparisonRoot=comparisonHost?createRoot(comparisonHost):null;
+        const comparisonControlsHost=document.createElement('div');
+        container.parentElement!.append(comparisonControlsHost);
+        let presentationPoints=flattened(doc);
+        const presentationSettings=readPresentation(doc);
         const getPlaybackMap=()=>map;
         const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>cursor?.show(memesEnabled?point:null);
         const setMemesEnabled=(enabled:boolean)=>{memesEnabled=enabled;pausePresentations();cursor?.show(null);cursor?.refresh();renderComparison();};
-        const renderComparison=()=>comparisonRoot?.render(createElement(PaceComparison,{enabled:memesEnabled,points:flattened(doc),splits:featureFlags.sections?paceRouteSplits(doc):undefined,getMap:getPlaybackMap,onStart:startComparison,onPlaying:setComparisonPlaying,onControls:setComparisonControls}));
+        const renderComparison=()=>{
+            const points=flattened(doc);
+            if(points.length!==presentationPoints.length||points.some((point,index)=>point.lng!==presentationPoints[index].lng||point.lat!==presentationPoints[index].lat))presentationPoints=points;
+            comparisonRoot?.render(createElement(PaceComparison,{controlsHost:comparisonControlsHost,enabled:memesEnabled,points:presentationPoints,splits:featureFlags.sections?paceRouteSplits(doc):undefined,getMap:getPlaybackMap,onStart:startComparison,onPlaying:setComparisonPlaying,onControls:setComparisonControls}));
+        };
         const setPlaybackPlaying=(playing:boolean)=>{cursorPlaying=playing;playbackArrows?.setPlaying(cursorPlaying||comparisonPlaying);};
         const setComparisonPlaying=(playing:boolean)=>{comparisonPlaying=playing;playbackArrows?.setPlaying(cursorPlaying||comparisonPlaying);};
         const setPlaybackControls=(controls:PlaybackControls|null)=>{playbackControls=controls;};
@@ -163,11 +171,11 @@ if (container && payload) {
                 map.scrollZoom.enable();
                 renderSurfaces();
                 enrichElevation();
-                const routeCursor=createRouteCursor(map,element=>new Marker({element}),()=>presentationAppearance(memesEnabled?readPresentation(doc):{...readPresentation(doc),enabled:false}));cursor=routeCursor;
-                if(memesEnabled&&readPresentation(doc).enabled)routeCursor.show(flattened(doc)[0]??null);
+                const routeCursor=createRouteCursor(map,element=>new Marker({element}),()=>presentationAppearance(memesEnabled?presentationSettings:{...presentationSettings,enabled:false}));cursor=routeCursor;
+                if(memesEnabled&&presentationSettings.enabled)routeCursor.show(flattened(doc)[0]??null);
                 renderStops();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();comparisonControlsHost.remove();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -239,10 +247,9 @@ if (container && payload) {
             flyover?.update();
             cursor?.show(null);
             const points = flattened(doc);
-            pausePresentations();
             cursor?.refresh();
-            playbackRoot.render(createElement(PublicPresentation,{onEnabledChange:setMemesEnabled,musicEnabled:featureFlags.memeMusic,points,settings:readPresentation(doc),getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
             renderComparison();
+            playbackRoot.render(createElement(PublicPresentation,{onEnabledChange:setMemesEnabled,musicEnabled:featureFlags.memeMusic,points:presentationPoints,settings:presentationSettings,getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
             const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
             if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM??0)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;

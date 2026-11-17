@@ -162,3 +162,19 @@
 .route-presentation__toggle { font: inherit; font-size: 12px; color: #283e36; background: #fff; border: 0; cursor: pointer; }
 .route-presentation__toggle:hover { background: #eef4eb; color: #283e36; }
 .route-presentation__toggle:focus-visible { outline: 2px solid #285b4d; outline-offset: -3px; }
+
+.pace-map-controls { position: absolute; z-index: 4; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(460px,calc(100% - 32px)); padding: 12px; border: 1px solid #d9e1da; border-radius: 10px; background: #fff; box-shadow: 0 4px 20px #14271d1a; }
+.pace-map-controls header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.pace-map-controls header strong { display: block; font-size: 12px; font-weight: 600; }
+.pace-map-controls header span { display: block; color: #65716a; font-size: 11px; margin-top: 2px; }
+.pace-map-controls .pace-comparison__playback { gap: 12px; }
+.pace-map-controls .pace-comparison__rate { min-width: 100px; }
+.pace-map-controls .pace-comparison__clock { margin-left: 0; }
+.pace-map-controls > p { margin: 8px 0 0; font-size: 12px; color: #a43a30; }
+@media(max-width:560px) {
+ .pace-map-controls { bottom: 76px; }
+ .pace-map-controls .pace-comparison__rate { min-width: 0; }
+ .pace-map-controls .pace-comparison__clock { width: auto; }
+ .pace-map-controls .route-playback-controls { gap: 4px; }
+ .pace-map-controls .route-playback-controls button { width: 32px; height: 34px; min-height: 34px; }
+}

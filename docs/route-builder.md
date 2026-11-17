@@ -66,8 +66,10 @@ removing its rider, or leaving the page releases its temporary image URLs. Chang
 route, rider names/speeds/animals, or selected section resets playback; size
 adjustments preserve progress. Closing the comparison removes its markers.
 Direction arrows are hidden while a race is running and restored to the saved
-route preference when it pauses or finishes. Dragging the map or leaving the
-browser tab pauses it. Reduced motion keeps the
+route preference when it pauses or finishes. Panning, zooming and scrolling
+do not pause the comparison; leaving the browser tab still does. Public routes
+keep playback buttons, replay speed and the ride clock on the map. Use **Edit
+riders** to return to setup, or **Watch comparison on map** to start watching. Reduced motion keeps the
 time comparison available without animation. Music's feature flag is independent.
 
 ## Meme mode
