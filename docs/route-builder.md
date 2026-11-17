@@ -57,6 +57,8 @@ Replacement/removal releases temporary browser image URLs.
 YouTube clips have a start time in seconds and a 5–120 second length. **Load clip**
 previews the soundtrack in the builder; saving keeps the selection even when its
 preview is collapsed. BPM and **Tap beat** are manual, not audio beat detection.
+The camera kicks on each beat and releases quickly. Use **25 ms earlier/later**
+to adjust alignment without changing the tempo or seeking the clip.
 Public YouTube connections start only after the viewer chooses **Play with music**.
 Videos that disallow embedding need a different URL.
 

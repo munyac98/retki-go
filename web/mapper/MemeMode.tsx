@@ -8,7 +8,7 @@ import {cursorChoices,cursorArtwork,readCursorChoice,setCursorChoice,subscribeCu
 import {createCursorPlayback} from './cursor-playback';
 import {RouteMusic,type MusicControls} from './RouteMusic';
 import {createBeatCamera} from './beat-camera';
-import {tappedTempo} from './route-music';
+import {tappedTempo,shiftBeatOffset} from './route-music';
 import type {Map} from 'mapbox-gl';
 
 export type PlaybackControls={pause():void};
@@ -64,6 +64,10 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
   const detected=tappedTempo(taps.current);
   if(detected)setTempo(String(detected));
  }
+ function nudgeBeat(seconds:number){
+  const next=shiftBeatOffset(beatOffset.current,seconds,bpm);
+  beatOffset.current=next;setOffset(next);
+ }
  const selected=useSyncExternalStore(subscribeCursorChoice,readCursorChoice,()=> 'dot' as const);
  useEffect(()=>{replaceCustomCursor(restoreCustomCursor(initial.custom));setCursorChoice(initial.cursor);setHydrated(true);},[initial]);
  useEffect(()=>{
@@ -84,11 +88,15 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
    <RouteMusic initialClip={initial.music} onClipChange={setClip} onReady={ready} onPlaying={musicPlaying}/>
    {musicReady&&<div className="route-music__settings">
     <div className="route-music__row">
-     <label>Tempo (BPM)<input type="number" min="40" max="240" value={tempo} onChange={event=>setTempo(event.target.value)} onBlur={()=>setTempo(String(bpm))}/></label>
+     <label>Tempo (BPM)<input type="number" min="40" max="240" step=".1" value={tempo} onChange={event=>setTempo(event.target.value)} onBlur={()=>setTempo(String(bpm))}/></label>
      <button type="button" onClick={tapBeat}>Tap beat</button>
     </div>
     <label className="route-music__slider">Camera pulse <output>{intensity===0?'Off':`${Math.round(intensity/.6*100)}%`}</output><input aria-label="Camera pulse intensity" type="range" min="0" max=".6" step=".05" value={intensity} onChange={event=>setIntensity(Number(event.target.value))}/></label>
-    <p className="control-hint">Tap along with the music to align the beat. Camera motion is disabled when reduced motion is enabled. Dragging the map pauses the preview.</p>
+    <div className="route-music__row" role="group" aria-label="Adjust beat timing">
+     <button type="button" onClick={()=>nudgeBeat(-.025)}>25 ms earlier</button>
+     <button type="button" onClick={()=>nudgeBeat(.025)}>25 ms later</button>
+    </div>
+    <p className="control-hint">Set the tempo, then tap on the beat to align it. Use the timing buttons to fine-tune. This follows your tempo, not automatic audio detection. Reduced motion disables camera movement; dragging pauses the preview.</p>
    </div>}
    <fieldset><legend className="visually-hidden">Moving route marker</legend>
     <div className="route-cursor-picker__choices">{cursorChoices.map(choice=><label key={choice.id}>

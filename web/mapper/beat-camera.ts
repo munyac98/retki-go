@@ -15,9 +15,13 @@ export function createBeatCamera(map:Map,onInterrupt:()=>void){
  return {
   show(point:Point,time:number,bpm:number,intensity:number){
    if(media.matches||intensity===0){reset();return;}
-   const now=performance.now();if(now-lastPaint<33)return;lastPaint=now;
+   const now=performance.now();if(now-lastPaint<16)return;lastPaint=now;
    original??={center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()};
-   map.jumpTo({center:[point.lng,point.lat],zoom:Math.min(16,original.zoom+beatZoom(time,bpm,intensity))});
+   const maximum=map.getMaxZoom(),minimum=map.getMinZoom();
+   // Near the zoom limit, kick outwards so the beat cannot be flattened by clamping.
+   const direction=original.zoom+beatZoom(0,bpm,intensity)>maximum?-1:1;
+   const zoom=Math.max(minimum,Math.min(maximum,original.zoom+direction*beatZoom(time,bpm,intensity)));
+   map.jumpTo({center:[point.lng,point.lat],zoom});
   },
   reset,
   destroy(){reset();map.off('movestart',interrupt);media.removeEventListener('change',motion);},

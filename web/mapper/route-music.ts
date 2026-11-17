@@ -17,12 +17,20 @@ export function tappedTempo(times:readonly number[]):number|null {
  const intervals=times.slice(1).map((time,index)=>time-times[index]);
  const average=intervals.reduce((sum,value)=>sum+value,0)/intervals.length;
  if(average<250||average>1500)return null;
- return Math.round(60000/average);
+ return Math.round(600000/average)/10;
 }
 export function beatZoom(time:number,bpm:number,intensity:number):number {
- // One smooth pulse per beat, rather than a camera jump at every beat.
+ // A short kick on the beat, then a quick release instead of a slow swell.
  const phase=((time*bpm/60)%1+1)%1;
- return intensity*(1+Math.cos(phase*2*Math.PI))/2;
+ const release=Math.min(.18,60/bpm*.45);
+ const remaining=Math.max(0,1-phase*60/bpm/release);
+ return intensity*2*remaining*remaining;
+}
+
+/** Move beat phase without changing the tempo or the clip's playback position. */
+export function shiftBeatOffset(offset:number,seconds:number,bpm:number):number {
+ const beat=60/bpm;
+ return ((offset+seconds)%beat+beat)%beat;
 }
 
 export type YouTubePlayer={playVideo():void;pauseVideo():void;seekTo(time:number,allowSeekAhead:boolean):void;getCurrentTime():number;destroy():void};

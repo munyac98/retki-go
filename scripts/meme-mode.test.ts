@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {HookHarness,nodes} from './mapper-hooks-harness';
 import {MemeMode,type PlaybackControls} from '../web/mapper/MemeMode';
+import {RouteMusic} from '../web/mapper/RouteMusic';
 import {defaultPresentation,type PresentationSettings} from '../web/mapper/presentation-settings';
 const originalWindow=globalThis.window,originalDocument=globalThis.document,originalStorage=globalThis.localStorage,originalRequest=globalThis.requestAnimationFrame,originalCancel=globalThis.cancelAnimationFrame;
 const browser=new EventTarget(),page=Object.assign(new EventTarget(),{hidden:false});
@@ -14,6 +15,13 @@ const harness=new HookHarness(()=>MemeMode({...props,points}));
 const play=()=>nodes(harness.value).find(node=>node.type==='button'&&node.props['aria-pressed']!==undefined);
 try{
  harness.flush();assert.ok(controls);assert.equal(saved.at(-1)?.cursor,'cat','Hydration must not overwrite the saved animal with browser preferences');assert.equal(saved.at(-1)?.enabled,true);
+ const soundtrack=nodes(harness.value).find(node=>node.type===RouteMusic);
+ soundtrack.props.onReady({play(){},pause(){},restart(){},time:()=>.5});harness.flush();
+ nodes(harness.value).find(node=>node.type==='button'&&node.props.children==='25 ms earlier').props.onClick();harness.flush();
+ assert.ok(Math.abs(saved.at(-1)!.beatOffset-(60/defaultPresentation.bpm-.025))<1e-9,'Timing nudge persists the equivalent earlier beat phase');
+ nodes(harness.value).find(node=>node.type==='button'&&node.props.children==='25 ms later').props.onClick();harness.flush();
+ assert.ok(Math.abs(saved.at(-1)!.beatOffset)<1e-9,'Opposite nudge restores alignment');
+ soundtrack.props.onReady(null);harness.flush();
  const speed=nodes(harness.value).find(node=>node.type==='input'&&node.props['aria-label']==='Playback speed');speed.props.onChange({target:{value:'6'}});harness.flush();assert.equal(saved.at(-1)?.speed,6,'Creator configuration emits settings for the normal route save');play().props.onClick();harness.flush();assert.equal(playing,true);assert.equal(frames.size,1);
  controls!.pause();harness.flush();assert.equal(playing,false);assert.equal(frames.size,0,'Public variant changes can pause playback before fitting a new route');
  play().props.onClick();harness.flush();points=[{lng:2,lat:0},{lng:3,lat:0}];harness.render();assert.equal(playing,false);assert.equal(frames.size,0,'Replacing public geometry cancels the old animation');
