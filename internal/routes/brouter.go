@@ -134,7 +134,7 @@ func (router *BRouter) snap(ctx context.Context, waypoints []Point, rideType str
 		return SnappedRoute{}, ErrNoRoute
 	}
 	if checkRoad && unsuitableRoadTags(payload.Features[0].Properties.Messages) {
-		return SnappedRoute{}, ErrNoRoute
+		return SnappedRoute{}, ErrUnsuitableRoad
 	}
 	points := make([]Point, 0, len(payload.Features[0].Geometry.Coordinates))
 	elevationAvailable := true

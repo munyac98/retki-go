@@ -16,13 +16,14 @@ import (
 var creationKeyPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
 var (
-	ErrConflict     = errors.New("route changed since it was opened")
-	ErrForbidden    = errors.New("route access denied")
-	ErrInvalidInput = errors.New("invalid route details")
-	ErrNoRoute      = errors.New("routing engine found no route")
-	ErrUnavailable  = errors.New("routing engine unavailable")
-	ErrUnsupported  = errors.New("routing engine does not support this ride type")
-	ErrSlugTaken    = errors.New("public link is already taken")
+	ErrConflict       = errors.New("route changed since it was opened")
+	ErrForbidden      = errors.New("route access denied")
+	ErrInvalidInput   = errors.New("invalid route details")
+	ErrUnsuitableRoad = errors.New("connection is unsuitable for road cycling")
+	ErrNoRoute        = errors.New("routing engine found no route")
+	ErrUnavailable    = errors.New("routing engine unavailable")
+	ErrUnsupported    = errors.New("routing engine does not support this ride type")
+	ErrSlugTaken      = errors.New("public link is already taken")
 )
 
 type Point struct {

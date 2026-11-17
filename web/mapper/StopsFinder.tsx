@@ -28,11 +28,15 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
   const [search, setSearch] = useState<Search>();
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<readonly ('cafe' | 'food')[]>(['cafe']);
+  const [checkingStop, setCheckingStop] = useState(false);
+  const stopRequest = useRef<AbortController | undefined>(undefined);
   const [detour, setDetour] = useState<Detour>();
   const [notice, setNotice] = useState<{text: string}>();
   const [place, setPlace] = useState<Amenity>();
   const plannerState = useRoutePlanner(planner);
   const routing = plannerState.status === "routing";
+  const adding = checkingStop || !!detour;
+  useEffect(() => () => stopRequest.current?.abort(), []);
   const request = useRef<AbortController | undefined>(undefined);
   const key = route.segments.length ? geometryKey(route) : '';
   const current = search && search.key === key ? search : undefined;
@@ -100,21 +104,35 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
     });
   }, [fetchPart, key, selected]);
 
-  /** Inserts the stop on the nearest leg; the router then builds the detour. */
-  function addToRoute(amenity: Amenity) {
+  /** Check both connections before inserting; the planner reuses the routed legs. */
+  async function addToRoute(amenity: Amenity) {
+    if (stopRequest.current || detour || routing) return;
     const at = coordinate(amenity.longitude, amenity.latitude);
-    const anchor = nearestRouteAnchor(route, at);
+    const before = editor.document;
+    const anchor = nearestRouteAnchor(before, at);
     if (!anchor) return;
     const name = amenity.name || STOP_LABEL[amenity.kind];
     setNotice(undefined);
-    const beforeMeters = routeDistanceMeters(route);
-    const initialState = planner.state;
+    setError('');
+    const controller = new AbortController();
+    stopRequest.current = controller;
+    setCheckingStop(true);
+    const beforeMeters = routeDistanceMeters(before);
     try {
+      await planner.prepareWaypointInsertion(anchor.segmentId, at, controller.signal);
+      if (controller.signal.aborted) return;
+      if (editor.document !== before) throw new Error('The route changed. Add the stop again.');
+      const initialState = planner.state;
       const updated = editor.execute({type: 'waypoint.insert', segmentId: anchor.segmentId, coordinate: at, name, data:placeWaypointData(amenity)});
-      const waypoint = updated.waypoints.find(point => !route.waypoints.some(previous => previous.id === point.id))!;
+      const waypoint = updated.waypoints.find(point => !before.waypoints.some(previous => previous.id === point.id))!;
       setDetour({name, beforeMeters, waypointId: waypoint.id, initialState});
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      if (!controller.signal.aborted) setError(`“${name}” could not be added: ${error instanceof Error ? error.message : String(error)} Your route hasn’t been changed.`);
+    } finally {
+      if (stopRequest.current === controller) {
+        stopRequest.current = undefined;
+        setCheckingStop(false);
+      }
     }
   }
 
@@ -122,13 +140,13 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
     const map = getMap(), Popup = (window as any).mapboxgl?.Popup;
     if (!markersVisible) {setPlace(undefined); return;}
     if (!place || !map || !Popup || !amenities.includes(place)) return;
-    const content = stopPopupContent(place, !!detour || routing, () => {setPlace(undefined); addToRoute(place);});
+    const content = stopPopupContent(place, adding || routing, () => {setPlace(undefined); void addToRoute(place);});
     const popup = new Popup({anchor: 'bottom', offset: 18, maxWidth: '300px', className: 'retki-place-popup'}).setLngLat([place.longitude, place.latitude]).setDOMContent(content).addTo(map);
     const stopFitting = keepStopPopupVisible(map, popup, content);
     const close = () => setPlace(previous => previous === place ? undefined : previous);
     popup.on('close', close);
     return () => {stopFitting(); popup.off('close', close); popup.remove();};
-  }, [place, amenities, route, detour, routing, markersVisible, getMap]);
+  }, [place, amenities, route, detour, adding, routing, markersVisible, getMap]);
 
   // A settled request is not necessarily successful. Use the planner's actual result.
   useEffect(() => {
@@ -139,7 +157,6 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
     }
     if (plannerState === detour.initialState || plannerState.status === 'routing') return;
     if (plannerState.status === 'error') {
-      setError(`The stop could not be routed: ${plannerState.error.message}`);
       setDetour(undefined);
       return;
     }
@@ -156,17 +173,18 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
       <p className="control-hint">Cafés and food within 3 km of the route. Distances off route are measured in a straight line.</p>
       <div className="control-body stops-finder">
 
-        {search && !current && !detour && <p className="control-hint">The route changed since the last search.</p>}
-        <fieldset className="stops-finder__choices" disabled={loading || !!detour}>
+        {search && !current && !adding && <p className="control-hint">The route changed since the last search.</p>}
+        <fieldset className="stops-finder__choices" disabled={loading || adding}>
           <legend>Search for</legend>
           {KINDS.map(kind => <label key={kind}><input type="checkbox" checked={selected.includes(kind)}
             onChange={event => {setSelected(previous => event.target.checked ? [...previous, kind] : previous.filter(value => value !== kind)); setSearch(undefined);}} />
             {kind === 'cafe' ? 'Cafés & bakeries' : 'Restaurants & food'}</label>)}
         </fieldset>
-        <button type="button" disabled={!selected.length || loading || !!detour || !route.segments.length} aria-busy={loading} onClick={find}>
+        <button type="button" disabled={!selected.length || loading || adding || !route.segments.length} aria-busy={loading} onClick={find}>
           {loading ? 'Searching…' : current ? 'Search again' : 'Explore along this route'}
         </button>
         {error && <p className="stops-finder__note" role="alert">{error}</p>}
+        {checkingStop && <p className="stops-finder__pending" role="status">Checking the cycling connection…</p>}
         {detour && <p className="stops-finder__pending" role="status">Adding “{detour.name}” to the route…</p>}
         {notice && (
           <p className="stops-finder__added" role="status">
@@ -194,9 +212,9 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
                       <StopIcon kind={amenity.kind} />
                       <span className="stops-finder__name">{amenity.name || STOP_LABEL[amenity.kind]}{amenity.offRouteMeters > 30 && <small>{amenity.offRouteMeters} m off route</small>}</span>
                     </button>
-                    <button type="button" className="stops-finder__add" disabled={!!detour || routing}
+                    <button type="button" className="stops-finder__add" disabled={adding || routing}
                       aria-label={`Add ${amenity.name || STOP_LABEL[amenity.kind]} to the route`} title="Add to route as a stop"
-                      onClick={() => addToRoute(amenity)}>Add</button>
+                      onClick={() => {void addToRoute(amenity);}}>Add</button>
                   </li>
                 ))}
               </ol>

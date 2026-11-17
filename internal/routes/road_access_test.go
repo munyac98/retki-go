@@ -159,3 +159,17 @@ func TestCancellingProfileSetupDoesNotBlockTheNextPlan(t *testing.T) {
 		t.Fatal("a cancelled preview activated provider failure backoff")
 	}
 }
+
+func TestRoadRoutingReportsRejectedConnectionSeparately(t *testing.T) {
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method == http.MethodPost {
+			return response(200, `{"profileid":"custom_123456"}`, nil), nil
+		}
+		return response(200, `{"features":[{"properties":{"messages":[["WayTags"],["highway=footway"]]},"geometry":{"coordinates":[[-79.9,43.25],[-79.89,43.25]]}}]}`, nil), nil
+	})}
+	router := NewBRouter("https://router.example/brouter", client)
+	_, err := router.Snap(context.Background(), []Point{{Longitude: -79.9, Latitude: 43.25}, {Longitude: -79.89, Latitude: 43.25}}, "road")
+	if !errors.Is(err, ErrUnsuitableRoad) || errors.Is(err, ErrNoRoute) {
+		t.Fatalf("Snap() error = %v, want unsuitable road connection", err)
+	}
+}

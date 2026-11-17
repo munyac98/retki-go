@@ -292,6 +292,9 @@ func (handlers authHandlers) snapRoute(response http.ResponseWriter, request *ht
 	case errors.Is(err, routelib.ErrInvalidInput):
 		writeJSONError(response, http.StatusUnprocessableEntity, "Add between 2 and 50 stops.")
 		return
+	case errors.Is(err, routelib.ErrUnsuitableRoad):
+		writeJSONError(response, http.StatusUnprocessableEntity, "The available connection includes paths or restrictions unsuitable for Road routing. Choose another stop or review your route type.")
+		return
 	case errors.Is(err, routelib.ErrNoRoute):
 		writeJSONError(response, http.StatusUnprocessableEntity, "No route could be found between those stops.")
 		return

@@ -197,3 +197,28 @@ func TestSurfaceAnalysisDisabledBeforeProviderOrBody(t *testing.T) {
 		t.Fatalf("disabled surface analysis = %d", response.Code)
 	}
 }
+
+type failingRouteEngine struct{ err error }
+
+func (engine failingRouteEngine) Snap(context.Context, []routelib.Point, string) (routelib.SnappedRoute, error) {
+	return routelib.SnappedRoute{}, engine.err
+}
+
+func TestRoutingFailuresDistinguishRoadRestrictions(t *testing.T) {
+	for _, tc := range []struct {
+		err     error
+		message string
+	}{
+		{routelib.ErrNoRoute, "No route could be found"},
+		{routelib.ErrUnsuitableRoad, "unsuitable for Road routing"},
+		{routelib.ErrUnavailable, "Routing is temporarily unavailable"},
+	} {
+		h := authHandlers{rateLimits: &rateLimitStub{}, logger: slog.New(slog.NewTextHandler(io.Discard, nil)), routeService: routelib.NewService(routeStoreStub{}, failingRouteEngine{err: tc.err})}
+		request := httptest.NewRequest(http.MethodPost, "/api/routes/snap", strings.NewReader(`{"points":[{"lng":-79.9,"lat":43.25},{"lng":-79.89,"lat":43.25}],"rideType":"road"}`))
+		response := httptest.NewRecorder()
+		h.snapRoute(response, request)
+		if response.Code < 400 || !strings.Contains(response.Body.String(), tc.message) {
+			t.Fatalf("error %v = %d %s, want %q", tc.err, response.Code, response.Body.String(), tc.message)
+		}
+	}
+}

@@ -1,3 +1,4 @@
+import type { Coordinate } from "../geo/coordinate.js";
 import type { LineStringGeometry, RouteSegment, Waypoint } from "../document/geometry.js";
 import type { RouteDocument } from "../document/route-document.js";
 import type { RouteEditor, RouteEditorChange } from "../editor/route-editor.js";
@@ -132,6 +133,36 @@ export class RoutePlanner {
   recalculate(): void {
     this.#pairSignatures.clear();
     this.schedule();
+  }
+
+  /** Validate both detour legs without changing the document or planner error state.
+   * Successful legs are cached for the normal insertion, avoiding duplicate requests.
+   */
+  async prepareWaypointInsertion(segmentId: string, coordinate: Coordinate, signal: AbortSignal): Promise<void> {
+    const document = this.editor.document;
+    const segment = document.segments.find(segment => segment.id === segmentId);
+    const start = document.waypoints.find(point => point.id === segment?.startWaypointId);
+    const end = document.waypoints.find(point => point.id === segment?.endWaypointId);
+    if (!segment || !start || !end) throw new Error("The route changed. Search for stops again.");
+    const request = new AbortController();
+    const combined = AbortSignal.any([signal, request.signal]);
+    try {
+      await Promise.all([[start.coordinate, coordinate], [coordinate, end.coordinate]].map(async waypoints => {
+        const result = await this.routeRequest({
+          waypoints,
+          ...(this.options.profileId ? { profileId: this.options.profileId } : {}),
+          ...(this.options.routingOptions ? { options: this.options.routingOptions } : {}),
+        }, combined);
+        if (!result.routes.some(route => route.legs.length === 1)) {
+          throw new Error(`${this.provider.id} returned no route leg.`);
+        }
+      }));
+      combined.throwIfAborted();
+      if (this.editor.document !== document) throw new Error("The route changed. Add the stop again.");
+    } catch (error) {
+      request.abort();
+      throw error;
+    }
   }
 
   acceptCurrentGeometry(): void {

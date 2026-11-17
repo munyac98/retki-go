@@ -5,6 +5,7 @@ import './route-cursor.test';
 import './meme-mode.test';
 import './public-presentation.test';
 import './planned-stops.test';
+import './stop-detour.test';
 import './custom-cursor.test';
 import {useRouteSurfaces} from '../web/mapper/upstream/editor/useRouteSurfaces';
 import {geometryKey} from '../web/mapper/surfaces';
@@ -65,15 +66,29 @@ const click = (h: HookHarness<any>, label: string) => {
 
 // One failed category must not throw away the other category's results.
 {
- const editor = fixture(), planner = {state:{status:'idle'}, subscribe:() => () => {}} as any;
+ const editor = fixture(), planner = {state:{status:'idle'}, subscribe:() => () => {}, prepareWaypointInsertion:async () => {throw new Error('No cycling connection');}} as any;
  globalThis.fetch = (async (url: string) => response(url.endsWith('cafe') ? {amenities:[amenity('Available café')]} : {placesUnavailable:true})) as any;
  const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap:() => null}));
  h.flush(); nodes(h.value).filter(node => node.type === 'input')[1].props.onChange({target:{checked:true}}); h.flush();
  click(h,'Explore'); await tick(); h.flush();
  assert.match(text(h.value), /Available café/); assert.match(text(h.value), /Food places couldn’t/);
- click(h,'Add'); planner.state = {status:'error', error:new Error('No cycling connection')}; h.render();
- assert.match(text(h.value), /could not be routed/); assert.doesNotMatch(text(h.value), /Added “/);
+ const original = editor.document;
+ click(h,'Add'); await tick(); h.flush();
+ assert.equal(editor.document, original); assert.equal(planner.state.status, 'idle');
+ assert.match(text(h.value), /could not be added: No cycling connection/); assert.doesNotMatch(text(h.value), /Added “/);
  h.dispose();
+}
+
+// Duplicate clicks share the pending check; leaving the panel cancels it.
+{
+ const editor = fixture(), original = editor.document, check = deferred(); let calls = 0, signal: AbortSignal | undefined;
+ const planner = {state:{status:'idle'}, subscribe:() => () => {}, prepareWaypointInsertion:async (_id: string, _at: unknown, nextSignal: AbortSignal) => {calls++;signal=nextSignal;await check.promise;}} as any;
+ globalThis.fetch = (async () => response({amenities:[amenity('Pending café')]})) as any;
+ const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap:() => null}));
+ click(h,'Explore'); await tick();h.flush();click(h,'Add');click(h,'Add');
+ assert.equal(calls,1);assert.equal(editor.document,original);
+ h.dispose();assert.equal(signal?.aborted,true);check.resolve(undefined);await tick();
+ assert.equal(editor.document,original);assert.equal(editor.canUndo,false);
 }
 
 // Hiding points removes search pins and open popups without losing results.
