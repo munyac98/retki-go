@@ -66,8 +66,8 @@
 .pace-comparison button { min-height: 34px; padding: 6px 10px; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; font: inherit; cursor: pointer; }
 .pace-comparison button:hover:not(:disabled) { background: #eef4eb; color: #283e36; }
 .pace-comparison button:disabled { opacity: .5; cursor: default; }
-.pace-comparison__toolbar { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.pace-comparison__toolbar > label { flex: 1; min-width: min(180px,100%); max-width: 320px; }
+.pace-comparison__toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 12px; }
+.pace-comparison__toolbar > button { margin-top: 22px; }
 .pace-roster { min-width: 0; }
 .pace-roster table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; font-variant-numeric: tabular-nums; }
 .pace-roster caption { padding: 0 0 8px; color: #65716a; font-size: 11px; text-align: left; }
@@ -145,3 +145,20 @@
 .route-playback-controls button:disabled { opacity: .5; cursor: default; }
 .route-playback-controls svg { display: block; width: 18px; height: 18px; color: inherit; pointer-events: none; }
 .route-playback-controls__separator { width: 1px; height: 20px; background: #dddcd5; margin: 0 3px; }
+
+/* A bounded section control replaces the full-route list of every 5 km split. */
+.pace-section-picker { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pace-section-picker legend { padding: 0 0 6px; color: #65716a; font-size: 11px; line-height: 16px; font-weight: 500; }
+.pace-section-picker__modes { display: flex; flex-wrap: wrap; gap: 4px; }
+.pace-section-picker__modes button { border-color: transparent; background: #f2f4f0; }
+.pace-section-picker__modes button[aria-pressed=true] { border-color: #a4b7ab; background: #eaf2ee; color: #285b4d; }
+.pace-section-picker__range { max-width: 320px; margin-top: 10px; }
+.pace-section-picker__navigation { display: grid; grid-template-columns: 34px minmax(0,1fr) 34px; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pace-section-picker__navigation button { padding: 0; font-size: 22px; }
+.pace-section-picker output { text-align: center; }
+.pace-section-picker output strong { display: block; font-size: 12px; font-weight: 500; }
+.pace-section-picker output span { display: block; margin-top: 2px; font-size: 10px; color: #65716a; }
+.pace-section-picker > label { margin-top: 10px; }
+.route-presentation__toggle { font: inherit; font-size: 12px; color: #283e36; background: #fff; border: 0; cursor: pointer; }
+.route-presentation__toggle:hover { background: #eef4eb; color: #283e36; }
+.route-presentation__toggle:focus-visible { outline: 2px solid #285b4d; outline-offset: -3px; }

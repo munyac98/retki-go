@@ -35,11 +35,15 @@ try{
  settings={...initial,cursor:'custom',custom:saved};cursor.refresh();assert.equal(root.children[0].children[0].src,saved.image);assert.equal(root.children[0].children[0].className,'is-circle');cursor.destroy();
  settings=initial;
  const viewer=new HookHarness(()=>PublicPresentation({...props,settings}));viewer.flush();
- assert.equal(viewer.value,null,'A visual presentation has no public configuration panel');assert.equal(playing,true);assert.equal(frames.size,1);
+ assert.match(text(viewer.value),/Memes on/,'Viewers have a local opt-out without creator editing controls');assert.equal(playing,true);assert.equal(frames.size,1);
  tick(0);tick(1875);assert.ok(Math.abs(current!.lng-.25)<.00001,'Public playback uses the creator’s saved 8x speed');
  page.hidden=true;page.dispatchEvent(new Event('visibilitychange'));assert.equal(playing,false);assert.equal(frames.size,0);
  page.hidden=false;page.dispatchEvent(new Event('visibilitychange'));assert.equal(playing,true);
  media.matches=true;mediaListeners.forEach(listener=>listener());assert.equal(playing,false);assert.equal(frames.size,0);
+ nodes(viewer.value).find(node=>node.type==='button'&&text(node)==='Memes on')!.props.onClick();viewer.flush();
+ assert.match(text(viewer.value),/Memes off/);assert.equal(current,null);assert.equal(frames.size,0);
+ media.matches=false;mediaListeners.forEach(listener=>listener());page.dispatchEvent(new Event('visibilitychange'));assert.equal(frames.size,0,'Visibility and reduced-motion changes cannot restart disabled memes');
+ nodes(viewer.value).find(node=>node.type==='button'&&text(node)==='Memes off')!.props.onClick();viewer.flush();assert.equal(frames.size,1,'Turning memes back on restores saved playback');
  viewer.dispose();assert.equal(controls,null);assert.equal(mediaListeners.size,0);
  const disabled=new HookHarness(()=>PublicPresentation({...props,settings:{...initial,enabled:false}}));disabled.flush();assert.equal(disabled.value,null);assert.equal(frames.size,0);disabled.dispose();
  media.matches=false;
@@ -48,14 +52,16 @@ try{
  assert.equal(frames.size,0,'A completed once-only public presentation cannot restart on tab visibility changes');onceViewer.dispose();
  settings={...initial,music:{videoId:'dQw4w9WgXcQ',start:30,duration:20}};
  const noMusic=new HookHarness(()=>PublicPresentation({...props,settings}));noMusic.flush();
- assert.equal(noMusic.value,null,'Saved music cannot enable the public player when the flag defaults off');
+ assert.equal(nodes(noMusic.value).some(node=>node.type===RouteMusic),false,'Saved music cannot enable the public player when the flag defaults off');
  assert.equal(playing,true,'The music flag must not disable animal playback');
  noMusic.dispose();
  const soundtrack=new HookHarness(()=>PublicPresentation({...props,settings,musicEnabled:true}));soundtrack.flush();
  assert.equal(nodes(soundtrack.value).filter(node=>node.type==='input'||node.type==='select'||node.type==='form').length,0);
  assert.match(text(soundtrack.value),/Play with music/);
- nodes(soundtrack.value).find(node=>node.type==='button')!.props.onClick();soundtrack.flush();
+ nodes(soundtrack.value).find(node=>node.type==='button'&&text(node)==='Play with music')!.props.onClick();soundtrack.flush();
  const player=nodes(soundtrack.value).find(node=>node.type===RouteMusic);assert.ok(player.props.readOnly);assert.deepEqual(player.props.initialClip,settings.music);
+ nodes(soundtrack.value).find(node=>node.type==='button'&&text(node)==='Memes on')!.props.onClick();soundtrack.flush();
+ assert.equal(nodes(soundtrack.value).some(node=>node.type===RouteMusic),false,'Opt-out unmounts the music player');assert.equal(frames.size,0);
  soundtrack.dispose();assert.equal(frames.size,0);
  console.log('PASS: creator settings restore; public viewers get saved animals/images/speed, no editor, opt-in audio, and reduced-motion/visibility cleanup.');
 }finally{setCursorChoice('dot');globalThis.window=originalWindow;globalThis.document=originalDocument;globalThis.localStorage=originalStorage;globalThis.requestAnimationFrame=originalRequest;globalThis.cancelAnimationFrame=originalCancel;}

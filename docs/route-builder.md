@@ -52,7 +52,8 @@ faster riders pull ahead and wait at the finish. In **Play once** mode, playback
 last rider arrives. **Loop continuously** restarts all riders together. Replay speed changes how quickly you watch, not the estimates.
 
 Compare the whole active route, a saved section (when sections are enabled), or
-5 km splits. Times and signed gaps are relative to the first rider. Speeds are
+5 km splits. Use previous/next or the section slider to move along the route;
+the final split ends at the route finish. Times and signed gaps are relative to the first rider. Speeds are
 constant: the estimates do not model hills, weather, drafting, traffic, stops,
 or how long someone can sustain an effort. These are not Strava segment records.
 
@@ -77,7 +78,12 @@ beat alignment and camera intensity. Enable **Show this presentation on the publ
 page**, then **Save route**. Settings are stored with the route, including custom
 images, and apply to all variants. Existing routes without settings stay unchanged.
 
-Public visitors see the creator's saved presentation. They have no animal picker,
+Public visitors see the creator's saved presentation. **Memes on/off** lets each
+viewer stop the animals, music and camera effects and hide the local comparison.
+It keeps the ordinary route map, restores a standard hover dot, and never changes
+the saved route. Turning it back on restores the creator's presentation and the
+viewer's comparison settings. This preference lasts until the page is reloaded.
+They have no animal picker,
 upload, speed, tempo or camera settings. Visual playback starts automatically and follows the creator’s saved
 once/loop choice. Reduced motion uses still artwork and disables autoplay/camera pulses.
 Sound requires **Play with music**, which loads the creator's fixed clip in

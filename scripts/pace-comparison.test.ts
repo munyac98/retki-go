@@ -1,3 +1,4 @@
+import {PaceSectionPicker} from '../web/mapper/PaceSectionPicker';
 import assert from 'node:assert/strict';
 import {createPaceTrack,createPacePlayback,paceSeconds,paceTime,defaultPaceRiders} from '../web/mapper/pace-comparison';
 import {createPaceMarkers} from '../web/mapper/pace-markers';
@@ -37,7 +38,8 @@ try{
  const media=Object.assign(new EventTarget(),{matches:false});
  const page=Object.assign(new EventTarget(),{hidden:false});
  globalThis.window={matchMedia:()=>media} as any;globalThis.document=page as any;
- const h=new HookHarness(()=>PaceComparison({points,getMap:()=>null}));h.flush();
+ let enabled=true;
+ const h=new HookHarness(()=>PaceComparison({points,getMap:()=>null,enabled}));h.flush();
  nodes(h.value).find(node=>node.type==='details').props.onToggle({currentTarget:{open:true}});h.flush();
  const appearance=()=>nodes(h.value).find(node=>node.type===PaceRiderAppearance);assert.equal(appearance().props.size,24);appearance().props.onSize(40);h.flush();assert.equal(appearance().props.size,40);
  assert.equal(nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 3 name').props.value,'Heavy hitter');assert.match(text(h.value),/Estimated moving times/);
@@ -53,7 +55,18 @@ try{
  assert.equal(nodes(h.value).filter(node=>/^Rider \d+ name$/.test(node.props?.['aria-label']??'')).length,6,'Repeated clicks cannot exceed six riders');
  for(const remove of nodes(h.value).filter(node=>/^Remove rider/.test(node.props?.['aria-label']??'')))remove.props.onClick();h.flush();
  assert.equal(nodes(h.value).filter(node=>/^Rider \d+ name$/.test(node.props?.['aria-label']??'')).length,2,'Repeated removals keep two comparison riders');
+ enabled=false;h.render();assert.equal(h.value,null,'Public opt-out hides comparison controls');assert.equal(frames.size,0);enabled=true;h.render();assert.equal(nodes(h.value).filter(node=>/^Rider \d+ name$/.test(node.props?.['aria-label']??'')).length,2,'Opt-out preserves local rider settings');
  media.matches=true;media.dispatchEvent(new Event('change'));h.flush();assert.match(text(h.value),/Reduced motion/);h.dispose();assert.equal(frames.size,0);
+ const options=[{id:'all',name:'Whole route',start:0,end:1},{id:'km:0',name:'0.0–5.0 km',start:0,end:.4},{id:'km:5000',name:'5.0–10.0 km',start:.4,end:.8},{id:'km:10000',name:'10.0–12.5 km',start:.8,end:1}];
+ let selected=options[0];
+ const picker=()=>PaceSectionPicker({options,selected,onChange:id=>{selected=options.find(option=>option.id===id)!;}});
+ assert.equal(nodes(picker()).filter(node=>node.type==='select').length,0,'Distance sections never become an unbounded native menu');
+ nodes(picker()).find(node=>node.type==='button'&&text(node)==='5 km sections')!.props.onClick();
+ assert.equal(selected.id,'km:0');assert.equal(nodes(picker()).find(node=>node.props?.['aria-label']==='Previous comparison section')!.props.disabled,true);
+ nodes(picker()).find(node=>node.props?.['aria-label']==='Next comparison section')!.props.onClick();assert.equal(selected.id,'km:5000');
+ nodes(picker()).find(node=>node.type==='input')!.props.onChange({target:{value:'2'}});assert.equal(selected.id,'km:10000');assert.match(text(picker()),/10.0–12.5 km/);
+ assert.equal(nodes(picker()).find(node=>node.props?.['aria-label']==='Next comparison section')!.props.disabled,true);
+ nodes(picker()).find(node=>node.type==='button'&&text(node)==='Whole route')!.props.onClick();assert.equal(selected.id,'all');
  class Element {
   className='';textContent='';title='';innerHTML='';children:Element[]=[];
   properties:Record<string,string>={};style={setProperty:(key:string,value:string)=>{this.properties[key]=value;},transform:''};classList={toggle(){}};

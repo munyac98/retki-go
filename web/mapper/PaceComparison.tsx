@@ -1,3 +1,4 @@
+import {PaceSectionPicker} from './PaceSectionPicker';
 import {PlaybackButtons} from './PlaybackButtons';
 import type {PlaybackRepeat} from './cursor-playback';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +13,8 @@ type EditableRider = Omit<PaceRider, 'speedKph'> & {
 };
 const noSplits: readonly PaceSplit[] = [];
 /** Local what-if comparison. Visitor edits never write to the shared route. */
-export function PaceComparison({ points, getMap, splits = noSplits, onStart, onControls, fitPadding, onPlaying }: {
+export function PaceComparison({ points, getMap, splits = noSplits, onStart, onControls, fitPadding, onPlaying, enabled=true }: {
+    enabled?:boolean;
     onPlaying?:(playing:boolean)=>void;
     fitPadding?: () => {
         top: number;
@@ -64,7 +66,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
         current.player.destroy();
         current.pins.destroy();
     }
-    useEffect(() => { clear(); setElapsed(0); setError(''); return clear; }, [track, configured, from, to, open]);
+    useEffect(() => { clear(); setElapsed(0); setError(''); return clear; }, [track, configured, from, to, open, enabled]);
     useEffect(() => { active.current?.player.setRate(rate); }, [rate]);
     useEffect(() => { active.current?.player.setRepeat(repeat); }, [repeat]);
     useEffect(() => { active.current?.pins.resize(sizes); }, [sizes]);
@@ -82,7 +84,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
         return () => { media.removeEventListener('change', motion); document.removeEventListener('visibilitychange', hidden); };
     }, []);
     function play() {
-        if (!valid || reduced || distance <= 0)
+        if (!enabled || !valid || reduced || distance <= 0)
             return;
         onStart?.();
         if (active.current) {
@@ -121,14 +123,13 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
     function removeRider(id:string){
         setRiders(previous=>previous.length<=2?previous:previous.filter(rider=>rider.id!==id));
     }
+    if(!enabled)return null;
     return <details className="pace-comparison" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
       <summary>Pace comparison <small>Experiment</small></summary>
       {open&&<div className="pace-comparison__body">
         <p className="pace-comparison__intro">Set moving speeds in km/h. Click an avatar for custom images.</p>
         <div className="pace-comparison__toolbar">
-          <label>Compare<select aria-label="Comparison section" value={selected.id} onChange={event=>setSelection(event.target.value)}>
-            {options.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}
-          </select></label>
+          <PaceSectionPicker options={options} selected={selected} onChange={setSelection}/>
           <button type="button" disabled={riders.length>=6} onClick={addRider}>Add rider</button>
         </div>
         <div className="pace-roster">
