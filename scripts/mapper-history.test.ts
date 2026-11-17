@@ -52,3 +52,31 @@ assert.equal(analyzeElevation(hill(-5.9))?.descents.length, 0);
 assert.equal(analyzeElevation(hill(-6.1))?.descents.length, 1);
 assert.equal(analyzeElevation(hill(-7))?.descents.length, 1);
 console.log('PASS: climbs require 5% average grade; descents require 6% average grade.');
+
+// Short steep drops warn independently of the 1 km descent filter or surfaces.
+const drop = (length: number, grade: number, spacing=10) => Array.from({length: Math.ceil(length/spacing)+1},(_,i)=>{
+ const meters=Math.min(length,i*spacing);
+ return {lng:meters/111195,lat:0,elevation:200+meters*grade/100};
+});
+assert.equal(analyzeElevation(drop(200,-9.9))?.steepDrops.length,0);
+const shortDrop=analyzeElevation(drop(200,-10.1))!;
+assert.equal(shortDrop.steepDrops.length,1);
+assert.equal(shortDrop.descents.length,0);
+assert.ok(shortDrop.steepDrops[0].grade<=-10);
+assert.equal(analyzeElevation(drop(90,-20))?.steepDrops.length,0,'A shorter drop must not bypass the distance threshold');
+assert.equal(analyzeElevation(drop(300,15))?.steepDrops.length,0,'Uphill sections do not warn');
+assert.equal(analyzeElevation(drop(200,-12,50))?.steepDrops.length,1,'Point density must not hide a short drop');
+const twoDrops=Array.from({length:101},(_,i)=>{
+ const distance=i*10;
+ let height=200;
+ if(distance<=200)height-=distance*.12;
+ else if(distance<=500)height=176+(distance-200)*.10;
+ else if(distance<=700)height=206-(distance-500)*.12;
+ else height=182;
+ return {lng:distance/111195,lat:0,elevation:height};
+});
+assert.equal(analyzeElevation(twoDrops)?.steepDrops.length,2,'Separate drops need separate warnings');
+const spike=drop(500,0);spike[25]={...spike[25],elevation:170};
+assert.equal(analyzeElevation(spike)?.steepDrops.length,0,'A single low elevation sample is not a sustained drop');
+assert.equal(analyzeElevation([{lng:0,lat:0},{lng:.01,lat:0}]),null);
+console.log('PASS: short steep drops warn at 10% over 100 m, independently of long descents; gentle, uphill, short and isolated-noise cases do not warn.');

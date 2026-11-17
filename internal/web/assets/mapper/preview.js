@@ -1,4 +1,4 @@
-import { $ as e, B as t, C as n, D as r, F as i, I as a, J as o, K as s, L as c, O as l, P as ee, R as te, U as ne, V as re, W as ie, _ as ae, a as oe, at as u, c as se, d as ce, f as d, g as f, i as le, j as ue, m as de, n as p, o as fe, p as pe, r as m, s as me, t as he, u as ge, z as h } from "./route-renderer-Badzz4xJ.js";
+import { $ as e, B as t, C as n, D as r, F as i, I as a, J as o, K as s, L as c, O as l, P as ee, R as te, U as ne, V as re, W as ie, _ as ae, a as oe, at as u, c as se, d as ce, f as d, g as f, i as le, j as ue, m as de, n as p, o as fe, p as pe, r as m, s as me, t as he, u as ge, z as h } from "./route-renderer-H8D11bnR.js";
 import { c as g, t as _e } from "./mapper-shared-Dz_00ooq.js";
 //#region web/mapper/public-route-style.ts
 function _(e) {
@@ -192,6 +192,8 @@ if (y && b) {
 					L = !L, G();
 				},
 				mapDescentsVisible: L,
+				onToggleSteepDrops: () => X(q === "steepDrops" ? null : "steepDrops"),
+				steepDropsOpen: q === "steepDrops",
 				onToggleDescents: () => X(q === "descents" ? null : "descents"),
 				descentsOpen: q === "descents",
 				...v.sections && C.sections.length ? {
@@ -205,7 +207,7 @@ if (y && b) {
 		}, be = (e, t, n) => {
 			if (!K || !T || n <= t) return;
 			T.stop(), D?.remove(), J = e;
-			let r = e.startsWith("descents:") ? "#2563eb" : e.startsWith("climbs:") ? "#ea580c" : "#0f766e";
+			let r = e.startsWith("steepDrops:") ? "#b45309" : e.startsWith("descents:") ? "#2563eb" : e.startsWith("climbs:") ? "#ea580c" : "#0f766e";
 			M?.setSelection(t / K.total, n / K.total);
 			let i = d(K, t, n), a = document.getElementById("public-route-details"), o = a && !a.hidden ? a.getBoundingClientRect().width : 0, s = h(), c = s && window.innerWidth > window.innerHeight && window.innerHeight <= 500, l = s && !c ? 40 : Math.min(o + 80, T.getContainer().clientWidth * .48);
 			A?.show(i, r, {
@@ -237,11 +239,11 @@ if (y && b) {
 				return;
 			}
 			let t = document.createElement("h3"), n = [];
-			if (q === "climbs" || q === "descents") {
-				let e = q === "descents", r = e ? "Descent" : "Climb", i = K[q];
-				t.textContent = `${e ? "Descents" : "Climbs"} (${i.length})`, i.slice(0, 20).forEach((t, i) => n.push({
-					key: `${q}:${i}`,
-					title: `${r} ${i + 1}`,
+			if (q === "climbs" || q === "descents" || q === "steepDrops") {
+				let e = q !== "climbs", r = K[q], i = e ? "Descent" : "Climb", a = e ? "Descents" : "Climbs";
+				q === "steepDrops" && (i = "Steep drop", a = "Steep drops"), t.textContent = `${a} (${r.length})`, r.slice(0, 20).forEach((t, r) => n.push({
+					key: `${q}:${r}`,
+					title: `${i} ${r + 1}`,
 					meta: `${Z(t.startM)}–${Z(t.endM)}`,
 					detail: `${Z(t.distanceM)} · ${Math.round(e ? t.lossM : t.gainM)} m ${e ? "drop" : "rise"} · ${Number(t.grade.toFixed(1))}% average · ~${Number(t.maxGrade.toFixed(1))}% ${e ? "steepest" : "max"}`,
 					startM: t.startM,
@@ -265,7 +267,7 @@ if (y && b) {
 				});
 			});
 			let r = document.createElement("p");
-			r.className = "public-route-details__note", r.textContent = q === "climbs" || q === "descents" ? n.length ? "" : `No sustained ${q} detected.` : "Sections are marked by the organizer.";
+			r.className = "public-route-details__note", r.textContent = q === "climbs" || q === "descents" || q === "steepDrops" ? n.length ? "" : `No sustained ${q} detected.` : "Sections are marked by the organizer.", q === "steepDrops" && (r.textContent = "10%+ average downhill over at least 100 m. Select a drop to see it on the map and elevation profile.");
 			let i = document.createElement("ol");
 			for (let e of n) {
 				let t = document.createElement("li"), n = document.createElement("button");

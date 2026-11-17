@@ -63,6 +63,13 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	attribute(zoomButton,'aria-pressed', 'false'); zoomButton.disabled = !!options.onSelectRange;
 	const resetButton = button('Reset profile zoom', 'Reset', '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>', () => setView(0, total));
 	resetButton.hidden = view[0] === 0 && view[1] === total;
+ if (options.onToggleSteepDrops && analysis.steepDrops.length > 0) {
+  const warning = button(`Inspect steep drops (${analysis.steepDrops.length})`, `Steep drops ${analysis.steepDrops.length}`, '<path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5m0 3h.01"/>', options.onToggleSteepDrops);
+  warning.classList.toggle('is-warning', true);
+  attribute(warning, 'aria-pressed', String(!!options.steepDropsOpen));
+  warning.title = 'Steep downhill sections: at least 10% average over 100 m. Select to inspect.';
+ }
+
 	if (options.onToggleSelection) {
 		const selectButton = button('Select section', 'Add section', '<path d="M8 4H4v16h4m8-16h4v16h-4M8 12h8"/>', options.onToggleSelection);
 		attribute(selectButton,'aria-pressed', String(!!options.onSelectRange));

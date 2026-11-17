@@ -5,11 +5,11 @@ export type NormalizedPoint=LngLat&{elevation:number|null};
 export type ElevationSample={distance:number;elevation:number;ascent:number;descent:number};
 export type ElevationReading=ElevationSample&{index:number;point:LngLat};
 export type ElevationRange={startM:number;endM:number;distanceM:number;ascentM:number;descentM:number;netM:number;grade:number};
-export type SlopeKind='climbs'|'descents';
+export type SlopeKind='climbs'|'descents'|'steepDrops';
 export type ElevationSlope=ElevationRange&{gainM:number;lossM:number;maxGrade:number;maxGradeWindowM:number};
 export type ElevationAnalysis={
  total:number;ascent:number;descent:number;
- points:ElevationPoint[];samples:ElevationSample[];climbs:ElevationSlope[];descents:ElevationSlope[];sampleStepM:number;
+ points:ElevationPoint[];samples:ElevationSample[];climbs:ElevationSlope[];descents:ElevationSlope[];steepDrops:ElevationSlope[];sampleStepM:number;
  at(distance:number):ElevationReading;
  range(start:number,end:number):ElevationRange|null;
  gradeAt(distance:number):number|null;
@@ -27,11 +27,11 @@ export type ProfileControls={
 export type ProfileOptions={
  laps?:number;circuitRepeats?:boolean;sectionCount?:number;
  circuits?:readonly {id:string;name:string;laps:number;startOffset:number;endOffset:number;color:string}[];
- climbsOpen?:boolean;descentsOpen?:boolean;sectionsOpen?:boolean;mapClimbsVisible?:boolean;mapDescentsVisible?:boolean;
+ climbsOpen?:boolean;descentsOpen?:boolean;steepDropsOpen?:boolean;sectionsOpen?:boolean;mapClimbsVisible?:boolean;mapDescentsVisible?:boolean;
  onSelectRange?(start:number,end:number):void;
  onZoomRange?(range:readonly [number,number]|null,fit:boolean):void;
  onToggleSelection?():void;onManageSections?():void;
- onToggleClimbs?():void;onToggleDescents?():void;onToggleMapClimbs?():void;onToggleMapDescents?():void;
+ onToggleSteepDrops?():void;onToggleClimbs?():void;onToggleDescents?():void;onToggleMapClimbs?():void;onToggleMapDescents?():void;
 };
 export interface TerrainMap{
  getSource(id:string):unknown;

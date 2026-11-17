@@ -66,8 +66,7 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 		inspect(last);
 		return { maxGrade: steepest * direction, maxGradeWindowM: windowM };
 	};
-	const detectSlopes = (direction:number) => {
- const minimumGrade = direction > 0 ? 5 : 6;
+	const detectSlopes = (direction:number, minimumGrade:number, minimumDistance:number, minimumRise:number) => {
 	const ranges:ElevationSlope[] = [];
 	const climbSample = (distance:number) => {
 		const sample = filteredAt(distance);
@@ -90,7 +89,7 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 			for (let end = core.length - 1; end >= 0; end--) {
 				while (minima.length && adjusted[end] >= adjusted[minima.at(-1)!] - 1e-8) {
 					const start = minima.pop()!, distance = core[end].distance - core[start].distance;
-					if (distance >= 1000 - 1e-6 && (!stats || distance > stats.distanceM)) stats = range(core[start].distance, core[end].distance);
+					if (distance >= minimumDistance - 1e-6 && (!stats || distance > stats.distanceM)) stats = range(core[start].distance, core[end].distance);
 				}
 			}
 		}
@@ -98,14 +97,14 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 		// sampled start. A short look-behind keeps shared hills' boundaries stable.
 		if (stats) {
 			let base = climbSample(stats.startM);
-			for (let index = indexAt(Math.max(0, stats.startM - 100)); index < samples.length && samples[index].distance <= stats.endM - 1000; index++) {
+			for (let index = indexAt(Math.max(0, stats.startM - 100)); index < samples.length && samples[index].distance <= stats.endM - minimumDistance; index++) {
 				const sample = climbSample(samples[index].distance);
 				if (sample.elevation < base.elevation - .1 || (Math.abs(sample.elevation - base.elevation) <= .1 && sample.distance < base.distance)) base = sample;
 			}
 			const anchored = range(base.distance, stats.endM);
 			if (anchored && anchored.grade * direction >= minimumGrade - 1e-6) stats = anchored;
 		}
-		if (stats && stats.distanceM >= 1000 - 1e-6 && stats.grade * direction >= minimumGrade - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= 15 - 1e-6) ranges.push({ ...stats, ...steepestGrade(stats, direction), gainM: Math.max(0, stats.netM), lossM: Math.max(0, -stats.netM) });
+		if (stats && stats.distanceM >= minimumDistance - 1e-6 && stats.grade * direction >= minimumGrade - 1e-6 && climbSample(stats.endM).elevation - climbSample(stats.startM).elevation >= minimumRise - 1e-6) ranges.push({ ...stats, ...steepestGrade(stats, direction), gainM: Math.max(0, stats.netM), lossM: Math.max(0, -stats.netM) });
 	};
 	// Anchor samples to individual geometry edges, not distance from the route
 	// start. A different approach to the same hill must not change its detection.
@@ -130,8 +129,10 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 	finishClimb();
 	return ranges;
 	};
-	const climbs = detectSlopes(1), descents = detectSlopes(-1);
-	const result = { points, samples, total, ascent, descent, at, range, gradeAt, climbs, descents, sampleStepM: step };
+	const climbs = detectSlopes(1, 5, 1000, 15), descents = detectSlopes(-1, 6, 1000, 15);
+	// Short steep drops are warnings, independent of surface tags and long descents.
+	const steepDrops = detectSlopes(-1, 10, 100, 10);
+	const result = { points, samples, total, ascent, descent, at, range, gradeAt, climbs, descents, steepDrops, sampleStepM: step };
 	elevationAnalyses.set(rawPoints, result);
 	return result;
 }

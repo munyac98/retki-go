@@ -633,53 +633,53 @@ function de(e) {
 			maxGrade: r * t,
 			maxGradeWindowM: 100
 		};
-	}, h = (e) => {
-		let t = e > 0 ? 5 : 6, n = [], r = (t) => {
+	}, h = (e, t, n, r) => {
+		let i = [], a = (t) => {
 			let n = p(t);
 			return {
 				...n,
 				elevation: n.elevation * e
 			};
-		}, i = r(0), a = i, u = !1, f = () => {
-			if (!u) return;
-			let f = l(i.distance, a.distance);
-			if (f && f.grade * e < t - 1e-6) {
-				let n = [], r = [];
-				for (let e = i.distance; e < a.distance; e += d) n.push(c(e));
-				n.push(c(a.distance));
-				let o = n.map((n) => n.elevation * e - t / 100 * (n.distance - i.distance));
-				for (let e = 0; e < n.length; e++) (!r.length || o[e] < o[r.at(-1)]) && r.push(e);
-				f = null;
-				for (let e = n.length - 1; e >= 0; e--) for (; r.length && o[e] >= o[r.at(-1)] - 1e-8;) {
-					let t = r.pop(), i = n[e].distance - n[t].distance;
-					i >= 1e3 - 1e-6 && (!f || i > f.distanceM) && (f = l(n[t].distance, n[e].distance));
+		}, u = a(0), f = u, h = !1, g = () => {
+			if (!h) return;
+			let p = l(u.distance, f.distance);
+			if (p && p.grade * e < t - 1e-6) {
+				let r = [], i = [];
+				for (let e = u.distance; e < f.distance; e += d) r.push(c(e));
+				r.push(c(f.distance));
+				let a = r.map((n) => n.elevation * e - t / 100 * (n.distance - u.distance));
+				for (let e = 0; e < r.length; e++) (!i.length || a[e] < a[i.at(-1)]) && i.push(e);
+				p = null;
+				for (let e = r.length - 1; e >= 0; e--) for (; i.length && a[e] >= a[i.at(-1)] - 1e-8;) {
+					let t = i.pop(), a = r[e].distance - r[t].distance;
+					a >= n - 1e-6 && (!p || a > p.distanceM) && (p = l(r[t].distance, r[e].distance));
 				}
 			}
-			if (f) {
-				let n = r(f.startM);
-				for (let e = s(Math.max(0, f.startM - 100)); e < o.length && o[e].distance <= f.endM - 1e3; e++) {
-					let t = r(o[e].distance);
-					(t.elevation < n.elevation - .1 || Math.abs(t.elevation - n.elevation) <= .1 && t.distance < n.distance) && (n = t);
+			if (p) {
+				let r = a(p.startM);
+				for (let e = s(Math.max(0, p.startM - 100)); e < o.length && o[e].distance <= p.endM - n; e++) {
+					let t = a(o[e].distance);
+					(t.elevation < r.elevation - .1 || Math.abs(t.elevation - r.elevation) <= .1 && t.distance < r.distance) && (r = t);
 				}
-				let i = l(n.distance, f.endM);
-				i && i.grade * e >= t - 1e-6 && (f = i);
+				let i = l(r.distance, p.endM);
+				i && i.grade * e >= t - 1e-6 && (p = i);
 			}
-			f && f.distanceM >= 1e3 - 1e-6 && f.grade * e >= t - 1e-6 && r(f.endM).elevation - r(f.startM).elevation >= 15 - 1e-6 && n.push({
-				...f,
-				...m(f, e),
-				gainM: Math.max(0, f.netM),
-				lossM: Math.max(0, -f.netM)
+			p && p.distanceM >= n - 1e-6 && p.grade * e >= t - 1e-6 && a(p.endM).elevation - a(p.startM).elevation >= r - 1e-6 && i.push({
+				...p,
+				...m(p, e),
+				gainM: Math.max(0, p.netM),
+				lossM: Math.max(0, -p.netM)
 			});
 		};
 		for (let e = 1; e < o.length; e++) {
-			let t = o[e - 1].distance, n = o[e].distance - t, s = Math.max(1, Math.ceil(n / d));
-			for (let e = 1; e <= s; e++) {
-				let o = r(t + n * e / s), c = o.elevation - i.elevation;
-				!u && c >= 3 && (u = !0), o.elevation < i.elevation - .1 ? (f(), i = o, a = o, u = !1) : o.elevation > a.elevation + .1 ? a = o : (a.elevation - o.elevation >= Math.max(8, Math.min(15, (a.elevation - i.elevation) * .15)) || o.distance - a.distance >= 500) && (f(), i = o, a = o, u = !1);
+			let t = o[e - 1].distance, n = o[e].distance - t, r = Math.max(1, Math.ceil(n / d));
+			for (let e = 1; e <= r; e++) {
+				let i = a(t + n * e / r), o = i.elevation - u.elevation;
+				!h && o >= 3 && (h = !0), i.elevation < u.elevation - .1 ? (g(), u = i, f = i, h = !1) : i.elevation > f.elevation + .1 ? f = i : (f.elevation - i.elevation >= Math.max(8, Math.min(15, (f.elevation - u.elevation) * .15)) || i.distance - f.distance >= 500) && (g(), u = i, f = i, h = !1);
 			}
 		}
-		return f(), n;
-	}, g = h(1), _ = h(-1), v = {
+		return g(), i;
+	}, g = h(1, 5, 1e3, 15), _ = h(-1, 6, 1e3, 15), v = h(-1, 10, 100, 10), y = {
 		points: n,
 		samples: o,
 		total: r,
@@ -690,9 +690,10 @@ function de(e) {
 		gradeAt: u,
 		climbs: g,
 		descents: _,
+		steepDrops: v,
 		sampleStepM: d
 	};
-	return I.set(e, v), v;
+	return I.set(e, y), y;
 }
 //#endregion
 //#region web/mapper/visuals/elevation-profile.ts
@@ -760,7 +761,11 @@ function R(e, t, n, r, i) {
 	});
 	L(N, "aria-pressed", "false"), N.disabled = !!i.onSelectRange;
 	let le = M("Reset profile zoom", "Reset", "<path d=\"M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5\"/>", () => be(0, o));
-	if (le.hidden = c[0] === 0 && c[1] === o, i.onToggleSelection && L(M("Select section", "Add section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", i.onToggleSelection), "aria-pressed", String(!!i.onSelectRange)), i.onManageSections && L(M(i.sectionCount == null ? "Manage sections" : "Show sections", i.sectionCount == null ? "Sections" : `Sections ${i.sectionCount}`, "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", i.onManageSections), "aria-pressed", String(!!i.sectionsOpen)), i.onToggleMapClimbs && n.climbs.length > 0) {
+	if (le.hidden = c[0] === 0 && c[1] === o, i.onToggleSteepDrops && n.steepDrops.length > 0) {
+		let e = M(`Inspect steep drops (${n.steepDrops.length})`, `Steep drops ${n.steepDrops.length}`, "<path d=\"M12 3 2 21h20L12 3Z\"/><path d=\"M12 9v5m0 3h.01\"/>", i.onToggleSteepDrops);
+		e.classList.toggle("is-warning", !0), L(e, "aria-pressed", String(!!i.steepDropsOpen)), e.title = "Steep downhill sections: at least 10% average over 100 m. Select to inspect.";
+	}
+	if (i.onToggleSelection && L(M("Select section", "Add section", "<path d=\"M8 4H4v16h4m8-16h4v16h-4M8 12h8\"/>", i.onToggleSelection), "aria-pressed", String(!!i.onSelectRange)), i.onManageSections && L(M(i.sectionCount == null ? "Manage sections" : "Show sections", i.sectionCount == null ? "Sections" : `Sections ${i.sectionCount}`, "<path d=\"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1\"/>", i.onManageSections), "aria-pressed", String(!!i.sectionsOpen)), i.onToggleMapClimbs && n.climbs.length > 0) {
 		let e = M("Show climbs on map", "Map climbs", "<path d=\"m2 20 7-14 5 9 3-6 5 11H2Z\"/><path d=\"M17 3v5m-2-2 2 2 2-2\"/>", i.onToggleMapClimbs);
 		L(e, "aria-pressed", String(!!i.mapClimbsVisible)), e.disabled = n.climbs.length === 0, e.title = n.climbs.length ? i.mapClimbsVisible ? "Hide climb highlights and labels" : "Show climb highlights and labels on the map" : "No sustained climbs detected";
 	}

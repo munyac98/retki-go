@@ -86,3 +86,6 @@
  .elevation-profile .elevation-profile__action { display: inline-flex; flex: 0 0 44px; justify-content: center; align-items: center; width: 44px; min-width: 44px; height: 44px; padding: 0; }
  .elevation-profile__action svg { width: 18px; height: 18px; margin: 0; }
 }
+
+.elevation-profile .elevation-profile__action.is-warning { border-color: #e5cba5; background: #fff5e6; color: #8a4b0b; }
+.elevation-profile .elevation-profile__action.is-warning .elevation-profile__action-label { display: inline; }

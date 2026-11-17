@@ -209,6 +209,7 @@ if (container && payload) {
                     onToggleMapClimbs:()=>{showMapClimbs=!showMapClimbs;renderProfile();},mapClimbsVisible:showMapClimbs,
                     onToggleClimbs: () => showDetails(details === 'climbs' ? null : 'climbs'), climbsOpen: details === 'climbs',
                     onToggleMapDescents:()=>{showMapDescents=!showMapDescents;renderProfile();},mapDescentsVisible:showMapDescents,
+                    onToggleSteepDrops:()=>showDetails(details==='steepDrops'?null:'steepDrops'),steepDropsOpen:details==='steepDrops',
                     onToggleDescents:()=>showDetails(details==='descents'?null:'descents'),descentsOpen:details==='descents',
                     ...(featureFlags.sections && doc.sections.length ? { onManageSections: () => showDetails(details === 'sections' ? null : 'sections'), sectionsOpen: details === 'sections', sectionCount: doc.sections.length } : {}),
                 });
@@ -216,7 +217,7 @@ if (container && payload) {
         };
         // Climbs and sections are read-only here: choosing one highlights it on the map and the profile.
         let analysis: ElevationAnalysis | null = null;
-        let details: 'climbs' | 'descents' | 'sections' | null = null;
+        let details: 'climbs' | 'descents' | 'steepDrops' | 'sections' | null = null;
         let selectedRange = '';
         const clearHighlight = () => {
             selectedRange = '';
@@ -228,7 +229,7 @@ if (container && payload) {
             map.stop();
             popup?.remove();
             selectedRange = key;
-            const highlightColor=key.startsWith('descents:')?'#2563eb':key.startsWith('climbs:')?'#ea580c':'#0f766e';
+            const highlightColor=key.startsWith('steepDrops:')?'#b45309':key.startsWith('descents:')?'#2563eb':key.startsWith('climbs:')?'#ea580c':'#0f766e';
             profileControls?.setSelection(startM / analysis.total, endM / analysis.total);
             const coordinates = elevationRangeCoordinates(analysis, startM, endM);
             const panel = document.getElementById('public-route-details');
@@ -259,9 +260,11 @@ if (container && payload) {
             if (panel.hidden || !analysis) { panel.replaceChildren(); return; }
             const heading = document.createElement('h3');
             const items: { key: string; title: string; meta: string; detail: string; startM: number; endM: number }[] = [];
-            if (details === 'climbs' || details === 'descents') {
-                const down=details==='descents',name=down?'Descent':'Climb',ranges=analysis[details];
-                heading.textContent = `${down?'Descents':'Climbs'} (${ranges.length})`;
+            if (details === 'climbs' || details === 'descents' || details === 'steepDrops') {
+                const down=details!=='climbs',ranges=analysis[details];
+                let name=down?'Descent':'Climb', title=down?'Descents':'Climbs';
+                if(details==='steepDrops'){name='Steep drop';title='Steep drops';}
+                heading.textContent = `${title} (${ranges.length})`;
                 ranges.slice(0, 20).forEach((climb, index) => items.push({
                     key: `${details}:${index}`, title: `${name} ${index + 1}`, meta: `${km(climb.startM)}–${km(climb.endM)}`,
                     detail: `${km(climb.distanceM)} · ${Math.round(down?climb.lossM:climb.gainM)} m ${down?'drop':'rise'} · ${Number(climb.grade.toFixed(1))}% average · ~${Number(climb.maxGrade.toFixed(1))}% ${down?'steepest':'max'}`, startM: climb.startM, endM: climb.endM,
@@ -282,9 +285,10 @@ if (container && payload) {
             }
             const note = document.createElement('p');
             note.className = 'public-route-details__note';
-            note.textContent = details === 'climbs' || details === 'descents'
+            note.textContent = details === 'climbs' || details === 'descents' || details === 'steepDrops'
                 ? (items.length ? '' : `No sustained ${details} detected.`)
                 : 'Sections are marked by the organizer.';
+            if(details==='steepDrops')note.textContent='10%+ average downhill over at least 100 m. Select a drop to see it on the map and elevation profile.';
             const list = document.createElement('ol');
             for (const item of items) {
                 const entry = document.createElement('li');

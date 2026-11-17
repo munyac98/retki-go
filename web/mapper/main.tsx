@@ -139,8 +139,8 @@ function App(){
  const [pickingCircuit,setPickingCircuit]=useState(false);
  const [circuitPickError,setCircuitPickError]=useState('');
  const [selecting,setSelecting]=useState(false);
- const [openPanel,setOpenPanel]=useState<'climbs'|'descents'|'sections'|null>(null);
- const climbsOpen=openPanel==='climbs',descentsOpen=openPanel==='descents',sectionsOpen=openPanel==='sections';
+ const [openPanel,setOpenPanel]=useState<'climbs'|'descents'|'steepDrops'|'sections'|null>(null);
+ const climbsOpen=openPanel==='climbs',descentsOpen=openPanel==='descents',steepDropsOpen=openPanel==='steepDrops',sectionsOpen=openPanel==='sections';
  const [showClimbs,setShowClimbs]=useState(false);
  const [showDescents,setShowDescents]=useState(false);
  const [selectedSectionId,setSelectedSectionId]=useState<string>();
@@ -170,12 +170,13 @@ function App(){
   onToggleSelection:featureFlags.sections?toggleSectionSelection:undefined,
   onToggleClimbs:()=>openInspector(climbsOpen?null:'climbs'),climbsOpen,
   onToggleMapClimbs:()=>setShowClimbs(!showClimbs),mapClimbsVisible:showClimbs,
+  onToggleSteepDrops:()=>openInspector(steepDropsOpen?null:'steepDrops'),steepDropsOpen,
   onToggleDescents:()=>openInspector(descentsOpen?null:'descents'),descentsOpen,
   onToggleMapDescents:()=>setShowDescents(!showDescents),mapDescentsVisible:showDescents,
   onManageSections:featureFlags.sections?toggleSections:undefined,sectionsOpen,
  });profileControls.current=controls??null;activeProfileControls=profileControls.current;
   return()=>{controls?.destroy();if(activeProfileControls===controls)activeProfileControls=null;if(profileControls.current===controls)profileControls.current=null;};
- },[points,selecting,climbsOpen,descentsOpen,sectionsOpen,showClimbs,showDescents,laps,repeats,document.style.color]);
+ },[points,selecting,climbsOpen,descentsOpen,steepDropsOpen,sectionsOpen,showClimbs,showDescents,laps,repeats,document.style.color]);
  useEffect(()=>{
   const selected=document.sections.find(section=>section.id===selectedSectionId);
   const start=selected&&routeAnchorOffset(document,selected.start),end=selected&&routeAnchorOffset(document,selected.end);
@@ -195,9 +196,12 @@ function App(){
   if(m.getLayer('the-mapper-route'))apply();
   return()=>{m.off('style.load',apply);};
  },[terrain,theme]);
+ let inspectorKind:'climbs'|'descents'|'steepDrops'='climbs';
+ if(descentsOpen)inspectorKind='descents';
+ if(steepDropsOpen)inspectorKind='steepDrops';
  const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({sectionsVisible:featureFlags.sections,fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
  function openInspector(panel:typeof openPanel){
-  if((climbsOpen||descentsOpen)&&panel!==openPanel){
+  if((climbsOpen||descentsOpen||steepDropsOpen)&&panel!==openPanel){
    profileControls.current?.zoomTo(0,1);
    if(activeMap&&points.length>1){const bounds=new LngLatBounds();for(const p of points)bounds.extend([p.lng,p.lat]);activeMap.stop();activeMap.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0,retainPadding:false});}
   }
@@ -264,7 +268,7 @@ function App(){
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');
   }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} ridePlan={<RidePlan route={document} getMap={getActiveMap} rideType={type} api={root.dataset.routesApi||'/api/routes'}/>} stopFinder={(planner,markersVisible)=><StopsFinder markersVisible={markersVisible} planner={planner} route={document} editor={editor} api={root.dataset.routesApi||'/api/routes'} getMap={getActiveMap}/>} panelActions={panelActions} mapTools={mapTools}/>
   {featureFlags.sections&&sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
-  {(climbsOpen||descentsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={descentsOpen?'descents':'climbs'} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
+  {(climbsOpen||descentsOpen||steepDropsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={inspectorKind} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
    if(activeMap)fitRangeCoordinates(activeMap,elevationRangeCoordinates(analysis,start,end),{padding:fitPadding(),duration:0});
 
