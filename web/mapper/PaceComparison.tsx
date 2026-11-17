@@ -40,16 +40,17 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
     const [sizes, setSizes] = useState<Readonly<Record<string, number>>>({});
     const [elapsed, setElapsed] = useState(0), [error, setError] = useState(''), [reduced, setReduced] = useState(false);
     const track = useMemo(() => createPaceTrack(points), [points]);
-    const options = useMemo(() => {
-        const result: PaceSplit[] = [{ id: 'all', name: 'Whole route', start: 0, end: 1 }, ...splits];
-        for (let start = 0; start < track.total; start += 5000) {
-            const end = Math.min(track.total, start + 5000);
-            result.push({ id: `km:${start}`, name: `${(start / 1000).toFixed(1)}–${(end / 1000).toFixed(1)} km`, start: start / track.total, end: end / track.total });
-        }
-        return result;
-    }, [track, splits]);
-    const selected = options.find(option => option.id === selection) ?? options[0];
-    const from = selected.start * track.total, to = selected.end * track.total, distance = to - from;
+    const maxKm = Number((track.total / 1000).toFixed(3));
+    const [startKm,setStartKm]=useState('0'),[endKm,setEndKm]=useState(String(maxKm));
+    useEffect(()=>{setStartKm('0');setEndKm(String(maxKm));setSelection('all');},[track]);
+    const options:readonly PaceSplit[] = [{ id: 'all', name: 'Whole route', start: 0, end: 1 }, ...splits];
+    const custom = selection === 'custom';
+    const start = Number(startKm), end = Number(endKm);
+    const rangeValid = !custom || (startKm.trim() !== '' && endKm.trim() !== '' && Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end > start && end <= maxKm && start * 1000 < track.total);
+    const selected = custom ? {id:'custom',name:`${startKm}–${endKm} km`,start:0,end:1} : options.find(option => option.id === selection) ?? options[0];
+    const from = custom ? start * 1000 : selected.start * track.total;
+    const to = custom ? Math.min(end * 1000, track.total) : selected.end * track.total;
+    const distance = rangeValid ? to - from : 0;
     const valid = riders.every(rider => rider.name.trim().length > 0 && rider.name.length <= 40 && rider.speed.trim() !== '' && Number.isFinite(Number(rider.speed)) && Number(rider.speed) >= 5 && Number(rider.speed) <= 80);
     const configured = useMemo(() => riders.map(rider => ({ id: rider.id, name: rider.name.trim(), avatar: rider.avatar, speedKph: Number(rider.speed) })), [riders]);
     const active = useRef<{
@@ -134,7 +135,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
       {open&&<div className="pace-comparison__body">
         <p className="pace-comparison__intro">Set moving speeds in km/h. Click an avatar for custom images.</p>
         <div className="pace-comparison__toolbar">
-          <PaceSectionPicker options={options} selected={selected} onChange={setSelection}/>
+          <PaceSectionPicker options={options} selection={custom?'custom':selected.id} start={startKm} end={endKm} maxKm={maxKm} onChange={setSelection} onStartChange={setStartKm} onEndChange={setEndKm}/>
           <button type="button" disabled={riders.length>=6} onClick={addRider}>Add rider</button>
         </div>
         <div className="pace-roster">
@@ -176,6 +177,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
             })}
           </table>
         </div>
+        {!rangeValid&&<p className="pace-comparison__hint" role="alert">Choose a start and finish between 0 and {maxKm} km, with the finish after the start.</p>}
         {!valid&&<p className="pace-comparison__hint" role="status">Give each rider a name and a speed from 5 to 80 km/h.</p>}
         {controlsHost?<>
           <button type="button" disabled={!valid||distance<=0||reduced} onClick={play}>Watch comparison on map</button>

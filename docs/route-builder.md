@@ -51,9 +51,9 @@ default 24 px), which updates live without restarting the race. Every rider star
 faster riders pull ahead and wait at the finish. In **Play once** mode, playback finishes when the
 last rider arrives. **Loop continuously** restarts all riders together. Replay speed changes how quickly you watch, not the estimates.
 
-Compare the whole active route, a saved section (when sections are enabled), or
-5 km splits. Use previous/next or the section slider to move along the route;
-the final split ends at the route finish. Times and signed gaps are relative to the first rider. Speeds are
+Compare the whole active route by default, a saved section (when sections are
+enabled), or **Custom distance** with a start and finish in kilometres. Invalid
+or incomplete distances disable playback until corrected. Times and signed gaps are relative to the first rider. Speeds are
 constant: the estimates do not model hills, weather, drafting, traffic, stops,
 or how long someone can sustain an effort. These are not Strava segment records.
 
