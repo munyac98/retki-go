@@ -4,6 +4,7 @@ type Point={lng:number;lat:number};
 /** Distance-based, view-only playback: one minute per lap, regardless of point density. */
 export function createCursorPlayback(points:readonly Point[],show:(point:Point|null)=>void,onPlaying:(playing:boolean)=>void){
  const distances=[0];
+ let speed=1;
  let total=0,position=0,lastTime:number|undefined,frame=0,playing=false,disposed=false;
  for(let i=1;i<points.length;i++){
   total+=coordinateDistanceMeters({longitude:points[i-1].lng,latitude:points[i-1].lat},{longitude:points[i].lng,latitude:points[i].lat});
@@ -20,7 +21,7 @@ export function createCursorPlayback(points:readonly Point[],show:(point:Point|n
  }
  function tick(now:number){
   if(!playing||disposed)return;
-  if(lastTime!==undefined)position=(position+(now-lastTime)/60000)%1;
+  if(lastTime!==undefined)position=(position+(now-lastTime)*speed/60000)%1;
   lastTime=now;draw();frame=requestAnimationFrame(tick);
  }
  function pause(){
@@ -29,6 +30,7 @@ export function createCursorPlayback(points:readonly Point[],show:(point:Point|n
  }
  return {
   available,
+  setSpeed(value:number){if(Number.isFinite(value)&&value>=.25&&value<=16)speed=value;},
   play(){if(!available||playing||disposed)return;playing=true;lastTime=undefined;onPlaying(true);draw();frame=requestAnimationFrame(tick);},
   pause,
   restart(){if(disposed||!available)return;position=0;lastTime=undefined;draw();},

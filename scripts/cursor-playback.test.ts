@@ -22,5 +22,9 @@ try{
  }
  const crossing=createCursorPlayback([{lng:179,lat:0},{lng:-179,lat:0}],value=>{point=value;},()=>{});
  crossing.play();tick(0);tick(30000);assert.equal(point!.lng,180,'Interpolate across the antimeridian without travelling around the world');crossing.destroy();
+ const fast=createCursorPlayback([{lng:0,lat:0},{lng:1,lat:0}],value=>{point=value;},()=>{});
+ fast.setSpeed(2);fast.play();tick(0);tick(15000);assert.ok(Math.abs(point!.lng-.5)<.00001);
+ fast.setSpeed(4);tick(22500);assert.ok(Math.abs(point!.lng)<.00001,'Changing speed keeps the current position and applies immediately');
+ fast.setSpeed(NaN);fast.setSpeed(0);fast.setSpeed(100);tick(30000);assert.ok(Math.abs(point!.lng-.5)<.00001,'Invalid speed cannot corrupt playback');fast.destroy();
  console.log('PASS: animal playback follows distance, loops, pauses/resumes, restarts, rejects empty routes, and cancels frames on teardown.');
 }finally{globalThis.requestAnimationFrame=originalRequest;globalThis.cancelAnimationFrame=originalCancel;}

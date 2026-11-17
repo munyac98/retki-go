@@ -91,7 +91,7 @@
 .elevation-profile .elevation-profile__action.is-warning .elevation-profile__action-label { display: inline; }
 
 /* Animals replace the dot and stand directly on the inspected coordinate. */
-.route-cursor { pointer-events: none; user-select: none; z-index: 3; }
-.route-cursor--character { width: 48px; height: 48px; }
-.route-cursor__character { display: block; width: 100%; height: 100%; transform: translateY(-50%) scaleX(var(--cursor-facing,1)); transform-origin: center; filter: drop-shadow(0 1px 1px #ffffffcc); }
+.route-cursor { display: block; pointer-events: none; user-select: none; z-index: 3; }
+.route-cursor--character { width: 24px; height: 24px; }
+.route-cursor__character { display: block; width: 100%; height: 100%; transform: translateY(-25%) scaleX(var(--cursor-facing,1)); transform-origin: center; filter: drop-shadow(0 1px 1px #18352c66); }
 .route-cursor__character img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }

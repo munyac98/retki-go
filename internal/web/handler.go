@@ -86,7 +86,8 @@ func NewHandler(dependencies Dependencies) http.Handler {
 		CrossOriginOpenerPolicy:       "same-origin",
 		XPermittedCrossDomainPolicies: "none",
 		ContentSecurityPolicy: "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; " +
-			formAction + "script-src 'self' https://api.mapbox.com; " +
+			formAction + "script-src 'self' https://api.mapbox.com https://www.youtube.com https://s.ytimg.com; " +
+			"frame-src https://www.youtube-nocookie.com; " +
 			"style-src 'self' 'unsafe-inline' https://api.mapbox.com; " +
 			"img-src 'self' data: blob: https://*.mapbox.com; font-src 'self' data:; " +
 			"connect-src 'self' https://api.mapbox.com https://events.mapbox.com; worker-src blob:",

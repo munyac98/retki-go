@@ -16,9 +16,24 @@ they are not server-side history or cross-device saves.
 Under **Style → Meme mode**, replace the moving inspection dot with a
 choice of twelve animated animals. The dot stays the default. This browser's
 choice also applies when inspecting shared routes; it isn't saved into a route.
-Use **Play route** to loop the full active route once a minute, **Pause** to
+Use **Play route** to loop the full active route, **Pause** to
 inspect it yourself, or **Restart** to return to the beginning. Changing the route
 resets playback; hiding the browser tab or closing Meme mode pauses it.
+Playback defaults to 4× (15 seconds per lap); the speed slider ranges from 0.5×
+to 16× and changes speed without restarting. Animals use a compact 24px marker
+positioned against the route.
+
+**Music & camera** accepts a YouTube video URL, a start time in seconds and a
+5–120 second clip length. **Load clip** explicitly loads YouTube's official player
+using its privacy-enhanced embed host; nothing is fetched from YouTube beforehand.
+Press **Play route** or the video's play control. The rider waits for actual video
+playback and pauses while the video buffers, pauses or ends. Use BPM or **Tap beat**
+to set tempo and beat alignment; this does not detect beats from the audio.
+Camera pulse intensity can be turned off, reduced motion disables camera movement,
+and dragging the map pauses the preview. Pausing restores the original camera,
+except when the user takes over by dragging it. Settings and music stay in the
+current view, not saved route data. Videos that disallow embedding need another URL.
+
 Characters flip with movement across the map. Reduced-motion settings use still
 artwork. Animals are locally hosted VS Code Pets assets; their credits and license
 are in `internal/web/assets/route-cursors/`.

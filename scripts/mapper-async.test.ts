@@ -1,3 +1,5 @@
+import './route-music-player.test';
+import './route-music.test';
 import './cursor-playback.test';
 import './route-cursor.test';
 import {useRouteSurfaces} from '../web/mapper/upstream/editor/useRouteSurfaces';

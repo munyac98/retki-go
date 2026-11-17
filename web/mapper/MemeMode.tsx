@@ -1,30 +1,78 @@
-import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {cursorChoices,cursorArtwork,readCursorChoice,setCursorChoice,subscribeCursorChoice} from './route-cursor';
 
 import {createCursorPlayback} from './cursor-playback';
+import {RouteMusic,type MusicControls} from './RouteMusic';
+import {createBeatCamera} from './beat-camera';
+import {tappedTempo} from './route-music';
+import type {Map} from 'mapbox-gl';
 
 type Point={lng:number;lat:number};
-export function MemeMode({points,onPoint,onPlaying}:{points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
+export function MemeMode({points,onPoint,onPlaying,getMap}:{getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
  const [playing,setPlaying]=useState(false);
  const [available,setAvailable]=useState(false);
+ const [speed,setSpeed]=useState(4),[tempo,setTempo]=useState('128'),[intensity,setIntensity]=useState(.2);
+ const bpm=Math.max(40,Math.min(240,Number(tempo)||128));
+ const [musicReady,setMusicReady]=useState(false);
+ const music=useRef<MusicControls|null>(null),camera=useRef<ReturnType<typeof createBeatCamera>|null>(null);
+ const taps=useRef<number[]>([]);
+ const beatOffset=useRef(0);
+ const settings=useRef({speed,bpm,intensity});settings.current={speed,bpm,intensity};
+ const isPlaying=useRef(false),fromMusic=useRef(false);
  const playback=useRef<ReturnType<typeof createCursorPlayback>|null>(null);
+ const pauseAll=useCallback(()=>{music.current?.pause();playback.current?.pause();},[]);
  useEffect(()=>{
-  const player=createCursorPlayback(points,onPoint,value=>{setPlaying(value);onPlaying(value);});
+  let beatCamera:ReturnType<typeof createBeatCamera>|null=null;
+  const cameraForMap=()=>{
+   const map=getMap();
+   if(!beatCamera&&map){beatCamera=createBeatCamera(map,pauseAll);camera.current=beatCamera;}
+   return beatCamera;
+  };
+  const player=createCursorPlayback(points,point=>{
+   onPoint(point);
+   if(point&&isPlaying.current&&music.current)cameraForMap()?.show(point,music.current.time()-beatOffset.current,settings.current.bpm,settings.current.intensity);
+  },value=>{
+   isPlaying.current=value;setPlaying(value);onPlaying(value);
+   if(!value){if(!fromMusic.current)music.current?.pause();beatCamera?.reset();}
+  });
+  player.setSpeed(settings.current.speed);
   playback.current=player;setAvailable(player.available);
-  const hidden=()=>{if(document.hidden)player.pause();};
+  const hidden=()=>{if(document.hidden)pauseAll();};
   document.addEventListener('visibilitychange',hidden);
-  return ()=>{player.destroy();playback.current=null;document.removeEventListener('visibilitychange',hidden);};
- },[points,onPoint,onPlaying]);
+  return ()=>{player.destroy();beatCamera?.destroy();camera.current=null;playback.current=null;document.removeEventListener('visibilitychange',hidden);};
+ },[points,onPoint,onPlaying,getMap,pauseAll]);
+ useEffect(()=>{playback.current?.setSpeed(speed);},[speed]);
+ useEffect(()=>{if(intensity===0)camera.current?.reset();},[intensity]);
+ const ready=useCallback((controls:MusicControls|null)=>{playback.current?.pause();music.current=controls;beatOffset.current=0;setMusicReady(!!controls);},[]);
+ const musicPlaying=useCallback((value:boolean)=>{fromMusic.current=true;try{if(value)playback.current?.play();else playback.current?.pause();}finally{fromMusic.current=false;}},[]);
+ function tapBeat(){
+  const now=performance.now(),previous=taps.current.at(-1);
+  beatOffset.current=music.current?.time()??0;
+  if(previous===undefined||now-previous>=2000)taps.current=[];
+  taps.current=[...taps.current.slice(-7),now];
+  const detected=tappedTempo(taps.current);
+  if(detected)setTempo(String(detected));
+ }
  const selected=useSyncExternalStore(subscribeCursorChoice,readCursorChoice,()=> 'dot' as const);
- return <details className="control-group route-cursor-picker" onToggle={event=>{if(!event.currentTarget.open)playback.current?.pause();}}>
+ return <details className="control-group route-cursor-picker" onToggle={event=>{if(!event.currentTarget.open)pauseAll();}}>
   <summary>Meme mode <small>Experiment</small></summary>
   <div className="control-body">
    <p className="control-hint">Pick who follows the route as you move over the map or elevation profile. Only changes your view.</p>
    <div className="route-cursor-picker__playback">
-    <button type="button" disabled={!available} aria-pressed={playing} onClick={()=>playing?playback.current?.pause():playback.current?.play()}>{playing?'Pause':'Play route'}</button>
-    <button type="button" disabled={!available} onClick={()=>playback.current?.restart()}>Restart</button>
+    <button type="button" disabled={!available} aria-pressed={playing} onClick={()=>{if(playing)playback.current?.pause();else if(music.current)music.current.play();else playback.current?.play();}}>{playing?'Pause':'Play route'}</button>
+    <button type="button" disabled={!available} onClick={()=>{playback.current?.restart();music.current?.restart();}}>Restart</button>
    </div>
-   <p className="control-hint">{available?'Loops the full route once a minute. Pause to inspect it yourself.':'Draw or import a route to play it.'}</p>
+   <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. Loops until paused.`:'Draw or import a route to play it.'}</p>
+   <label className="route-music__slider">Playback speed <output>{speed}×</output><input aria-label="Playback speed" type="range" min=".5" max="16" step=".5" value={speed} onChange={event=>setSpeed(Number(event.target.value))}/></label>
+   <RouteMusic onReady={ready} onPlaying={musicPlaying}/>
+   {musicReady&&<div className="route-music__settings">
+    <div className="route-music__row">
+     <label>Tempo (BPM)<input type="number" min="40" max="240" value={tempo} onChange={event=>setTempo(event.target.value)} onBlur={()=>setTempo(String(bpm))}/></label>
+     <button type="button" onClick={tapBeat}>Tap beat</button>
+    </div>
+    <label className="route-music__slider">Camera pulse <output>{intensity===0?'Off':`${Math.round(intensity/.6*100)}%`}</output><input aria-label="Camera pulse intensity" type="range" min="0" max=".6" step=".05" value={intensity} onChange={event=>setIntensity(Number(event.target.value))}/></label>
+    <p className="control-hint">Tap along with the music to align the beat. Camera motion is disabled when reduced motion is enabled. Dragging the map pauses the preview.</p>
+   </div>}
    <fieldset><legend className="visually-hidden">Moving route marker</legend>
     <div className="route-cursor-picker__choices">{cursorChoices.map(choice=><label key={choice.id}>
      <input type="radio" name="route-cursor" value={choice.id} checked={selected===choice.id} onChange={()=>setCursorChoice(choice.id)}/>

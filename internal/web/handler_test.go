@@ -118,6 +118,13 @@ func TestSecurityHeadersAndCrossSitePostProtection(t *testing.T) {
 		t.Fatalf("security headers were not applied: %#v", response.Header())
 	}
 
+	policy := response.Header().Get("Content-Security-Policy")
+	for _, directive := range []string{"frame-src https://www.youtube-nocookie.com;", "https://www.youtube.com https://s.ytimg.com"} {
+		if !strings.Contains(policy, directive) {
+			t.Fatalf("CSP does not permit the optional YouTube player: %q", policy)
+		}
+	}
+
 	request = httptest.NewRequest(http.MethodPost, "/login", nil)
 	request.Header.Set("Sec-Fetch-Site", "cross-site")
 	response = httptest.NewRecorder()

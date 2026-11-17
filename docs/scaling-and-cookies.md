@@ -149,6 +149,11 @@ Cookie code: [sign-in/logout](../internal/web/auth.go),
 
 We also use browser **localStorage** for route drafts, speed/preferences and
 cross-tab refresh signals, the optional route-cursor character, and **sessionStorage** for route-library navigation.
+Optional **Music & camera** loads the YouTube player only after **Load clip**.
+It uses the `youtube-nocookie.com` embed host, with YouTube's player scripts.
+The player connects to YouTube and may use its own storage once loaded/played;
+removing the music destroys the player. Music settings are not saved on routes.
+
 Unlike cookies, these values are not automatically attached to HTTP requests.
 A route draft is still sent to Retki when the user saves it. Browser storage
 remains relevant to privacy/consent rules; changing its technical name does not
