@@ -342,7 +342,9 @@ templ PublicRoutePage(view PublicRouteView) {
 				</div>
 				<div id="public-route-elevation-profile" class="elevation-profile elevation-profile--public" role="img" hidden></div>
 				<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>
-				<div id="public-route-pace-comparison"></div>
+				if view.Features.MemeMode {
+					<div id="public-route-pace-comparison"></div>
+				}
 				<section id="public-route-stops" class="public-route-stops" aria-label="Planned stops" hidden></section>
 				@templ.JSONScript("public-route", view.Route)
 				@templ.JSONScript("route-feature-flags", view.Features)

@@ -9,7 +9,7 @@ import {createElement} from 'react';
 import {createRoot} from 'react-dom/client';
 import type {PlaybackControls} from './MemeMode';
 import {PublicPresentation} from './PublicPresentation';
-import {readPresentation,presentationAppearance} from './presentation-settings';
+import {readPresentation,presentationAppearance,defaultPresentation} from './presentation-settings';
 import {createRouteCursor} from './route-cursor';
 import {ROUTE_ARROW_LAYER_ID} from './upstream/packages/map-gl/src/layer-ids';
 import {publicRouteDocument} from './public-route-style';
@@ -65,11 +65,12 @@ if (container && payload) {
         const comparisonControlsHost=document.createElement('div');
         container.parentElement!.append(comparisonControlsHost);
         let presentationPoints=flattened(doc);
-        const presentationSettings=readPresentation(doc);
+        const presentationSettings=featureFlags.memeMode?readPresentation(doc):defaultPresentation;
         const getPlaybackMap=()=>map;
         const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>cursor?.show(memesEnabled?point:null);
         const setMemesEnabled=(enabled:boolean)=>{memesEnabled=enabled;pausePresentations();cursor?.show(null);cursor?.refresh();renderComparison();};
         const renderComparison=()=>{
+            if(!featureFlags.memeMode){comparisonRoot?.render(null);return;}
             const points=flattened(doc);
             if(points.length!==presentationPoints.length||points.some((point,index)=>point.lng!==presentationPoints[index].lng||point.lat!==presentationPoints[index].lat))presentationPoints=points;
             comparisonRoot?.render(createElement(PaceComparison,{controlsHost:comparisonControlsHost,enabled:memesEnabled,points:presentationPoints,splits:featureFlags.sections?paceRouteSplits(doc):undefined,getMap:getPlaybackMap,onStart:startComparison,onPlaying:setComparisonPlaying,onControls:setComparisonControls}));
@@ -249,7 +250,7 @@ if (container && payload) {
             const points = flattened(doc);
             cursor?.refresh();
             renderComparison();
-            playbackRoot.render(createElement(PublicPresentation,{onEnabledChange:setMemesEnabled,musicEnabled:featureFlags.memeMusic,points:presentationPoints,settings:presentationSettings,getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
+            playbackRoot.render(featureFlags.memeMode?createElement(PublicPresentation,{onEnabledChange:setMemesEnabled,musicEnabled:featureFlags.memeMusic,points:presentationPoints,settings:presentationSettings,getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}):null);
             const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
             if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM??0)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;

@@ -75,6 +75,11 @@ time comparison available without animation. Music's feature flag is independent
 
 ## Meme mode
 
+Meme mode and pace comparison require `FEATURE_MEME_MODE_ENABLED=true` and a
+server restart. The flag defaults off on builder and public pages. Disabling it
+hides the controls and stops saved presentations from playing; saved settings
+are retained so enabling it again restores them.
+
 Creators configure the route's presentation under **Style → Meme mode**. Choose
 an animal or custom image, playback speed, and optional YouTube clip, tempo,
 beat alignment and camera intensity. Enable **Show this presentation on the public
@@ -109,8 +114,9 @@ YouTube clips have a start time in seconds and a 5–120 second length. **Load c
 previews the soundtrack in the builder; saving keeps the selection even when its
 preview is collapsed. Music and the beat camera require
 `FEATURE_MEME_MUSIC_ENABLED=true` and a server restart. The flag defaults off
-on both builder and public pages; animal playback stays available, and saved
-music settings are retained. BPM and **Tap beat** are manual, not audio beat detection.
+on both builder and public pages. Music requires both flags; disabling only the
+music flag leaves animals available when Meme mode is enabled. Saved music
+settings are retained. BPM and **Tap beat** are manual, not audio beat detection.
 The camera kicks on each beat and releases quickly. Use **25 ms earlier/later**
 to adjust alignment without changing the tempo or seeking the clip.
 Public YouTube connections start only after the viewer chooses **Play with music**.

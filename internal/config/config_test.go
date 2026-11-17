@@ -100,11 +100,13 @@ func TestLoadStravaRequiresCompleteConfiguration(t *testing.T) {
 
 func TestFeatureFlags(t *testing.T) {
 	for _, test := range []struct {
-		name, crits, sections, surfaces, music string
-		want                                   features.Flags
-		invalid                                bool
+		name, crits, sections, surfaces, music, memes string
+		want                                          features.Flags
+		invalid                                       bool
 	}{
 		{name: "defaults"},
+		{name: "memes only", memes: "true", want: features.Flags{MemeMode: true}},
+		{name: "invalid memes", memes: "enabled", invalid: true},
 		{name: "music only", music: "true", want: features.Flags{MemeMusic: true}},
 		{name: "invalid music", music: "enabled", invalid: true},
 		{name: "surfaces only", surfaces: "true", want: features.Flags{Surfaces: true}},
@@ -116,6 +118,7 @@ func TestFeatureFlags(t *testing.T) {
 		{name: "invalid sections", sections: "enabled", invalid: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("FEATURE_MEME_MODE_ENABLED", test.memes)
 			t.Setenv("FEATURE_MEME_MUSIC_ENABLED", test.music)
 			t.Setenv("FEATURE_SURFACES_ENABLED", test.surfaces)
 			t.Setenv("FEATURE_CRITS_ENABLED", test.crits)

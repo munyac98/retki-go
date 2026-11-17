@@ -79,12 +79,12 @@ func TestPublicRouteIsFocusedOnTheMapWithoutPrintOrSiteChrome(t *testing.T) {
 	if err := PublicRoutePage(view).Render(context.Background(), &body); err != nil {
 		t.Fatal(err)
 	}
-	for _, unwanted := range []string{`class="site-header"`, `class="site-footer"`, `data-print`, `public-route-print-map`, `Print course`, `/assets/mapper/style.css`} {
+	for _, unwanted := range []string{`class="site-header"`, `class="site-footer"`, `data-print`, `public-route-print-map`, `Print course`, `id="public-route-pace-comparison"`, `/assets/mapper/style.css`} {
 		if strings.Contains(body.String(), unwanted) {
 			t.Errorf("public route contains removed UI: %s", unwanted)
 		}
 	}
-	for _, required := range []string{`id="public-route-map"`, `data-public-route-name`, `data-public-route-summary`, `data-public-gpx`, `data-share`, `og:title`, `id="public-route-stops"`, `id="public-route-pace-comparison"`, `/assets/route-playback.css`} {
+	for _, required := range []string{`id="public-route-map"`, `data-public-route-name`, `data-public-route-summary`, `data-public-gpx`, `data-share`, `og:title`, `id="public-route-stops"`, `/assets/route-playback.css`} {
 		if !strings.Contains(body.String(), required) {
 			t.Errorf("public route missing %s", required)
 		}
@@ -138,7 +138,7 @@ func TestLibraryPaginationShowsTotalAndKeepsFilters(t *testing.T) {
 }
 
 func TestRouteFeatureManifest(t *testing.T) {
-	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}} {
+	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}, {MemeMode: true}, {MemeMusic: true}} {
 		want, _ := json.Marshal(flags)
 		for name, component := range map[string]templ.Component{
 			"builder": RouteBuilder(BuilderView{Features: flags}),

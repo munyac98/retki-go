@@ -13393,7 +13393,8 @@ function ki(e) {
 		crits: n?.crits === !0,
 		sections: n?.sections === !0,
 		surfaces: n?.surfaces === !0,
-		memeMusic: n?.memeMusic === !0
+		memeMusic: n?.memeMusic === !0,
+		memeMode: n?.memeMode === !0
 	});
 }
 //#endregion

@@ -135,7 +135,7 @@ func TestSecurityHeadersAndCrossSitePostProtection(t *testing.T) {
 }
 
 func TestRoutePagesUseServerFeatureFlags(t *testing.T) {
-	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}, {MemeMusic: true}} {
+	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}, {MemeMusic: true}, {MemeMode: true}} {
 		want, _ := json.Marshal(flags)
 		handler := NewHandler(Dependencies{RateLimits: &rateLimitStub{},
 			Features: flags, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -144,7 +144,10 @@ func TestRoutePagesUseServerFeatureFlags(t *testing.T) {
 		})
 		for _, path := range []string{"/", "/r/" + testRoute.Slug} {
 			response := httptest.NewRecorder()
-			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path+"?FEATURE_CRITS_ENABLED=true&FEATURE_ROUTE_SECTIONS_ENABLED=true&FEATURE_MEME_MUSIC_ENABLED=true", nil))
+			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path+"?FEATURE_CRITS_ENABLED=true&FEATURE_ROUTE_SECTIONS_ENABLED=true&FEATURE_MEME_MUSIC_ENABLED=true&FEATURE_MEME_MODE_ENABLED=true", nil))
+			if strings.HasPrefix(path, "/r/") && strings.Contains(response.Body.String(), `id="public-route-pace-comparison"`) != flags.MemeMode {
+				t.Fatal("Public comparison host must follow only the server meme mode flag")
+			}
 			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), string(want)) {
 				t.Fatalf("%s status=%d, expected server feature flags %s", path, response.Code, want)
 			}
