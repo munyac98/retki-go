@@ -62,7 +62,7 @@
 .pace-comparison__body { display: grid; gap: 12px; min-width: 0; padding-bottom: 12px; }
 .pace-comparison__body > p { margin: 0; line-height: 1.5; }
 .pace-comparison label { display: grid; gap: 4px; min-width: 0; font-size: 11px; }
-.pace-comparison input:where(:not([type=range]):not([type=file]):not([type=checkbox])), .pace-comparison select { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; font: inherit; box-sizing: border-box; }
+.pace-comparison input:where(:not([type=range]):not([type=file]):not([type=checkbox])), .pace-comparison select { width: 100%; min-width: 0; min-height: 34px; padding: 6px var(--select-padding-end, 8px) 6px 8px; border: 1px solid #dddcd5; border-radius: 6px; background-color: #fff; color: #283e36; font: inherit; box-sizing: border-box; }
 .pace-comparison button { min-height: 34px; padding: 6px 10px; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; font: inherit; cursor: pointer; }
 .pace-comparison button:hover:not(:disabled) { background: #eef4eb; color: #283e36; }
 .pace-comparison button:disabled { opacity: .5; cursor: default; }

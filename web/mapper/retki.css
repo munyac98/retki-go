@@ -79,7 +79,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-map-tools label { display: flex; align-items: center; gap: 8px; padding-left: 5px; font-size: 12px; font-weight: 400; color: #5d6058; }
 /* Native selection/keyboard behavior; explicit caret insets across browsers. */
 .retki-map-tools .map-theme-select { position: relative; display: inline-flex; flex: none; }
-.retki-map-tools .map-theme-select select { appearance: none; -webkit-appearance: none; width: 116px; min-width: 116px; padding: 8px 34px 8px 12px; }
+.retki-map-tools .map-theme-select select { appearance: none; -webkit-appearance: none; background-image: none; width: 116px; min-width: 116px; padding: 8px 34px 8px 12px; }
 .retki-map-tools .map-theme-select svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .retki-map-tools :is(button,select) { min-height: 44px; font-size: 12px; font-weight: 400; line-height: 1.25; }
 .retki-map-tools button[aria-pressed="true"] { border-color: #285b4d; background: #285b4d; }
@@ -149,7 +149,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-range-editor [role="alert"] { color: #a43a30; }
 .retki-range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .retki-range-fields label { min-width: 0; font-size: 11px; font-weight: 400; color: #62685f; }
-.retki-range-fields :is(input,select) { min-width: 0; min-height: 34px; padding: 5px 7px; font-size: 12px; border-color: #dddcd5; }
+.retki-range-fields :is(input,select) { min-width: 0; min-height: 34px; padding: 5px var(--select-padding-end, 7px) 5px 7px; font-size: 12px; border-color: #dddcd5; }
 .retki-range-add { min-height: 34px; background: #285b4d; color: #fff; font-size: 12px; font-weight: 400; }
 
 .retki-range-editor .retki-range-add:hover:not(:disabled) { background: #214e41; border-color: #214e41; color: #fff; }
@@ -254,7 +254,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
  .retki-mobile-drawer-toggle { min-height: 48px; }
  .editor-panel__scroll { gap: 14px; }
  .editor-panel :is(button,input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),select) { min-height: 44px; }
- .retki-map-tools :is(button, select) { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+ .retki-map-tools :is(button, select) { min-height: 44px; padding: 8px var(--select-padding-end, 12px) 8px 12px; font-size: 13px; }
  .retki-map-tools label { width: 100%; justify-content: space-between; padding: 0; font-size: 13px; }
  .retki-map-tools .map-theme-select select { width: 164px; }
  .retki-editor-close { width: 44px; height: 44px; top: calc(8px + env(safe-area-inset-top, 0px)); }
@@ -282,7 +282,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 /* Variant selection belongs to the controls, not the route canvas. */
 .route-variant-picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; flex: none; margin: 0; padding: 10px 16px; border-bottom: 1px solid #dddcd5; background: #fff; }
 .route-variant-picker > span { color: #5d6058; font-size: 12px; }
-.route-variant-picker select { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; background: #fff; }
+.route-variant-picker select { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; background-color: #fff; }
 @media (max-width:760px), (max-height:500px) and (pointer:coarse) {
  .route-variant-picker { padding: 4px 12px; }
  .editor-panel[data-collapsed="true"] { max-height: none; }
@@ -513,7 +513,7 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 .editor-panel > :is(.retki-editor-heading,.studio-overview,.studio-tabs,.route-variant-picker,.editor-panel__actions) { flex-shrink: 0; }
 .editor-panel__scroll::-webkit-scrollbar { width: 0; height: 0; }
 .editor-panel .studio-page > *, .editor-panel .control-body > * { min-width: 0; }
-.editor-panel .studio-page :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),select) { min-height: var(--studio-control-height); padding-inline: 12px; }
+.editor-panel .studio-page :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),select) { min-height: var(--studio-control-height); padding-left: 12px; padding-right: var(--select-padding-end, 12px); }
 .editor-panel .studio-page :is(h2,h3,p,fieldset) { margin-inline: 0; }
 .editor-panel .studio-page :is(h2,h3) { margin-top: 0; }
 .editor-panel .location-search { display: grid; gap: var(--studio-gap); }
