@@ -2,6 +2,7 @@ import './route-music-player.test';
 import './route-music.test';
 import './cursor-playback.test';
 import './route-cursor.test';
+import './meme-mode.test';
 import {useRouteSurfaces} from '../web/mapper/upstream/editor/useRouteSurfaces';
 import {geometryKey} from '../web/mapper/surfaces';
 import './feature-flags.test';

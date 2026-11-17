@@ -1,3 +1,6 @@
+import {createElement} from 'react';
+import {createRoot} from 'react-dom/client';
+import {MemeMode,type PlaybackControls} from './MemeMode';
 import {createRouteCursor} from './route-cursor';
 import {ROUTE_ARROW_LAYER_ID} from './upstream/packages/map-gl/src/layer-ids';
 import {publicRouteDocument} from './public-route-style';
@@ -42,6 +45,14 @@ if (container && payload) {
         let doc = publicRouteDocument(editor.document);
         const contributions = new MapGlContributionRegistry();
         let map: any = null, cursor:ReturnType<typeof createRouteCursor>|null=null, popup: any = null;
+        let cursorPlaying=false,playbackControls:PlaybackControls|null=null;
+        const playbackHost=document.createElement('div');playbackHost.className='public-route-playback';
+        container.parentElement!.append(playbackHost);
+        const playbackRoot=createRoot(playbackHost);
+        const getPlaybackMap=()=>map;
+        const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>cursor?.show(point);
+        const setPlaybackPlaying=(playing:boolean)=>{cursorPlaying=playing;};
+        const setPlaybackControls=(controls:PlaybackControls|null)=>{playbackControls=controls;};
         let profileZoomHighlight:ReturnType<typeof createRangeHighlight>|undefined;
         let profileZoomCoordinates:[number,number][]|null=null;
         let rangeHighlight:ReturnType<typeof createRangeHighlight>|undefined;
@@ -106,7 +117,7 @@ if (container && payload) {
                 enrichElevation();
                 const routeCursor=createRouteCursor(map,element=>new Marker({element}));cursor=routeCursor;
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { playbackControls?.pause();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -177,6 +188,8 @@ if (container && payload) {
             flyover?.update();
             cursor?.show(null);
             const points = flattened(doc);
+            playbackControls?.pause();
+            playbackRoot.render(createElement(MemeMode,{points,getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
             const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
             if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM??0)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;
@@ -185,7 +198,7 @@ if (container && payload) {
             const profile = document.getElementById('public-route-elevation-profile');
             if (profile)
                 profileControls = renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
-                    cursor?.show(p);
+                    if(!cursorPlaying)cursor?.show(p);
 
                 }, {
                     onZoomRange:(range,fit)=>{
@@ -304,6 +317,7 @@ if (container && payload) {
             const meta = variants.find(v => v.id === id);
             if (!meta || !raw.variants?.some(v => v.id === id))
                 return false;
+            playbackControls?.pause();
             editor.execute({ type: 'variant.select', variantId: id }, { history: 'ignore' });
             doc = publicRouteDocument(editor.document);
             popup?.remove();

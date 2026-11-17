@@ -7,8 +7,9 @@ import {createBeatCamera} from './beat-camera';
 import {tappedTempo} from './route-music';
 import type {Map} from 'mapbox-gl';
 
+export type PlaybackControls={pause():void};
 type Point={lng:number;lat:number};
-export function MemeMode({points,onPoint,onPlaying,getMap}:{getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
+export function MemeMode({points,onPoint,onPlaying,getMap,onControls}:{onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
  const [playing,setPlaying]=useState(false);
  const [available,setAvailable]=useState(false);
  const [speed,setSpeed]=useState(4),[tempo,setTempo]=useState('128'),[intensity,setIntensity]=useState(.2);
@@ -21,6 +22,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap}:{getMap:()=>Map|null;
  const isPlaying=useRef(false),fromMusic=useRef(false);
  const playback=useRef<ReturnType<typeof createCursorPlayback>|null>(null);
  const pauseAll=useCallback(()=>{music.current?.pause();playback.current?.pause();},[]);
+ useEffect(()=>{onControls?.({pause:pauseAll});return ()=>onControls?.(null);},[pauseAll,onControls]);
  useEffect(()=>{
   let beatCamera:ReturnType<typeof createBeatCamera>|null=null;
   const cameraForMap=()=>{
