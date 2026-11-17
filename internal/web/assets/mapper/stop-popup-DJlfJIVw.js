@@ -612,7 +612,11 @@ function lt({ name: e }) {
 			t = /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [/* @__PURE__ */ (0, P.jsx)("path", { d: "M4 10a8 8 0 1 1 1 8" }), /* @__PURE__ */ (0, P.jsx)("path", { d: "M4 4v6h6" })] });
 			break;
 		case "once":
-			t = /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [/* @__PURE__ */ (0, P.jsx)("path", { d: "M5 7h12l-3-3M19 17H7l3 3" }), /* @__PURE__ */ (0, P.jsx)("path", { d: "M19 7v5M5 17v-5M11 10l2-1v6" })] });
+			t = /* @__PURE__ */ (0, P.jsxs)(P.Fragment, { children: [/* @__PURE__ */ (0, P.jsx)("circle", {
+				cx: "12",
+				cy: "12",
+				r: "9"
+			}), /* @__PURE__ */ (0, P.jsx)("path", { d: "m10 10 2-2v8m-2 0h4" })] });
 			break;
 		case "loop": t = /* @__PURE__ */ (0, P.jsx)("path", { d: "M12 12c-3-5-8-5-8 0s5 5 8 0 8-5 8 0-5 5-8 0Z" });
 	}
