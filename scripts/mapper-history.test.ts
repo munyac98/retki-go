@@ -1,3 +1,4 @@
+import snakeRoadProfile from './fixtures/snake-road-profile.json';
 import './stop-popup.test';
 import './profile-zoom.test';
 import {analyzeElevation} from '../web/mapper/visuals/elevation-analysis';
@@ -54,11 +55,24 @@ assert.equal(analyzeElevation(hill(-6.1))?.descents.length, 1);
 assert.equal(analyzeElevation(hill(-7))?.descents.length, 1);
 console.log('PASS: climbs require 5% average grade; descents require 6% average grade.');
 
-// Short steep drops warn independently of the 1 km descent filter or surfaces.
+// Distance-based fixtures for short climbs and steep drops.
 const drop = (length: number, grade: number, spacing=10) => Array.from({length: Math.ceil(length/spacing)+1},(_,i)=>{
  const meters=Math.min(length,i*spacing);
  return {lng:meters/(Math.PI*6371000/180),lat:0,elevation:200+meters*grade/100};
 });
+// Distance/elevation-only regression from the reported Snake Road route.
+// Original GPS coordinates and absolute heights are deliberately omitted.
+const snakeRoad=snakeRoadProfile.map(([distance,elevation])=>({lng:distance/(Math.PI*6371000/180),lat:0,elevation}));
+const snakeClimbs=analyzeElevation(snakeRoad)!.climbs;
+assert.equal(snakeClimbs.length,1,'Snake Road’s sub-kilometre steep core must count as a climb');
+assert.ok(snakeClimbs[0].distanceM>=500&&snakeClimbs[0].distanceM<1000);
+assert.ok(snakeClimbs[0].grade>=5&&snakeClimbs[0].gainM>=25);
+assert.equal(analyzeElevation(drop(499,8))!.climbs.length,0,'Short rises stay excluded');
+assert.equal(analyzeElevation(drop(500,5.1))!.climbs.length,1,'A sustained 500 m climb qualifies');
+assert.equal(analyzeElevation(drop(700,4.9))!.climbs.length,0,'The average-grade requirement is unchanged');
+assert.equal(analyzeElevation(drop(700,-7))!.descents.length,0,'The separate 1 km descent rule is unchanged');
+console.log('PASS: Snake Road’s steep core qualifies at 500 m without admitting gentler or shorter rises.');
+// Short steep drops warn independently of the 1 km descent filter or surfaces.
 assert.equal(analyzeElevation(drop(600,-11.9))?.steepDrops.length,0);
 assert.equal(analyzeElevation(drop(600,-12))?.steepDrops.length,0,'Exactly 12% must not warn');
 assert.equal(analyzeElevation(drop(499,-20))?.steepDrops.length,0);

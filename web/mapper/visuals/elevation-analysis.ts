@@ -129,7 +129,8 @@ export function analyzeElevation(rawPoints:readonly RawElevationPoint[]):Elevati
 	finishClimb();
 	return ranges;
 	};
-	const climbs = detectSlopes(1, 5, 1000, 15), descents = detectSlopes(-1, 6, 1000, 15);
+	// Short local climbs still count; keep the 5% average-grade requirement.
+	const climbs = detectSlopes(1, 5, 500, 15), descents = detectSlopes(-1, 6, 1000, 15);
 	// Short steep drops are warnings, independent of surface tags and long descents.
 	const steepDrops = detectSlopes(-1, 12, 500, 60).filter(slope =>
 		slope.distanceM > 500 + 1e-6 && slope.grade < -12 - 1e-6);

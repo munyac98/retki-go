@@ -1770,7 +1770,7 @@ function Et(e) {
 			}
 		}
 		return g(), i;
-	}, g = h(1, 5, 1e3, 15), _ = h(-1, 6, 1e3, 15), v = h(-1, 12, 500, 60).filter((e) => e.distanceM > 500 + 1e-6 && e.grade < -12 - 1e-6), y = {
+	}, g = h(1, 5, 500, 15), _ = h(-1, 6, 1e3, 15), v = h(-1, 12, 500, 60).filter((e) => e.distanceM > 500 + 1e-6 && e.grade < -12 - 1e-6), y = {
 		points: n,
 		samples: o,
 		total: r,
