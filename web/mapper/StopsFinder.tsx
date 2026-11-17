@@ -83,17 +83,17 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
     void Promise.allSettled(selected.map(scope => fetchPart(scope, controller.signal))).then(results => {
       if (controller.signal.aborted) return;
       const amenities: Amenity[] = [];
-      const errors: string[] = [];
+      const errors = new Set<string>();
       let succeeded = false;
       for (const result of results) {
         if (result.status === 'fulfilled') {
           succeeded = true;
           amenities.push(...result.value);
         } else {
-          errors.push(result.reason instanceof Error ? result.reason.message : String(result.reason));
+          errors.add(result.reason instanceof Error ? result.reason.message : String(result.reason));
         }
       }
-      setError(errors.join(' '));
+      setError(Array.from(errors).join(' '));
       if (succeeded) setSearch({key, amenities});
       setLoading(false);
     });

@@ -84,6 +84,20 @@ const click = (h: HookHarness<any>, label: string) => {
  h.dispose();
 }
 
+// A shared provider outage is one error, not the same message per category.
+{
+ const editor=fixture(),planner={state:{status:'idle'},subscribe:()=>()=>{}} as any;
+ const message="Map data couldn't be reached. Try again in a minute.";
+ globalThis.fetch=(async()=>({...response({error:message}),ok:false})) as any;
+ const h=new HookHarness(()=>StopsFinder({route:editor.document,editor,planner,api:'/routes',getMap:()=>null}));
+ h.flush();nodes(h.value).filter(node=>node.type==='input')[1].props.onChange({target:{checked:true}});h.flush();
+ click(h,'Find cafés & food');await tick();h.flush();
+ const alerts=nodes(h.value).filter(node=>node.props?.role==='alert');
+ assert.equal(alerts.length,1);assert.equal(text(alerts[0]),message,'One outage message covers both failed categories');
+ assert.doesNotMatch(text(h.value),/No stops found/,'Provider failure cannot masquerade as an empty search');
+ h.dispose();
+}
+
 // Duplicate clicks share the pending check; leaving the panel cancels it.
 {
  const editor = fixture(), original = editor.document, check = deferred(); let calls = 0, signal: AbortSignal | undefined;

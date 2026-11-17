@@ -8101,9 +8101,9 @@ function fs({ route: t, editor: n, planner: r, api: i, getMap: a, markersVisible
 		let e = new AbortController();
 		C.current = e, u(""), _(!0), Promise.allSettled(d.map((t) => D(t, e.signal))).then((t) => {
 			if (e.signal.aborted) return;
-			let n = [], r = [], i = !1;
-			for (let e of t) e.status === "fulfilled" ? (i = !0, n.push(...e.value)) : r.push(e.reason instanceof Error ? e.reason.message : String(e.reason));
-			u(r.join(" ")), i && c({
+			let n = [], r = /* @__PURE__ */ new Set(), i = !1;
+			for (let e of t) e.status === "fulfilled" ? (i = !0, n.push(...e.value)) : r.add(e.reason instanceof Error ? e.reason.message : String(e.reason));
+			u(Array.from(r).join(" ")), i && c({
 				key: w,
 				amenities: n
 			}), _(!1);
