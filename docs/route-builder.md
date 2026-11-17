@@ -14,7 +14,7 @@ they are not server-side history or cross-device saves.
 ## Meme mode
 
 Under **Style → Meme mode**, replace the moving inspection dot with a
-choice of twelve animated animals. The dot stays the default. This browser's
+choice of thirteen animated animals. The dot stays the default. This browser's
 choice also applies when inspecting shared routes. Public pages have a collapsed
 **Meme mode** panel at the bottom-left of the map, with the same animal, speed,
 playback and optional music controls. Switching variants pauses playback. These settings aren't saved into the route.
@@ -44,7 +44,7 @@ except when the user takes over by dragging it. Settings and music stay in the
 current view, not saved route data. Videos that disallow embedding need another URL.
 
 Characters flip with movement across the map. Reduced-motion settings use still
-artwork. Animals are locally hosted VS Code Pets assets; their credits and license
+artwork. The cat is original Retki pixel artwork. The other animals are locally hosted VS Code Pets assets; their credits and license
 are in `internal/web/assets/route-cursors/`.
 
 ## Draw and edit

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+ <!-- Original Retki ginger cat. Pixel shapes and animation, no external resources. -->
+ <g><path d="M10 20H5v-3H2V7h4v7h3v3h3Z" fill="#573b2b"/><path d="M9 18H6v-3H4V9h1v6h3v2h2Z" fill="#e69b48"/></g>
+ <g><path d="M10 21h5v7H9v-3h1Z" fill="#573b2b"/><path d="M11 23h3v3h-4v-1h1Z" fill="#d98635"/></g>
+ <path d="M8 15h15v-2h6v11h-4v2H10v-2H7v-7h1Z" fill="#573b2b"/>
+ <path d="M9 17h16v-2h2v7h-4v2H11v-2H9Z" fill="#eaa453"/>
+ <path d="M11 17h2v4h-2m4-4h2v3h-2m4-3h2v3h-2" fill="#bd6b2e"/>
+ <path d="M18 18V6h3v2h5V6h3v14H18Z" fill="#573b2b"/>
+ <path d="M19 8h1v2h7V8h1v10h-1v1h-7v-2h-1Z" fill="#f0b465"/>
+ <path d="M20 9h1v3h-1m7-3h1v3h-1" fill="#dc8569"/>
+ <path d="M22 10h3v2h-3m1 0h1v1h-1" fill="#bd6b2e"/>
+ <path d="M20 13h2v2h-2m5-2h2v2h-2" fill="#34573b"/>
+ <path d="M21 13h1v2h-1m5-2h1v2h-1" fill="#272e27"/>
+ <path d="M22 16h6v2h-2v2h-5v-2h1Z" fill="#fff0cf"/>
+ <path d="M25 16h2v1h-2m0 2h2v1h-2" fill="#573b2b"/>
+ <path d="M24 20h3v3h-3Z" fill="#fff0cf"/>
+ <g><path d="M22 22h5v6h-6v-3h1Z" fill="#573b2b"/><path d="M23 23h3v3h-4v-1h1Z" fill="#fff0cf"/></g>
+</svg>

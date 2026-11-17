@@ -347,6 +347,10 @@ var b = [
 		label: "Dot"
 	},
 	{
+		id: "cat",
+		label: "Cat"
+	},
+	{
 		id: "duck",
 		label: "Duck"
 	},
@@ -420,7 +424,7 @@ function ee(e) {
 	};
 }
 function te(e, t) {
-	return e === "custom" ? "" : e === "dot" ? "<span class=\"route-cursor-dot\"></span>" : `<img src="/assets/route-cursors/${e}${t ? "-walk.gif" : ".png"}" alt="" draggable="false"/>`;
+	return e === "custom" ? "" : e === "cat" ? `<img src="/assets/route-cursors/cat${t ? "-walk" : ""}.svg" alt="" draggable="false"/>` : e === "dot" ? "<span class=\"route-cursor-dot\"></span>" : `<img src="/assets/route-cursors/${e}${t ? "-walk.gif" : ".png"}" alt="" draggable="false"/>`;
 }
 function ne(e, t) {
 	let n = document.createElement("span");

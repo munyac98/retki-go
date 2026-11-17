@@ -1,5 +1,12 @@
 # Route cursor artwork
 
+## Original Retki artwork
+
+`cat.svg` and `cat-walk.svg` are original Retki pixel cat artwork and animation.
+They do not use the VS Code Pets cat assets.
+
+## Third-party animals
+
 Unmodified assets from [VS Code Pets](https://github.com/tonybaloney/vscode-pets),
 revision `c9ed4f736bda011f361e052e252b947928501d68`.
 
@@ -26,5 +33,5 @@ Creator: [NVPH Studio](https://nvph-studio.itch.io/dog-animation-4-different-dog
 Other included files use the upstream MIT license in `LICENSE.vscode-pets.txt`.
 [Upstream credits](https://github.com/tonybaloney/vscode-pets#credits).
 
-Cat assets are not included: upstream explicitly restricts their redistribution.
+VS Code Pets cat assets are not included: upstream explicitly restricts their redistribution.
 Other third-party art requiring separate purchase or unclear redistribution terms is omitted.

@@ -35,8 +35,10 @@ try {
  cursor.show({lng:3,lat:2});assert.equal(adds,2);
  globalThis.localStorage={getItem:()=>{throw Error('Unavailable');},setItem:()=>{throw Error('Unavailable');}} as any;
  setCursorChoice('duck');assert.equal(readCursorChoice(),'duck','Selection works in memory without browser storage');
- for(const choice of cursorChoices){if(choice.id==='dot')continue;assert.match(cursorArtwork(choice.id,true),new RegExp(choice.id+'-walk.gif'));assert.match(cursorArtwork(choice.id,false),new RegExp(choice.id+'.png'));}
+ for(const choice of cursorChoices){if(choice.id==='dot'||choice.id==='cat')continue;assert.match(cursorArtwork(choice.id,true),new RegExp(choice.id+'-walk.gif'));assert.match(cursorArtwork(choice.id,false),new RegExp(choice.id+'.png'));}
  assert.equal(cursorChoices.some(choice=>(choice.id as string)==='cyclist'),false);
+ assert.match(cursorArtwork('cat',true),/cat-walk.svg/);assert.match(cursorArtwork('cat',false),/cat.svg/);
+ setCursorChoice('cat');assert.equal(readCursorChoice(),'cat');setCursorChoice('dot');
  assert.match(cursorArtwork('snail',true),/snail-walk.gif/);
  console.log('PASS: optional route cursors persist locally, update across tabs, follow travel direction, respect reduced motion, reuse markers and clean up.');
 }finally{setCursorChoice('dot');globalThis.window=originalWindow;globalThis.document=originalDocument;globalThis.localStorage=originalStorage;}

@@ -4,6 +4,7 @@ import type {Map, Marker} from 'mapbox-gl';
 type Point = {lng:number;lat:number};
 export const cursorChoices = [
  {id:'dot',label:'Dot'},
+ {id:'cat',label:'Cat'},
  {id:'duck',label:'Duck'},
  {id:'snail',label:'Snail'},
  {id:'dog',label:'Dog'},
@@ -48,6 +49,7 @@ export function subscribeCursorChoice(listener:()=>void){
 // All markup is fixed artwork, never route names or other user input.
 export function cursorArtwork(choice:CursorChoice,moving:boolean):string {
  if(choice==='custom')return '';
+ if(choice==='cat')return `<img src="/assets/route-cursors/cat${moving?'-walk':''}.svg" alt="" draggable="false"/>`;
  if(choice==='dot')return '<span class="route-cursor-dot"></span>';
  return `<img src="/assets/route-cursors/${choice}${moving?'-walk.gif':'.png'}" alt="" draggable="false"/>`;
 }
