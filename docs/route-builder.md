@@ -36,7 +36,10 @@ visible as generic stops. Automatically named drawing waypoints (such as
 
 **Style → Meme mode → Pace comparison** runs a local what-if race with two to
 six named riders. Set each rider's average moving speed in km/h and choose an
-animal marker. Each rider has an independent **Marker size** slider (16–48 px,
+animal marker. Click a rider’s avatar to choose an animal or **Upload image**
+(PNG, JPG, WebP or GIF, up to 2 MB and 2048 × 2048 pixels). Face images default
+to a circle crop; turn it off for transparent artwork. Appearance controls also
+include an independent **Marker size** slider (16–48 px,
 default 24 px), which updates live without restarting the race. Every rider starts together and follows the same ride clock;
 faster riders pull ahead and wait at the finish. In **Play once** mode, playback finishes when the
 last rider arrives. **Loop continuously** restarts all riders together. Replay speed changes how quickly you watch, not the estimates.
@@ -47,8 +50,11 @@ constant: the estimates do not model hills, weather, drafting, traffic, stops,
 or how long someone can sustain an effort. These are not Strava segment records.
 
 Public pages have the same **Pace comparison** below the elevation profile.
-Visitors can change names, speeds and animals locally. Nothing is sent to the
-server, stored with the shared route, or retained after reloading. Changing the
+Names, speeds, estimated times and gaps share one compact roster. Appearance
+settings expand beneath the selected rider. Visitors can change names, speeds,
+animals and custom images locally. Nothing is sent to the
+server, stored with the shared route, or retained after reloading. Replacing an image,
+removing its rider, or leaving the page releases its temporary image URLs. Changing the
 route, rider names/speeds/animals, or selected section resets playback; size
 adjustments preserve progress. Closing the comparison removes its markers.
 Direction arrows are hidden while a race is running and restored to the saved

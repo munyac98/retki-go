@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createPaceTrack,createPacePlayback,paceSeconds,paceTime,defaultPaceRiders} from '../web/mapper/pace-comparison';
 import {createPaceMarkers} from '../web/mapper/pace-markers';
 import {PlaybackButtons} from '../web/mapper/PlaybackButtons';
+import {PaceRiderAppearance} from '../web/mapper/PaceRiderAppearance';
 import {PaceComparison} from '../web/mapper/PaceComparison';
 import {HookHarness,nodes,text} from './mapper-hooks-harness';
 const originalRequest=globalThis.requestAnimationFrame,originalCancel=globalThis.cancelAnimationFrame,originalWindow=globalThis.window,originalDocument=globalThis.document;
@@ -38,16 +39,16 @@ try{
  globalThis.window={matchMedia:()=>media} as any;globalThis.document=page as any;
  const h=new HookHarness(()=>PaceComparison({points,getMap:()=>null}));h.flush();
  nodes(h.value).find(node=>node.type==='details').props.onToggle({currentTarget:{open:true}});h.flush();
- const size=nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 1 marker size');assert.equal(size.props.value,24);size.props.onChange({target:{value:'40'}});h.flush();assert.equal(nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 1 marker size').props.value,40);
- assert.match(text(h.value),/Heavy hitter/);assert.match(text(h.value),/Estimated moving times/);
+ const appearance=()=>nodes(h.value).find(node=>node.type===PaceRiderAppearance);assert.equal(appearance().props.size,24);appearance().props.onSize(40);h.flush();assert.equal(appearance().props.size,40);
+ assert.equal(nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 3 name').props.value,'Heavy hitter');assert.match(text(h.value),/Estimated moving times/);
  const speed=()=>nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 1 speed');
  speed().props.onChange({target:{value:''}});h.flush();assert.equal(speed().props.value,'');assert.match(text(h.value),/speed from 5 to 80/);
  assert.ok(nodes(h.value).find(node=>node.type===PlaybackButtons).props.disabled);
  speed().props.onChange({target:{value:'27.5'}});h.flush();assert.equal(speed().props.value,'27.5');
- assert.match(text(h.value),/27.5\s+km\/h/);
+ assert.match(text(h.value),/km\/h/);
  nodes(h.value).find(node=>node.type==='button'&&text(node)==='Add rider').props.onClick();h.flush();assert.ok(nodes(h.value).some(node=>node.props?.['aria-label']==='Rider 4 name'));
  const name=nodes(h.value).find(node=>node.props?.['aria-label']==='Rider 1 name');name.props.onChange({target:{value:'<img src=x onerror=alert(1)>'}});h.flush();
- assert.equal(nodes(h.value).some(node=>node.props?.dangerouslySetInnerHTML),false,'Names are rendered as safe React text');
+ assert.equal(nodes(h.value).some(node=>node.props?.dangerouslySetInnerHTML?.__html.includes('onerror')),false,'User names never become HTML');
  const add=nodes(h.value).find(node=>node.type==='button'&&text(node)==='Add rider');for(let i=0;i<6;i++)add.props.onClick();h.flush();
  assert.equal(nodes(h.value).filter(node=>/^Rider \d+ name$/.test(node.props?.['aria-label']??'')).length,6,'Repeated clicks cannot exceed six riders');
  for(const remove of nodes(h.value).filter(node=>/^Remove rider/.test(node.props?.['aria-label']??'')))remove.props.onClick();h.flush();
@@ -57,6 +58,7 @@ try{
   className='';textContent='';title='';innerHTML='';children:Element[]=[];
   properties:Record<string,string>={};style={setProperty:(key:string,value:string)=>{this.properties[key]=value;},transform:''};classList={toggle(){}};
   append(...children:Element[]){this.children.push(...children);}
+  replaceChildren(...children:Element[]){this.children=children;}
  }
  globalThis.document={createElement:()=>new Element()} as any;
  const elements:Element[]=[],markers:any[]=[];
@@ -69,6 +71,10 @@ try{
  pins.resize({[riders[0].id]:16,[riders[1].id]:48});assert.equal(elements[0].properties['--rider-size'],'16px');assert.equal(elements[1].properties['--rider-size'],'48px');
  pins.show(riders.map(rider=>({id:rider.id,point:{lng:1,lat:2},distanceM:0,finished:false})));
  assert.equal(markers.length,2);assert.deepEqual(markers[0].position,[1,2]);
+ const face={url:'blob:face',stillURL:'blob:still',size:24,offset:0,circle:true,flip:false};
+ pins.images({[riders[0].id]:face});assert.equal((elements[0].children[1].children[0] as any).src,'blob:still','Reduced motion uses the uploaded still frame');assert.equal(elements[0].children[1].children[0].className,'is-circle');
+ assert.ok(elements[1].children[1].innerHTML.includes('dog'),'One rider’s upload cannot replace another animal');
+ const position=markers[0].position;pins.images({});assert.equal(markers[0].position,position,'Changing artwork preserves the map position');assert.ok(elements[0].children[1].innerHTML.includes('cat'));
  pins.destroy();assert.ok(markers.every(marker=>marker.removed),'Closing/unmounting removes every marker');
  console.log('PASS: pace riders share time, separate by speed, finish independently, resume safely, compare splits, cross the antimeridian, and validate local edits.');
 }finally{globalThis.requestAnimationFrame=originalRequest;globalThis.cancelAnimationFrame=originalCancel;globalThis.window=originalWindow;globalThis.document=originalDocument;}

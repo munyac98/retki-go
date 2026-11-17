@@ -4,6 +4,7 @@ import './cursor-playback.test';
 import './playback-buttons.test';
 import './playback-arrows.test';
 import './pace-comparison.test';
+import './pace-images.test';
 import './route-cursor.test';
 import './meme-mode.test';
 import './public-presentation.test';

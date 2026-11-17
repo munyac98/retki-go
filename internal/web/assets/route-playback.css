@@ -55,33 +55,81 @@
 .route-custom-cursor__preview button { padding: 6px 8px; }
 .route-custom-cursor__controls .route-custom-cursor__checkbox { display: flex; align-items: center; gap: 8px; }
 
-.pace-comparison { border-top: 1px solid var(--border,#dddcd5); font-size: 12px; color: #283e36; }
-.pace-comparison > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; cursor: pointer; font-weight: 600; }
-.pace-comparison > summary small { color: #65716a; font-weight: 400; font-size: 10px; }
+
+.pace-comparison { container-type: inline-size; border-top: 1px solid var(--border,#dddcd5); color: #283e36; font-size: 12px; min-width: 0; }
+.pace-comparison > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; cursor: pointer; font-weight: 600; }
+.pace-comparison > summary small, .pace-comparison__privacy { color: #65716a; font-size: 10px; font-weight: 400; }
 .pace-comparison__body { display: grid; gap: 12px; min-width: 0; padding-bottom: 12px; }
 .pace-comparison__body > p { margin: 0; line-height: 1.5; }
 .pace-comparison label { display: grid; gap: 4px; min-width: 0; font-size: 11px; }
-.pace-comparison input:not([type=range]), .pace-comparison select { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; font: inherit; box-sizing: border-box; }
+.pace-comparison input:where(:not([type=range]):not([type=file]):not([type=checkbox])), .pace-comparison select { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; font: inherit; box-sizing: border-box; }
 .pace-comparison button { min-height: 34px; padding: 6px 10px; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; font: inherit; cursor: pointer; }
 .pace-comparison button:hover:not(:disabled) { background: #eef4eb; color: #283e36; }
 .pace-comparison button:disabled { opacity: .5; cursor: default; }
-.pace-comparison__riders { display: grid; gap: 8px; }
-.pace-comparison__rider { display: grid; gap: 6px; padding: 10px; border: 1px solid #dddcd5; border-radius: 8px; }
-.pace-comparison__name { display: grid; grid-template-columns: minmax(0,1fr) 34px; gap: 8px; align-items: end; }
-.pace-comparison__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pace-comparison__hint { color: #65716a; font-size: 11px; line-height: 1.5; }
-.pace-comparison__table { overflow-x: auto; }
-.pace-comparison table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-.pace-comparison caption { text-align: left; font-size: 11px; color: #65716a; padding: 0 0 8px; }
-.pace-comparison th, .pace-comparison td { padding: 8px; border-bottom: 1px solid #dddcd5; text-align: right; white-space: nowrap; }
-.pace-comparison th:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; }
-.pace-comparison th small { display: block; font-size: 10px; font-weight: 400; color: #65716a; padding-top: 3px; }
-.pace-comparison__size { grid-template-columns: 1fr auto; }
-.pace-comparison__size input { grid-column: 1 / -1; }
+.pace-comparison__toolbar { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pace-comparison__toolbar > label { flex: 1; min-width: min(180px,100%); max-width: 320px; }
+.pace-roster { min-width: 0; }
+.pace-roster table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; font-variant-numeric: tabular-nums; }
+.pace-roster caption { padding: 0 0 8px; color: #65716a; font-size: 11px; text-align: left; }
+.pace-roster th, .pace-roster td { padding: 10px 8px; border-bottom: 1px solid #e1e6df; text-align: right; vertical-align: middle; }
+.pace-roster thead th { color: #65716a; font-size: 11px; font-weight: 500; }
+.pace-roster thead th:first-child { text-align: left; padding-left: 58px; }
+.pace-roster thead th:nth-child(2) { width: 76px; padding-right: 16px; }
+.pace-roster thead th:nth-child(3) { width: 104px; }
+.pace-roster thead th:nth-child(4) { width: 104px; }
+.pace-roster thead th:last-child { width: 30px; }
+.pace-roster__appearance-row[hidden] { display: none; }
+.pace-roster__identity { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pace-roster .pace-roster__avatar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 2px; border-color: transparent; background: transparent; }
+.pace-roster__avatar > span, .pace-roster__avatar img { display: block; width: 28px; height: 28px; object-fit: contain; }
+.pace-roster__avatar .route-cursor-dot { display: block; margin: 8px; }
+.pace-roster__avatar img.is-circle, .pace-map-rider__art img.is-circle { border-radius: 50%; object-fit: cover; }
+.pace-roster__name { min-width: 0; width: min(100%,280px); }
+.pace-roster .pace-roster__name input { background: transparent; border-color: transparent; font-weight: 600; }
+.pace-roster .pace-roster__name input:hover, .pace-roster .pace-roster__name input:focus { background: #fff; border-color: #b8c6bb; }
+.pace-roster__speed input { text-align: right; font-variant-numeric: tabular-nums; }
+.pace-roster__time, .pace-roster__gap { white-space: nowrap; }
+.pace-roster__time small { display: block; color: #65716a; font-size: 10px; }
+.pace-roster .pace-roster__remove button { width: 28px; min-height: 28px; height: 28px; padding: 0; border-color: transparent; color: #65716a; background: transparent; }
+.pace-roster__appearance-row > td { padding: 12px; text-align: left; background: #f5f7f3; }
+.pace-appearance { display: grid; grid-template-columns: minmax(0,1fr) minmax(140px,260px); align-items: end; gap: 12px; }
+.pace-appearance__choices { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.pace-appearance__choices > label:first-child { flex: 1; min-width: 120px; max-width: 200px; }
+.pace-comparison .pace-appearance__upload { position: relative; display: inline-flex; align-items: center; min-height: 34px; padding: 6px 10px; border: 1px solid #c5d0c2; border-radius: 6px; background: #fff; color: #283e36; cursor: pointer; box-sizing: border-box; }
+.pace-appearance__upload:hover { background: #eef4eb; }
+.pace-appearance__upload:focus-within { outline: 2px solid #285b4d; outline-offset: 2px; }
+.pace-appearance__upload input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.pace-comparison .pace-appearance__crop { display: flex; align-items: center; gap: 6px; }
+.pace-appearance__crop input[type=checkbox] { flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: #285b4d; }
+.pace-appearance > p { grid-column: 1 / -1; margin: 0; font-size: 11px; }
+.pace-comparison__size, .pace-comparison__rate { grid-template-columns: 1fr auto; }
+.pace-comparison__size input, .pace-comparison__rate input { grid-column: 1 / -1; }
 .pace-comparison input[type=range] { width: 100%; margin: 0; accent-color: #285b4d; }
+.pace-comparison__playback { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.pace-comparison .pace-comparison__rate { flex: 1; min-width: 160px; max-width: 260px; }
+.pace-comparison__clock { margin-left: auto; color: #65716a; font-size: 11px; font-variant-numeric: tabular-nums; }
+.pace-comparison__clock strong { display: block; margin-top: 4px; color: #283e36; font-size: 13px; font-weight: 500; }
+.pace-comparison__hint { color: #65716a; font-size: 11px; line-height: 1.5; }
 #public-route-pace-comparison { padding: 0 16px; background: var(--paper,#fff); }
 #public-route-pace-comparison .pace-comparison { border-top: 0; }
-#public-route-pace-comparison .pace-comparison__riders { grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); }
+@container (max-width:560px) {
+ .pace-roster thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ .pace-roster table, .pace-roster tbody { display: block; }
+ .pace-roster caption { display: block; width: 100%; box-sizing: border-box; }
+ .pace-roster__row { display: grid; grid-template-columns: minmax(0,1fr) 72px 28px; grid-template-areas: "rider speed remove" "time gap gap"; gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid #e1e6df; }
+ .pace-roster__row > th, .pace-roster__row > td { display: block; padding: 0; border: 0; }
+ .pace-roster__row > th { grid-area: rider; }
+ .pace-roster__speed { grid-area: speed; }
+ .pace-roster__row .pace-roster__time { grid-area: time; margin-left: 50px; text-align: left; color: #65716a; font-size: 11px; }
+ .pace-roster__time::before { content: "Time "; }
+ .pace-roster__gap { grid-area: gap; color: #65716a; font-size: 11px; }
+ .pace-roster__gap::before { content: "Gap "; }
+ .pace-roster__remove { grid-area: remove; align-self: center; }
+ .pace-roster__appearance-row { display: block; }
+ .pace-roster__appearance-row > td { display: block; }
+ .pace-appearance { grid-template-columns: minmax(0,1fr); }
+ .pace-comparison__clock { margin-left: 0; }
+}
 .pace-map-rider { position: relative; width: var(--rider-size,24px); height: var(--rider-size,24px); pointer-events: none; }
 .pace-map-rider__label { position: absolute; left: 50%; bottom: calc(100% + 3px + var(--rider-label-offset,0px)); transform: translateX(-50%); max-width: 140px; padding: 2px 6px; border: 1px solid var(--rider-color); border-radius: 4px; background: #fff; color: var(--rider-color); font: 600 11px/1.4 system-ui,sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pace-map-rider__art { display: block; width: 100%; height: 100%; }

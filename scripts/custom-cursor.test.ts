@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {PaceRiderAppearance} from '../web/mapper/PaceRiderAppearance';
 import {CustomCursorPicker} from '../web/mapper/CustomCursorPicker';
 import {HookHarness,nodes} from './mapper-hooks-harness';
 import {configureCustomCursor,loadCustomCursor,readCustomCursor,releaseCustomCursor,replaceCustomCursor,subscribeCustomCursor} from '../web/mapper/custom-cursor';
@@ -53,5 +54,18 @@ try{
  for(let i=0;i<16;i++)await Promise.resolve();
  assert.equal(readCustomCursor(),null,'Unmounted upload controls must not install a decoded image');
  assert.ok(revoked.includes(`blob:test-${before+1}`));assert.ok(revoked.includes(`blob:test-${before+2}`));
+ // A comparison upload is local to its rider and cannot finish after deletion.
+ let riderImage:any=null;
+ const appearance=new HookHarness(()=>PaceRiderAppearance({index:0,avatar:'cat',image:riderImage,size:24,onAvatar(){},onImage:image=>{riderImage=image;},onSize(){}}));appearance.flush();
+ const chooseRider=()=>nodes(appearance.value).find(node=>node.type==='input'&&node.props.type==='file').props.onChange({target:{files:[new File(['png'],'face.png',{type:'image/png'})],value:'file'}});
+ chooseRider();appearance.dispose();const beforeDiscard=next;pendingImages.shift()!();
+ for(let i=0;i<16;i++)await Promise.resolve();assert.equal(riderImage,null);assert.ok(revoked.includes(`blob:test-${beforeDiscard}`),'A removed rider’s late upload releases its image');
+ const latest=new HookHarness(()=>PaceRiderAppearance({index:0,avatar:'cat',image:riderImage,size:24,onAvatar(){},onImage:image=>{riderImage=image;},onSize(){}}));latest.flush();
+ const chooseLatest=(type='image/png')=>nodes(latest.value).find(node=>node.type==='input'&&node.props.type==='file').props.onChange({target:{files:[new File(['image'],'face.png',{type})],value:'file'}});
+ const startUpload=next;chooseLatest();chooseLatest();pendingImages.splice(1,1)[0]();
+ for(let i=0;i<16;i++)await Promise.resolve();latest.flush();assert.equal(riderImage.url,`blob:test-${startUpload+2}`,'The latest upload wins');assert.equal(riderImage.circle,true);
+ pendingImages.shift()!();for(let i=0;i<16;i++)await Promise.resolve();assert.equal(riderImage.url,`blob:test-${startUpload+2}`);assert.ok(revoked.includes(`blob:test-${startUpload+1}`),'Superseded upload URLs are released');
+ chooseLatest('image/svg+xml');for(let i=0;i<16;i++)await Promise.resolve();latest.flush();assert.ok(nodes(latest.value).some(node=>node.props?.role==='alert'));assert.equal(riderImage.url,`blob:test-${startUpload+2}`,'A bad replacement keeps the previous valid image');
+ assert.equal(readCustomCursor(),null,'Comparison images never modify the route’s global custom marker');latest.dispose();releaseCustomCursor(riderImage);riderImage=null;
  console.log('PASS: custom image validation, decode failures, still frames, size/crop/offset/flip, live marker updates, removal fallback and object URL cleanup.');
 }finally{replaceCustomCursor(null);setCursorChoice('dot');globalThis.window=originalWindow;globalThis.document=originalDocument;globalThis.Image=originalImage;globalThis.localStorage=originalStorage;URL.createObjectURL=originalCreate;URL.revokeObjectURL=originalRevoke;globalThis.FileReader=originalReader;}
