@@ -49,8 +49,9 @@ const (
 	amenityCacheEntries = 200
 	// Public Overpass instances are often busy. Each gets a bounded try, and
 	// water lookups get an overall budget so they never hold up café results.
-	overpassTryTimeout = 12 * time.Second
-	waterBudget        = 10 * time.Second
+	overpassTryTimeout   = 12 * time.Second
+	overpassQueryTimeout = 8
+	waterBudget          = 10 * time.Second
 
 	mapboxChunkMeters   = 25000
 	mapboxChunkPoints   = 60
@@ -169,13 +170,13 @@ func (finder *AmenityFinder) Find(ctx context.Context, points []Point, scope Ame
 			found, err = finder.overpass(ctx, points, kind)
 		}
 		if err != nil {
-			return AmenityResult{Amenities: []Amenity{}, PlacesUnavailable: true}, nil
+			return AmenityResult{}, err
 		}
 		candidates = found
 	case scope == AmenityScopePlaces:
 		found, err := finder.places(ctx, points)
 		if err != nil {
-			return AmenityResult{Amenities: []Amenity{}, PlacesUnavailable: true}, nil
+			return AmenityResult{}, err
 		}
 		candidates = found
 	case finder.mapboxToken == "":
@@ -240,6 +241,7 @@ func (finder *AmenityFinder) Find(ctx context.Context, points []Point, scope Ame
 }
 
 type overpassResponse struct {
+	Remark   string `json:"remark"`
 	Elements []struct {
 		Type   string                      `json:"type"`
 		ID     int64                       `json:"id"`
@@ -320,7 +322,7 @@ func (finder *AmenityFinder) overpassTry(ctx context.Context, endpoint, query st
 	request.Header.Set("User-Agent", "retki-route-builder/1.0")
 	response, err := finder.client.Do(request)
 	if err != nil {
-		return overpassResponse{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return overpassResponse{}, fmt.Errorf("%w: overpass: %v", ErrUnavailable, err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
@@ -328,7 +330,10 @@ func (finder *AmenityFinder) overpassTry(ctx context.Context, endpoint, query st
 	}
 	var decoded overpassResponse
 	if err := json.NewDecoder(io.LimitReader(response.Body, 8<<20)).Decode(&decoded); err != nil {
-		return overpassResponse{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return overpassResponse{}, fmt.Errorf("%w: overpass: %v", ErrUnavailable, err)
+	}
+	if decoded.Remark != "" || decoded.Elements == nil {
+		return overpassResponse{}, fmt.Errorf("%w: overpass returned incomplete results", ErrUnavailable)
 	}
 	return decoded, nil
 }
@@ -477,6 +482,9 @@ func (finder *AmenityFinder) mapboxCategory(ctx context.Context, category, route
 	request.Header.Set("Accept", "application/json")
 	response, err := finder.client.Do(request)
 	if err != nil {
+		if requestError, ok := err.(*url.Error); ok {
+			err = requestError.Err
+		}
 		return nil, fmt.Errorf("%w: mapbox search: %v", ErrUnavailable, err)
 	}
 	defer response.Body.Close()
@@ -565,7 +573,7 @@ func overpassQuery(points []Point, kinds overpassKinds) string {
 		}
 	}
 	var query strings.Builder
-	query.WriteString("[out:json][timeout:20];(")
+	fmt.Fprintf(&query, "[out:json][timeout:%d];(", overpassQueryTimeout)
 	for _, filter := range filters {
 		radius := placeMaxOffRouteM
 		for _, waterFilter := range water {

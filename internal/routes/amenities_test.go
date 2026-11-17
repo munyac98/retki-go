@@ -12,7 +12,91 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
+
+func TestOverpassIncompleteResponsesFailOverWithoutCaching(t *testing.T) {
+	for _, body := range []string{
+		`{"remark":"runtime error: Query timed out","elements":[]}`,
+		`{"remark":"runtime error: Query timed out","elements":[{"lat":43.255,"lon":-79.87,"tags":{"amenity":"cafe","name":"Partial"}}]}`,
+		`{}`,
+	} {
+		t.Run(body, func(t *testing.T) {
+			broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = io.WriteString(w, body)
+			}))
+			defer broken.Close()
+			calls := 0
+			healthy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				calls++
+				_, _ = io.WriteString(w, `{"elements":[{"lat":43.255,"lon":-79.87,"tags":{"amenity":"cafe","name":"Recovered café"}}]}`)
+			}))
+			defer healthy.Close()
+			finder := NewAmenityFinder(broken.URL+","+healthy.URL, http.DefaultClient)
+			route := []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}
+			for range 2 {
+				result, err := finder.Find(context.Background(), route, AmenityScopeCafe)
+				if err != nil || len(result.Amenities) != 1 || result.Amenities[0].Name != "Recovered café" {
+					t.Fatalf("result=%+v err=%v", result, err)
+				}
+			}
+			if calls != 1 {
+				t.Fatalf("healthy calls=%d, want only the complete result cached", calls)
+			}
+		})
+	}
+}
+
+func TestSelectedPlaceFailuresAreErrorsAndCanRecover(t *testing.T) {
+	for _, scope := range []AmenityScope{AmenityScopeCafe, AmenityScopeFood, AmenityScopePlaces} {
+		t.Run(string(scope), func(t *testing.T) {
+			var failed atomic.Bool
+			failed.Store(true)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if failed.Load() {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					return
+				}
+				_, _ = io.WriteString(w, `{"elements":[]}`)
+			}))
+			defer server.Close()
+			finder := NewAmenityFinder(server.URL, server.Client())
+			route := []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}
+			if _, err := finder.Find(context.Background(), route, scope); !errors.Is(err, ErrUnavailable) {
+				t.Fatalf("error=%v, want provider failure surfaced to the handler", err)
+			}
+			failed.Store(false)
+			result, err := finder.Find(context.Background(), route, scope)
+			if err != nil || result.Amenities == nil || result.PlacesUnavailable {
+				t.Fatalf("successful empty search=%+v err=%v", result, err)
+			}
+		})
+	}
+}
+
+func TestOverpassQueryFinishesBeforeClientDeadline(t *testing.T) {
+	if time.Duration(overpassQueryTimeout)*time.Second >= overpassTryTimeout {
+		t.Fatal("provider execution budget must leave time to receive its response")
+	}
+	query := overpassQuery([]Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}, overpassCafe)
+	if !strings.Contains(query, "[timeout:8]") {
+		t.Fatalf("query does not use the bounded execution budget: %s", query)
+	}
+}
+
+func TestMapboxSearchErrorsDoNotExposeToken(t *testing.T) {
+	client := &http.Client{Transport: roundTripFunc(func(_ *http.Request) (*http.Response, error) {
+		return nil, errors.New("connection refused")
+	})}
+	finder := NewAmenityFinder("", client).WithMapbox("https://example.invalid", "test-token")
+	_, err := finder.Find(context.Background(), []Point{{Latitude: 43.25, Longitude: -79.87}, {Latitude: 43.26, Longitude: -79.87}}, AmenityScopeCafe)
+	if !errors.Is(err, ErrUnavailable) || !strings.Contains(err.Error(), "connection refused") {
+		t.Fatalf("missing provider failure: %v", err)
+	}
+	if strings.Contains(err.Error(), "test-token") || strings.Contains(err.Error(), "access_token") {
+		t.Fatalf("provider error exposes request URL: %v", err)
+	}
+}
 
 func TestAmenityFinderOrdersStopsAlongTheRouteAndDropsFarOnes(t *testing.T) {
 	var query string

@@ -24,6 +24,13 @@ by default: enable `MAPBOX_SEARCH_STORAGE_ALLOWED` only when your agreement
 explicitly permits storing those POIs. Permanent Geocoding eligibility does not
 cover Search Box. [Mapbox Search Box restrictions](https://docs.mapbox.com/api/search/search-box/#search-box-api-restrictions-and-limits).
 
+`OVERPASS_URL` accepts a comma-separated list of OpenStreetMap query endpoints,
+tried in order. Public instances can reject requests or go offline; production
+reliability requires a provider with an availability commitment or a hosted
+instance. Choose endpoints that cover the routes you support. Incomplete provider
+responses trigger fallback, are never cached, and total failures are logged with
+the request ID rather than shown as an empty search.
+
 Shared routes show **Stops along the route** below the elevation profile, ordered
 by distance, with compact cards and map pins. Selecting a card brings the map
 back into view and shows the
