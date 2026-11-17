@@ -1,3 +1,4 @@
+import {MemeMode} from './MemeMode';
 import {createRouteCursor} from './route-cursor';
 import {circuitVisuals} from './circuit-visuals';
 import {circuitAtPoint} from './circuit-selection';
@@ -35,6 +36,9 @@ import {ShareRoute} from './ShareRoute';
 import {StopsFinder} from './StopsFinder';
 
 let activeMap:any=null, routeCursor:ReturnType<typeof createRouteCursor>|null=null, activeProfileControls:ProfileControls|null=null;
+let cursorPlaying=false;
+const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>routeCursor?.show(point);
+const setCursorPlaying=(playing:boolean)=>{cursorPlaying=playing;};
 const getActiveMap=()=>activeMap;
 let profileZoomHighlight:ReturnType<typeof createRangeHighlight>|undefined;
 let profileZoomCoordinates:[number,number][]|null=null;
@@ -158,7 +162,7 @@ function App(){
  useEffect(()=>changeType(currentRideType(document)),[document.activeVariantId,document.extensions]);
  useEffect(()=>{setRange(null);setSelecting(false);setPickingCircuit(false);setOpenPanel(null);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
  useEffect(()=>{if(!profile.current)return;const controls=renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),p=>{
-  routeCursor?.show(p);
+  if(!cursorPlaying)routeCursor?.show(p);
 
  },{
   laps,
@@ -264,7 +268,7 @@ function App(){
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
   <a className="retki-editor-close" href={routesURL} aria-label="Close route builder">×</a>
-  <RouteBuilder onPickCircuit={pickingCircuit?coordinate=>{
+  <RouteBuilder memeMode={<MemeMode points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>} onPickCircuit={pickingCircuit?coordinate=>{
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');

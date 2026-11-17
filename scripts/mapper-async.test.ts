@@ -1,3 +1,4 @@
+import './cursor-playback.test';
 import './route-cursor.test';
 import {useRouteSurfaces} from '../web/mapper/upstream/editor/useRouteSurfaces';
 import {geometryKey} from '../web/mapper/surfaces';

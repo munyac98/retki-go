@@ -16,6 +16,9 @@ they are not server-side history or cross-device saves.
 Under **Style → Meme mode**, replace the moving inspection dot with a
 choice of twelve animated animals. The dot stays the default. This browser's
 choice also applies when inspecting shared routes; it isn't saved into a route.
+Use **Play route** to loop the full active route once a minute, **Pause** to
+inspect it yourself, or **Restart** to return to the beginning. Changing the route
+resets playback; hiding the browser tab or closing Meme mode pauses it.
 Characters flip with movement across the map. Reduced-motion settings use still
 artwork. Animals are locally hosted VS Code Pets assets; their credits and license
 are in `internal/web/assets/route-cursors/`.

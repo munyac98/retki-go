@@ -24,6 +24,8 @@ try {
  assert.match(element.innerHTML,/duck-walk.gif/);assert.equal(creates,0);
  cursor.show({lng:1,lat:2});cursor.show({lng:1.1,lat:2});assert.equal(creates,1);assert.equal(adds,1);assert.deepEqual(position,[1.1,2]);
  cursor.show({lng:1,lat:2});assert.equal(element.style.values['--cursor-facing'],'-1');
+ cursor.show({lng:1.0005,lat:2});assert.equal(element.style.values['--cursor-facing'],'-1');
+ cursor.show({lng:1.003,lat:2});assert.equal(element.style.values['--cursor-facing'],'1','Small playback steps accumulate until direction is clear');
  setCursorChoice('panda');assert.match(element.innerHTML,/panda-walk.gif/);assert.equal(element.className.includes('route-profile-marker'),false,'Animals replace the green dot');assert.equal(creates,1,'Changing characters must reuse the marker');
  media.matches=true;mediaListeners.forEach(listener=>listener());assert.match(element.innerHTML,/panda.png/);assert.doesNotMatch(element.innerHTML,/walk.gif/);
  setCursorChoice('snail');assert.match(element.innerHTML,/snail.png/);assert.doesNotMatch(element.innerHTML,/\.gif/);

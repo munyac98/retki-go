@@ -97,9 +97,9 @@ function _(e, t) {
 				else {
 					if (o) {
 						let t = e.project([r.lng, r.lat]).x - e.project([o.lng, o.lat]).x;
-						Math.abs(t) > 2 && n.style.setProperty("--cursor-facing", t < 0 ? "-1" : "1");
+						Math.abs(t) > 2 && (n.style.setProperty("--cursor-facing", t < 0 ? "-1" : "1"), o = r);
 					}
-					o = r, i ??= t(n), i.setLngLat([r.lng, r.lat]), a ||= (i.addTo(e), !0);
+					o ??= r, i ??= t(n), i.setLngLat([r.lng, r.lat]), a ||= (i.addTo(e), !0);
 				}
 			}
 		},

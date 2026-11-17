@@ -66,9 +66,9 @@ export function createRouteCursor(map:Pick<Map,'project'>,createMarker:(element:
    if(!point){marker?.remove();visible=false;previous=undefined;return;}
    if(previous){
     const dx=map.project([point.lng,point.lat]).x-map.project([previous.lng,previous.lat]).x;
-    if(Math.abs(dx)>2)element.style.setProperty('--cursor-facing',dx<0?'-1':'1');
+    if(Math.abs(dx)>2){element.style.setProperty('--cursor-facing',dx<0?'-1':'1');previous=point;}
    }
-   previous=point;
+   previous??=point;
    marker??=createMarker(element);
    marker.setLngLat([point.lng,point.lat]);
    if(!visible){marker.addTo(map as Map);visible=true;}

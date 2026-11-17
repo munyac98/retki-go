@@ -627,3 +627,6 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 .route-cursor-picker__art { display: grid; place-items: center; width: 48px; height: 36px; }
 .route-cursor-picker__art img { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; }
 .route-cursor-dot { width: 12px; height: 12px; border: 2px solid white; border-radius: 50%; background: #285b4d; box-shadow: 0 0 0 2px #285b4d26; }
+
+.route-cursor-picker__playback { display: flex; gap: 8px; }
+.editor-panel .route-cursor-picker__playback button { flex: 1; min-height: 36px; }
