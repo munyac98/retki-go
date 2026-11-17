@@ -1,3 +1,4 @@
+import {CustomCursorPicker} from './CustomCursorPicker';
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {cursorChoices,cursorArtwork,readCursorChoice,setCursorChoice,subscribeCursorChoice} from './route-cursor';
 
@@ -82,6 +83,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls}:{onControl
      <span>{choice.label}</span>
     </label>)}</div>
    </fieldset>
+   <CustomCursorPicker selected={selected}/>
    <small className="control-hint">Animal artwork from <a href="https://github.com/tonybaloney/vscode-pets#credits" target="_blank" rel="noopener noreferrer">VS Code Pets</a>.</small>
   </div>
  </details>;

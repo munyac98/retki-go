@@ -1,4 +1,4 @@
-import { $ as e, A as t, B as n, C as r, E as i, F as a, G as o, H as s, I as c, J as l, L as u, M as d, N as f, P as p, Q as m, R as h, S as g, T as _, U as v, V as y, W as b, X as x, Y as S, Z as C, _ as ee, a as w, at as T, b as te, c as E, ct as D, d as O, dt as k, et as A, f as j, ft as ne, g as re, h as ie, i as ae, it as oe, k as se, l as ce, lt as M, m as N, mt as le, n as ue, nt as de, o as fe, ot as pe, p as me, pt as he, q as ge, r as _e, rt as P, s as ve, st as ye, t as be, tt as F, u as xe, ut as I, v as Se, w as Ce, x as we, y as Te, z as Ee } from "./route-renderer-Dg9pmgGf.js";
+import { $ as e, A as t, B as n, C as r, E as i, F as a, G as o, H as s, I as c, J as l, L as u, M as d, N as f, P as p, Q as m, R as h, S as g, T as _, U as v, V as y, W as b, X as x, Y as S, Z as C, _ as ee, a as w, at as T, b as E, c as D, ct as O, d as k, dt as A, et as j, f as te, ft as M, g as ne, h as re, i as N, it as ie, k as ae, l as P, lt as oe, m as se, mt as ce, n as le, nt as ue, o as de, ot as fe, p as pe, pt as me, q as he, r as ge, rt as _e, s as ve, st as ye, t as be, tt as F, u as xe, ut as I, v as Se, w as Ce, x as we, y as Te, z as Ee } from "./route-renderer-DhaD-SAC.js";
 import { a as De, c as Oe, i as ke, l as Ae, n as je, o as Me, r as L, s as R, t as Ne } from "./mapper-shared-Dz_00ooq.js";
 //#region web/mapper/upstream/packages/engine/src/routing/result-cache.ts
 var Pe = class {
@@ -321,7 +321,7 @@ function Ge(e, t, n) {
 //#endregion
 //#region web/mapper/circuit-selection.ts
 function Ke(e, t) {
-	let n = ye(e), r, i = Infinity;
+	let n = fe(e), r, i = Infinity;
 	for (let e = 1; e < n.length; e++) {
 		let a = {
 			type: "LineString",
@@ -352,7 +352,7 @@ function Ke(e, t) {
 }
 //#endregion
 //#region web/mapper/upstream/editor/ColorPicker.tsx
-var qe = a(), V = le(), Je = c(), H = T(), Ye = [
+var qe = a(), V = ce(), Je = c(), H = M(), Ye = [
 	"#285b4d",
 	"#059669",
 	"#84cc16",
@@ -742,9 +742,9 @@ function et({ document: e, editor: t, selectedId: n, onSelect: r, onAdd: i, onCl
 					"aria-pressed": t.id === n,
 					onClick: () => r(t.id),
 					children: [/* @__PURE__ */ (0, H.jsxs)("span", { children: [t.name || `Section ${i + 1}`, /* @__PURE__ */ (0, H.jsx)("small", { children: e.annotationTypes.find((e) => e.id === t.annotationTypeId)?.label || "No type" })] }), /* @__PURE__ */ (0, H.jsxs)("span", { children: [
-						d(M(e, t.start)),
+						d(O(e, t.start)),
 						"–",
-						d(M(e, t.end)),
+						d(O(e, t.end)),
 						" km"
 					] })]
 				}) }, t.id))
@@ -819,27 +819,27 @@ function it({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 			window.document.activeElement === window.document.body && window.document.querySelector("[aria-label=\"Select section\"]")?.focus();
 		});
 	}), []);
-	let h = rt(n), [g, _] = (0, V.useState)(nt(i[0] * h)), [v, y] = (0, V.useState)(nt(i[1] * h)), [b, x] = (0, V.useState)(n.annotationTypes[0]?.id ?? ""), S = F(n).find((e) => e.id === d), [C, ee] = (0, V.useState)(S?.name || ""), [w, T] = (0, V.useState)(String(S?.laps || 2)), [te, E] = (0, V.useState)("");
+	let h = rt(n), [g, _] = (0, V.useState)(nt(i[0] * h)), [v, y] = (0, V.useState)(nt(i[1] * h)), [b, x] = (0, V.useState)(n.annotationTypes[0]?.id ?? ""), S = F(n).find((e) => e.id === d), [C, ee] = (0, V.useState)(S?.name || ""), [w, T] = (0, V.useState)(String(S?.laps || 2)), [E, D] = (0, V.useState)("");
 	(0, V.useEffect)(() => {
-		_(nt(i[0] * h)), y(nt(i[1] * h)), E("");
+		_(nt(i[0] * h)), y(nt(i[1] * h)), D("");
 	}, [i, h]);
-	let D = Number(g) * 1e3, O = Number(v) * 1e3, k = g.trim() !== "" && v.trim() !== "" && Number.isFinite(D) && Number.isFinite(O) && D >= 0 && O > D && O <= h + .5 && O - D >= 1, A = k ? t?.range(D, Math.min(O, h)) : null, j = k ? I(n, D / h) : void 0, ne = k ? I(n, Math.min(O, h) / h) : void 0;
+	let O = Number(g) * 1e3, k = Number(v) * 1e3, A = g.trim() !== "" && v.trim() !== "" && Number.isFinite(O) && Number.isFinite(k) && O >= 0 && k > O && k <= h + .5 && k - O >= 1, j = A ? t?.range(O, Math.min(k, h)) : null, te = A ? oe(n, O / h) : void 0, M = A ? oe(n, Math.min(k, h) / h) : void 0;
 	(0, V.useEffect)(() => {
-		o(k && !f ? D / h : null, k && !f ? Math.min(O, h) / h : null);
+		o(A && !f ? O / h : null, A && !f ? Math.min(k, h) / h : null);
 	}, [
 		g,
 		v,
 		h,
-		k,
+		A,
 		f
 	]), (0, V.useEffect)(() => {
 		let e = a();
 		if (!e) return;
 		let t = [];
-		if (j && ne && !f) {
-			let e = n.segments.findIndex((e) => e.id === j.segmentId), r = n.segments.findIndex((e) => e.id === ne.segmentId);
+		if (te && M && !f) {
+			let e = n.segments.findIndex((e) => e.id === te.segmentId), r = n.segments.findIndex((e) => e.id === M.segmentId);
 			for (let i = e; i <= r; i++) {
-				let a = ke(n.segments[i].geometry, i === e ? j.offset : 0, i === r ? ne.offset : 1);
+				let a = ke(n.segments[i].geometry, i === e ? te.offset : 0, i === r ? M.offset : 1);
 				for (let e of a.coordinates) t.push([e.longitude, e.latitude]);
 			}
 		}
@@ -856,16 +856,16 @@ function it({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 		};
 		return window.addEventListener("keydown", e), () => window.removeEventListener("keydown", e);
 	}, [c]);
-	let re = /* @__PURE__ */ (0, H.jsxs)(H.Fragment, { children: [/* @__PURE__ */ (0, H.jsxs)("label", { children: ["From (km)", /* @__PURE__ */ (0, H.jsx)("input", {
+	let ne = /* @__PURE__ */ (0, H.jsxs)(H.Fragment, { children: [/* @__PURE__ */ (0, H.jsxs)("label", { children: ["From (km)", /* @__PURE__ */ (0, H.jsx)("input", {
 		type: "number",
 		step: "0.001",
 		min: "0",
 		value: g,
 		onChange: (e) => {
-			_(e.target.value), E("");
+			_(e.target.value), D("");
 		},
 		onBlur: () => {
-			g.trim() !== "" && Number.isFinite(D) && _(nt(D));
+			g.trim() !== "" && Number.isFinite(O) && _(nt(O));
 		}
 	})] }), /* @__PURE__ */ (0, H.jsxs)("label", { children: ["To (km)", /* @__PURE__ */ (0, H.jsx)("input", {
 		type: "number",
@@ -873,23 +873,23 @@ function it({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 		min: "0",
 		value: v,
 		onChange: (e) => {
-			y(e.target.value), E("");
+			y(e.target.value), D("");
 		},
 		onBlur: () => {
-			v.trim() !== "" && Number.isFinite(O) && y(nt(O));
+			v.trim() !== "" && Number.isFinite(k) && y(nt(k));
 		}
 	})] })] });
 	return /* @__PURE__ */ (0, H.jsxs)("form", {
 		className: "retki-range-editor",
 		"aria-label": u === "circuit" ? "Circuit range editor" : "Elevation section editor",
 		onSubmit: (t) => {
-			if (t.preventDefault(), !k || !j || !ne) E(`Choose at least 1 metre, within 0–${nt(h)} km.`);
+			if (t.preventDefault(), !A || !te || !M) D(`Choose at least 1 metre, within 0–${nt(h)} km.`);
 			else if (u === "circuit") {
 				let t = {
 					id: d || crypto.randomUUID(),
 					name: C.trim() || S?.name || `Circuit ${F(n).length + 1}`,
-					start: j,
-					end: ne,
+					start: te,
+					end: M,
 					laps: Number(w)
 				}, i = d ? F(n).map((e) => e.id === d ? t : e) : [...F(n), t];
 				try {
@@ -904,14 +904,14 @@ function it({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 						}
 					});
 				} catch (e) {
-					E(e.message);
+					D(e.message);
 					return;
 				}
-				P(r, n, i), l();
-			} else b && !n.annotationTypes.some((e) => e.id === b) ? E("Choose an available section type.") : (r.execute({
+				_e(r, n, i), l();
+			} else b && !n.annotationTypes.some((e) => e.id === b) ? D("Choose an available section type.") : (r.execute({
 				type: "section.addRange",
-				start: j,
-				end: ne,
+				start: te,
+				end: M,
 				annotationTypeId: b || void 0,
 				name: C.trim() || n.annotationTypes.find((e) => e.id === b)?.label || "Route section"
 			}), l());
@@ -940,7 +940,7 @@ function it({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 			/* @__PURE__ */ (0, H.jsxs)("div", {
 				className: "retki-range-fields",
 				children: [
-					u !== "circuit" && re,
+					u !== "circuit" && ne,
 					u === "circuit" ? /* @__PURE__ */ (0, H.jsxs)("label", { children: ["Circuit total laps", /* @__PURE__ */ (0, H.jsx)("input", {
 						"aria-label": "Circuit total laps",
 						type: "number",
@@ -970,32 +970,32 @@ function it({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 				className: "retki-circuit-adjust",
 				children: [/* @__PURE__ */ (0, H.jsx)("summary", { children: "Adjust lap distances" }), /* @__PURE__ */ (0, H.jsx)("div", {
 					className: "retki-range-fields",
-					children: re
+					children: ne
 				})]
 			}),
-			k && !f && /* @__PURE__ */ (0, H.jsxs)("div", {
+			A && !f && /* @__PURE__ */ (0, H.jsxs)("div", {
 				className: "retki-range-stats",
 				"aria-label": "Selected range statistics",
 				children: [/* @__PURE__ */ (0, H.jsxs)("span", { children: [
-					String(Number(((O - D) / 1e3).toFixed(3))),
+					String(Number(((k - O) / 1e3).toFixed(3))),
 					" km ",
 					/* @__PURE__ */ (0, H.jsx)("small", { children: u === "circuit" ? "One lap" : "Distance" })
-				] }), A ? /* @__PURE__ */ (0, H.jsxs)(H.Fragment, { children: [
+				] }), j ? /* @__PURE__ */ (0, H.jsxs)(H.Fragment, { children: [
 					/* @__PURE__ */ (0, H.jsxs)("span", { children: [
 						"↑ ",
-						Math.round(A.ascentM),
+						Math.round(j.ascentM),
 						" m ",
 						/* @__PURE__ */ (0, H.jsx)("small", { children: "Ascent" })
 					] }),
 					/* @__PURE__ */ (0, H.jsxs)("span", { children: [
 						"↓ ",
-						Math.round(A.descentM),
+						Math.round(j.descentM),
 						" m ",
 						/* @__PURE__ */ (0, H.jsx)("small", { children: "Descent" })
 					] }),
 					/* @__PURE__ */ (0, H.jsxs)("span", { children: [
-						A.grade >= 0 ? "+" : "",
-						A.grade.toFixed(1),
+						j.grade >= 0 ? "+" : "",
+						j.grade.toFixed(1),
 						"% ",
 						/* @__PURE__ */ (0, H.jsx)("small", { children: "Average grade" })
 					] })
@@ -1004,9 +1004,9 @@ function it({ analysis: t, document: n, editor: r, range: i, getMap: a, onRangeC
 					children: "Elevation unavailable for this range."
 				})]
 			}),
-			te && /* @__PURE__ */ (0, H.jsx)("p", {
+			E && /* @__PURE__ */ (0, H.jsx)("p", {
 				role: "alert",
-				children: te
+				children: E
 			}),
 			/* @__PURE__ */ (0, H.jsx)("button", {
 				className: "retki-range-add",
@@ -1040,7 +1040,7 @@ function at({ analysis: e, kind: t, getMap: r, onInspect: i, onClose: a, showRan
 		let n = r(), i = _ === null ? void 0 : l[_];
 		if (!n || !i) return;
 		let a = s(n, `retki-${t}-selection`);
-		return a.show(j(e, i.startM, i.endM), f), () => a.destroy();
+		return a.show(te(e, i.startM, i.endM), f), () => a.destroy();
 	}, [
 		e,
 		_,
@@ -1336,7 +1336,7 @@ function gt(e) {
 function _t(e) {
 	let { route: t, routeAction: n, editor: r, planner: i, branch: a, onEditSection: o, setRouteAction: s, extendRouteAt: c, addWaypointAt: l, applyRouteAction: u, removeWaypoint: d } = e, { branchDraft: f, setBranchDraft: p, startBranch: m, finishBranch: h, startBranchFromSegment: g, finishBranchAtSegment: _ } = a;
 	if (!n) return [];
-	let v = n.target, y = v.kind === "section" ? D(t, n.coordinate) : void 0, b = t.segments.find((e) => e.id === (v.kind === "segment" ? v.segmentId : y?.segmentId)), x = b ? je(b.geometry, L(b.geometry, n.coordinate)) ?? n.coordinate : n.coordinate, S = !t.closed && t.waypoints.length > 1 ? [{
+	let v = n.target, y = v.kind === "section" ? ye(t, n.coordinate) : void 0, b = t.segments.find((e) => e.id === (v.kind === "segment" ? v.segmentId : y?.segmentId)), x = b ? je(b.geometry, L(b.geometry, n.coordinate)) ?? n.coordinate : n.coordinate, S = !t.closed && t.waypoints.length > 1 ? [{
 		id: "waypoint.return",
 		label: "Route back here",
 		group: "route",
@@ -1406,7 +1406,7 @@ function _t(e) {
 			disabled: i.state.status === "routing",
 			run: () => i.recalculateSegment(c.id)
 		}), a && t.segments.length > 0) {
-			let e = D(t, a.coordinate);
+			let e = ye(t, a.coordinate);
 			e && o.push({
 				id: "marker.add",
 				label: "Add marker here",
@@ -1562,7 +1562,7 @@ function yt(e, { compareVariants: t, branchDraft: n, surfaceFacts: r }) {
 		opacity: .9,
 		width: 4,
 		label: "Branch draft"
-	}] : [], u = E(e, r ?? []);
+	}] : [], u = D(e, r ?? []);
 	return [
 		...i,
 		...s,
@@ -1590,7 +1590,7 @@ function bt({ route: e, editor: t, onSelect: n }) {
 			}
 		}));
 	}
-	let m = de(e), h = C(e);
+	let m = ue(e), h = C(e);
 	return !l && r <= 1 && !i.length ? /* @__PURE__ */ (0, H.jsxs)("div", {
 		className: "circuit-laps circuit-laps--intro",
 		children: [/* @__PURE__ */ (0, H.jsx)("p", {
@@ -1659,10 +1659,10 @@ function xt({ section: e, index: t, route: n, editor: r, onEdit: i }) {
 	(0, V.useEffect)(() => {
 		o(String(e.laps)), c("");
 	}, [e.laps]);
-	let u = l(n).find((t) => t.id === e.id), d = M(n, e.start), f = M(n, e.end), p = e.name || `Circuit ${t + 1}`;
+	let u = l(n).find((t) => t.id === e.id), d = O(n, e.start), f = O(n, e.end), p = e.name || `Circuit ${t + 1}`;
 	function m() {
 		let t = Number(a);
-		!Number.isInteger(t) || t < 2 || t > 50 ? c("Use 2–50 total laps.") : (c(""), t !== e.laps && P(r, n, F(n).map((n) => n.id === e.id ? {
+		!Number.isInteger(t) || t < 2 || t > 50 ? c("Use 2–50 total laps.") : (c(""), t !== e.laps && _e(r, n, F(n).map((n) => n.id === e.id ? {
 			...n,
 			laps: t
 		} : n)));
@@ -1676,7 +1676,7 @@ function xt({ section: e, index: t, route: n, editor: r, onEdit: i }) {
 				children: p
 			}), /* @__PURE__ */ (0, H.jsx)(Ze, {
 				label: `Remove ${p}`,
-				onClick: () => P(r, n, F(n).filter((t) => t.id !== e.id))
+				onClick: () => _e(r, n, F(n).filter((t) => t.id !== e.id))
 			})]
 		}),
 		/* @__PURE__ */ (0, H.jsxs)("label", { children: [
@@ -1694,7 +1694,7 @@ function xt({ section: e, index: t, route: n, editor: r, onEdit: i }) {
 				}
 			})
 		] }),
-		/* @__PURE__ */ (0, H.jsx)("small", { children: d === void 0 || f === void 0 ? "Select the circuit again after changing its route points." : u ? `${ge(u.distanceMeters)} per lap × ${e.laps} laps = ${ge(u.distanceMeters * e.laps)}. Select the name to adjust.` : `${Number((d * R(n) / 1e3).toFixed(2))}–${Number((f * R(n) / 1e3).toFixed(2))} km` }),
+		/* @__PURE__ */ (0, H.jsx)("small", { children: d === void 0 || f === void 0 ? "Select the circuit again after changing its route points." : u ? `${he(u.distanceMeters)} per lap × ${e.laps} laps = ${he(u.distanceMeters * e.laps)}. Select the name to adjust.` : `${Number((d * R(n) / 1e3).toFixed(2))}–${Number((f * R(n) / 1e3).toFixed(2))} km` }),
 		s && /* @__PURE__ */ (0, H.jsx)("p", {
 			role: "alert",
 			children: s
@@ -1796,7 +1796,7 @@ function wt({ editor: e, route: t, routingProvider: n, onStart: r, onMenuClose: 
 			e.execute({
 				type: "variant.branch.add",
 				sourceVariantId: r.sourceVariantId,
-				name: ce("Alternate path", s),
+				name: P("Alternate path", s),
 				color: Ct[s.length % Ct.length],
 				startWaypointId: r.startWaypointId,
 				endWaypointId: t,
@@ -4664,7 +4664,7 @@ function gi(e) {
 		style: e.style,
 		annotationTypes: e.annotationTypes,
 		sections: e.sections.flatMap((t) => {
-			let n = M(e, t.start), r = M(e, t.end);
+			let n = O(e, t.start), r = O(e, t.end);
 			return n === void 0 || r === void 0 ? [] : [{
 				id: t.id,
 				startOffset: n,
@@ -4676,7 +4676,7 @@ function gi(e) {
 			}];
 		}),
 		markers: e.markers.flatMap((t) => {
-			let n = M(e, t.anchor);
+			let n = O(e, t.anchor);
 			return n === void 0 ? [] : [{
 				id: t.id,
 				offset: n,
@@ -4742,7 +4742,7 @@ var ki = new hi({
 	suppressEmptyNode: !0
 });
 function Ai(e, t = {}) {
-	let n = pe(ye(e), t.repeats, t.laps), r = n.points();
+	let n = T(fe(e), t.repeats, t.laps), r = n.points();
 	if (r.length < 2) throw Error("A route requires at least two points to export.");
 	let i = gi(e), a = n.spans.length > 1, o = /* @__PURE__ */ new Map(), s = (e, t) => n.distanceMeters > 0 ? (t.outputStartM + (e - t.startOffset) * n.baseDistance) / n.distanceMeters : 0, c = {
 		...i,
@@ -4845,7 +4845,7 @@ function Pi(e) {
 	if (t === void 0 || n === void 0) return [];
 	let r = Li(e.ele);
 	return [{
-		coordinate: k(n, t),
+		coordinate: I(n, t),
 		...r === void 0 ? {} : { elevation: r }
 	}];
 }
@@ -4865,7 +4865,7 @@ function Ri(e) {
 //#endregion
 //#region web/mapper/upstream/packages/gpx/src/import-gpx-route.ts
 function zi(e, t) {
-	let n = Ni(e), r = t.createId ?? (() => crypto.randomUUID()), i = ne({
+	let n = Ni(e), r = t.createId ?? (() => crypto.randomUUID()), i = A({
 		id: t.id,
 		...n.name ? { name: n.name } : {},
 		...t.now ? { now: t.now } : {}
@@ -4904,7 +4904,7 @@ function zi(e, t) {
 	return n.routeData ? {
 		...f,
 		sections: n.routeData.sections.flatMap((e) => {
-			let t = I(f, e.startOffset), n = I(f, e.endOffset);
+			let t = oe(f, e.startOffset), n = oe(f, e.endOffset);
 			return t && n ? [{
 				id: e.id,
 				start: t,
@@ -4916,7 +4916,7 @@ function zi(e, t) {
 			}] : [];
 		}),
 		markers: n.routeData.markers.flatMap((e) => {
-			let t = I(f, e.offset);
+			let t = oe(f, e.offset);
 			return t ? [{
 				id: e.id,
 				anchor: t,
@@ -4947,7 +4947,7 @@ function Vi({ editor: e, route: t }) {
 		}
 	}
 	function a() {
-		let e = URL.createObjectURL(new Blob([Ai(t, A(t))], { type: "application/gpx+xml" })), n = document.createElement("a");
+		let e = URL.createObjectURL(new Blob([Ai(t, j(t))], { type: "application/gpx+xml" })), n = document.createElement("a");
 		n.href = e, n.download = `${t.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "route"}.gpx`, n.click(), URL.revokeObjectURL(e);
 	}
 	return /* @__PURE__ */ (0, H.jsxs)("details", {
@@ -5620,7 +5620,7 @@ function ia({ provider: e, onResult: t, onCurrentLocation: n }) {
 //#region web/mapper/upstream/editor/RouteLegend.tsx
 function aa({ additionalEntries: e = [], route: t }) {
 	if (t.segments.length === 0) return null;
-	let n = ae(t);
+	let n = N(t);
 	return /* @__PURE__ */ (0, H.jsx)("aside", {
 		className: "route-legend",
 		"aria-label": "Route legend",
@@ -5629,7 +5629,7 @@ function aa({ additionalEntries: e = [], route: t }) {
 				className: "route-legend-route",
 				children: [/* @__PURE__ */ (0, H.jsx)("span", {
 					className: "route-legend-line",
-					style: { background: fe(t) }
+					style: { background: de(t) }
 				}), /* @__PURE__ */ (0, H.jsx)("strong", { children: w(t) })]
 			}),
 			n.map((e) => /* @__PURE__ */ (0, H.jsxs)("li", { children: [/* @__PURE__ */ (0, H.jsx)("span", {
@@ -5654,7 +5654,7 @@ function oa({ editor: e, route: t, compare: n, onCompareChange: r }) {
 	function o() {
 		e.execute({
 			type: "variant.add",
-			name: i.length === 0 ? t.name : ce(a?.name || t.name, i),
+			name: i.length === 0 ? t.name : P(a?.name || t.name, i),
 			color: i.length === 0 ? t.style.color : Ct[i.length % Ct.length]
 		});
 	}
@@ -5855,7 +5855,7 @@ function la({ editor: e, route: t, markerId: n, kinds: r }) {
 //#endregion
 //#region web/mapper/upstream/editor/useRouteSurfaces.ts
 function ua({ route: e, enrichmentProvider: t, surfaceAnalysisAvailable: n, plannerStatus: r, hasUnroutedWaypoints: a }) {
-	let o = e.segments.some(({ source: e }) => e?.providerId === "manual"), [s, c] = (0, V.useState)(), l = te(e), u = e.activeVariantId || "primary", d = (0, V.useMemo)(() => {
+	let o = e.segments.some(({ source: e }) => e?.providerId === "manual"), [s, c] = (0, V.useState)(), l = E(e), u = e.activeVariantId || "primary", d = (0, V.useMemo)(() => {
 		if (n) return i(e) ?? Ce(e) ?? (s?.shape === l && s.variant === u ? s.facts : void 0);
 	}, [
 		e.segments,
@@ -5866,7 +5866,7 @@ function ua({ route: e, enrichmentProvider: t, surfaceAnalysisAvailable: n, plan
 	]), f = (0, V.useRef)(void 0), p = (0, V.useRef)(void 0), m = (0, V.useRef)(0);
 	(0, V.useEffect)(() => {
 		f.current?.abort();
-		let t = i(e), s = `${e.activeVariantId || "primary"}:${te(e)}`;
+		let t = i(e), s = `${e.activeVariantId || "primary"}:${E(e)}`;
 		if (!n || o || !e.segments.length || t || r === "routing" || r === "error" || a || p.current === s) return;
 		let c = _(e)?.complete, l = setTimeout(() => {
 			c || (m.current = Date.now()), h().then((e) => {
@@ -5894,7 +5894,7 @@ function ua({ route: e, enrichmentProvider: t, surfaceAnalysisAvailable: n, plan
 			let n = await t.enrich(e, { signal: r.signal });
 			if (r.signal.aborted) return !1;
 			c({
-				shape: te(e),
+				shape: E(e),
 				variant: e.activeVariantId || "primary",
 				facts: n.facts.filter((e) => e.kind === "span" && e.category === "surface")
 			});
@@ -5909,7 +5909,7 @@ function da(e, t) {
 	let n = e.segments.find(({ id: e }) => e === t.segmentId);
 	return n ? je(n.geometry, t.offset) : void 0;
 }
-var fa = (e, t) => M(e, t.start) !== void 0 && M(e, t.end) !== void 0;
+var fa = (e, t) => O(e, t.start) !== void 0 && O(e, t.end) !== void 0;
 function pa(e, t, n, r) {
 	let i;
 	for (let a of e.segments) {
@@ -5918,7 +5918,7 @@ function pa(e, t, n, r) {
 		let c = {
 			segmentId: a.id,
 			offset: o
-		}, l = Math.abs((M(e, c) ?? 0) * r - n);
+		}, l = Math.abs((O(e, c) ?? 0) * r - n);
 		(!i || l < i.score) && (i = {
 			anchor: c,
 			score: l
@@ -5939,7 +5939,7 @@ function ma(e, t) {
 			a.push(s);
 			continue;
 		}
-		let n = da(e, s.start), c = da(e, s.end), l = M(e, s.start), u = M(e, s.end), d = n && l !== void 0 ? pa(t, n, l * r, i) : void 0, f = c && u !== void 0 ? pa(t, c, u * r, i) : void 0, p = d && M(t, d), m = f && M(t, f);
+		let n = da(e, s.start), c = da(e, s.end), l = O(e, s.start), u = O(e, s.end), d = n && l !== void 0 ? pa(t, n, l * r, i) : void 0, f = c && u !== void 0 ? pa(t, c, u * r, i) : void 0, p = d && O(t, d), m = f && O(t, f);
 		d && f && p !== void 0 && m !== void 0 && m > p ? a.push({
 			...s,
 			start: d,
@@ -5962,7 +5962,7 @@ function ga(e, t) {
 	let n = (e, t) => {
 		if (!e.segments.length || e.waypoints.length < 2) throw Error(`“${t}” needs a route with at least two waypoints before saving.`);
 		if (e.waypoints.length > 600) throw Error(`“${t}” has ${e.waypoints.length} waypoints. The save limit is 600 per variant.`);
-		A(e);
+		j(e);
 	};
 	if (n(e, e.variants?.find((t) => t.id === e.activeVariantId)?.name || e.name), e.variants?.length) {
 		let t = new Ne(e);
@@ -5972,7 +5972,7 @@ function ga(e, t) {
 		}, { history: "ignore" }), n(t.document, r.name);
 	}
 	return {
-		document: ie(e),
+		document: re(e),
 		rideType: t(e)
 	};
 }
@@ -5999,7 +5999,7 @@ function _a({ editor: e, mapboxToken: t, geocodingPermanent: n = !1, snapUrl: i,
 					return !Array.isArray(t) || !Number.isFinite(t[0]) || !Number.isFinite(t[1]) || Math.abs(t[0]) > 180 || Math.abs(t[1]) > 90 || typeof n != "string" ? [] : [{
 						id: String(e.id || n),
 						label: n,
-						coordinate: k(t[0], t[1])
+						coordinate: I(t[0], t[1])
 					}];
 				});
 			}
@@ -6033,7 +6033,7 @@ function _a({ editor: e, mapboxToken: t, geocodingPermanent: n = !1, snapUrl: i,
 				if (!r.ok) throw Error(a.error || "A cycling route could not be found.");
 				g(a.surface);
 				let o = a.points.map((e) => ({
-					coordinate: k(e.lng, e.lat),
+					coordinate: I(e.lng, e.lat),
 					elevation: e.elevation
 				})), c = {
 					type: "LineString",
@@ -6075,13 +6075,13 @@ function _a({ editor: e, mapboxToken: t, geocodingPermanent: n = !1, snapUrl: i,
 					});
 					if (s = await e.json(), !e.ok) throw Error(s.error || "Surface analysis is unavailable.");
 				}
-				return g(s), !n?.signal?.aborted && te(e.document) === te(t) && e.document.activeVariantId === t.activeVariantId && e.execute({
+				return g(s), !n?.signal?.aborted && E(e.document) === E(t) && e.document.activeVariantId === t.activeVariantId && e.execute({
 					type: "route.extension.set",
 					pluginId: "retki.surfaces",
 					value: {
 						...e.document.extensions?.["retki.surfaces"] || {},
 						[t.activeVariantId || "primary"]: {
-							geometry: te(t),
+							geometry: E(t),
 							report: s
 						}
 					}
@@ -6273,7 +6273,7 @@ var va = (e) => JSON.stringify(e ? {
 		}
 		return e;
 	}
-}, Y = ue(document), X = document.getElementById("route-builder"), ba = X.dataset.surfaceAnalysisEnabled === "true", xa = X.dataset.signedIn === "true", Sa = X.dataset.routesUrl || "/routes", Ca = X.dataset.routesApi || "/api/routes", wa = () => `${X.dataset.loginUrl || "/login"}?next=${encodeURIComponent(location.pathname)}`, Ta = JSON.parse(document.getElementById("route-initial")?.textContent || "null"), Ea = Ta?.RideType || "road", Z = new Ne(re(Ta));
+}, Y = le(document), X = document.getElementById("route-builder"), ba = X.dataset.surfaceAnalysisEnabled === "true", xa = X.dataset.signedIn === "true", Sa = X.dataset.routesUrl || "/routes", Ca = X.dataset.routesApi || "/api/routes", wa = () => `${X.dataset.loginUrl || "/login"}?next=${encodeURIComponent(location.pathname)}`, Ta = JSON.parse(document.getElementById("route-initial")?.textContent || "null"), Ea = Ta?.RideType || "road", Z = new Ne(ne(Ta));
 function Da(e = Z.document) {
 	let t = e.extensions?.["retki.routing"], n = e.activeVariantId;
 	for (let r = 0; n && r < 12; r++) {
@@ -6333,7 +6333,7 @@ Z.subscribe((e) => {
 	}, r = ha(e, Ma);
 	if (!n.changed && !r.length) return;
 	Ma = [...Ma.filter((e) => !r.includes(e)), ...n.removed].slice(-20);
-	let i = [...n.sections, ...r].sort((t, n) => (M(e, t.start) ?? 0) - (M(e, n.start) ?? 0));
+	let i = [...n.sections, ...r].sort((t, n) => (O(e, t.start) ?? 0) - (O(e, n.start) ?? 0));
 	ja = !0;
 	try {
 		Z.execute({
@@ -6403,25 +6403,25 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 	Wi(Z);
 	let [_, v] = (0, V.useState)("build"), [y, b] = (0, V.useState)(p.name), [x, S] = (0, V.useState)(!0), C = (0, V.useRef)(null), ee = (0, V.useRef)(null), [w] = (0, V.useState)(() => t({
 		assets: qa,
-		markerKinds: _e
-	})), [T, te] = (0, V.useState)(), [E, O] = (0, V.useState)(!0), [k, A] = (0, V.useState)("routed"), [j, ne] = (0, V.useState)(!1), re = (0, V.useRef)(void 0), [ie, ae] = (0, V.useState)(), [oe, se] = (0, V.useState)(), ce = wt({
+		markerKinds: ge
+	})), [T, E] = (0, V.useState)(), [D, O] = (0, V.useState)(!0), [k, A] = (0, V.useState)("routed"), [j, te] = (0, V.useState)(!1), M = (0, V.useRef)(void 0), [ne, re] = (0, V.useState)(), [N, ie] = (0, V.useState)(), ae = wt({
 		editor: Z,
 		route: p,
 		routingProvider: m,
 		onStart: () => O(!0),
-		onMenuClose: () => se(void 0)
-	}), { branchDraft: M, setBranchDraft: N, finishBranch: le, finishBranchAtSegment: ue, cancelBranch: fe } = ce, pe = Ji(g), me = Ki(Z, Pa), he = (0, V.useMemo)(() => de(p), [p]), ge = he.distance / 1e3, P = (0, V.useMemo)(() => Oe(p), [p]), ye = new Set(p.segments.flatMap(({ startWaypointId: e, endWaypointId: t }) => [e, t])), be = p.waypoints.filter((e, t) => t > 0 && !ye.has(e.id)), F = ua({
+		onMenuClose: () => ie(void 0)
+	}), { branchDraft: P, setBranchDraft: oe, finishBranch: se, finishBranchAtSegment: ce, cancelBranch: le } = ae, de = Ji(g), fe = Ki(Z, Pa), pe = (0, V.useMemo)(() => ue(p), [p]), me = pe.distance / 1e3, he = (0, V.useMemo)(() => Oe(p), [p]), _e = new Set(p.segments.flatMap(({ startWaypointId: e, endWaypointId: t }) => [e, t])), be = p.waypoints.filter((e, t) => t > 0 && !_e.has(e.id)), F = ua({
 		route: p,
 		enrichmentProvider: h,
 		surfaceAnalysisAvailable: ba,
-		plannerStatus: pe.status,
+		plannerStatus: de.status,
 		hasUnroutedWaypoints: be.length > 0
-	}), I = oe?.target, Se = (0, V.useMemo)(() => yt(p, {
+	}), I = N?.target, Se = (0, V.useMemo)(() => yt(p, {
 		compareVariants: j,
-		branchDraft: M,
+		branchDraft: P,
 		surfaceFacts: F
 	}), [
-		M,
+		P,
 		j,
 		p.activeVariantId,
 		p.variantNetwork,
@@ -6431,20 +6431,20 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 		F
 	]);
 	(0, V.useEffect)(() => b(p.name), [p.name]), (0, V.useEffect)(() => () => g.destroy(), [g]), (0, V.useEffect)(() => {
-		if (pe.status === "success") {
-			re.current = void 0;
+		if (de.status === "success") {
+			M.current = void 0;
 			return;
 		}
-		if (pe.status !== "error") return;
-		let e = re.current;
-		e && (re.current = void 0, ae({
+		if (de.status !== "error") return;
+		let e = M.current;
+		e && (M.current = void 0, re({
 			coordinate: e.coordinate,
-			message: pe.error.message
+			message: de.error.message
 		}), Z.execute({
 			type: "waypoint.remove",
 			waypointId: e.waypointId
 		}, { history: "ignore" }));
-	}, [pe]);
+	}, [de]);
 	function Ce() {
 		let e = y.trim();
 		e ? (e !== p.name && Z.execute({
@@ -6457,19 +6457,19 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 	}
 	function Te(e) {
 		if (g.state.status === "routing") return;
-		ae(void 0);
+		re(void 0);
 		let t = p.waypoints.length, n = p.waypoints.at(-1), r = Z.execute({
 			type: "waypoint.add",
 			coordinate: e,
 			name: `Waypoint ${t + 1}`
 		}).waypoints.at(-1);
-		n && r && (re.current = {
+		n && r && (M.current = {
 			waypointId: r.id,
 			coordinate: e
 		});
 	}
 	function Ee(e) {
-		ae(void 0);
+		re(void 0);
 		let t = Z.document.waypoints.at(-1), n = Z.execute({
 			type: "waypoint.add",
 			coordinate: e,
@@ -6518,8 +6518,8 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 				type: "marker.add",
 				anchor: i
 			}).markers.at(-1)?.id;
-			e && oe && se({
-				...oe,
+			e && N && ie({
+				...N,
 				target: {
 					kind: "marker",
 					markerId: e
@@ -6542,22 +6542,22 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 		className: "editor-workspace",
 		"aria-label": "Route editor",
 		children: [
-			me === "error" && /* @__PURE__ */ (0, H.jsx)("p", {
+			fe === "error" && /* @__PURE__ */ (0, H.jsx)("p", {
 				className: "notice is-error",
 				role: "alert",
 				children: "Local draft recovery is unavailable."
 			}),
-			M && /* @__PURE__ */ (0, H.jsxs)("p", {
-				className: `notice${M.error ? " is-error" : ""}`,
+			P && /* @__PURE__ */ (0, H.jsxs)("p", {
+				className: `notice${P.error ? " is-error" : ""}`,
 				role: "status",
 				children: [
-					M.error ?? `${M.via.length} shaping point${M.via.length === 1 ? "" : "s"} added.`,
+					P.error ?? `${P.via.length} shaping point${P.via.length === 1 ? "" : "s"} added.`,
 					" ",
-					M.status === "drawing" && M.via.length > 0 && /* @__PURE__ */ (0, H.jsx)("button", {
+					P.status === "drawing" && P.via.length > 0 && /* @__PURE__ */ (0, H.jsx)("button", {
 						type: "button",
-						onClick: () => N({
-							...M,
-							via: M.via.slice(0, -1),
+						onClick: () => oe({
+							...P,
+							via: P.via.slice(0, -1),
 							error: void 0
 						}),
 						children: "Undo point"
@@ -6565,7 +6565,7 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 					" ",
 					/* @__PURE__ */ (0, H.jsx)("button", {
 						type: "button",
-						onClick: fe,
+						onClick: le,
 						children: "Cancel branch"
 					})
 				]
@@ -6576,16 +6576,16 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 					/* @__PURE__ */ (0, H.jsx)(ht, {
 						route: p,
 						editor: Z,
-						distanceKm: ge,
-						climbingM: P ? he.gain ?? P.gainMeters : void 0,
-						pointsVisible: E,
+						distanceKm: me,
+						climbingM: he ? pe.gain ?? he.gainMeters : void 0,
+						pointsVisible: D,
 						onTogglePoints: () => O((e) => !e),
 						onToggleLoop: ke,
 						mapSettings: l,
 						onFit: () => C.current?.fitToRoute(),
 						onClear: () => {
 							let e = Z.execute({ type: "route.clear" });
-							Pa.save(e).catch(() => void 0), fe();
+							Pa.save(e).catch(() => void 0), le();
 						}
 					}),
 					/* @__PURE__ */ (0, H.jsxs)("div", {
@@ -6598,31 +6598,31 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 								document: p,
 								renderer: w,
 								routeAlternatives: Se,
-								waypointsVisible: E,
+								waypointsVisible: D,
 								onMapClick: (e) => {
-									f ? (se(void 0), f(e)) : (se(void 0), M?.status === "drawing" ? N({
-										...M,
-										via: [...M.via, e],
+									f ? (ie(void 0), f(e)) : (ie(void 0), P?.status === "drawing" ? oe({
+										...P,
+										via: [...P.via, e],
 										error: void 0
-									}) : M?.status !== "routing" && (p.geometryLocked || (k === "manual" ? Ee(e) : Te(e))));
+									}) : P?.status !== "routing" && (p.geometryLocked || (k === "manual" ? Ee(e) : Te(e))));
 								},
-								onRendererError: (e) => te(e.message),
+								onRendererError: (e) => E(e.message),
 								onTargetActivate: (e, t, n, r) => {
-									if (f) se(void 0), r === "primary" && f(t);
-									else if (M?.status === "drawing" && r === "primary") {
+									if (f) ie(void 0), r === "primary" && f(t);
+									else if (P?.status === "drawing" && r === "primary") {
 										if (e.kind === "waypoint") {
-											le(e.waypointId);
+											se(e.waypointId);
 											return;
 										}
 										if (e.kind === "segment") {
-											ue(e.segmentId, t);
+											ce(e.segmentId, t);
 											return;
 										}
-										N({
-											...M,
-											via: [...M.via, t],
+										oe({
+											...P,
+											via: [...P.via, t],
 											error: void 0
-										}), se(void 0);
+										}), ie(void 0);
 									} else if (e.kind === "alternative") {
 										let [t, n] = e.alternativeId.split(":", 2);
 										if (t === "variant" && n) Z.execute({
@@ -6635,21 +6635,21 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 											branchId: n
 										});
 										else if (t === "draft") return;
-										se(void 0);
-									} else se({
+										ie(void 0);
+									} else ie({
 										target: e,
 										coordinate: t,
 										screenPoint: n
 									});
 								},
 								onSegmentMove: (e, t) => {
-									M || R(e, t);
+									P || R(e, t);
 								},
 								onWaypointMove: (e, t) => {
-									!M && !p.geometryLocked && Ae(e, t);
+									!P && !p.geometryLocked && Ae(e, t);
 								},
 								onMarkerMove: (e, t) => {
-									let n = D(p, t);
+									let n = ye(p, t);
 									n && Z.execute({
 										type: "marker.update",
 										markerId: e,
@@ -6658,7 +6658,7 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 								},
 								onSectionBoundaryMove: (e, t, n) => {
 									if (!Y.sections) return;
-									let r = D(p, n);
+									let r = ye(p, n);
 									r && Z.execute({
 										type: "section.update",
 										sectionId: e,
@@ -6666,38 +6666,38 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 									});
 								}
 							}),
-							oe && /* @__PURE__ */ (0, H.jsx)(Hi, {
+							N && /* @__PURE__ */ (0, H.jsx)(Hi, {
 								registry: e,
 								context: {
 									document: p,
-									target: oe.target,
-									coordinate: oe.coordinate
+									target: N.target,
+									coordinate: N.coordinate
 								},
 								defaultActions: _t({
 									sectionsEnabled: Y.sections,
 									route: p,
-									routeAction: oe,
+									routeAction: N,
 									editor: Z,
 									planner: g,
-									branch: ce,
+									branch: ae,
 									onEditSection: u,
-									setRouteAction: se,
+									setRouteAction: ie,
 									extendRouteAt: Me,
 									addWaypointAt: Te,
 									applyRouteAction: R,
 									removeWaypoint: Ne
 								}),
-								title: vt(p, oe),
+								title: vt(p, N),
 								renderIcon: (e) => /* @__PURE__ */ (0, H.jsx)(sa, { name: e }),
 								className: "route-action-popup",
-								onClose: () => se(void 0),
-								anchorPoint: oe.screenPoint,
+								onClose: () => ie(void 0),
+								anchorPoint: N.screenPoint,
 								boundary: ee.current,
 								children: I?.kind === "marker" && /* @__PURE__ */ (0, H.jsx)(H.Fragment, { children: /* @__PURE__ */ (0, H.jsx)(la, {
 									editor: Z,
 									route: p,
 									markerId: I.markerId,
-									kinds: _e
+									kinds: ge
 								}) })
 							}),
 							/* @__PURE__ */ (0, H.jsx)(aa, {
@@ -6767,12 +6767,12 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 							/* @__PURE__ */ (0, H.jsxs)("div", {
 								className: "editor-panel__scroll",
 								children: [
-									me === "recovered" && /* @__PURE__ */ (0, H.jsx)("p", {
+									fe === "recovered" && /* @__PURE__ */ (0, H.jsx)("p", {
 										className: "draft-recovery-notice",
 										role: "status",
 										children: "Recovered your local draft. Save to keep these changes."
 									}),
-									me === "error" && /* @__PURE__ */ (0, H.jsx)("p", {
+									fe === "error" && /* @__PURE__ */ (0, H.jsx)("p", {
 										className: "notice is-error",
 										role: "alert",
 										children: "Local recovery is unavailable. Save your route or download GPX before closing this tab."
@@ -6789,8 +6789,8 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 												className: "studio-overview",
 												"aria-label": "Route overview",
 												children: [
-													/* @__PURE__ */ (0, H.jsxs)("div", { children: [/* @__PURE__ */ (0, H.jsxs)("strong", { children: [ge.toFixed(1), /* @__PURE__ */ (0, H.jsx)("small", { children: " km" })] }), /* @__PURE__ */ (0, H.jsx)("span", { children: "Distance" })] }),
-													/* @__PURE__ */ (0, H.jsxs)("div", { children: [/* @__PURE__ */ (0, H.jsxs)("strong", { children: [P ? Math.round(he.gain ?? P.gainMeters) : "—", /* @__PURE__ */ (0, H.jsx)("small", { children: " m" })] }), /* @__PURE__ */ (0, H.jsx)("span", { children: "Climbing" })] }),
+													/* @__PURE__ */ (0, H.jsxs)("div", { children: [/* @__PURE__ */ (0, H.jsxs)("strong", { children: [me.toFixed(1), /* @__PURE__ */ (0, H.jsx)("small", { children: " km" })] }), /* @__PURE__ */ (0, H.jsx)("span", { children: "Distance" })] }),
+													/* @__PURE__ */ (0, H.jsxs)("div", { children: [/* @__PURE__ */ (0, H.jsxs)("strong", { children: [he ? Math.round(pe.gain ?? he.gainMeters) : "—", /* @__PURE__ */ (0, H.jsx)("small", { children: " m" })] }), /* @__PURE__ */ (0, H.jsx)("span", { children: "Climbing" })] }),
 													/* @__PURE__ */ (0, H.jsxs)("div", { children: [/* @__PURE__ */ (0, H.jsx)("strong", { children: p.waypoints.length }), /* @__PURE__ */ (0, H.jsx)("span", { children: "Waypoints" })] })
 												]
 											}),
@@ -6813,7 +6813,7 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 												editor: Z,
 												route: p,
 												compare: j,
-												onCompareChange: ne
+												onCompareChange: te
 											}),
 											/* @__PURE__ */ (0, H.jsx)(ia, {
 												provider: Ua,
@@ -6879,10 +6879,10 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 										role: "tabpanel",
 										"aria-labelledby": "studio-tab-stops",
 										hidden: _ !== "stops",
-										children: [a?.(g, E), /* @__PURE__ */ (0, H.jsx)(ra, {
+										children: [a?.(g, D), /* @__PURE__ */ (0, H.jsx)(ra, {
 											editor: Z,
 											route: p,
-											kinds: _e
+											kinds: ge
 										})]
 									}),
 									/* @__PURE__ */ (0, H.jsxs)("div", {
@@ -6896,15 +6896,15 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 											route: p
 										}), s]
 									}),
-									pe.status === "routing" && /* @__PURE__ */ (0, H.jsx)("p", {
+									de.status === "routing" && /* @__PURE__ */ (0, H.jsx)("p", {
 										className: "notice",
 										role: "status",
 										children: "Calculating route…"
 									}),
-									pe.status === "error" && !ie && /* @__PURE__ */ (0, H.jsxs)("div", {
+									de.status === "error" && !ne && /* @__PURE__ */ (0, H.jsxs)("div", {
 										className: "notice is-error",
 										role: "alert",
-										children: [/* @__PURE__ */ (0, H.jsxs)("p", { children: ["Routing failed: ", pe.error.message] }), /* @__PURE__ */ (0, H.jsxs)("div", {
+										children: [/* @__PURE__ */ (0, H.jsxs)("p", { children: ["Routing failed: ", de.error.message] }), /* @__PURE__ */ (0, H.jsxs)("div", {
 											className: "notice-actions",
 											children: [/* @__PURE__ */ (0, H.jsx)("button", {
 												type: "button",
@@ -6925,22 +6925,22 @@ function Ya({ contextActions: e = Ja, createRenderer: t, panelHeader: n, routing
 											})]
 										})]
 									}),
-									ie && /* @__PURE__ */ (0, H.jsxs)("div", {
+									ne && /* @__PURE__ */ (0, H.jsxs)("div", {
 										className: "notice is-error",
 										role: "alert",
 										children: [
 											/* @__PURE__ */ (0, H.jsx)("p", { children: "The last point was removed because it could not be connected." }),
-											/* @__PURE__ */ (0, H.jsx)("small", { children: ie.message }),
+											/* @__PURE__ */ (0, H.jsx)("small", { children: ne.message }),
 											/* @__PURE__ */ (0, H.jsxs)("div", {
 												className: "notice-actions",
 												children: [/* @__PURE__ */ (0, H.jsx)("button", {
 													type: "button",
-													onClick: () => Te(ie.coordinate),
+													onClick: () => Te(ne.coordinate),
 													children: "Try routing again"
 												}), /* @__PURE__ */ (0, H.jsx)("button", {
 													type: "button",
 													onClick: () => {
-														A("manual"), Ee(ie.coordinate);
+														A("manual"), Ee(ne.coordinate);
 													},
 													children: "Connect manually"
 												})]
@@ -7153,20 +7153,20 @@ function wo({ route: e, rideType: t, api: n, getMap: r }) {
 		let e = Co(i, Xa[i]);
 		o(e), c(String(e));
 	}, [i]);
-	let [p, m] = (0, V.useState)(), [h, g] = (0, V.useState)(!1), [_, v] = (0, V.useState)(""), y = (0, V.useMemo)(() => de(e), [e]), b = $a(y.distance, y.gain ?? 0, a, i), x = e.waypoints[0]?.coordinate, S = new Date(d), C = b > 0 && !Number.isNaN(S.getTime()), w = C ? new Date(S.getTime() + b * 6e4) : void 0, T = C && w && x ? io(S, w, x.latitude, x.longitude) : void 0, E = `${e.segments.length ? te(e) : ""}|${d}|${a}`, D = p?.key === E ? p : void 0, O = (0, V.useRef)(void 0);
-	(0, V.useEffect)(() => (g(!1), v(""), () => O.current?.abort()), [E]), (0, V.useEffect)(() => {
+	let [p, m] = (0, V.useState)(), [h, g] = (0, V.useState)(!1), [_, v] = (0, V.useState)(""), y = (0, V.useMemo)(() => ue(e), [e]), b = $a(y.distance, y.gain ?? 0, a, i), x = e.waypoints[0]?.coordinate, S = new Date(d), C = b > 0 && !Number.isNaN(S.getTime()), w = C ? new Date(S.getTime() + b * 6e4) : void 0, T = C && w && x ? io(S, w, x.latitude, x.longitude) : void 0, D = `${e.segments.length ? E(e) : ""}|${d}|${a}`, O = p?.key === D ? p : void 0, k = (0, V.useRef)(void 0);
+	(0, V.useEffect)(() => (g(!1), v(""), () => k.current?.abort()), [D]), (0, V.useEffect)(() => {
 		let e = r?.();
-		if (e && D && l) return ho(e, D.points);
+		if (e && O && l) return ho(e, O.points);
 	}, [
-		D,
+		O,
 		l,
 		r
 	]);
-	async function k() {
+	async function A() {
 		if (!C) return;
-		O.current?.abort();
+		k.current?.abort();
 		let t = new AbortController();
-		O.current = t, g(!0), v("");
+		k.current = t, g(!0), v("");
 		try {
 			let r = ee(e), i = fo(r, go).map(({ point: e }, t) => ({
 				latitude: e.lat,
@@ -7188,7 +7188,7 @@ function wo({ route: e, rideType: t, api: n, getMap: r }) {
 				e.windFromDegrees
 			].every(Number.isFinite))) throw Error("The forecast response was incomplete. Try again.");
 			m({
-				key: E,
+				key: D,
 				points: o.points,
 				sections: po(r, o.points)
 			});
@@ -7198,7 +7198,7 @@ function wo({ route: e, rideType: t, api: n, getMap: r }) {
 			t.signal.aborted || g(!1);
 		}
 	}
-	function A(e) {
+	function j(e) {
 		c(e);
 		let t = Number(e);
 		if (e.trim() && t >= 5 && t <= 60) {
@@ -7240,7 +7240,7 @@ function wo({ route: e, rideType: t, api: n, getMap: r }) {
 								step: .5,
 								value: s,
 								"aria-label": "Average speed on the flat in km/h",
-								onChange: (e) => A(e.target.value),
+								onChange: (e) => j(e.target.value),
 								onBlur: () => c(String(a))
 							}), " km/h"]
 						})]
@@ -7289,7 +7289,7 @@ function wo({ route: e, rideType: t, api: n, getMap: r }) {
 				C && /* @__PURE__ */ (0, H.jsxs)("div", {
 					className: "ride-weather",
 					children: [
-						p && !D && /* @__PURE__ */ (0, H.jsx)("p", {
+						p && !O && /* @__PURE__ */ (0, H.jsx)("p", {
 							className: "control-hint",
 							children: "The route, start or speed changed since the last forecast."
 						}),
@@ -7297,14 +7297,14 @@ function wo({ route: e, rideType: t, api: n, getMap: r }) {
 							type: "button",
 							disabled: h,
 							"aria-busy": h,
-							onClick: () => void k(),
-							children: h ? "Checking…" : D ? "Check again" : "Check wind & weather"
+							onClick: () => void A(),
+							children: h ? "Checking…" : O ? "Check again" : "Check wind & weather"
 						}),
 						_ && /* @__PURE__ */ (0, H.jsx)("p", {
 							role: "alert",
 							children: _
 						}),
-						D && /* @__PURE__ */ (0, H.jsxs)(H.Fragment, { children: [/* @__PURE__ */ (0, H.jsx)(To, { weather: D }), r && /* @__PURE__ */ (0, H.jsxs)("label", {
+						O && /* @__PURE__ */ (0, H.jsxs)(H.Fragment, { children: [/* @__PURE__ */ (0, H.jsx)(To, { weather: O }), r && /* @__PURE__ */ (0, H.jsxs)("label", {
 							className: "wind-map-toggle",
 							children: [/* @__PURE__ */ (0, H.jsx)("input", {
 								type: "checkbox",
@@ -7619,7 +7619,7 @@ function Po(e, t, n) {
 //#region web/mapper/StopsFinder.tsx
 var Fo = (e) => `${(e / 1e3).toFixed(1)} km`, Io = 3e4, Lo = ["cafe", "food"], Ro = (e, t) => e === "water" ? `${t} water` : e === "cafe" ? `${t} ${t === 1 ? "café" : "cafés"}` : `${t} food`, zo = (e) => e?.state === "done" ? e.amenities : [];
 function Bo({ route: e, editor: t, planner: n, api: r, getMap: i, markersVisible: a = !0 }) {
-	let [o, s] = (0, V.useState)(), [c, l] = (0, V.useState)(""), [u, d] = (0, V.useState)(["cafe"]), [f, p] = (0, V.useState)(), [m, h] = (0, V.useState)(), [g, _] = (0, V.useState)(), v = Ji(n), y = v.status === "routing", b = (0, V.useRef)(void 0), x = e.segments.length ? te(e) : "", S = o && o.key === x ? o : void 0, C = S?.places.state === "loading", w = (0, V.useMemo)(() => [...zo(S?.places)].sort((e, t) => e.distanceAlongMeters - t.distanceAlongMeters), [S?.places]);
+	let [o, s] = (0, V.useState)(), [c, l] = (0, V.useState)(""), [u, d] = (0, V.useState)(["cafe"]), [f, p] = (0, V.useState)(), [m, h] = (0, V.useState)(), [g, _] = (0, V.useState)(), v = Ji(n), y = v.status === "routing", b = (0, V.useRef)(void 0), x = e.segments.length ? E(e) : "", S = o && o.key === x ? o : void 0, C = S?.places.state === "loading", w = (0, V.useMemo)(() => [...zo(S?.places)].sort((e, t) => e.distanceAlongMeters - t.distanceAlongMeters), [S?.places]);
 	(0, V.useEffect)(() => (l(""), s((e) => e?.places.state === "loading" ? void 0 : e), () => b.current?.abort()), [x, u]), (0, V.useEffect)(() => {
 		let e = i(), t = window.mapboxgl?.Marker;
 		if (!a || !e || !t || !w.length) return;
@@ -7648,7 +7648,7 @@ function Bo({ route: e, editor: t, planner: n, api: r, getMap: i, markersVisible
 		if (a.placesUnavailable) throw Error(`${t === "cafe" ? "Cafés" : "Food places"} couldn’t be checked right now.`);
 		if (!Array.isArray(a.amenities)) throw Error("The stop search returned an incomplete response. Try again.");
 		return a.amenities;
-	}, [r, e]), E = (0, V.useCallback)(() => {
+	}, [r, e]), D = (0, V.useCallback)(() => {
 		b.current?.abort();
 		let e = new AbortController();
 		b.current = e, l(""), s({
@@ -7672,7 +7672,7 @@ function Bo({ route: e, editor: t, planner: n, api: r, getMap: i, markersVisible
 		u
 	]);
 	function O(r) {
-		let i = k(r.longitude, r.latitude), a = D(e, i);
+		let i = I(r.longitude, r.latitude), a = ye(e, i);
 		if (!a) return;
 		let o = r.name || ko[r.kind];
 		h(void 0);
@@ -7733,13 +7733,13 @@ function Bo({ route: e, editor: t, planner: n, api: r, getMap: i, markersVisible
 		}
 		if (v.status !== "success") return;
 		let t = R(e) - f.beforeMeters;
-		h({ text: `Added “${f.name}” to the route (${t >= 0 ? "+" : "−"}${Fo(Math.abs(t))}).` }), p(void 0), o && E();
+		h({ text: `Added “${f.name}” to the route (${t >= 0 ? "+" : "−"}${Fo(Math.abs(t))}).` }), p(void 0), o && D();
 	}, [
 		f,
 		v,
 		e,
 		o,
-		E
+		D
 	]), /* @__PURE__ */ (0, H.jsxs)("section", {
 		className: "control-group stops-finder-panel",
 		children: [/* @__PURE__ */ (0, H.jsx)("header", {
@@ -7767,7 +7767,7 @@ function Bo({ route: e, editor: t, planner: n, api: r, getMap: i, markersVisible
 					type: "button",
 					disabled: !u.length || C || !!f || !e.segments.length,
 					"aria-busy": C,
-					onClick: E,
+					onClick: D,
 					children: C ? "Searching…" : S ? "Search again" : "Explore along this route"
 				}),
 				c && /* @__PURE__ */ (0, H.jsx)("p", {
@@ -7886,8 +7886,8 @@ ns.register({
 	id: "retki-map",
 	mount({ map: e, getDocument: t }) {
 		$ = e, qo = s(e, "retki-profile-zoom"), Jo && qo.show(Jo, "#0f766e");
-		let n = Y.crits ? Ee(e, ts) : void 0, r = he(e, (e) => new o({ element: e }));
-		Vo = r, Yo = O(e, "climbs"), Xo = O(e, "descents");
+		let n = Y.crits ? Ee(e, ts) : void 0, r = me(e, (e) => new o({ element: e }));
+		Vo = r, Yo = k(e, "climbs"), Xo = k(e, "descents");
 		let i = !1, a, c;
 		X.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-Bb4yjPVE.js").then(({ mountRouteFlyover: n }) => {
 			i || (c = n(e, () => ee(t())));
@@ -7913,7 +7913,7 @@ ns.register({
 				return;
 			}
 			let r = t.segments, o = new AbortController();
-			a = o, es("loading"), N(e, t, o.signal).then((e) => {
+			a = o, es("loading"), se(e, t, o.signal).then((e) => {
 				i || o.signal.aborted || Z.document.segments !== r || (e ? (Z.execute({
 					type: "segments.replace",
 					segments: e
@@ -7929,7 +7929,7 @@ ns.register({
 			p(Z.document), m(Z.document, !0);
 		};
 		Qo = g;
-		let _ = me(e, () => Z.document, () => Ho);
+		let _ = pe(e, () => Z.document, () => Ho);
 		return e.scrollZoom.enable(), {
 			setDocument(e) {
 				clearTimeout(u), u = setTimeout(() => m(Z.document), 180), n?.update(e), c?.update();
@@ -7948,23 +7948,23 @@ function rs() {
 			$o.delete(e);
 		};
 	}, []);
-	let [m, g] = (0, V.useState)(""), [_, y] = (0, V.useState)(!1), [S, C] = (0, V.useState)(Da()), [w, T] = (0, V.useState)(null), [E, D] = (0, V.useState)("");
+	let [m, g] = (0, V.useState)(""), [_, y] = (0, V.useState)(!1), [S, C] = (0, V.useState)(Da()), [w, T] = (0, V.useState)(null), [D, k] = (0, V.useState)("");
 	(0, V.useEffect)(() => ka(({ removed: e }) => {
-		k(!1), D(e.length === 1 ? `“${e[0]}” was removed because its loop is no longer on the route.` : `${e.length} circuits were removed because their loops are no longer on the route.`);
+		j(!1), k(e.length === 1 ? `“${e[0]}” was removed because its loop is no longer on the route.` : `${e.length} circuits were removed because their loops are no longer on the route.`);
 	}), []), (0, V.useEffect)(() => {
-		if (!E) return;
-		let e = window.setTimeout(() => D(""), 1e4);
+		if (!D) return;
+		let e = window.setTimeout(() => k(""), 1e4);
 		return () => window.clearTimeout(e);
-	}, [E]);
-	let [O, k] = (0, V.useState)(!1), A = (0, V.useRef)(Z.document);
+	}, [D]);
+	let [A, j] = (0, V.useState)(!1), M = (0, V.useRef)(Z.document);
 	(0, V.useEffect)(() => {
-		if (!w || w.kind === "saving" || w.kind === "error" || !O) return;
-		let e = window.setTimeout(() => k(!1), 8e3);
+		if (!w || w.kind === "saving" || w.kind === "error" || !A) return;
+		let e = window.setTimeout(() => j(!1), 8e3);
 		return () => window.clearTimeout(e);
-	}, [w, O]), (0, V.useEffect)(() => {
-		w?.kind === "success" && e !== A.current && (T(null), k(!1), g("Unsaved changes"));
+	}, [w, A]), (0, V.useEffect)(() => {
+		w?.kind === "success" && e !== M.current && (T(null), j(!1), g("Unsaved changes"));
 	}, [e, w]);
-	let [ne, re] = (0, V.useState)("outdoors"), [ie, ae] = (0, V.useState)(!1), [ce, N] = (0, V.useState)(null), [le, ue] = (0, V.useState)("section"), [de, fe] = (0, V.useState)(), [pe, me] = (0, V.useState)(!1), [he, ge] = (0, V.useState)(""), [_e, P] = (0, V.useState)(!1), [ve, ye] = (0, V.useState)(null), xe = ve === "climbs", I = ve === "descents", Se = ve === "steepDrops", Ce = ve === "sections", [we, Te] = (0, V.useState)(!1), [Ee, De] = (0, V.useState)(!1), [ke, Ae] = (0, V.useState)(), je = x(e), Me = F(e), L = (0, V.useMemo)(() => ee(e), [e.segments, e.activeVariantId]), R = (0, V.useMemo)(() => h(L), [L]);
+	let [ne, re] = (0, V.useState)("outdoors"), [N, P] = (0, V.useState)(!1), [oe, se] = (0, V.useState)(null), [ce, le] = (0, V.useState)("section"), [ue, de] = (0, V.useState)(), [fe, pe] = (0, V.useState)(!1), [me, he] = (0, V.useState)(""), [ge, _e] = (0, V.useState)(!1), [ve, ye] = (0, V.useState)(null), xe = ve === "climbs", I = ve === "descents", Se = ve === "steepDrops", Ce = ve === "sections", [we, Te] = (0, V.useState)(!1), [Ee, De] = (0, V.useState)(!1), [ke, Ae] = (0, V.useState)(), je = x(e), Me = F(e), L = (0, V.useMemo)(() => ee(e), [e.segments, e.activeVariantId]), R = (0, V.useMemo)(() => h(L), [L]);
 	(0, V.useEffect)(() => {
 		Yo?.update(R, we), Xo?.update(R, Ee);
 	}, [
@@ -7972,9 +7972,9 @@ function rs() {
 		we,
 		Ee
 	]);
-	let Ne = te(e), Pe = (0, V.useRef)(null), z = (0, V.useRef)(null);
+	let Ne = E(e), Pe = (0, V.useRef)(null), z = (0, V.useRef)(null);
 	(0, V.useEffect)(() => Z.subscribe(() => t(Z.document)), []), (0, V.useEffect)(() => C(Da(e)), [e.activeVariantId, e.extensions]), (0, V.useEffect)(() => {
-		N(null), P(!1), me(!1), ye(null), Ae(void 0);
+		se(null), _e(!1), pe(!1), ye(null), Ae(void 0);
 	}, [Ne, e.activeVariantId]), (0, V.useEffect)(() => {
 		if (!Pe.current) return;
 		let t = u(Pe.current, L, !!Oe(e), (e) => {
@@ -7982,8 +7982,8 @@ function rs() {
 		}, {
 			laps: je,
 			onZoomRange: (e, t) => {
-				if (Jo = R && e ? j(R, e[0] * R.total, e[1] * R.total) : null, Jo ? qo?.show(Jo, "#0f766e") : qo?.clear(), t && $ && R) {
-					let e = Jo ?? j(R, 0, R.total);
+				if (Jo = R && e ? te(R, e[0] * R.total, e[1] * R.total) : null, Jo ? qo?.show(Jo, "#0f766e") : qo?.clear(), t && $ && R) {
+					let e = Jo ?? te(R, 0, R.total);
 					v($, e, {
 						padding: ts(),
 						duration: 250
@@ -7992,7 +7992,7 @@ function rs() {
 			},
 			circuitRepeats: Me.length > 0,
 			circuits: Y.crits ? l(e) : [],
-			..._e ? { onSelectRange: (e, t) => N([e, t]) } : {},
+			...ge ? { onSelectRange: (e, t) => se([e, t]) } : {},
 			onToggleSelection: Y.sections ? B : void 0,
 			onToggleClimbs: () => Le(xe ? null : "climbs"),
 			climbsOpen: xe,
@@ -8012,7 +8012,7 @@ function rs() {
 		};
 	}, [
 		L,
-		_e,
+		ge,
 		xe,
 		I,
 		Se,
@@ -8023,8 +8023,8 @@ function rs() {
 		Me,
 		e.style.color
 	]), (0, V.useEffect)(() => {
-		let t = e.sections.find((e) => e.id === ke), n = t && M(e, t.start), r = t && M(e, t.end);
-		Ce && n !== void 0 && r !== void 0 ? z.current?.setSelection(n, r) : _e || z.current?.clearSelection();
+		let t = e.sections.find((e) => e.id === ke), n = t && O(e, t.start), r = t && O(e, t.end);
+		Ce && n !== void 0 && r !== void 0 ? z.current?.setSelection(n, r) : ge || z.current?.clearSelection();
 	}, [
 		Ce,
 		ke,
@@ -8034,7 +8034,7 @@ function rs() {
 		let e = $;
 		if (!e) return;
 		let t = () => {
-			(ie || e.getSource("retki-terrain-dem")) && (e.getSource("retki-terrain-dem") || e.addSource("retki-terrain-dem", {
+			(N || e.getSource("retki-terrain-dem")) && (e.getSource("retki-terrain-dem") || e.addSource("retki-terrain-dem", {
 				type: "raster-dem",
 				url: "mapbox://mapbox.mapbox-terrain-dem-v1",
 				tileSize: 512,
@@ -8042,12 +8042,12 @@ function rs() {
 			}), e.setTerrain({
 				source: "retki-terrain-dem",
 				exaggeration: 1
-			})), e.easeTo({ pitch: ie ? 55 : 0 });
+			})), e.easeTo({ pitch: N ? 55 : 0 });
 		};
 		return e.on("style.load", t), e.getLayer("the-mapper-route") && t(), () => {
 			e.off("style.load", t);
 		};
-	}, [ie, ne]);
+	}, [N, ne]);
 	let Fe = "climbs";
 	I && (Fe = "descents"), Se && (Fe = "steepDrops");
 	let Ie = ({ assets: e, markerKinds: t }) => be({
@@ -8069,7 +8069,7 @@ function rs() {
 				retainPadding: !1
 			});
 		}
-		P(!1), me(!1), N(null), ye(e);
+		_e(!1), pe(!1), se(null), ye(e);
 	}
 	function Re() {
 		Y.sections && Le(Ce ? null : "sections");
@@ -8079,30 +8079,30 @@ function rs() {
 	}
 	function B() {
 		if (!Y.sections) return;
-		if (ue("section"), me(!1), fe(void 0), ye(null), _e) {
-			P(!1), N(null);
+		if (le("section"), pe(!1), de(void 0), ye(null), ge) {
+			_e(!1), se(null);
 			return;
 		}
 		let t = rt(e), n = z.current?.getViewport();
-		t > 1 && (P(!0), N(n && (n[0] > 0 || n[1] < 1) ? n : [0, Math.min(1, 5e3 / t)]));
+		t > 1 && (_e(!0), se(n && (n[0] > 0 || n[1] < 1) ? n : [0, Math.min(1, 5e3 / t)]));
 	}
 	function Be(t) {
 		if (!Y.crits) return;
-		let n = Me.find((e) => e.id === t), r = n && M(e, n.start), i = n && M(e, n.end);
-		ye(null), ue("circuit"), fe(t), P(!0), me(!t), ge("");
+		let n = Me.find((e) => e.id === t), r = n && O(e, n.start), i = n && O(e, n.end);
+		ye(null), le("circuit"), de(t), _e(!0), pe(!t), he("");
 		let a = rt(e), o = z.current?.getViewport();
-		a > 1 && N(r !== void 0 && i !== void 0 ? [r, i] : o && (o[0] > 0 || o[1] < 1) ? o : [0, Math.min(1, 5e3 / a)]);
+		a > 1 && se(r !== void 0 && i !== void 0 ? [r, i] : o && (o[0] > 0 || o[1] < 1) ? o : [0, Math.min(1, 5e3 / a)]);
 	}
 	async function Ve() {
 		if (!_) {
-			y(!0), g(""), k(!0), T({
+			y(!0), g(""), j(!0), T({
 				kind: "saving",
 				title: "Saving route…",
 				detail: "Saving your route and all variants."
 			});
 			try {
 				let e = await Ra(o);
-				s(!1), A.current = e.savedDocument, d(Na.publication), T(e.changedDuringSave ? {
+				s(!1), M.current = e.savedDocument, d(Na.publication), T(e.changedDuringSave ? {
 					kind: "warning",
 					title: "Saved — newer edits need saving",
 					detail: "Your earlier changes were saved. Save again to keep the edits made while saving."
@@ -8216,7 +8216,7 @@ function rs() {
 			"aria-label": "Map theme",
 			value: ne,
 			onChange: (e) => {
-				re(e.target.value), $?.setStyle(se[e.target.value]);
+				re(e.target.value), $?.setStyle(ae[e.target.value]);
 			},
 			children: [
 				"outdoors",
@@ -8244,29 +8244,29 @@ function rs() {
 		})]
 	})] }), /* @__PURE__ */ (0, H.jsx)("button", {
 		type: "button",
-		"aria-pressed": ie,
-		onClick: () => ae(!ie),
+		"aria-pressed": N,
+		onClick: () => P(!N),
 		children: "3D terrain"
 	})] });
 	return /* @__PURE__ */ (0, H.jsxs)(H.Fragment, { children: [
-		E && /* @__PURE__ */ (0, H.jsxs)("div", {
+		D && /* @__PURE__ */ (0, H.jsxs)("div", {
 			className: "retki-save-notice retki-save-result--warning",
 			role: "status",
 			"aria-atomic": "true",
 			children: [
-				/* @__PURE__ */ (0, H.jsxs)("div", { children: [/* @__PURE__ */ (0, H.jsx)("strong", { children: "Circuit removed" }), /* @__PURE__ */ (0, H.jsx)("p", { children: E })] }),
+				/* @__PURE__ */ (0, H.jsxs)("div", { children: [/* @__PURE__ */ (0, H.jsx)("strong", { children: "Circuit removed" }), /* @__PURE__ */ (0, H.jsx)("p", { children: D })] }),
 				/* @__PURE__ */ (0, H.jsx)("button", {
 					type: "button",
 					className: "retki-notice-action",
 					onClick: () => {
-						Z.undo(), D("");
+						Z.undo(), k("");
 					},
 					children: "Undo"
 				}),
 				/* @__PURE__ */ (0, H.jsx)("button", {
 					type: "button",
 					"aria-label": "Dismiss",
-					onClick: () => D(""),
+					onClick: () => k(""),
 					children: /* @__PURE__ */ (0, H.jsx)("svg", {
 						viewBox: "0 0 24 24",
 						fill: "none",
@@ -8279,7 +8279,7 @@ function rs() {
 				})
 			]
 		}),
-		w && O && /* @__PURE__ */ (0, H.jsxs)("div", {
+		w && A && /* @__PURE__ */ (0, H.jsxs)("div", {
 			className: `retki-save-notice retki-save-result--${w.kind}`,
 			role: w.kind === "error" ? "alert" : "status",
 			"aria-atomic": "true",
@@ -8289,7 +8289,7 @@ function rs() {
 				w.kind !== "saving" && /* @__PURE__ */ (0, H.jsx)("button", {
 					type: "button",
 					"aria-label": "Dismiss save notification",
-					onClick: () => k(!1),
+					onClick: () => j(!1),
 					children: /* @__PURE__ */ (0, H.jsx)("svg", {
 						viewBox: "0 0 24 24",
 						fill: "none",
@@ -8322,15 +8322,15 @@ function rs() {
 			children: "×"
 		}),
 		/* @__PURE__ */ (0, H.jsx)(Ya, {
-			memeMode: /* @__PURE__ */ (0, H.jsx)(oe, {
+			memeMode: /* @__PURE__ */ (0, H.jsx)(ie, {
 				getMap: Ko,
 				points: L,
 				onPoint: Wo,
 				onPlaying: Go
 			}),
-			onPickCircuit: pe ? (t) => {
+			onPickCircuit: fe ? (t) => {
 				let n = Ke(e, t);
-				n ? (N(n), me(!1), ge("")) : ge("No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.");
+				n ? (se(n), pe(!1), he("")) : he("No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.");
 			} : void 0,
 			onEditSection: ze,
 			onSelectCircuit: Be,
@@ -8370,35 +8370,35 @@ function rs() {
 			getMap: () => $,
 			onClose: () => Le(null),
 			onInspect: (e, t) => {
-				z.current?.zoomTo(e / R.total, t / R.total), $ && v($, j(R, e, t), {
+				z.current?.zoomTo(e / R.total, t / R.total), $ && v($, te(R, e, t), {
 					padding: ts(),
 					duration: 0
 				});
 			}
 		}, ve),
-		ce && (le === "circuit" ? Y.crits : Y.sections) && /* @__PURE__ */ (0, H.jsx)(it, {
-			purpose: le,
-			circuitId: de,
-			pickingCircuit: pe,
-			circuitPickError: he,
+		oe && (ce === "circuit" ? Y.crits : Y.sections) && /* @__PURE__ */ (0, H.jsx)(it, {
+			purpose: ce,
+			circuitId: ue,
+			pickingCircuit: fe,
+			circuitPickError: me,
 			onPickCircuit: () => {
-				me(!0), ge("");
+				pe(!0), he("");
 			},
 			analysis: R,
 			document: e,
 			editor: Z,
-			range: ce,
+			range: oe,
 			getMap: () => $,
 			onRangeChange: (e, t) => {
 				e === null || t === null ? z.current?.clearSelection() : z.current?.setSelection(e, t);
 			},
 			onClose: () => {
-				N(null), P(!1), me(!1);
+				se(null), _e(!1), pe(!1);
 			},
 			onAdded: () => {
-				N(null), P(!1), me(!1), g(`${le === "circuit" ? "Circuit updated" : "Section added"}. Undo is available; save when ready.`);
+				se(null), _e(!1), pe(!1), g(`${ce === "circuit" ? "Circuit updated" : "Section added"}. Undo is available; save when ready.`);
 			}
-		}, `${le}:${de || "new"}`),
+		}, `${ce}:${ue || "new"}`),
 		e.segments.length > 0 && !Oe(e) && /* @__PURE__ */ (0, H.jsxs)("section", {
 			className: "retki-elevation-message",
 			"aria-label": "Route elevation status",
@@ -8412,7 +8412,7 @@ function rs() {
 					children: Y.sections && /* @__PURE__ */ (0, H.jsxs)(H.Fragment, { children: [/* @__PURE__ */ (0, H.jsx)("button", {
 						type: "button",
 						"aria-label": "Select section",
-						"aria-pressed": _e,
+						"aria-pressed": ge,
 						onClick: B,
 						children: "Add section"
 					}), /* @__PURE__ */ (0, H.jsx)("button", {

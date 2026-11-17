@@ -25,6 +25,13 @@ Playback defaults to 4× (15 seconds per lap); the speed slider ranges from 0.5�
 to 16× and changes speed without restarting. Animals use a compact 24px marker
 positioned against the route.
 
+**Use your own image** accepts a local PNG, JPG, WebP or animated GIF up to 2 MB
+and 2048 × 2048 pixels. It is decoded in the browser, with controls for 16–64px
+size, vertical position, a circle crop and optional direction flipping. Reduced
+motion uses a still frame. Replacement/removal releases the previous image URLs.
+Custom images stay in the current page's memory: they are never uploaded, stored
+on routes, or carried across a reload. Other visitors choose their own image.
+
 **Music & camera** accepts a YouTube video URL, a start time in seconds and a
 5–120 second clip length. **Load clip** explicitly loads YouTube's official player
 using its privacy-enhanced embed host; nothing is fetched from YouTube beforehand.
