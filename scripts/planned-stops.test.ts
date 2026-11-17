@@ -5,6 +5,13 @@ import {compactRouteDocument,documentFromSavedRoute} from '../web/mapper/route-d
 import {renderPublicStops,publicStopPopup} from '../web/mapper/public-stops';
 const base:RouteVariantPath={closed:false,geometryLocked:false,waypoints:[{id:'a',coordinate:coordinate(0,0)},{id:'b',coordinate:coordinate(.1,0),name:'Old café'}],segments:[{id:'leg',startWaypointId:'a',endWaypointId:'b',geometry:{type:'LineString',coordinates:[coordinate(0,0),coordinate(.1,0)]}}],sections:[],markers:[]};
 assert.equal(plannedStops({...createRouteDocument({id:'imported'}),...base,waypoints:base.waypoints.map((point,index)=>({...point,name:index?'Finish':'Start'}))}).length,0,'Automatic GPX endpoint labels are not planned stops');
+// Drawing points have generated labels, not an intention to stop there.
+const drawing={...createRouteDocument({id:'drawing'}),...base,waypoints:base.waypoints.map((point,index)=>({...point,name:`Waypoint ${index+1}`}))};
+assert.equal(plannedStops(drawing).length,0,'Ordinary drawing points must not appear in the public stop list or map pins');
+const named={...drawing,waypoints:drawing.waypoints.map((point,index)=>({...point,name:index?'Bakedwarm':point.name}))};
+assert.deepEqual(plannedStops(named).map(stop=>stop.name),['Bakedwarm'],'Older explicitly named cafés stay visible');
+const explicit={...drawing,waypoints:drawing.waypoints.map((point,index)=>({...point,...(index?{data:{placeKind:'cafe'}}:{})}))};
+assert.deepEqual(plannedStops(explicit).map(stop=>stop.name),['Waypoint 2'],'Explicit place metadata takes precedence over generated-looking names');
 const editor=new RouteEditor({...createRouteDocument({id:'stops',name:'Stops'}),...base});
 const place={source:'osm' as const,kind:'cafe' as const,name:'Coffee <script>',address:'12 Main St',openingHours:['Mon 08:00–16:00'],latitude:0,longitude:.03,distanceAlongMeters:0,offRouteMeters:0};
 editor.execute({type:'waypoint.insert',segmentId:'leg',coordinate:coordinate(.03,0),name:place.name,data:placeWaypointData(place)});

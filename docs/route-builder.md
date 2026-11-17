@@ -29,7 +29,8 @@ by distance, with compact cards and map pins. Selecting a card brings the map
 back into view and shows the
 place's available address and business hours, without editing controls. Hours
 are a saved snapshot, not live opening status. Older named waypoints remain
-visible as generic stops. Only stops in the selected variant are shown.
+visible as generic stops. Automatically named drawing waypoints (such as
+“Waypoint 1”) are excluded. Only stops in the selected variant are shown.
 
 ## Pace comparison
 

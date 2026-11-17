@@ -13109,8 +13109,8 @@ function ki(e) {
 	for (let n of e.waypoints) {
 		let r = t.get(n.id);
 		if (!n.name?.trim() || r === void 0) continue;
-		let i = n.data ?? {}, o = typeof i.placeKind == "string" ? i.placeKind : "", s = n.id === e.waypoints[0]?.id || n.id === e.waypoints.at(-1)?.id;
-		(o || !s || n.name !== "Start" && n.name !== "Finish") && a.push({
+		let i = n.data ?? {}, o = typeof i.placeKind == "string" ? i.placeKind : "", s = n.id === e.waypoints[0]?.id || n.id === e.waypoints.at(-1)?.id, c = n.name.trim();
+		(o || !/^Waypoint \d+$/.test(c) && (!s || c !== "Start" && c !== "Finish")) && a.push({
 			id: `waypoint:${n.id}`,
 			name: n.name,
 			kind: o,

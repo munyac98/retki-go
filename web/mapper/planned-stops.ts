@@ -20,7 +20,8 @@ export function plannedStops(route:RouteDocument):PlannedStop[]{
   const place=waypoint.data??{};
   const kind=typeof place.placeKind==='string'?place.placeKind:'';
   const endpoint=waypoint.id===route.waypoints[0]?.id||waypoint.id===route.waypoints.at(-1)?.id;
-  if(!kind&&endpoint&&(waypoint.name==='Start'||waypoint.name==='Finish'))continue;
+  const name=waypoint.name.trim();
+  if(!kind&&(/^Waypoint \d+$/.test(name)||(endpoint&&(name==='Start'||name==='Finish'))))continue;
   result.push({id:`waypoint:${waypoint.id}`,name:waypoint.name,kind,kindLabel:markerKinds.get(kind)?.label??'Stop',coordinate:waypoint.coordinate,distanceM:along,
    ...(place.placeSource==='osm'||place.placeSource==='mapbox'?{source:place.placeSource}:{}),
    ...(typeof place.address==='string'?{address:place.address}:{}),openingHours:Array.isArray(place.openingHours)?place.openingHours.filter((line):line is string=>typeof line==='string'):[]});
