@@ -148,7 +148,7 @@ function a(e, t, n, r) {
 	return a;
 }
 function o(e, t) {
-	return e.coordinate.latitude === t.coordinate.latitude && e.coordinate.longitude === t.coordinate.longitude && e.name === t.name;
+	return e.coordinate.latitude === t.coordinate.latitude && e.coordinate.longitude === t.coordinate.longitude && e.name === t.name && JSON.stringify(e.data) === JSON.stringify(t.data);
 }
 function s(e, t) {
 	return e.startWaypointId === t.startWaypointId && e.endWaypointId === t.endWaypointId && JSON.stringify(e.geometry) === JSON.stringify(t.geometry);
@@ -1393,7 +1393,8 @@ function Ht(e, t, n) {
 	let r = {
 		id: n.createId(),
 		coordinate: t.coordinate,
-		...t.name === void 0 ? {} : { name: t.name }
+		...t.name === void 0 ? {} : { name: t.name },
+		...t.data === void 0 ? {} : { data: t.data }
 	};
 	return e.waypoints.push(U(r)), !0;
 }
@@ -1406,7 +1407,8 @@ function Ut(e, t, n) {
 	let a = {
 		id: n.createId(),
 		coordinate: t.coordinate,
-		...t.name === void 0 ? {} : { name: t.name }
+		...t.name === void 0 ? {} : { name: t.name },
+		...t.data === void 0 ? {} : { data: t.data }
 	};
 	return e.waypoints.splice(i + 1, 0, U(a)), Wt(e, r, a, n.createId()), !0;
 }

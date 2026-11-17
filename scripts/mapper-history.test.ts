@@ -12,7 +12,7 @@ const [start, end] = editor.document.waypoints;
 editor.execute({type: 'segments.replace', segments: [{id: 'leg', startWaypointId: start.id, endWaypointId: end.id, geometry: {type: 'LineString', coordinates: [start.coordinate, end.coordinate]}}]}, {history: 'ignore'});
 const original = editor.document;
 function addPlace(name: string, longitude: number) {
- editor.execute({type: 'waypoint.insert', segmentId: editor.document.segments[0].id, coordinate: coordinate(longitude, 60.04), name});
+ editor.execute({type: 'waypoint.insert', segmentId: editor.document.segments[0].id, coordinate: coordinate(longitude, 60.04), name, data:{placeKind:'cafe',address:'12 Main St',openingHours:['Mon 08:00–16:00']}});
  // Routing/terrain enrichment replaces segments without adding history entries.
  editor.execute({type: 'segments.replace', segments: editor.document.segments.map(segment => ({...segment, elevations: segment.geometry.coordinates.map(() => 42)}))}, {history: 'ignore'});
 }
@@ -21,6 +21,7 @@ const afterFirst = editor.document;
 addPlace('Second café', 24.02);
 const afterSecond = editor.document;
 assert.equal(editor.document.waypoints.length, 4);
+assert.equal(editor.document.waypoints.find(point=>point.name==='First café')?.data?.placeKind,'cafe');
 editor.undo();
 assert.deepEqual(editor.document, afterFirst);
 assert.equal(editor.canUndo, true, 'Undo must remain available after removing the latest café');

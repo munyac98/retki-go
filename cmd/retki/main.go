@@ -126,9 +126,9 @@ func main() {
 	if searchToken == "" {
 		searchToken = cfg.MapboxPublicToken
 	}
-	if cfg.OverpassURL != "" || searchToken != "" {
+	if cfg.OverpassURL != "" || (searchToken != "" && cfg.MapboxSearchStorageAllowed) {
 		amenityFinder = routelib.NewAmenityFinder(cfg.OverpassURL, &http.Client{Timeout: 25 * time.Second})
-		if searchToken != "" {
+		if searchToken != "" && cfg.MapboxSearchStorageAllowed {
 			amenityFinder.WithMapbox(cfg.MapboxSearchURL, searchToken)
 		}
 	}

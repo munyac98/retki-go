@@ -1,3 +1,7 @@
+import {plannedStops,type PlannedStop} from './planned-stops';
+import {renderPublicStops,publicStopPopup} from './public-stops';
+import {stopIconMarkup} from './stop-icons';
+import {keepStopPopupVisible} from './stop-popup';
 import {createElement} from 'react';
 import {createRoot} from 'react-dom/client';
 import type {PlaybackControls} from './MemeMode';
@@ -55,6 +59,35 @@ if (container && payload) {
         const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>cursor?.show(point);
         const setPlaybackPlaying=(playing:boolean)=>{cursorPlaying=playing;};
         const setPlaybackControls=(controls:PlaybackControls|null)=>{playbackControls=controls;};
+        let stopPins:InstanceType<typeof Marker>[]=[],releaseStopPopup=()=>{};
+        function focusStop(stop:PlannedStop){
+            if(!map)return;
+            playbackControls?.pause();releaseStopPopup();popup?.remove();
+            details=null;clearHighlight();renderDetails();
+            const bounds=container!.getBoundingClientRect();
+            if(bounds.top<0||bounds.bottom>window.innerHeight)container!.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+            map.flyTo({center:[stop.coordinate.longitude,stop.coordinate.latitude],zoom:Math.max(map.getZoom(),15)});
+            const content=publicStopPopup(stop);
+            popup=new Popup({anchor:'bottom',offset:18,maxWidth:'300px',className:'retki-place-popup'}).setLngLat([stop.coordinate.longitude,stop.coordinate.latitude]).setDOMContent(content).addTo(map);
+            releaseStopPopup=keepStopPopupVisible(map,popup,content);popup.on('close',releaseStopPopup);
+        }
+        function renderStops(){
+            stopPins.forEach(pin=>pin.remove());stopPins=[];
+            const stops=plannedStops(doc),section=document.getElementById('public-route-stops');
+            if(section)renderPublicStops(section,stops,focusStop);
+            if(!map)return;
+            for(const stop of stops){
+                // Explicit route markers already have their own map symbol.
+                if(!stop.id.startsWith('waypoint:'))continue;
+                const element=document.createElement('button');element.type='button';element.className='public-route-stop-pin';element.setAttribute('aria-label',`Show ${stop.name}`);
+                if(stop.kind==='cafe'||stop.kind==='food'||stop.kind==='water'){
+                    const color={cafe:'#92400e',food:'#ea580c',water:'#0284c7'}[stop.kind];
+                    element.innerHTML=stopIconMarkup(stop.kind);element.style.setProperty('--stop-color',color);
+                }else element.textContent='S';
+                element.addEventListener('click',event=>{event.stopPropagation();focusStop(stop);});
+                stopPins.push(new Marker({element}).setLngLat([stop.coordinate.longitude,stop.coordinate.latitude]).addTo(map));
+            }
+        }
         let profileZoomHighlight:ReturnType<typeof createRangeHighlight>|undefined;
         let profileZoomCoordinates:[number,number][]|null=null;
         let rangeHighlight:ReturnType<typeof createRangeHighlight>|undefined;
@@ -119,8 +152,9 @@ if (container && payload) {
                 enrichElevation();
                 const routeCursor=createRouteCursor(map,element=>new Marker({element}),()=>presentationAppearance(readPresentation(doc)));cursor=routeCursor;
                 if(readPresentation(doc).enabled)routeCursor.show(flattened(doc)[0]??null);
+                renderStops();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { playbackControls?.pause();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();playbackControls?.pause();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -188,6 +222,7 @@ if (container && payload) {
             legend.replaceChildren(list);
         }
         const renderProfile = () => {
+            renderStops();
             flyover?.update();
             cursor?.show(null);
             const points = flattened(doc);

@@ -1,7 +1,7 @@
 import {STOP_LABEL, type StopKind} from './stop-icons';
 
 export type StopPlace = Readonly<{
- kind: StopKind; name?: string; address?: string; openingHours?: readonly string[];
+ source?:'osm'|'mapbox'; kind: StopKind; name?: string; address?: string; openingHours?: readonly string[];
  latitude: number; longitude: number; distanceAlongMeters: number; offRouteMeters: number;
 }>;
 

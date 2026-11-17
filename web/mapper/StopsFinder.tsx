@@ -1,3 +1,4 @@
+import {placeWaypointData} from './planned-stops';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {coordinate, nearestRouteAnchor, routeDistanceMeters, type RouteDocument, type RouteEditor, type RoutePlanner} from '@the-mapper/engine';
 import {flattened} from './route-document';
@@ -109,7 +110,7 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
     const beforeMeters = routeDistanceMeters(route);
     const initialState = planner.state;
     try {
-      const updated = editor.execute({type: 'waypoint.insert', segmentId: anchor.segmentId, coordinate: at, name});
+      const updated = editor.execute({type: 'waypoint.insert', segmentId: anchor.segmentId, coordinate: at, name, data:placeWaypointData(amenity)});
       const waypoint = updated.waypoints.find(point => !route.waypoints.some(previous => previous.id === point.id))!;
       setDetour({name, beforeMeters, waypointId: waypoint.id, initialState});
     } catch (error) {
@@ -152,6 +153,7 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
   return (
     <section className="control-group stops-finder-panel">
       <header className="stops-finder-heading"><h2>Find stops</h2></header>
+      <p className="control-hint">Cafés and food within 3 km of the route. Distances off route are measured in a straight line.</p>
       <div className="control-body stops-finder">
 
         {search && !current && !detour && <p className="control-hint">The route changed since the last search.</p>}

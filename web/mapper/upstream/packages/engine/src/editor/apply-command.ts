@@ -748,6 +748,7 @@ function addWaypoint(
     id: context.createId(),
     coordinate: command.coordinate,
     ...(command.name === undefined ? {} : { name: command.name }),
+    ...(command.data === undefined ? {} : { data: command.data }),
   };
   document.waypoints.push(castDraft(waypoint));
   return true;
@@ -778,6 +779,7 @@ function insertWaypoint(
     id: context.createId(),
     coordinate: command.coordinate,
     ...(command.name === undefined ? {} : { name: command.name }),
+    ...(command.data === undefined ? {} : { data: command.data }),
   };
   document.waypoints.splice(startIndex + 1, 0, castDraft(waypoint));
   splitSegment(document, segment, waypoint, context.createId());

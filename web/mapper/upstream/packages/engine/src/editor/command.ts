@@ -2,7 +2,7 @@ import type { RouteMarkerPresentation } from "../document/annotations.js";
 import type { RouteExternalReference } from "../document/external-reference.js";
 import type { RouteMapLabels } from "../document/route-document.js";
 import type { RouteAnchor, RouteLineStyle } from "../document/style.js";
-import type { RouteSegment } from "../document/geometry.js";
+import type { RouteSegment, WaypointData } from "../document/geometry.js";
 import type { Coordinate } from "../geo/coordinate.js";
 import type { RouteVariantPath } from "../document/variant.js";
 import type { RouteLeg } from "../routing/provider.js";
@@ -90,12 +90,14 @@ export type RouteEditorCommand =
     type: "waypoint.add";
     coordinate: Coordinate;
     name?: string;
+    data?: WaypointData;
   }>
   | Readonly<{
     type: "waypoint.insert";
     segmentId: string;
     coordinate: Coordinate;
     name?: string;
+    data?: WaypointData;
   }>
   | Readonly<{
     type: "waypoint.move";

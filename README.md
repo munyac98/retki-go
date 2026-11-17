@@ -20,8 +20,10 @@ The Makefile loads `.env` and `.env.local`. Keep them out of Git. Saving and
 sharing work without an account: a secure browser cookie controls guest routes.
 Sign in to move those routes into an account and access them across devices.
 When email delivery is unset in development, codes appear in the terminal.
-Place-search results can only be saved when `MAPBOX_GEOCODING_PERMANENT` is enabled
-for an eligible Mapbox account. See `.env.example` for configuration.
+Mapbox address-search results can only be saved when `MAPBOX_GEOCODING_PERMANENT` is enabled
+for an eligible Mapbox account. Café/food search uses OpenStreetMap by default;
+`MAPBOX_SEARCH_STORAGE_ALLOWED` requires separate permission to store Search Box
+results. See `.env.example` for configuration.
 
 ## Development
 

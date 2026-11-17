@@ -126,7 +126,8 @@ function reusableId<T extends Readonly<{ id: string }>>(
 function sameWaypoint(left: Waypoint, right: Waypoint) {
   return left.coordinate.latitude === right.coordinate.latitude
     && left.coordinate.longitude === right.coordinate.longitude
-    && left.name === right.name;
+    && left.name === right.name
+    && JSON.stringify(left.data) === JSON.stringify(right.data);
 }
 
 function sameSegment(left: RouteSegment, right: RouteSegment) {

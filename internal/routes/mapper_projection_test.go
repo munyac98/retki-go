@@ -160,3 +160,69 @@ func TestPostgresSaveKeepsLongOriginalAndShortAlternate(t *testing.T) {
 		t.Fatalf("alternate lost waypoints: %d %v", len(points), err)
 	}
 }
+
+func TestPlannedPlaceMetadataSurvivesCanonicalProjection(t *testing.T) {
+	var document map[string]any
+	if err := json.Unmarshal([]byte(canonicalGraphFixture), &document); err != nil {
+		t.Fatal(err)
+	}
+	network := document["variantNetwork"].(map[string]any)
+	waypoint := network["waypoints"].([]any)[0].(map[string]any)
+	waypoint["name"] = "Corner Coffee"
+	details := map[string]any{"placeKind": "cafe", "address": "12 Main St", "openingHours": []any{"Mon 08:00–16:00"}}
+	waypoint["data"] = details
+	raw, _ := json.Marshal(document)
+	projection, err := ProjectMapperDocument(raw, "road")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved RouteVariants
+	if err := json.Unmarshal(projection.Variants, &saved); err != nil {
+		t.Fatal(err)
+	}
+	var restored map[string]any
+	if err := json.Unmarshal(saved.MapperDocument, &restored); err != nil {
+		t.Fatal(err)
+	}
+	point := restored["variantNetwork"].(map[string]any)["waypoints"].([]any)[0].(map[string]any)
+	if point["name"] != "Corner Coffee" {
+		t.Fatal("saved place name was lost")
+	}
+	before, _ := json.Marshal(details)
+	after, _ := json.Marshal(point["data"])
+	if string(before) != string(after) {
+		t.Fatalf("saved place details changed: %s", after)
+	}
+}
+
+func TestPlannedStopMetadataSurvivesMapperProjection(t *testing.T) {
+	var document map[string]any
+	if err := json.Unmarshal([]byte(canonicalGraphFixture), &document); err != nil {
+		t.Fatal(err)
+	}
+	waypoints := document["variantNetwork"].(map[string]any)["waypoints"].([]any)
+	stop := waypoints[0].(map[string]any)
+	stop["name"] = "Corner Coffee"
+	stop["data"] = map[string]any{"placeKind": "cafe", "placeSource": "osm", "address": "12 Main St", "openingHours": []string{"Mon 08:00–16:00"}}
+	raw, _ := json.Marshal(document)
+	projection, err := ProjectMapperDocument(raw, "road")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var envelope RouteVariants
+	if err = json.Unmarshal(projection.Variants, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	var stored map[string]any
+	if err = json.Unmarshal(envelope.MapperDocument, &stored); err != nil {
+		t.Fatal(err)
+	}
+	restored := stored["variantNetwork"].(map[string]any)["waypoints"].([]any)[0].(map[string]any)
+	if restored["name"] != "Corner Coffee" {
+		t.Fatal("stop name lost")
+	}
+	data := restored["data"].(map[string]any)
+	if data["placeKind"] != "cafe" || data["placeSource"] != "osm" || data["address"] != "12 Main St" || data["openingHours"].([]any)[0] != "Mon 08:00–16:00" {
+		t.Fatalf("place metadata lost: %+v", data)
+	}
+}

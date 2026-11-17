@@ -52,8 +52,9 @@ type Config struct {
 	RoutingTimeout           time.Duration `env:"ROUTING_TIMEOUT" envDefault:"10s"`
 	SurfaceURL               string        `env:"SURFACE_ANALYSIS_URL"`
 	OverpassURL              string        `env:"OVERPASS_URL" envDefault:"https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter"`
-	// Optional server-side token for Mapbox Search (cafés and shops along a route).
-	// Falls back to MAPBOX_PUBLIC_TOKEN; use a separate token if the public one is URL-restricted.
+	// Search Box storage needs its own explicit agreement; Geocoding permission is separate.
+	MapboxSearchStorageAllowed bool `env:"MAPBOX_SEARCH_STORAGE_ALLOWED" envDefault:"false"`
+	// Optional server-side Search token; falls back to MAPBOX_PUBLIC_TOKEN.
 	MapboxSearchToken string        `env:"MAPBOX_SEARCH_TOKEN"`
 	MapboxSearchURL   string        `env:"MAPBOX_SEARCH_URL" envDefault:"https://api.mapbox.com/search/searchbox/v1"`
 	WeatherURL        string        `env:"WEATHER_URL" envDefault:"https://api.open-meteo.com/v1/forecast"`

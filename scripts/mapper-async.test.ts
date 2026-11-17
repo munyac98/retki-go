@@ -4,6 +4,7 @@ import './cursor-playback.test';
 import './route-cursor.test';
 import './meme-mode.test';
 import './public-presentation.test';
+import './planned-stops.test';
 import './custom-cursor.test';
 import {useRouteSurfaces} from '../web/mapper/upstream/editor/useRouteSurfaces';
 import {geometryKey} from '../web/mapper/surfaces';

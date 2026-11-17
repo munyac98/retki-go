@@ -11,6 +11,26 @@ Use **New route** in the builder header to start again. Unsaved changes require
 confirmation before the current draft is discarded. Local drafts aid recovery;
 they are not server-side history or cross-device saves.
 
+## Stops on shared routes
+
+**Stops → Find stops** searches for cafés/bakeries and food within approximately
+3 km of the route. Off-route distances are straight-line distances; the actual
+cycling detour can be longer. Select **Add** to include a place in the route, then
+save. Search results that were not added never appear on the public page.
+
+Saved café/food search uses OpenStreetMap by default. Its place attribution is
+shown with the public stops list. Mapbox Search Box results are temporary-use
+by default: enable `MAPBOX_SEARCH_STORAGE_ALLOWED` only when your agreement
+explicitly permits storing those POIs. Permanent Geocoding eligibility does not
+cover Search Box. [Mapbox Search Box restrictions](https://docs.mapbox.com/api/search/search-box/#search-box-api-restrictions-and-limits).
+
+Shared routes show **Stops along the route** below the elevation profile, ordered
+by distance, with compact cards and map pins. Selecting a card brings the map
+back into view and shows the
+place's available address and business hours, without editing controls. Hours
+are a saved snapshot, not live opening status. Older named waypoints remain
+visible as generic stops. Only stops in the selected variant are shown.
+
 ## Meme mode
 
 Creators configure the route's presentation under **Style → Meme mode**. Choose

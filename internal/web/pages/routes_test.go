@@ -84,7 +84,7 @@ func TestPublicRouteIsFocusedOnTheMapWithoutPrintOrSiteChrome(t *testing.T) {
 			t.Errorf("public route contains removed UI: %s", unwanted)
 		}
 	}
-	for _, required := range []string{`id="public-route-map"`, `data-public-route-name`, `data-public-route-summary`, `data-public-gpx`, `data-share`, `og:title`, `/assets/route-playback.css`} {
+	for _, required := range []string{`id="public-route-map"`, `data-public-route-name`, `data-public-route-summary`, `data-public-gpx`, `data-share`, `og:title`, `id="public-route-stops"`, `/assets/route-playback.css`} {
 		if !strings.Contains(body.String(), required) {
 			t.Errorf("public route missing %s", required)
 		}

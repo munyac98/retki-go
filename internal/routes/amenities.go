@@ -17,6 +17,7 @@ import (
 
 // Amenity is a place to refill or eat near a route.
 type Amenity struct {
+	Source         string   `json:"source,omitempty"`
 	Kind           string   `json:"kind"` // water, cafe or food
 	Name           string   `json:"name,omitempty"`
 	Address        string   `json:"address,omitempty"`
@@ -40,8 +41,9 @@ const (
 	amenityQueryPoints   = 150
 	amenityMatchPoints   = 2000
 	maxAmenities         = 300
-	// Mapbox searches within a short detour, which can sit a little further out.
-	placeMaxOffRouteM = 400
+	// Broaden provider searches, then enforce this distance from the actual route.
+	placeMaxOffRouteM         = 3000
+	placeTimeDeviationMinutes = "15"
 
 	amenityCacheTTL     = 15 * time.Minute
 	amenityCacheEntries = 200
@@ -106,7 +108,7 @@ func (finder *AmenityFinder) WithMapbox(endpoint, token string) *AmenityFinder {
 
 // amenityCandidate is a place before it is measured against the route.
 type amenityCandidate struct {
-	kind, name          string
+	kind, name, source  string
 	address             string
 	openingHours        []string
 	latitude, longitude float64
@@ -217,7 +219,7 @@ func (finder *AmenityFinder) Find(ctx context.Context, points []Point, scope Ame
 			continue
 		}
 		result.Amenities = append(result.Amenities, Amenity{
-			Kind: candidate.kind, Name: candidate.name,
+			Kind: candidate.kind, Name: candidate.name, Source: candidate.source,
 			Address: candidate.address, OpeningHours: candidate.openingHours,
 			Latitude: candidate.latitude, Longitude: candidate.longitude,
 			DistanceAlongM: int(math.Round(distance)), OffRouteM: int(math.Round(offRoute)),
@@ -292,10 +294,15 @@ func (finder *AmenityFinder) overpass(ctx context.Context, points []Point, kinds
 		if element.Center != nil {
 			latitude, longitude = element.Center.Lat, element.Center.Lon
 		}
+		radius := float64(placeMaxOffRouteM)
+		if kind == "water" {
+			radius = amenitySearchRadiusM + 50
+		}
 		candidates = append(candidates, amenityCandidate{
-			kind: kind, name: strings.TrimSpace(element.Tags["name"]),
+			kind: kind, name: strings.TrimSpace(element.Tags["name"]), source: "osm",
+			address:      osmAddress(element.Tags),
 			openingHours: osmOpeningHours(element.Tags["opening_hours"]),
-			latitude:     latitude, longitude: longitude, maxOffRouteM: amenitySearchRadiusM + 50,
+			latitude:     latitude, longitude: longitude, maxOffRouteM: radius,
 		})
 	}
 	return candidates, nil
@@ -324,6 +331,19 @@ func (finder *AmenityFinder) overpassTry(ctx context.Context, endpoint, query st
 		return overpassResponse{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	return decoded, nil
+}
+
+func osmAddress(tags map[string]string) string {
+	if full := strings.TrimSpace(tags["addr:full"]); full != "" {
+		return full
+	}
+	parts := []string{}
+	for _, part := range []string{strings.TrimSpace(tags["addr:housenumber"] + " " + tags["addr:street"]), strings.TrimSpace(tags["addr:city"])} {
+		if part != "" {
+			parts = append(parts, part)
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 // Keep provider hours as display text. Evaluating "open now" also requires the
@@ -447,7 +467,7 @@ func (finder *AmenityFinder) mapboxCategory(ctx context.Context, category, route
 		"sar_type":       {"isochrone"},
 		"route":          {route},
 		"route_geometry": {"polyline6"},
-		"time_deviation": {"2"},
+		"time_deviation": {placeTimeDeviationMinutes},
 		"limit":          {"25"},
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, finder.mapboxEndpoint+"/category/"+url.PathEscape(category)+"?"+query.Encode(), nil)
@@ -473,7 +493,7 @@ func (finder *AmenityFinder) mapboxCategory(ctx context.Context, category, route
 			continue
 		}
 		candidates = append(candidates, amenityCandidate{
-			kind: mapboxCategories[category], name: strings.TrimSpace(feature.Properties.Name),
+			kind: mapboxCategories[category], name: strings.TrimSpace(feature.Properties.Name), source: "mapbox",
 			address:      strings.TrimSpace(feature.Properties.FullAddress),
 			openingHours: mapboxOpeningHours(feature.Properties.Metadata.OpenHours.Periods),
 			latitude:     feature.Geometry.Coordinates[1], longitude: feature.Geometry.Coordinates[0],
@@ -527,7 +547,7 @@ func overpassQuery(points []Point, kinds overpassKinds) string {
 		}
 		fmt.Fprintf(&line, "%.5f,%.5f", point.Latitude, point.Longitude)
 	}
-	around := fmt.Sprintf("(around:%d,%s)", amenitySearchRadiusM, line.String())
+	around := func(radius int) string { return fmt.Sprintf("(around:%d,%s)", radius, line.String()) }
 	water := []string{`["amenity"="drinking_water"]`, `["amenity"="water_point"]`, `["amenity"="fountain"]["drinking_water"="yes"]`}
 	places := []string{`["amenity"="cafe"]`, `["shop"="bakery"]`, `["amenity"="restaurant"]`, `["amenity"="fast_food"]`}
 	var filters []string
@@ -547,7 +567,14 @@ func overpassQuery(points []Point, kinds overpassKinds) string {
 	var query strings.Builder
 	query.WriteString("[out:json][timeout:20];(")
 	for _, filter := range filters {
-		query.WriteString("nwr" + filter + around + ";")
+		radius := placeMaxOffRouteM
+		for _, waterFilter := range water {
+			if filter == waterFilter {
+				radius = amenitySearchRadiusM
+				break
+			}
+		}
+		query.WriteString("nwr" + filter + around(radius) + ";")
 	}
 	query.WriteString(fmt.Sprintf(");out center %d;", maxAmenities*2))
 	return query.String()

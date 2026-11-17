@@ -175,3 +175,24 @@ func TestLoginEmailBudgetsMustBePositive(t *testing.T) {
 		})
 	}
 }
+
+func TestSearchBoxStorageRequiresItsOwnOptIn(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
+	t.Setenv("MAPBOX_GEOCODING_PERMANENT", "true")
+	t.Setenv("MAPBOX_SEARCH_STORAGE_ALLOWED", "false")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.MapboxSearchStorageAllowed {
+		t.Fatal("permanent Geocoding must not implicitly allow Search Box storage")
+	}
+	t.Setenv("MAPBOX_SEARCH_STORAGE_ALLOWED", "true")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.MapboxSearchStorageAllowed {
+		t.Fatal("explicit Search Box storage permission was not read")
+	}
+}

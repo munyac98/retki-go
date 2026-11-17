@@ -431,3 +431,24 @@ html:has(.delete-modal[open]) { overflow: hidden; }
 .strava-import-controls label { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
 [data-batch-progress] { width: 100%; height: 8px; accent-color: var(--route); }
 .strava-routes-panel [hidden] { display: none; }
+
+/* Saved stops stay compact, aligned and separate from nearby search results. */
+.public-route-stops { border-top: 1px solid var(--border); padding: 16px; }
+.public-route-stops[hidden] { display: none; }
+.public-route-stops h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 15px; font-weight: 500; }
+.public-route-stops h2 span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.public-route-stops ol { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 8px; max-height: 260px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.public-route-stops li { min-width: 0; }
+.public-route-stops button { display: grid; grid-template-columns: 4.5rem minmax(0,1fr) 16px; gap: 10px; align-items: center; width: 100%; height: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); color: var(--ink); text-align: left; }
+.public-route-stops button:hover { background: var(--surface-muted); color: var(--ink); border-color: var(--border-strong); }
+.public-route-stop__distance { align-self: start; font-size: 12px; font-variant-numeric: tabular-nums; line-height: 20px; color: var(--muted); }
+.public-route-stop__label { min-width: 0; }
+.public-route-stop__label strong { display: block; font-size: 13px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; }
+.public-route-stop__label small { display: block; color: var(--muted); font-size: 11px; line-height: 16px; }
+.public-route-stop__arrow { text-align: right; color: var(--route); }
+button.public-route-stop-pin { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 4px; border: 2px solid white; border-radius: 50%; background: var(--stop-color,#365b4e); color: white; box-shadow: 0 1px 4px #0004; font-size: 11px; }
+button.public-route-stop-pin:hover { background: var(--stop-color,#365b4e); color: white; border-color: white; }
+.public-route-stop-pin svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media(max-width:600px) { .public-route-stops ol { grid-template-columns: minmax(0,1fr); } .public-route-stops { padding: 12px; } }
+
+.public-route-stops__attribution { margin: 10px 0 0; font-size: 10px; color: var(--muted); }

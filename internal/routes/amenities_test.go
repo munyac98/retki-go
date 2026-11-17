@@ -282,3 +282,56 @@ func TestMapboxOpeningHours(t *testing.T) {
 		t.Fatalf("OSM hours changed: %v", got)
 	}
 }
+
+func TestPlacesUseThreeKilometerCorridorWithBothProviders(t *testing.T) {
+	route := []Point{{Latitude: 0, Longitude: 0}, {Latitude: .1, Longitude: 0}}
+	t.Run("overpass", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
+			}
+			query := r.Form.Get("data")
+			if !strings.Contains(query, `["amenity"="cafe"](around:3000,`) || !strings.Contains(query, `["amenity"="drinking_water"](around:150,`) {
+				t.Errorf("unexpected search radii: %s", query)
+			}
+			_, _ = w.Write([]byte(`{"elements":[{"type":"node","id":1,"lat":0.05,"lon":0.0225,"tags":{"amenity":"cafe","name":"Within 3 km"}},{"type":"node","id":2,"lat":0.05,"lon":0.0288,"tags":{"amenity":"cafe","name":"Outside 3 km"}},{"type":"node","id":3,"lat":0.05,"lon":0.0225,"tags":{"amenity":"drinking_water"}}]}`))
+		}))
+		defer server.Close()
+		result, err := NewAmenityFinder(server.URL, server.Client()).Find(context.Background(), route, AmenityScopeAll)
+		if err != nil || len(result.Amenities) != 1 || result.Amenities[0].Name != "Within 3 km" {
+			t.Fatalf("result=%+v err=%v", result, err)
+		}
+		if result.Amenities[0].OffRouteM < 2490 || result.Amenities[0].OffRouteM > 2510 {
+			t.Fatalf("wrong off-route distance: %+v", result.Amenities[0])
+		}
+	})
+	t.Run("mapbox", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Get("time_deviation") != "15" {
+				t.Errorf("provider detour window was not expanded")
+			}
+			if !strings.HasSuffix(r.URL.Path, "/cafe") {
+				_, _ = w.Write([]byte(`{"features":[]}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"features":[{"geometry":{"coordinates":[0.0225,0.05]},"properties":{"name":"Within 3 km"}},{"geometry":{"coordinates":[0.0288,0.05]},"properties":{"name":"Outside 3 km"}}]}`))
+		}))
+		defer server.Close()
+		result, err := NewAmenityFinder("", server.Client()).WithMapbox(server.URL, "pk.test").Find(context.Background(), route, AmenityScopeCafe)
+		if err != nil || len(result.Amenities) != 1 || result.Amenities[0].Name != "Within 3 km" {
+			t.Fatalf("result=%+v err=%v", result, err)
+		}
+	})
+}
+
+func TestOSMPlaceAddress(t *testing.T) {
+	if got := osmAddress(map[string]string{"addr:full": " 12 Main St, Hamilton "}); got != "12 Main St, Hamilton" {
+		t.Fatal(got)
+	}
+	if got := osmAddress(map[string]string{"addr:housenumber": "12", "addr:street": "Main St", "addr:city": "Hamilton"}); got != "12 Main St, Hamilton" {
+		t.Fatal(got)
+	}
+	if got := osmAddress(nil); got != "" {
+		t.Fatal(got)
+	}
+}

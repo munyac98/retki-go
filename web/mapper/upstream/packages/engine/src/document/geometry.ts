@@ -1,3 +1,4 @@
+import type { JsonPrimitive } from "../extensions/extension-data.js";
 import type { Coordinate } from "../geo/coordinate.js";
 
 export type LineStringGeometry = Readonly<{
@@ -5,10 +6,13 @@ export type LineStringGeometry = Readonly<{
   coordinates: readonly Coordinate[];
 }>;
 
+export type WaypointData = Readonly<Record<string, JsonPrimitive | readonly JsonPrimitive[]>>;
+
 export type Waypoint = Readonly<{
   id: string;
   coordinate: Coordinate;
   name?: string;
+  data?: WaypointData;
 }>;
 
 export type SegmentSource = Readonly<{
