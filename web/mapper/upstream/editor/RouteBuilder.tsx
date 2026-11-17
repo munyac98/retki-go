@@ -1,3 +1,4 @@
+import {MemeMode} from '../../MemeMode';
 import {MapTools} from "./MapTools";
 import {variantName} from "../../variant-name";
 import {routeContextActions,routeContextTitle,type RouteAction} from './route-context-actions';
@@ -520,6 +521,7 @@ export function RouteBuilder({
           </div>
           <div className="studio-page" id="studio-panel-style" role="tabpanel" aria-labelledby="studio-tab-style" hidden={sidebarTab !== "style"}>
             <RouteStyleEditor editor={editor} route={route} />
+            <MemeMode/>
           </div>
 
           {plannerState.status === "routing" && <p className="notice" role="status">Calculating route…</p>}

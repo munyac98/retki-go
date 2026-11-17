@@ -615,3 +615,16 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 @media (max-width:760px), (max-height:500px) and (pointer:coarse) {
  .editor-panel .studio-tabs button { min-height: 44px; }
 }
+
+.editor-panel .route-cursor-picker summary { justify-content: space-between; }
+.route-cursor-picker summary small { color: #778276; font-size: 10px; font-weight: 400; }
+.editor-panel .route-cursor-picker fieldset { padding: 0; border: 0; }
+.route-cursor-picker__choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.route-cursor-picker__choices label { position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px; border: 1px solid #dce3d8; border-radius: 8px; font-size: 12px; cursor: pointer; }
+.route-cursor-picker__choices label:has(input:checked) { border-color: #365b4e; background: #eef4eb; }
+.route-cursor-picker__choices label:has(input:focus-visible) { outline: 2px solid #365b4e; outline-offset: 2px; }
+.editor-panel .route-cursor-picker__choices input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.route-cursor-picker__art { display: grid; place-items: center; width: 64px; height: 48px; }
+.route-cursor-picker__art svg { width: 64px; height: 48px; }
+.route-cursor-picker__art img { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; }
+.route-cursor-dot { width: 12px; height: 12px; border: 2px solid white; border-radius: 50%; background: #285b4d; box-shadow: 0 0 0 2px #285b4d26; }

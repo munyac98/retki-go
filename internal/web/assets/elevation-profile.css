@@ -89,3 +89,10 @@
 
 .elevation-profile .elevation-profile__action.is-warning { border-color: #e5cba5; background: #fff5e6; color: #8a4b0b; }
 .elevation-profile .elevation-profile__action.is-warning .elevation-profile__action-label { display: inline; }
+
+/* Keep the inspection point precise; characters ride just above it. */
+.route-cursor { pointer-events: none; user-select: none; z-index: 3; }
+.route-cursor--character { width: 6px; height: 6px; min-height: 6px; border-width: 1px; box-shadow: 0 1px 3px #14271d33; }
+.route-cursor__character { position: absolute; left: 50%; bottom: 8px; width: 72px; height: 58px; transform: translateX(-50%) scaleX(var(--cursor-facing,1)); transform-origin: center; filter: drop-shadow(0 1px 1px #ffffffcc); }
+.route-cursor__character svg { display: block; width: 100%; height: 100%; }
+.route-cursor__character img { display: block; width: 48px; height: 48px; margin: 10px auto 0; object-fit: contain; image-rendering: pixelated; }

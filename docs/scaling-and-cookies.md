@@ -148,7 +148,7 @@ Cookie code: [sign-in/logout](../internal/web/auth.go),
 [Strava state](../internal/web/strava.go), [confirmations](../internal/web/feedback.go).
 
 We also use browser **localStorage** for route drafts, speed/preferences and
-cross-tab refresh signals, and **sessionStorage** for route-library navigation.
+cross-tab refresh signals, the optional route-cursor character, and **sessionStorage** for route-library navigation.
 Unlike cookies, these values are not automatically attached to HTTP requests.
 A route draft is still sent to Retki when the user saves it. Browser storage
 remains relevant to privacy/consent rules; changing its technical name does not

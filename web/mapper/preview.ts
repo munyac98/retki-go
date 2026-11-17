@@ -1,3 +1,4 @@
+import {createRouteCursor} from './route-cursor';
 import {ROUTE_ARROW_LAYER_ID} from './upstream/packages/map-gl/src/layer-ids';
 import {publicRouteDocument} from './public-route-style';
 import {circuitVisuals} from './circuit-visuals';
@@ -40,7 +41,7 @@ if (container && payload) {
             editor.execute({ type: 'variant.select', variantId: selected }, { history: 'ignore' });
         let doc = publicRouteDocument(editor.document);
         const contributions = new MapGlContributionRegistry();
-        let map: any = null, hover: any = null, popup: any = null;
+        let map: any = null, cursor:ReturnType<typeof createRouteCursor>|null=null, popup: any = null;
         let profileZoomHighlight:ReturnType<typeof createRangeHighlight>|undefined;
         let profileZoomCoordinates:[number,number][]|null=null;
         let rangeHighlight:ReturnType<typeof createRangeHighlight>|undefined;
@@ -103,8 +104,9 @@ if (container && payload) {
                 map.scrollZoom.enable();
                 renderSurfaces();
                 enrichElevation();
+                const routeCursor=createRouteCursor(map,element=>new Marker({element}));cursor=routeCursor;
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); hover?.remove(); popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -173,8 +175,7 @@ if (container && payload) {
         }
         const renderProfile = () => {
             flyover?.update();
-            hover?.remove();
-            hover = null;
+            cursor?.show(null);
             const points = flattened(doc);
             const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
@@ -184,20 +185,8 @@ if (container && payload) {
             const profile = document.getElementById('public-route-elevation-profile');
             if (profile)
                 profileControls = renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
-                    if (!p) {
-                        hover?.remove();
-                        hover = null;
-                        return;
-                    }
-                    if (!map)
-                        return;
-                    if (!hover) {
-                        const el = document.createElement('span');
-                        el.className = 'route-profile-marker';
-                        hover = new Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
-                    }
-                    else
-                        hover.setLngLat([p.lng, p.lat]);
+                    cursor?.show(p);
+
                 }, {
                     onZoomRange:(range,fit)=>{
                      profileZoomCoordinates=analysis&&range?elevationRangeCoordinates(analysis,range[0]*analysis.total,range[1]*analysis.total):null;

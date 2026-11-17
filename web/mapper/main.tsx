@@ -1,3 +1,4 @@
+import {createRouteCursor} from './route-cursor';
 import {circuitVisuals} from './circuit-visuals';
 import {circuitAtPoint} from './circuit-selection';
 import {createRangeHighlight,fitRangeCoordinates} from './range-highlight';
@@ -33,7 +34,7 @@ import {RoutingPreferences} from './RoutingPreferences';
 import {ShareRoute} from './ShareRoute';
 import {StopsFinder} from './StopsFinder';
 
-let activeMap:any=null, hoverMarker:any=null, activeProfileControls:ProfileControls|null=null;
+let activeMap:any=null, routeCursor:ReturnType<typeof createRouteCursor>|null=null, activeProfileControls:ProfileControls|null=null;
 const getActiveMap=()=>activeMap;
 let profileZoomHighlight:ReturnType<typeof createRangeHighlight>|undefined;
 let profileZoomCoordinates:[number,number][]|null=null;
@@ -61,6 +62,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
  profileZoomHighlight=createRangeHighlight(map,'retki-profile-zoom');
  if(profileZoomCoordinates)profileZoomHighlight.show(profileZoomCoordinates,'#0f766e');
  const circuits=featureFlags.crits?bindMapCircuits(map,fitPadding):undefined;
+ const cursor=createRouteCursor(map,element=>new Marker({element}));routeCursor=cursor;
  mapClimbs=bindMapSlopes(map,'climbs');mapDescents=bindMapSlopes(map,'descents');
  let disposed=false, request:AbortController|undefined;
  let flyover:{update():void;destroy():void}|undefined;
@@ -104,7 +106,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
   clearTimeout(elevationTimer);
   elevationTimer=setTimeout(()=>enrich(editor.document),180);
   circuits?.update(doc);flyover?.update();
- },destroy(){profileZoomHighlight?.destroy();profileZoomHighlight=undefined;clearTimeout(elevationTimer);circuits?.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;hoverMarker?.remove();hoverMarker=null;if(activeMap===map)activeMap=null;}};
+ },destroy(){profileZoomHighlight?.destroy();profileZoomHighlight=undefined;clearTimeout(elevationTimer);circuits?.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;cursor.destroy();if(routeCursor===cursor)routeCursor=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
@@ -156,8 +158,8 @@ function App(){
  useEffect(()=>changeType(currentRideType(document)),[document.activeVariantId,document.extensions]);
  useEffect(()=>{setRange(null);setSelecting(false);setPickingCircuit(false);setOpenPanel(null);setSelectedSectionId(undefined);},[shape,document.activeVariantId]);
  useEffect(()=>{if(!profile.current)return;const controls=renderElevationProfile(profile.current,points,!!routeElevationMetrics(document),p=>{
-  if(!p){hoverMarker?.remove();hoverMarker=null;return;}if(!activeMap)return;
-  if(!hoverMarker){const el=window.document.createElement('span');el.className='route-profile-marker';hoverMarker=new Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(activeMap);}else hoverMarker.setLngLat([p.lng,p.lat]);
+  routeCursor?.show(p);
+
  },{
   laps,
   onZoomRange:(range,fit)=>{

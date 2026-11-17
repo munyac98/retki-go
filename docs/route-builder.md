@@ -11,6 +11,15 @@ Use **New route** in the builder header to start again. Unsaved changes require
 confirmation before the current draft is discarded. Local drafts aid recovery;
 they are not server-side history or cross-device saves.
 
+## Meme mode
+
+Under **Style → Meme mode**, replace the moving inspection dot with a pedaling
+yellow-jersey cyclist, duck or snail. The dot stays the default. This browser's
+choice also applies when inspecting shared routes; it isn't saved into a route.
+Characters flip with movement across the map. Reduced-motion settings use still
+artwork. Animals are locally hosted VS Code Pets assets; their credits and license
+are in `internal/web/assets/route-cursors/`.
+
 ## Draw and edit
 
 The toolbar at the top right is always visible: undo and redo (⌘Z / ⇧⌘Z), reverse,
