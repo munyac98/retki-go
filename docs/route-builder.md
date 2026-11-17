@@ -13,8 +13,8 @@ they are not server-side history or cross-device saves.
 
 ## Meme mode
 
-Under **Style → Meme mode**, replace the moving inspection dot with a pedaling
-yellow-jersey cyclist, duck or snail. The dot stays the default. This browser's
+Under **Style → Meme mode**, replace the moving inspection dot with a
+choice of twelve animated animals. The dot stays the default. This browser's
 choice also applies when inspecting shared routes; it isn't saved into a route.
 Characters flip with movement across the map. Reduced-motion settings use still
 artwork. Animals are locally hosted VS Code Pets assets; their credits and license

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createRouteCursor,cursorArtwork,readCursorChoice,setCursorChoice,subscribeCursorChoice} from '../web/mapper/route-cursor';
+import {createRouteCursor,cursorArtwork,cursorChoices,readCursorChoice,setCursorChoice,subscribeCursorChoice} from '../web/mapper/route-cursor';
 
 const originalWindow=globalThis.window,originalDocument=globalThis.document,originalStorage=globalThis.localStorage;
 const saved=new Map<string,string>([['retki.route-cursor','not-a-cursor']]);
@@ -13,7 +13,7 @@ globalThis.localStorage={getItem:(key:string)=>saved.get(key)??null,setItem:(key
 try {
  assert.equal(readCursorChoice(),'dot','Invalid browser preferences keep the standard marker');
  let notifications=0;const unsubscribe=subscribeCursorChoice(()=>notifications++);
- setCursorChoice('cyclist');assert.equal(readCursorChoice(),'cyclist');assert.equal(saved.get('retki.route-cursor'),'cyclist');assert.equal(notifications,1);
+ setCursorChoice('panda');assert.equal(readCursorChoice(),'panda');assert.equal(saved.get('retki.route-cursor'),'panda');assert.equal(notifications,1);
  const storage=new Event('storage');Object.assign(storage,{key:'retki.route-cursor',newValue:'duck'});browser.dispatchEvent(storage);
  assert.equal(readCursorChoice(),'duck');assert.equal(notifications,2);
  unsubscribe();
@@ -24,8 +24,8 @@ try {
  assert.match(element.innerHTML,/duck-walk.gif/);assert.equal(creates,0);
  cursor.show({lng:1,lat:2});cursor.show({lng:1.1,lat:2});assert.equal(creates,1);assert.equal(adds,1);assert.deepEqual(position,[1.1,2]);
  cursor.show({lng:1,lat:2});assert.equal(element.style.values['--cursor-facing'],'-1');
- setCursorChoice('cyclist');assert.match(element.innerHTML,/animateTransform/);assert.equal(creates,1,'Changing characters must reuse the marker');
- media.matches=true;mediaListeners.forEach(listener=>listener());assert.doesNotMatch(element.innerHTML,/<animate/);
+ setCursorChoice('panda');assert.match(element.innerHTML,/panda-walk.gif/);assert.equal(element.className.includes('route-profile-marker'),false,'Animals replace the green dot');assert.equal(creates,1,'Changing characters must reuse the marker');
+ media.matches=true;mediaListeners.forEach(listener=>listener());assert.match(element.innerHTML,/panda.png/);assert.doesNotMatch(element.innerHTML,/walk.gif/);
  setCursorChoice('snail');assert.match(element.innerHTML,/snail.png/);assert.doesNotMatch(element.innerHTML,/\.gif/);
  cursor.show(null);assert.equal(removes,1);cursor.show({lng:2,lat:2});assert.equal(adds,2);assert.equal(creates,1);
  cursor.destroy();assert.equal(mediaListeners.size,0);const last=element.innerHTML;
@@ -33,7 +33,8 @@ try {
  cursor.show({lng:3,lat:2});assert.equal(adds,2);
  globalThis.localStorage={getItem:()=>{throw Error('Unavailable');},setItem:()=>{throw Error('Unavailable');}} as any;
  setCursorChoice('duck');assert.equal(readCursorChoice(),'duck','Selection works in memory without browser storage');
- assert.doesNotMatch(cursorArtwork('cyclist',false),/<animate/);
+ for(const choice of cursorChoices){if(choice.id==='dot')continue;assert.match(cursorArtwork(choice.id,true),new RegExp(choice.id+'-walk.gif'));assert.match(cursorArtwork(choice.id,false),new RegExp(choice.id+'.png'));}
+ assert.equal(cursorChoices.some(choice=>(choice.id as string)==='cyclist'),false);
  assert.match(cursorArtwork('snail',true),/snail-walk.gif/);
  console.log('PASS: optional route cursors persist locally, update across tabs, follow travel direction, respect reduced motion, reuse markers and clean up.');
 }finally{setCursorChoice('dot');globalThis.window=originalWindow;globalThis.document=originalDocument;globalThis.localStorage=originalStorage;}

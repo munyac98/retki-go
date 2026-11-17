@@ -1,4 +1,4 @@
-import { $ as e, A as t, B as n, C as r, E as i, F as a, G as o, H as s, I as c, J as l, K as u, L as d, M as f, N as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, X as x, Y as S, Z as C, _ as w, a as T, at as E, b as ee, c as D, ct as O, d as te, dt as k, et as ne, f as A, ft as j, g as re, h as ie, i as ae, it as oe, k as M, l as N, lt as P, m as se, mt as ce, n as le, nt as ue, o as de, ot as fe, p as pe, pt as me, q as he, r as ge, rt as _e, s as ve, st as ye, t as be, tt as xe, u as Se, ut as Ce, v as we, w as Te, x as Ee, y as De, z as Oe } from "./route-renderer-DLfPcnou.js";
+import { $ as e, A as t, B as n, C as r, E as i, F as a, G as o, H as s, I as c, J as l, K as u, L as d, M as f, N as p, P as m, Q as h, R as g, S as _, T as v, U as y, V as b, X as x, Y as S, Z as C, _ as w, a as T, at as E, b as ee, c as D, ct as O, d as te, dt as k, et as ne, f as A, ft as j, g as re, h as ie, i as ae, it as oe, k as M, l as N, lt as P, m as se, mt as ce, n as le, nt as ue, o as de, ot as fe, p as pe, pt as me, q as he, r as ge, rt as _e, s as ve, st as ye, t as be, tt as xe, u as Se, ut as Ce, v as we, w as Te, x as Ee, y as De, z as Oe } from "./route-renderer-DkowQgEV.js";
 import { a as ke, c as Ae, i as je, l as Me, n as Ne, o as Pe, r as F, s as Fe, t as Ie } from "./mapper-shared-Dz_00ooq.js";
 //#region \0rolldown/runtime.js
 var I = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), Le = class {
@@ -9195,7 +9195,7 @@ function xt() {
 				/* @__PURE__ */ (0, R.jsxs)("small", {
 					className: "control-hint",
 					children: [
-						"Duck and snail artwork from ",
+						"Animal artwork from ",
 						/* @__PURE__ */ (0, R.jsx)("a", {
 							href: "https://github.com/tonybaloney/vscode-pets#credits",
 							target: "_blank",

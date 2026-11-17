@@ -14,7 +14,7 @@ export function MemeMode(){
      <span>{choice.label}</span>
     </label>)}</div>
    </fieldset>
-   <small className="control-hint">Duck and snail artwork from <a href="https://github.com/tonybaloney/vscode-pets#credits" target="_blank" rel="noopener noreferrer">VS Code Pets</a>.</small>
+   <small className="control-hint">Animal artwork from <a href="https://github.com/tonybaloney/vscode-pets#credits" target="_blank" rel="noopener noreferrer">VS Code Pets</a>.</small>
   </div>
  </details>;
 }
