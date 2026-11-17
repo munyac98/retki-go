@@ -14760,15 +14760,6 @@ function lo({ contextActions: e = co, createRenderer: t, panelHeader: n, routing
 								})]
 							}),
 							n,
-							/* @__PURE__ */ (0, R.jsxs)("div", {
-								className: "studio-overview",
-								"aria-label": "Route overview",
-								children: [
-									/* @__PURE__ */ (0, R.jsxs)("div", { children: [/* @__PURE__ */ (0, R.jsxs)("strong", { children: [he.toFixed(1), /* @__PURE__ */ (0, R.jsx)("small", { children: " km" })] }), /* @__PURE__ */ (0, R.jsx)("span", { children: "Distance" })] }),
-									/* @__PURE__ */ (0, R.jsxs)("div", { children: [/* @__PURE__ */ (0, R.jsxs)("strong", { children: [_e ? Math.round(me.gain ?? _e.gainMeters) : "—", /* @__PURE__ */ (0, R.jsx)("small", { children: " m" })] }), /* @__PURE__ */ (0, R.jsx)("span", { children: "Climbing" })] }),
-									/* @__PURE__ */ (0, R.jsxs)("div", { children: [/* @__PURE__ */ (0, R.jsx)("strong", { children: f.waypoints.length }), /* @__PURE__ */ (0, R.jsx)("span", { children: "Waypoints" })] })
-								]
-							}),
 							r,
 							/* @__PURE__ */ (0, R.jsx)("div", {
 								className: "studio-tabs",
@@ -14829,6 +14820,15 @@ function lo({ contextActions: e = co, createRenderer: t, panelHeader: n, routing
 										"aria-labelledby": "studio-tab-build",
 										hidden: g !== "build",
 										children: [
+											/* @__PURE__ */ (0, R.jsxs)("div", {
+												className: "studio-overview",
+												"aria-label": "Route overview",
+												children: [
+													/* @__PURE__ */ (0, R.jsxs)("div", { children: [/* @__PURE__ */ (0, R.jsxs)("strong", { children: [he.toFixed(1), /* @__PURE__ */ (0, R.jsx)("small", { children: " km" })] }), /* @__PURE__ */ (0, R.jsx)("span", { children: "Distance" })] }),
+													/* @__PURE__ */ (0, R.jsxs)("div", { children: [/* @__PURE__ */ (0, R.jsxs)("strong", { children: [_e ? Math.round(me.gain ?? _e.gainMeters) : "—", /* @__PURE__ */ (0, R.jsx)("small", { children: " m" })] }), /* @__PURE__ */ (0, R.jsx)("span", { children: "Climbing" })] }),
+													/* @__PURE__ */ (0, R.jsxs)("div", { children: [/* @__PURE__ */ (0, R.jsx)("strong", { children: f.waypoints.length }), /* @__PURE__ */ (0, R.jsx)("span", { children: "Waypoints" })] })
+												]
+											}),
 											/* @__PURE__ */ (0, R.jsx)("form", {
 												className: "route-identity",
 												"aria-label": "Route name",
@@ -15438,6 +15438,8 @@ var Ro = [
 function zo({ value: e, onChange: t }) {
 	return /* @__PURE__ */ (0, R.jsxs)("fieldset", {
 		className: "routing-preferences",
+		"aria-describedby": "routing-profile-hint",
+		title: "Applies to new and recalculated legs",
 		children: [
 			/* @__PURE__ */ (0, R.jsx)("legend", { children: "Route for" }),
 			/* @__PURE__ */ (0, R.jsx)("div", {
@@ -15453,7 +15455,11 @@ function zo({ value: e, onChange: t }) {
 					}), /* @__PURE__ */ (0, R.jsx)("span", { children: n.label })]
 				}, n.value))
 			}),
-			/* @__PURE__ */ (0, R.jsx)("p", { children: "Applies to new and recalculated legs." })
+			/* @__PURE__ */ (0, R.jsx)("p", {
+				id: "routing-profile-hint",
+				className: "visually-hidden",
+				children: "Applies to new and recalculated legs."
+			})
 		]
 	});
 }
@@ -16220,10 +16226,11 @@ function ps() {
 			onClick: () => void Ke(),
 			children: S ? "Saving…" : f ? "Save as a new route" : D?.kind === "success" ? "✓ Saved" : "Save route"
 		}),
-		D ? /* @__PURE__ */ (0, R.jsxs)("div", {
+		D && (D.kind === "error" || D.kind === "warning") && /* @__PURE__ */ (0, R.jsxs)("div", {
 			className: `retki-save-result retki-save-result--${D.kind}`,
 			children: [qe, /* @__PURE__ */ (0, R.jsx)("span", { children: D.title })]
-		}) : v && /* @__PURE__ */ (0, R.jsx)("p", {
+		}),
+		!D && v && /* @__PURE__ */ (0, R.jsx)("p", {
 			className: "retki-save-status",
 			role: "status",
 			children: v

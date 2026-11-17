@@ -427,11 +427,6 @@ export function RouteBuilder({
         <aside className="editor-panel" aria-label="Route controls" data-collapsed={drawerCollapsed}>
           <button type="button" className="retki-mobile-drawer-toggle" aria-expanded={!drawerCollapsed} onClick={()=>setDrawerCollapsed(!drawerCollapsed)}>{drawerCollapsed?"Edit route":"Hide route controls"}<span aria-hidden="true">{drawerCollapsed?"＋":"−"}</span></button>
           {panelHeader}
-          <div className="studio-overview" aria-label="Route overview">
-            <div><strong>{distanceKilometers.toFixed(1)}<small> km</small></strong><span>Distance</span></div>
-            <div><strong>{elevation ? Math.round(circuit.gain ?? elevation.gainMeters) : '—'}<small> m</small></strong><span>Climbing</span></div>
-            <div><strong>{route.waypoints.length}</strong><span>Waypoints</span></div>
-          </div>
           {routingPreferences}
           <div className="studio-tabs" role="tablist" aria-label="Route tools">
             {(['build', 'stops', 'style'] as const).map((tab, index, tabs) => <button key={tab} id={`studio-tab-${tab}`} role="tab" type="button"
@@ -454,6 +449,11 @@ export function RouteBuilder({
           {draftStatus === "error" && <p className="notice is-error" role="alert">Local recovery is unavailable. Save your route or download GPX before closing this tab.</p>}
           {assistantPanel}
           <div className="studio-page" id="studio-panel-build" role="tabpanel" aria-labelledby="studio-tab-build" hidden={sidebarTab !== "build"}>
+          <div className="studio-overview" aria-label="Route overview">
+            <div><strong>{distanceKilometers.toFixed(1)}<small> km</small></strong><span>Distance</span></div>
+            <div><strong>{elevation ? Math.round(circuit.gain ?? elevation.gainMeters) : '—'}<small> m</small></strong><span>Climbing</span></div>
+            <div><strong>{route.waypoints.length}</strong><span>Waypoints</span></div>
+          </div>
           <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
             <label>
               Route name
