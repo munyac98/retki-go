@@ -1,6 +1,7 @@
 import './route-music-player.test';
 import './route-music.test';
 import './cursor-playback.test';
+import './pace-comparison.test';
 import './route-cursor.test';
 import './meme-mode.test';
 import './public-presentation.test';

@@ -1,3 +1,5 @@
+import {PaceComparison} from './PaceComparison';
+import {paceRouteSplits} from './pace-comparison';
 import {plannedStops,type PlannedStop} from './planned-stops';
 import {renderPublicStops,publicStopPopup} from './public-stops';
 import {stopIconMarkup} from './stop-icons';
@@ -51,18 +53,23 @@ if (container && payload) {
         let doc = publicRouteDocument(editor.document);
         const contributions = new MapGlContributionRegistry();
         let map: any = null, cursor:ReturnType<typeof createRouteCursor>|null=null, popup: any = null;
-        let cursorPlaying=false,playbackControls:PlaybackControls|null=null;
+        let cursorPlaying=false,playbackControls:PlaybackControls|null=null,comparisonControls:PlaybackControls|null=null;
+        const pausePresentations=()=>{playbackControls?.pause();comparisonControls?.pause();};
         const playbackHost=document.createElement('div');playbackHost.className='public-route-presentation';
         container.parentElement!.append(playbackHost);
         const playbackRoot=createRoot(playbackHost);
+        const comparisonHost=document.getElementById('public-route-pace-comparison');
+        const comparisonRoot=comparisonHost?createRoot(comparisonHost):null;
         const getPlaybackMap=()=>map;
         const showPlaybackPoint=(point:{lng:number;lat:number}|null)=>cursor?.show(point);
         const setPlaybackPlaying=(playing:boolean)=>{cursorPlaying=playing;};
         const setPlaybackControls=(controls:PlaybackControls|null)=>{playbackControls=controls;};
+        const setComparisonControls=(controls:PlaybackControls|null)=>{comparisonControls=controls;};
+        const startComparison=()=>{playbackControls?.pause();cursor?.show(null);releaseStopPopup();popup?.remove();container!.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
         let stopPins:InstanceType<typeof Marker>[]=[],releaseStopPopup=()=>{};
         function focusStop(stop:PlannedStop){
             if(!map)return;
-            playbackControls?.pause();releaseStopPopup();popup?.remove();
+            pausePresentations();releaseStopPopup();popup?.remove();
             details=null;clearHighlight();renderDetails();
             const bounds=container!.getBoundingClientRect();
             if(bounds.top<0||bounds.bottom>window.innerHeight)container!.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
@@ -154,7 +161,7 @@ if (container && payload) {
                 if(readPresentation(doc).enabled)routeCursor.show(flattened(doc)[0]??null);
                 renderStops();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();playbackControls?.pause();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -226,9 +233,10 @@ if (container && payload) {
             flyover?.update();
             cursor?.show(null);
             const points = flattened(doc);
-            playbackControls?.pause();
+            pausePresentations();
             cursor?.refresh();
             playbackRoot.render(createElement(PublicPresentation,{musicEnabled:featureFlags.memeMusic,points,settings:readPresentation(doc),getMap:getPlaybackMap,onPoint:showPlaybackPoint,onPlaying:setPlaybackPlaying,onControls:setPlaybackControls}));
+            comparisonRoot?.render(createElement(PaceComparison,{points,splits:featureFlags.sections?paceRouteSplits(doc):undefined,getMap:getPlaybackMap,onStart:startComparison,onControls:setComparisonControls}));
             const repeats=circuitSections(doc),meta=variants.find(v=>v.id===doc.activeVariantId);
             const summary=document.querySelector('[data-public-route-summary]');
             if(repeats.length&&summary)summary.textContent=`${Number(((meta?.distanceMeters??route.DistanceM??0)/1000).toFixed(1))} km · ${meta?.elevationGainMeters??route.ElevationGainM} m climbing · ${repeats.map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`;
@@ -356,7 +364,7 @@ if (container && payload) {
             const meta = variants.find(v => v.id === id);
             if (!meta || !raw.variants?.some(v => v.id === id))
                 return false;
-            playbackControls?.pause();
+            pausePresentations();
             editor.execute({ type: 'variant.select', variantId: id }, { history: 'ignore' });
             doc = publicRouteDocument(editor.document);
             popup?.remove();

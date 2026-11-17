@@ -31,6 +31,26 @@ place's available address and business hours, without editing controls. Hours
 are a saved snapshot, not live opening status. Older named waypoints remain
 visible as generic stops. Only stops in the selected variant are shown.
 
+## Pace comparison
+
+**Style → Meme mode → Pace comparison** runs a local what-if race with two to
+six named riders. Set each rider's average moving speed in km/h and choose an
+animal marker. Every rider starts together and follows the same ride clock;
+faster riders pull ahead and wait at the finish. Playback finishes when the
+last rider arrives. Replay speed changes how quickly you watch, not the estimates.
+
+Compare the whole active route, a saved section (when sections are enabled), or
+5 km splits. Times and signed gaps are relative to the first rider. Speeds are
+constant: the estimates do not model hills, weather, drafting, traffic, stops,
+or how long someone can sustain an effort. These are not Strava segment records.
+
+Public pages have the same **Pace comparison** below the elevation profile.
+Visitors can change names, speeds and animals locally. Nothing is sent to the
+server, stored with the shared route, or retained after reloading. Changing the
+route or a rider resets playback; closing the comparison removes its markers.
+Dragging the map or leaving the browser tab pauses it. Reduced motion keeps the
+time comparison available without animation. Music's feature flag is independent.
+
 ## Meme mode
 
 Creators configure the route's presentation under **Style → Meme mode**. Choose

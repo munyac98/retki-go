@@ -1,3 +1,5 @@
+import {PaceComparison} from './PaceComparison';
+import type {PaceSplit} from './pace-comparison';
 import {defaultPresentation,savedCustomCursor,restoreCustomCursor,type PresentationSettings} from './presentation-settings';
 import {readCustomCursor,replaceCustomCursor,subscribeCustomCursor} from './custom-cursor';
 import type {MusicClip} from './route-music';
@@ -13,7 +15,7 @@ import type {Map} from 'mapbox-gl';
 
 export type PlaybackControls={pause():void};
 type Point={lng:number;lat:number};
-export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentation,onPresentationChange,musicEnabled=false}:{musicEnabled?:boolean;presentation?:PresentationSettings;onPresentationChange?:(settings:PresentationSettings)=>void;onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
+export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentation,onPresentationChange,musicEnabled=false,comparisonSplits,fitPadding}:{fitPadding?:()=>{top:number;bottom:number;left:number;right:number};comparisonSplits?:readonly PaceSplit[];musicEnabled?:boolean;presentation?:PresentationSettings;onPresentationChange?:(settings:PresentationSettings)=>void;onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
  const [initial]=useState(()=>presentation??defaultPresentation);
  const [hydrated,setHydrated]=useState(false),[enabled,setEnabled]=useState(initial.enabled);
  const [clip,setClip]=useState<MusicClip|null>(initial.music);
@@ -30,7 +32,9 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
  const settings=useRef({speed,bpm,intensity});settings.current={speed,bpm,intensity};
  const isPlaying=useRef(false),fromMusic=useRef(false);
  const playback=useRef<ReturnType<typeof createCursorPlayback>|null>(null);
- const pauseAll=useCallback(()=>{music.current?.pause();playback.current?.pause();},[]);
+ const comparison=useRef<PlaybackControls|null>(null);
+ const setComparisonControls=useCallback((controls:PlaybackControls|null)=>{comparison.current=controls;},[]);
+ const pauseAll=useCallback(()=>{music.current?.pause();playback.current?.pause();comparison.current?.pause();},[]);
  useEffect(()=>{onControls?.({pause:pauseAll});return ()=>onControls?.(null);},[pauseAll,onControls]);
  useEffect(()=>{
   let beatCamera:ReturnType<typeof createBeatCamera>|null=null;
@@ -85,6 +89,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
    </div>
    <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. Loops until paused.`:'Draw or import a route to play it.'}</p>
    <label className="route-music__slider">Playback speed <output>{speed}×</output><input aria-label="Playback speed" type="range" min=".5" max="16" step=".5" value={speed} onChange={event=>setSpeed(Number(event.target.value))}/></label>
+   <PaceComparison fitPadding={fitPadding} points={points} getMap={getMap} splits={comparisonSplits} onControls={setComparisonControls} onStart={()=>{pauseAll();onPoint(null);}}/>
    {musicEnabled&&<RouteMusic initialClip={initial.music} onClipChange={setClip} onReady={ready} onPlaying={musicPlaying}/>}
    {musicEnabled&&musicReady&&<div className="route-music__settings">
     <div className="route-music__row">

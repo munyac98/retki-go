@@ -1,3 +1,4 @@
+import {paceRouteSplits} from './pace-comparison';
 import {presentationKey,readPresentation,type PresentationSettings} from './presentation-settings';
 import {MemeMode} from './MemeMode';
 import {createRouteCursor} from './route-cursor';
@@ -160,6 +161,7 @@ function App(){
  const laps=activeCircuitLaps(document);
  const repeats=circuitSections(document);
  const points=useMemo(()=>flattened(document),[document.segments,document.activeVariantId]);
+ const comparisonSplits=useMemo(()=>featureFlags.sections?paceRouteSplits(document):[],[document.sections,document.segments,document.activeVariantId]);
  const analysis=useMemo(()=>analyzeElevation(points),[points]);
  useEffect(()=>{mapClimbs?.update(analysis,showClimbs);mapDescents?.update(analysis,showDescents);},[analysis,showClimbs,showDescents]);
  const shape=geometryKey(document);
@@ -275,7 +277,7 @@ function App(){
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
   <a className="retki-editor-close" href={routesURL} aria-label="Close route builder">×</a>
-  <RouteBuilder memeMode={<MemeMode musicEnabled={featureFlags.memeMusic} key={document.id} presentation={presentation} onPresentationChange={savePresentation} getMap={getActiveMap} points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>} onPickCircuit={pickingCircuit?coordinate=>{
+  <RouteBuilder memeMode={<MemeMode fitPadding={fitPadding} comparisonSplits={comparisonSplits} musicEnabled={featureFlags.memeMusic} key={document.id} presentation={presentation} onPresentationChange={savePresentation} getMap={getActiveMap} points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>} onPickCircuit={pickingCircuit?coordinate=>{
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');
