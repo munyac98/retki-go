@@ -5021,8 +5021,29 @@ function Vr(e) {
 	});
 }
 //#endregion
+//#region web/mapper/stop-icons.tsx
+var Hr = {
+	water: "Drinking water",
+	cafe: "Café",
+	food: "Food"
+}, Ur = {
+	water: "<path d=\"M12 3.5s5.5 6 5.5 10.2a5.5 5.5 0 0 1-11 0C6.5 9.5 12 3.5 12 3.5Z\"/>",
+	cafe: "<path d=\"M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-4Z\"/><path d=\"M16 11.5h1.2a2.3 2.3 0 0 1 0 4.6H16\"/><path d=\"M9 4.5v2.5M12 4.5v2.5\"/>",
+	food: "<path d=\"M8 3v7a2 2 0 0 1-2 2M8 3v7a2 2 0 0 0 2 2M8 12v9M6 3v4M10 3v4\"/><path d=\"M17 21V3c-2 1.2-3 4-3 7.5h3\"/>"
+};
+function Wr(e) {
+	return `<svg viewBox="0 0 24 24" aria-hidden="true">${Ur[e]}</svg>`;
+}
+function Gr({ kind: e }) {
+	return /* @__PURE__ */ (0, J.jsx)("span", {
+		className: `retki-stop-icon retki-stop-icon--${e}`,
+		"aria-hidden": "true",
+		dangerouslySetInnerHTML: { __html: Wr(e) }
+	});
+}
+//#endregion
 //#region web/mapper/planned-stops.ts
-function Hr(e) {
+function Kr(e) {
 	return {
 		placeKind: e.kind,
 		...e.source ? { placeSource: e.source } : {},
@@ -5030,7 +5051,7 @@ function Hr(e) {
 		...e.openingHours?.length ? { openingHours: [...e.openingHours] } : {}
 	};
 }
-function Ur(e) {
+function qr(e) {
 	let t = /* @__PURE__ */ new Map(), n = 0;
 	for (let r of e.segments) t.has(r.startWaypointId) || t.set(r.startWaypointId, n), n += v(r.geometry), t.has(r.endWaypointId) || t.set(r.endWaypointId, n);
 	let r = [];
@@ -5070,34 +5091,13 @@ function Ur(e) {
 	return r.sort((e, t) => e.distanceM - t.distanceM);
 }
 //#endregion
-//#region web/mapper/stop-icons.tsx
-var Wr = {
-	water: "Drinking water",
-	cafe: "Café",
-	food: "Food"
-}, Gr = {
-	water: "<path d=\"M12 3.5s5.5 6 5.5 10.2a5.5 5.5 0 0 1-11 0C6.5 9.5 12 3.5 12 3.5Z\"/>",
-	cafe: "<path d=\"M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-4Z\"/><path d=\"M16 11.5h1.2a2.3 2.3 0 0 1 0 4.6H16\"/><path d=\"M9 4.5v2.5M12 4.5v2.5\"/>",
-	food: "<path d=\"M8 3v7a2 2 0 0 1-2 2M8 3v7a2 2 0 0 0 2 2M8 12v9M6 3v4M10 3v4\"/><path d=\"M17 21V3c-2 1.2-3 4-3 7.5h3\"/>"
-};
-function Kr(e) {
-	return `<svg viewBox="0 0 24 24" aria-hidden="true">${Gr[e]}</svg>`;
-}
-function qr({ kind: e }) {
-	return /* @__PURE__ */ (0, J.jsx)("span", {
-		className: `retki-stop-icon retki-stop-icon--${e}`,
-		"aria-hidden": "true",
-		dangerouslySetInnerHTML: { __html: Kr(e) }
-	});
-}
-//#endregion
 //#region web/mapper/stop-popup.ts
 function Jr(e, t, n) {
 	let r = (e, t, n) => {
 		let r = document.createElement(e);
 		return r.className = t, n !== void 0 && (r.textContent = n), r;
 	}, i = r("div", "retki-stop-popup");
-	i.append(r("span", "retki-stop-popup__category", Wr[e.kind])), i.append(r("h3", "retki-stop-popup__title", e.name || Wr[e.kind])), e.address && i.append(r("p", "retki-stop-popup__address", e.address));
+	i.append(r("span", "retki-stop-popup__category", Hr[e.kind])), i.append(r("h3", "retki-stop-popup__title", e.name || Hr[e.kind])), e.address && i.append(r("p", "retki-stop-popup__address", e.address));
 	let a = r("dl", "retki-stop-popup__metrics");
 	for (let [t, n] of [["Along route", `${(e.distanceAlongMeters / 1e3).toFixed(1)} km`], ["Off route", `${e.offRouteMeters} m`]]) {
 		let e = r("div", "retki-stop-popup__metric");
@@ -5151,4 +5151,4 @@ function Yr(e, t, n) {
 	};
 }
 //#endregion
-export { nt as $, Gn as A, Nt as B, mr as C, O as Ct, Un as D, dr as E, Vn as F, _t as G, Et as H, Ln as I, mt as J, gt as K, Jt as L, nr as M, Kn as N, ir as O, Wn as P, ut as Q, Pt as R, gr as S, be as St, pr as T, yt as U, jt as V, vt as W, et as X, pt as Y, rt as Z, Cr as _, je as _t, Kr as a, $e as at, br as b, Se as bt, Vr as c, Ke as ct, Ir as d, Fe as dt, ct as et, Lr as f, Ee as ft, wr as g, Me as gt, Tr as h, Ae as ht, qr as i, ot as it, rr as j, er as k, Br as l, We as lt, Mr as m, Te as mt, Jr as n, at as nt, Hr as o, Qe as ot, Rr as p, Ne as pt, ht as q, Wr as r, dt as rt, Ur as s, Je as st, Yr as t, lt as tt, zr as u, Ue as ut, Sr as v, we as vt, hr as w, yr as x, xe as xt, xr as y, Ce as yt, Vt as z };
+export { nt as $, Gn as A, Nt as B, mr as C, O as Ct, Un as D, dr as E, Vn as F, _t as G, Et as H, Ln as I, mt as J, gt as K, Jt as L, nr as M, Kn as N, ir as O, Wn as P, ut as Q, Pt as R, gr as S, be as St, pr as T, yt as U, jt as V, vt as W, et as X, pt as Y, rt as Z, Cr as _, je as _t, Hr as a, $e as at, br as b, Se as bt, Vr as c, Ke as ct, Ir as d, Fe as dt, ct as et, Lr as f, Ee as ft, wr as g, Me as gt, Tr as h, Ae as ht, qr as i, ot as it, rr as j, er as k, Br as l, We as lt, Mr as m, Te as mt, Jr as n, at as nt, Gr as o, Qe as ot, Rr as p, Ne as pt, ht as q, Kr as r, dt as rt, Wr as s, Je as st, Yr as t, lt as tt, zr as u, Ue as ut, Sr as v, we as vt, hr as w, yr as x, xe as xt, xr as y, Ce as yt, Vt as z };

@@ -1,9 +1,10 @@
+import {mountStopClusters} from './stop-clusters';
 import {placeWaypointData} from './planned-stops';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {coordinate, nearestRouteAnchor, routeDistanceMeters, type RouteDocument, type RouteEditor, type RoutePlanner} from '@the-mapper/engine';
 import {flattened} from './route-document';
 import {useRoutePlanner} from './upstream/packages/react/src/use-route-planner';
-import {STOP_LABEL, StopIcon, stopIconMarkup, type StopKind} from './stop-icons';
+import {STOP_LABEL, StopIcon, type StopKind} from './stop-icons';
 import {geometryKey} from './surfaces';
 import {keepStopPopupVisible, stopPopupContent, type StopPlace} from './stop-popup';
 
@@ -43,22 +44,10 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
     return () => request.current?.abort();
   }, [key, selected]);
 
-  // Keep recognisable place icons at every zoom.
   useEffect(() => {
     const map = getMap(), Marker = (window as any).mapboxgl?.Marker;
     if (!markersVisible || !map || !Marker || !amenities.length) return;
-    const markers = amenities.map(amenity => {
-      const element = document.createElement('button');
-      element.type = 'button';
-      element.setAttribute('aria-label', `Show ${amenity.name || STOP_LABEL[amenity.kind]}`);
-      element.addEventListener('click', event => {event.stopPropagation(); setPlace(amenity);});
-      element.className = `retki-stop-icon retki-stop-icon--${amenity.kind} retki-stop-pin`;
-      element.innerHTML = stopIconMarkup(amenity.kind);
-      element.title = `${amenity.name || STOP_LABEL[amenity.kind]} · ${km(amenity.distanceAlongMeters)}`;
-      return new Marker({element}).setLngLat([amenity.longitude, amenity.latitude]).addTo(map);
-    });
-    return () => { markers.forEach(marker => marker.remove()); };
-
+    return mountStopClusters(map, amenities, element => new Marker({element}), setPlace, setError);
   }, [amenities, markersVisible, getMap]);
 
   const fetchPart = useCallback(async (scope: 'cafe' | 'food', signal: AbortSignal): Promise<readonly Amenity[]> => {
@@ -177,7 +166,7 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
                 {amenities.map((amenity, index) => (
                   <li key={`${amenity.kind}:${amenity.latitude},${amenity.longitude}:${index}`}>
                     <button type="button" className="stops-finder__place" title="Show on map"
-                      onClick={() => {setPlace(amenity); getMap()?.flyTo({center: [amenity.longitude, amenity.latitude], zoom: Math.max(getMap()?.getZoom?.() ?? 15, 15)});}}>
+                      onClick={() => {setPlace(amenity); getMap()?.flyTo({center: [amenity.longitude, amenity.latitude], zoom: Math.max(getMap()?.getZoom?.() ?? 18, 18)});}}>
                       <span className="stops-finder__km">{km(amenity.distanceAlongMeters)}</span>
                       <StopIcon kind={amenity.kind} />
                       <span className="stops-finder__name">{amenity.name || STOP_LABEL[amenity.kind]}{amenity.offRouteMeters > 30 && <small>{amenity.offRouteMeters} m off route</small>}</span>

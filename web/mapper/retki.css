@@ -607,3 +607,7 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 @media (orientation:landscape) and (max-height:500px) and (pointer:coarse) {
  .editor-panel[data-collapsed=false] > .studio-overview { display: none; }
 }
+
+button.retki-stop-cluster { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #71513a; color: #fff; font: 600 12px/1 ui-sans-serif,system-ui,sans-serif; box-shadow: 0 1px 4px #0003; cursor: pointer; }
+button.retki-stop-cluster:hover:not(:disabled) { background: #563c2b; border-color: #fff; color: #fff; }
+button.retki-stop-cluster:focus-visible { outline: 2px solid #71513a; outline-offset: 3px; }

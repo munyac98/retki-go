@@ -1,3 +1,4 @@
+import './stop-clusters.test';
 import './durand-replay.test';
 import './route-music-player.test';
 import './route-music.test';
@@ -157,7 +158,13 @@ const click = (h: HookHarness<any>, label: string) => {
   const editor = fixture(), planner = {state:{status:'idle'}, subscribe:() => () => {}} as any;
   let visible = true, requests = 0;
   const compassCards: Element[] = [];
-  const map = {getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() => null}),getBearing:()=>0,on() {},off() {},addControl(control:any) {compassCards.push(control.onAdd());},removeControl(control:any) {control.onRemove();}}, getMap = () => map;
+  const sources=new Map<string,any>(),layers=new Set<string>();
+  const map = {
+    isStyleLoaded:()=>true,isSourceLoaded:()=>true,getBounds:()=>({contains:()=>true}),
+    getSource:(id:string)=>sources.get(id),addSource:(id:string,source:any)=>{sources.set(id,source);},removeSource:(id:string)=>{sources.delete(id);},
+    getLayer:(id:string)=>layers.has(id),addLayer:(layer:any)=>{layers.add(layer.id);},removeLayer:(id:string)=>{layers.delete(id);},
+    querySourceFeatures:(id:string)=>sources.get(id).data.features,
+getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() => null}),getBearing:()=>0,on() {},off() {},addControl(control:any) {compassCards.push(control.onAdd());},removeControl(control:any) {control.onRemove();}}, getMap = () => map;
   globalThis.fetch = (async () => {requests++; return response({amenities:[amenity('Coffee')]});}) as any;
   const h = new HookHarness(() => StopsFinder({route:editor.document, editor, planner, api:'/routes', getMap, markersVisible:visible}));
   click(h, 'Find cafés & food'); await tick(); h.flush();
