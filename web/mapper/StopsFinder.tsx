@@ -4,7 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {coordinate, nearestRouteAnchor, routeDistanceMeters, type RouteDocument, type RouteEditor, type RoutePlanner} from '@the-mapper/engine';
 import {flattened} from './route-document';
 import {useRoutePlanner} from './upstream/packages/react/src/use-route-planner';
-import {STOP_LABEL, StopIcon, type StopKind} from './stop-icons';
+import {STOP_LABEL, StopIcon} from './stop-icons';
 import {geometryKey} from './surfaces';
 import {keepStopPopupVisible, stopPopupContent, type StopPlace} from './stop-popup';
 
@@ -13,9 +13,10 @@ type Search = Readonly<{key: string; amenities: readonly Amenity[]}>;
 
 const km = (meters: number) => `${(meters / 1000).toFixed(1)} km`;
 const REQUEST_TIMEOUT_MS = 30_000;
+const searchText = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 const KINDS = ['cafe', 'food'] as const;
-const countLabel = (kind: StopKind, count: number) =>
-  kind === 'water' ? `${count} water` : kind === 'cafe' ? `${count} ${count === 1 ? 'café' : 'cafés'}` : `${count} food`;
+const countLabel = (kind: (typeof KINDS)[number], count: number) =>
+  kind === 'cafe' ? `${count} ${count === 1 ? 'café' : 'cafés'}` : `${count} food`;
 
 /**
  * Finds selected cafés and food along the route and can add one as a detour.
@@ -24,6 +25,7 @@ const countLabel = (kind: StopKind, count: number) =>
 export function StopsFinder({route, editor, planner, api, getMap, markersVisible = true}: Readonly<{markersVisible?: boolean; route: RouteDocument; editor: RouteEditor; planner: RoutePlanner; api: string; getMap(): any}>) {
   const [search, setSearch] = useState<Search>();
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<readonly ('cafe' | 'food')[]>(['cafe']);
   const [adding, setAdding] = useState(false);
   const stopRequest = useRef<AbortController | undefined>(undefined);
@@ -37,6 +39,11 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
   const key = route.segments.length ? geometryKey(route) : '';
   const stale = !!search && search.key !== key;
   const amenities = useMemo(() => [...(search?.amenities ?? [])].sort((a, b) => a.distanceAlongMeters - b.distanceAlongMeters), [search]);
+  const visibleAmenities = useMemo(() => {
+    const query = searchText(filter);
+    if (!query) return amenities;
+    return amenities.filter(place => searchText(`${place.name ?? ''} ${place.address ?? ''}`).includes(query));
+  }, [amenities, filter]);
 
   useEffect(() => {
     setError('');
@@ -46,9 +53,9 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
 
   useEffect(() => {
     const map = getMap(), Marker = (window as any).mapboxgl?.Marker;
-    if (!markersVisible || !map || !Marker || !amenities.length) return;
-    return mountStopClusters(map, amenities, element => new Marker({element}), setPlace, setError);
-  }, [amenities, markersVisible, getMap]);
+    if (!markersVisible || !map || !Marker || !visibleAmenities.length) return;
+    return mountStopClusters(map, visibleAmenities, element => new Marker({element}), setPlace, setError);
+  }, [visibleAmenities, markersVisible, getMap]);
 
   const fetchPart = useCallback(async (scope: 'cafe' | 'food', signal: AbortSignal): Promise<readonly Amenity[]> => {
     const response = await fetch(`${api}/amenities?only=${scope}`, {
@@ -120,14 +127,14 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
   useEffect(() => {
     const map = getMap(), Popup = (window as any).mapboxgl?.Popup;
     if (!markersVisible) {setPlace(undefined); return;}
-    if (!place || !map || !Popup || !amenities.includes(place)) return;
+    if (!place || !map || !Popup || !visibleAmenities.includes(place)) return;
     const content = stopPopupContent(place, adding || routing, () => {setPlace(undefined); void addToRoute(place);});
     const popup = new Popup({anchor: 'bottom', offset: 18, maxWidth: '300px', className: 'retki-place-popup'}).setLngLat([place.longitude, place.latitude]).setDOMContent(content).addTo(map);
     const stopFitting = keepStopPopupVisible(map, popup, content);
     const close = () => setPlace(previous => previous === place ? undefined : previous);
     popup.on('close', close);
     return () => {stopFitting(); popup.off('close', close); popup.remove();};
-  }, [place, amenities, route, adding, routing, markersVisible, getMap]);
+  }, [place, visibleAmenities, route, adding, routing, markersVisible, getMap]);
 
   return (
     <section className="control-group stops-finder-panel">
@@ -150,7 +157,6 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
         {notice && (
           <p className="stops-finder__added" role="status">
             <span>{notice.text}</span>
-
           </p>
         )}
         {loading && <p className="stops-finder__pending" role="status">Finding cafés and food…</p>}
@@ -158,12 +164,16 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
           <>
             <p className="stops-finder__summary">
               {KINDS.map(kind => {
-                return <span key={kind} className="stops-finder__count"><StopIcon kind={kind} />{countLabel(kind, amenities.filter(a => a.kind === kind).length)}</span>;
+                return <span key={kind} className="stops-finder__count"><StopIcon kind={kind} />{countLabel(kind, visibleAmenities.filter(a => a.kind === kind).length)}</span>;
               })}
             </p>
-            {amenities.length > 0 && (
+            {(amenities.length > 10 || filter.length > 0) && <label className="stops-finder__filter">
+              <span>Filter places <small aria-hidden="true">{visibleAmenities.length} / {amenities.length}</small></span>
+              <input type="search" value={filter} placeholder="Name or address" onChange={event => {setFilter(event.target.value); setPlace(undefined);}} />
+            </label>}
+            {visibleAmenities.length > 0 && (
               <ol className="stops-finder__list">
-                {amenities.map((amenity, index) => (
+                {visibleAmenities.map((amenity, index) => (
                   <li key={`${amenity.kind}:${amenity.latitude},${amenity.longitude}:${index}`}>
                     <button type="button" className="stops-finder__place" title="Show on map"
                       onClick={() => {setPlace(amenity); getMap()?.flyTo({center: [amenity.longitude, amenity.latitude], zoom: Math.max(getMap()?.getZoom?.() ?? 18, 18)});}}>
@@ -178,6 +188,7 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
                 ))}
               </ol>
             )}
+            {!loading && amenities.length > 0 && visibleAmenities.length === 0 && <p className="control-hint" role="status">No places match this filter.</p>}
             {!loading && amenities.length === 0 && <p className="control-hint">No stops found near this route.</p>}
           </>
         )}

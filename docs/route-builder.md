@@ -24,7 +24,8 @@ averaging 5% uphill. Sustained descents still require 1 km averaging 6% downhill
 cycling detour can be longer. Select **Add** to include a place in the route, then
 save. Nearby search results are grouped into count markers; select a count to zoom
 in, or select a place in the list to reveal its icon and popup. Search results that
-were not added never appear on the public page.
+were not added never appear on the public page. Larger result sets offer a name
+or address filter; it narrows both the list and map without another search.
 
 Saved café/food search uses OpenStreetMap by default. Its place attribution is
 shown with the public stops list. Mapbox Search Box results are temporary-use

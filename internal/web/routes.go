@@ -455,8 +455,7 @@ func (handlers authHandlers) publishRouteAPI(response http.ResponseWriter, reque
 	}
 }
 
-// A stop search is two requests (places and water), and adding a stop refreshes
-// it, so the burst allows a search plus a couple of quick detours.
+// Café and food categories can be requested together; allow a burst for both.
 var amenityPolicy = ratelimit.Policy{Rate: 20, Burst: 8, Period: time.Minute}
 
 // findAmenities lists the requested stops along a route. It's an explicit

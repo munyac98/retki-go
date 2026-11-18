@@ -492,6 +492,9 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 .editor-panel .stops-finder__choices label:has(input:checked) { border: 0; background: transparent; box-shadow: none; }
 .editor-panel .stops-finder__choices input { position: static; width: 14px; height: 14px; min-height: 0; margin: 0; padding: 0; accent-color: var(--studio-accent); }
 .editor-panel .stops-finder > button { min-height: 36px; border: 1px solid var(--studio-accent-border); border-radius: var(--studio-control-radius); background: #fff; color: var(--studio-accent); font-size: 12px; font-weight: 500; }
+.editor-panel .stops-finder__filter { display: grid; gap: 6px; font-size: 11px; }
+.stops-finder__filter > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stops-finder__filter small { color: #7b7e75; font-size: 11px; font-variant-numeric: tabular-nums; }
 .stops-finder__summary { gap: 16px; padding: 10px 0; border-bottom: 1px solid #dce2d3; }
 .stops-finder__count { padding: 0; background: transparent; border-radius: 0; font-size: 11px; color: #747a6c; }
 .stops-finder__list { max-height: none; gap: 0; overflow: visible; border: 0; border-radius: 0; }

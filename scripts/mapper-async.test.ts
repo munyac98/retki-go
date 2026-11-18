@@ -408,3 +408,21 @@ console.log('PASS: shared marker visibility, popup cleanup, style reloads, reque
  h.dispose();
  console.log('PASS: disabled surface detection hides saved overlays without requests or data changes.');
 }
+
+// Filtering loaded café results narrows the list without another provider call.
+{
+ const editor=fixture();let calls=0;
+ const places=Array.from({length:12},(_,index)=>({...amenity(index===0?'Café des Amis':`Coffee ${index}`),address:index===1?'12 Dundas Street':'Hamilton'}));
+ globalThis.fetch=(async()=>{calls++;return response({amenities:places});}) as any;
+ const h=new HookHarness(()=>StopsFinder({route:editor.document,editor,planner:{state:{status:'idle'},subscribe:()=>()=>{}} as any,api:'/api/routes',getMap:()=>null}));
+ click(h,'Find cafés');await tick();h.flush();
+ const input=()=>nodes(h.value).find(node=>node.type==='input'&&node.props.type==='search');
+ const rows=()=>nodes(h.value).filter(node=>node.type==='li');
+ assert.equal(rows().length,12);assert.ok(input());
+ input().props.onChange({target:{value:'CAFE DES'}});h.flush();assert.equal(rows().length,1);assert.match(text(rows()[0]),/Café des Amis/);
+ input().props.onChange({target:{value:'dundas'}});h.flush();assert.equal(rows().length,1);assert.match(text(rows()[0]),/Coffee 1/);
+ input().props.onChange({target:{value:'not a place'}});h.flush();assert.equal(rows().length,0);assert.match(text(h.value),/No places match this filter/);assert.doesNotMatch(text(h.value),/No stops found/);
+ input().props.onChange({target:{value:''}});h.flush();assert.equal(rows().length,12);assert.equal(calls,1,'Typing and clearing a filter never re-searches providers');
+ h.dispose();
+ console.log('PASS: loaded café filters match names, accents and addresses, distinguish no matches, restore results and make no provider calls.');
+}
