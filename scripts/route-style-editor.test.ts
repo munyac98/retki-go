@@ -19,6 +19,7 @@ for (const colorBy of ['elevation', 'grade'] as const) {
   assert.deepEqual(editor.document.style, before, 'Opening a saved route must not rewrite its style');
   assert.match(text(harness.value), /retired elevation style/);
   choose('Colours');
+  assert.equal(nodes(harness.value).some(node => node.props?.title === 'Racing'), false, 'Retired Racing preset is not offered');
   assert.equal(editor.document.style.colorBy, undefined);
   assert.deepEqual(editor.document.style.gradientColors, before.gradientColors);
   assert.equal(editor.document.style.gradientMode, 'bands');

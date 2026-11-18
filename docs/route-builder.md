@@ -9,7 +9,8 @@ that browser's guest routes into the account, keeping their IDs and public links
 
 Use **New route** in the builder header to start again. Unsaved changes require
 confirmation before the current draft is discarded. Local drafts aid recovery;
-they are not server-side history or cross-device saves.
+they are not server-side history or cross-device saves. **Fit route to screen**
+uses the visible map area, including when the elevation panel changes height.
 
 Climbs are detected from elevation data, rather than road names: at least 500 m
 averaging 5% uphill. Sustained descents still require 1 km averaging 6% downhill.
@@ -219,9 +220,10 @@ zoom level. Saved surface evidence and statistics are unchanged.
 
 Route appearance offers **Solid** and **Colours**. Colours takes 2–8 colours,
 with one-tap presets (Terrain, Rainbow, Sunset, Ocean, Forest, Fire, Aurora,
-Neon, Racing), drawn as a **Blend** from start to finish, equal **Bands** along
+Neon), drawn as a **Blend** from start to finish, equal **Bands** along
 the route, or a **Ribbon** of stripes side by side across the line (first colour
-on the left). Stroke weight offers Fine, Regular and Bold.
+on the left). Stroke weight offers Fine, Regular and Bold. Colours have no
+automatic white outline; explicitly saved outlines remain supported.
 
 Elevation colouring is retired from the editor. Existing routes retain their
 saved appearance, including on shared pages. Choose Solid or Colours to replace

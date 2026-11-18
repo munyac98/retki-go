@@ -179,6 +179,7 @@ class MapGlRendererSession implements RouteRendererSession {
   private alternatives: readonly RouteAlternativeOverlay[] = [];
   private readonly listeners = new Set<RouteRendererListener>();
   private readonly map: Map;
+  private readonly resizeObserver: ResizeObserver;
   private draggedWaypointId: string | undefined;
   private hoveredWaypointId: string | undefined;
   private draggedAnnotation: DraggedAnnotation | undefined;
@@ -222,6 +223,9 @@ class MapGlRendererSession implements RouteRendererSession {
       center: toLngLat(options.center ?? { longitude: -79.8711, latitude: 43.2557 }),
       zoom: options.zoom ?? 12,
     });
+    // The elevation panel changes container size without resizing the window.
+    this.resizeObserver = new ResizeObserver(() => this.map.resize());
+    this.resizeObserver.observe(container);
     this.map.addControl(runtime.createNavigationControl(), "top-right");
     this.map.on("error", (event) => {
       this.emit({
@@ -332,7 +336,9 @@ class MapGlRendererSession implements RouteRendererSession {
     for (const coordinate of coordinates.slice(1)) {
       bounds.extend(toLngLat(coordinate));
     }
-    this.map.fitBounds(bounds, { maxZoom: 15, padding: this.options.fitPadding?.() ?? 48 });
+    // Read the current container before fitting, even if its observer is pending.
+    this.map.resize();
+    this.map.fitBounds(bounds, { maxZoom: 15, padding: this.options.fitPadding?.() ?? 48, retainPadding: false });
   }
 
   focus(coordinate: Coordinate): void {
@@ -358,6 +364,7 @@ class MapGlRendererSession implements RouteRendererSession {
   }
 
   destroy(): void {
+    this.resizeObserver.disconnect();
     this.cancelPendingMapClicks();
     for (const id of [...this.contributionSessions.keys()].reverse()) this.removeContribution(id);
     this.unsubscribeContributions?.();
@@ -748,7 +755,7 @@ class MapGlRendererSession implements RouteRendererSession {
           layout: { "line-cap": "round", "line-join": "round" },
           paint: {
             "line-color": style.casingColor ?? "#ffffff", "line-width": width + 3,
-            "line-opacity": opacity * 0.72,
+            "line-opacity": style.casingColor ? opacity * 0.72 : 0,
             "line-dasharray": style.dash.map(value => value * width / (width + 3)),
           },
         }, ALTERNATIVE_LABEL_LAYER_ID);
@@ -842,7 +849,7 @@ class MapGlRendererSession implements RouteRendererSession {
     this.map.setPaintProperty(ROUTE_SHADOW_LAYER_ID, "line-dasharray", dash?.map(value => value * lineWidth / shadowWidth) ?? [1, 0]);
     this.map.setPaintProperty(ROUTE_PATTERN_LAYER_ID, "line-dasharray", dash ? [...dash] : [1, 0]);
     const opacity = this.document.style.opacity ?? 1;
-    this.map.setPaintProperty(ROUTE_CASING_LAYER_ID, "line-opacity", opacity * (this.options.routeAppearance?.casingOpacity ?? 0.88));
+    this.map.setPaintProperty(ROUTE_CASING_LAYER_ID, "line-opacity", opacity * (this.options.routeAppearance?.casingOpacity ?? (this.document.style.casingColor ? 0.88 : 0)));
     this.map.setPaintProperty(ROUTE_SHADOW_LAYER_ID, "line-opacity", opacity * (this.options.routeAppearance?.shadowOpacity ?? 0.18));
     this.map.setPaintProperty(ROUTE_LAYER_ID, "line-width", lineWidth);
     this.map.setPaintProperty(ROUTE_PATTERN_LAYER_ID, "line-width", lineWidth);

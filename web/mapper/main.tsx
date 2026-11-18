@@ -90,7 +90,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
   if(coords.length<2)return;
   const bounds=new LngLatBounds();
   for(const c of coords)bounds.extend([c.longitude,c.latitude]);
-  map.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0});
+  map.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:0,retainPadding:false});
  };
  const enrich=(doc:any,force=false)=>{
   if(disposed || (!force && doc.segments===lastSegments))return;

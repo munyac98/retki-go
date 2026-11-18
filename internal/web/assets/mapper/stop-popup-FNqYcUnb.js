@@ -2397,7 +2397,7 @@ function nn(e) {
 				color: u?.color ?? a ?? "#64748b",
 				opacity: u?.pattern?.id || u?.dash ? 0 : u?.opacity ?? o ?? .62,
 				casingColor: u?.casingColor ?? "#ffffff",
-				casingOpacity: r === "above-route" || u?.dash ? 0 : (u?.opacity ?? o ?? 1) * .72,
+				casingOpacity: r === "above-route" || u?.dash || !u?.casingColor ? 0 : (u?.opacity ?? o ?? 1) * .72,
 				width: u?.width ?? s ?? 4,
 				decoration: c ?? "",
 				decorationColor: l ?? "#422006"
@@ -2903,7 +2903,7 @@ function kn({ map: e, document: t, options: n, defaultTextFont: r, alternatives:
 		},
 		paint: {
 			"line-color": n.routeAppearance?.casingColor ?? "#ffffff",
-			"line-opacity": n.routeAppearance?.casingOpacity ?? .88,
+			"line-opacity": n.routeAppearance?.casingOpacity ?? (t.style.casingColor ? .88 : 0),
 			"line-width": 9
 		}
 	}), e.addLayer({
@@ -3419,6 +3419,7 @@ var Nn = class {
 	alternatives = [];
 	listeners = /* @__PURE__ */ new Set();
 	map;
+	resizeObserver;
 	draggedWaypointId;
 	hoveredWaypointId;
 	draggedAnnotation;
@@ -3455,7 +3456,7 @@ var Nn = class {
 				latitude: 43.2557
 			}),
 			zoom: r.zoom ?? 12
-		}), this.map.addControl(n.createNavigationControl(), "top-right"), this.map.on("error", (e) => {
+		}), this.resizeObserver = new ResizeObserver(() => this.map.resize()), this.resizeObserver.observe(e), this.map.addControl(n.createNavigationControl(), "top-right"), this.map.on("error", (e) => {
 			this.emit({
 				type: "renderer.error",
 				error: e.error instanceof Error ? e.error : Error(String(e.error))
@@ -3557,9 +3558,10 @@ var Nn = class {
 		if (!t) return;
 		let n = this.runtime.createBounds(Z(t));
 		for (let t of e.slice(1)) n.extend(Z(t));
-		this.map.fitBounds(n, {
+		this.map.resize(), this.map.fitBounds(n, {
 			maxZoom: 15,
-			padding: this.options.fitPadding?.() ?? 48
+			padding: this.options.fitPadding?.() ?? 48,
+			retainPadding: !1
 		});
 	}
 	focus(e) {
@@ -3582,7 +3584,7 @@ var Nn = class {
 		this.pendingMapClicks.clear();
 	}
 	destroy() {
-		this.cancelPendingMapClicks();
+		this.resizeObserver.disconnect(), this.cancelPendingMapClicks();
 		for (let e of [...this.contributionSessions.keys()].reverse()) this.removeContribution(e);
 		this.unsubscribeContributions?.(), this.listeners.clear(), this.unsubscribeAssets?.(), this.unsubscribeMarkerKinds?.();
 		try {
@@ -3938,7 +3940,7 @@ var Nn = class {
 					paint: {
 						"line-color": r.casingColor ?? "#ffffff",
 						"line-width": a + 3,
-						"line-opacity": o * .72,
+						"line-opacity": r.casingColor ? o * .72 : 0,
 						"line-dasharray": r.dash.map((e) => e * a / (a + 3))
 					}
 				}, ae), e.push(n), !r.pattern?.id) {
@@ -3993,7 +3995,7 @@ var Nn = class {
 		let u = this.document.style.dash, d = l + (this.options.routeAppearance?.casingWidth ?? 4), f = l + (this.options.routeAppearance?.shadowWidth ?? 7);
 		this.map.setPaintProperty(oe, "line-dasharray", u?.map((e) => e * l / d) ?? [1, 0]), this.map.setPaintProperty(T, "line-dasharray", u?.map((e) => e * l / f) ?? [1, 0]), this.map.setPaintProperty(D, "line-dasharray", u ? [...u] : [1, 0]);
 		let p = this.document.style.opacity ?? 1;
-		this.map.setPaintProperty(oe, "line-opacity", p * (this.options.routeAppearance?.casingOpacity ?? .88)), this.map.setPaintProperty(T, "line-opacity", p * (this.options.routeAppearance?.shadowOpacity ?? .18)), this.map.setPaintProperty(E, "line-width", l), this.map.setPaintProperty(D, "line-width", l), this.map.setPaintProperty(oe, "line-width", l + (this.options.routeAppearance?.casingWidth ?? 4)), this.map.setPaintProperty(T, "line-width", l + (this.options.routeAppearance?.shadowWidth ?? 7)), this.map.setPaintProperty(E, "line-dasharray", this.document.style.dash ? [...this.document.style.dash] : [1, 0]);
+		this.map.setPaintProperty(oe, "line-opacity", p * (this.options.routeAppearance?.casingOpacity ?? (this.document.style.casingColor ? .88 : 0))), this.map.setPaintProperty(T, "line-opacity", p * (this.options.routeAppearance?.shadowOpacity ?? .18)), this.map.setPaintProperty(E, "line-width", l), this.map.setPaintProperty(D, "line-width", l), this.map.setPaintProperty(oe, "line-width", l + (this.options.routeAppearance?.casingWidth ?? 4)), this.map.setPaintProperty(T, "line-width", l + (this.options.routeAppearance?.shadowWidth ?? 7)), this.map.setPaintProperty(E, "line-dasharray", this.document.style.dash ? [...this.document.style.dash] : [1, 0]);
 		let m = this.document.style.pattern?.id;
 		if (this.map.setLayoutProperty(D, "visibility", m ? "visible" : "none"), m) {
 			let e = xn(m);

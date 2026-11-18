@@ -113,7 +113,7 @@ export function installRouteLayers({ map, document, options, defaultTextFont, al
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
             "line-color": options.routeAppearance?.casingColor ?? "#ffffff",
-            "line-opacity": options.routeAppearance?.casingOpacity ?? 0.88,
+            "line-opacity": options.routeAppearance?.casingOpacity ?? (document.style.casingColor ? 0.88 : 0),
             "line-width": 9,
         },
     });

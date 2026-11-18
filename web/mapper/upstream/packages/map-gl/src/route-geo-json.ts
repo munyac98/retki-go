@@ -77,7 +77,7 @@ export function alternativeGeoJson(alternatives: readonly RouteAlternativeOverla
                     color: style?.color ?? color ?? "#64748b",
                     opacity: style?.pattern?.id || style?.dash ? 0 : style?.opacity ?? opacity ?? 0.62,
                     casingColor: style?.casingColor ?? "#ffffff",
-                    casingOpacity: placement === "above-route" || style?.dash ? 0 : (style?.opacity ?? opacity ?? 1) * 0.72,
+                    casingOpacity: placement === "above-route" || style?.dash || !style?.casingColor ? 0 : (style?.opacity ?? opacity ?? 1) * 0.72,
                     width: style?.width ?? width ?? 4,
                     decoration: decoration ?? "",
                     decorationColor: decorationColor ?? "#422006",

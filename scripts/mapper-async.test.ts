@@ -203,20 +203,33 @@ getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() =
 
 // Waypoint and section visibility survives document updates and map style changes.
 for (const sectionsVisible of [false,true]) {
+ const originalObserver = globalThis.ResizeObserver;
+ let resized!: () => void, observed: unknown, disconnected = false;
+ globalThis.ResizeObserver = class {constructor(callback: () => void) {resized = callback;} observe(element: unknown) {observed = element;} disconnect() {disconnected = true;}} as any;
+ const cameraCalls: string[] = [];
+ let fitted: any;
  const events: Record<string, Function> = {};
  const layers = new Map<string, any>(), sources = new Map<string, any>();
  const map = {
   dragPan:{enable() {}},
   addControl() {}, on(type: string, ...args: any[]) {if(args.length === 1) events[type] = args[0];},
   addSource(id: string, spec: any) {sources.set(id, {data:spec.data, setData(data: any) {this.data=data;}});}, getSource(id: string) {return sources.get(id);},
-  addLayer(layer: any) {layers.set(layer.id, {...layer, layout:{...layer.layout}});}, getLayer(id: string) {return layers.get(id);},
+  addLayer(layer: any) {layers.set(layer.id, {...layer, paint:{...layer.paint}, layout:{...layer.layout}});}, getLayer(id: string) {return layers.get(id);},
   setLayoutProperty(id: string, name: string, value: any) {assert.ok(layers.has(id)); layers.get(id).layout[name] = value;},
-  setPaintProperty() {}, hasImage() {return false;}, addImage() {}, removeImage() {}, remove() {},
+  resize() {cameraCalls.push('resize');},
+  fitBounds(_bounds: unknown, options: unknown) {cameraCalls.push('fit'); fitted = options;},
+  setPaintProperty(id: string, name: string, value: unknown) {layers.get(id).paint[name] = value;}, hasImage() {return false;}, addImage() {}, removeImage() {}, remove() {},
  };
- const renderer = new MapGlRenderer({id:'test', defaultStyle:'test', createMap:() => map, createNavigationControl:() => ({})} as any, {sectionsVisible});
+ const renderer = new MapGlRenderer({id:'test', defaultStyle:'test', createMap:() => map, createNavigationControl:() => ({}),createBounds:() => ({extend() {return this;}})} as any, {sectionsVisible,fitPadding:()=>({top:90,right:90,bottom:45,left:400})});
  const route = {...fixture().document, sections:[{id:'section',start:{segmentId:'ab',offset:0},end:{segmentId:'ab',offset:1},name:'Test section'}]};
  const before=JSON.stringify(route);
- const session = renderer.mount({} as any, route);
+ const container = {} as HTMLElement;
+ const session = renderer.mount(container, route);
+ assert.equal(observed, container);
+ resized(); assert.deepEqual(cameraCalls, ['resize'], 'Container changes resize the map without a window resize');
+ session.fitToRoute();
+ assert.deepEqual(cameraCalls.slice(-2), ['resize','fit'], 'Fit must use current canvas dimensions');
+ assert.deepEqual(fitted, {maxZoom:15,padding:{top:90,right:90,bottom:45,left:400},retainPadding:false});
  const assertSections=()=>{
   assert.equal(sources.get('the-mapper-sections').data.features.length,sectionsVisible?1:0);
   assert.equal(sources.get('the-mapper-section-boundaries').data.features.length,sectionsVisible?2:0);
@@ -226,6 +239,11 @@ for (const sectionsVisible of [false,true]) {
  events['style.load']();
  assertSections();
  session.setDocument({...route,name:'Updated'});assertSections();
+ assert.equal(layers.get('the-mapper-route-casing').paint['line-opacity'], 0, 'Route colours do not get a forced white outline');
+ session.setDocument({...route,style:{...route.style,casingColor:'#ffffff'}});
+ assert.equal(layers.get('the-mapper-route-casing').paint['line-opacity'], .88, 'Saved explicit outlines still render');
+ session.setDocument(route);
+
  const pointLayers = () => [...layers.values()].filter(layer => /the-mapper-(waypoint|marker)/.test(layer.id));
  assert.equal(pointLayers().length, 10);
  const surfaceDashes = layers.get('the-mapper-route-overlays-dashed');
@@ -252,6 +270,8 @@ for (const sectionsVisible of [false,true]) {
  assert.equal(customisedArrow.layout['icon-size'],2, 'Saved arrow sizes remain customisable');
  assert.equal(customisedArrow.layout['symbol-spacing'],90);
  session.destroy();
+ assert.equal(disconnected, true, 'Resize observation ends before removing the map');
+ globalThis.ResizeObserver = originalObserver;
 }
 
 // Changing forecast inputs cancels the old request; incomplete forecasts are errors.

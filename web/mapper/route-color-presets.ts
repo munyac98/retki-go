@@ -10,5 +10,4 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
   { id: 'fire', label: 'Fire', colors: ['#6a040f', '#d00000', '#f48c06', '#ffba08'], mode: 'blend' },
   { id: 'aurora', label: 'Aurora', colors: ['#0d1b2a', '#2ec4b6', '#7b2cbf', '#c77dff'], mode: 'blend' },
   { id: 'neon', label: 'Neon', colors: ['#ff00a8', '#00e5ff', '#b2ff00'], mode: 'bands' },
-  { id: 'racing', label: 'Racing', colors: ['#ffffff', '#d62828', '#ffffff'], mode: 'ribbon' },
 ];
