@@ -131,7 +131,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
     </div>;
     if(!enabled)return null;
     return <details ref={panel} className="pace-comparison" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
-      <summary>Pace comparison <small>Experiment</small></summary>
+      <summary>Let’s race <small>Experiment</small></summary>
       {open&&<div className="pace-comparison__body">
         <p className="pace-comparison__intro">Set moving speeds in km/h. Click an avatar for custom images.</p>
         <div className="pace-comparison__toolbar">

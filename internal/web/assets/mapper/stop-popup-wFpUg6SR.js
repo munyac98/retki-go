@@ -738,7 +738,7 @@ function Ue({ points: t, getMap: r, splits: i = He, onStart: a, onControls: o, f
 		className: "pace-comparison",
 		open: h,
 		onToggle: (e) => g(e.currentTarget.open),
-		children: [/* @__PURE__ */ (0, J.jsxs)("summary", { children: ["Pace comparison ", /* @__PURE__ */ (0, J.jsx)("small", { children: "Experiment" })] }), h && /* @__PURE__ */ (0, J.jsxs)("div", {
+		children: [/* @__PURE__ */ (0, J.jsxs)("summary", { children: ["Let’s race ", /* @__PURE__ */ (0, J.jsx)("small", { children: "Experiment" })] }), h && /* @__PURE__ */ (0, J.jsxs)("div", {
 			className: "pace-comparison__body",
 			children: [
 				/* @__PURE__ */ (0, J.jsx)("p", {
