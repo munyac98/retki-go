@@ -9,6 +9,7 @@
     "check:async": "node scripts/check-mapper-async.mjs && node scripts/route-library.test.mjs && node scripts/strava-import.test.mjs"
   },
   "dependencies": {
+    "@fortawesome/free-solid-svg-icons": "7.3.1",
     "fast-xml-parser": "5.11.1",
     "immer": "11.1.18",
     "react": "19.2.8",

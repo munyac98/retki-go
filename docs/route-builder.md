@@ -11,7 +11,7 @@ Use **New route** in the builder header to start again. Unsaved changes require
 confirmation before the current draft is discarded. Local drafts aid recovery;
 they are not server-side history or cross-device saves. **Fit route to screen**
 uses the visible map area, including when the elevation panel changes height. Start
-and finish use distinct flag icons and labels; closed routes show paired flags at
+and finish use Font Awesome flag icons and labels; closed routes show a shared flag at
 the shared start/finish point. Marker visibility hides these along with waypoints.
 
 Climbs are detected from elevation data, rather than road names: at least 500 m

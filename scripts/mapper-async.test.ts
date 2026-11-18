@@ -205,6 +205,10 @@ getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() =
 // Waypoint and section visibility survives document updates and map style changes.
 for (const sectionsVisible of [false,true]) {
  const originalObserver = globalThis.ResizeObserver;
+ const originalDocument = globalThis.document, originalPath = globalThis.Path2D;
+ globalThis.document = {createElement:()=>({getContext:()=>({clearRect(){},save(){},restore(){},translate(){},scale(){},fill(){},getImageData(){return {width:64,height:64,data:new Uint8ClampedArray(64*64*4)};}})})} as any;
+ globalThis.Path2D = class {} as any;
+
  let resized!: () => void, observed: unknown, disconnected = false;
  globalThis.ResizeObserver = class {constructor(callback: () => void) {resized = callback;} observe(element: unknown) {observed = element;} disconnect() {disconnected = true;}} as any;
  const cameraCalls: string[] = [];
@@ -275,6 +279,7 @@ for (const sectionsVisible of [false,true]) {
  session.destroy();
  assert.equal(disconnected, true, 'Resize observation ends before removing the map');
  globalThis.ResizeObserver = originalObserver;
+ globalThis.document = originalDocument;globalThis.Path2D = originalPath;
 }
 
 // Changing forecast inputs cancels the old request; incomplete forecasts are errors.
