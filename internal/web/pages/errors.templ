@@ -50,21 +50,14 @@ templ lostRoutePage(view ErrorView) {
   </head>
   <body class="lost-route-body">
    <main class="lost-route" aria-labelledby="lost-route-heading">
-    <section class="lost-route__receipt">
-     <div class="lost-route__shop" aria-hidden="true">retki.</div>
-     <p class="lost-route__order">Route order #404</p>
-     <div class="lost-route__tear" aria-hidden="true"></div>
-     <dl class="lost-route__items">
-      <div><dt>1 × route</dt><dd>Missing</dd></div>
-      <div><dt>1 × coffee</dt><dd>Still an option</dd></div>
-     </dl>
-     <div class="lost-route__tear" aria-hidden="true"></div>
-     <h1 id="lost-route-heading">No route.<br/>Coffee?</h1>
+    <section class="lost-route__content">
+     <div class="lost-route__mark"><span>404</span><img src={ asset("/assets/route-cursors/cat.svg") } width="40" height="40" alt=""/></div>
+     <h1 id="lost-route-heading">Route not found.</h1>
      <p class="lost-route__message">{ view.Message }</p>
-     <a class="lost-route__draw" href="/">Draw a new route <span aria-hidden="true">↗</span></a>
-     <a class="lost-route__library" href="/routes">Back to your routes</a>
-     <div class="lost-route__end" aria-hidden="true"><span>END OF ROUTE</span><span>404</span></div>
-     <img class="lost-route__cat" src={ asset("/assets/route-cursors/cat.svg") } width="64" height="64" alt=""/>
+     <div class="lost-route__actions">
+      <a class="button" href="/">Draw a new route</a>
+      <a class="lost-route__library" href="/routes">Back to your routes</a>
+     </div>
     </section>
    </main>
   </body>
