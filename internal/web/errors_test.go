@@ -70,8 +70,8 @@ func TestErrorPagesUseStyledLayout(t *testing.T) {
 		status   int
 		want     []string
 	}{
-		{name: "unknown public route", path: "/r/missing-route", status: http.StatusNotFound, want: []string{"Page not found", notFoundMessage, "Back to the route builder", `class="site-header"`}},
-		{name: "unknown page", path: "/no-such-page", status: http.StatusNotFound, want: []string{"Page not found", `class="site-header"`}},
+		{name: "unknown public route", path: "/r/missing-route", status: http.StatusNotFound, want: []string{"Page not found", notFoundMessage, "Draw a new route", `class="lost-route"`}},
+		{name: "unknown page", path: "/no-such-page", status: http.StatusNotFound, want: []string{"Page not found", `class="lost-route"`}},
 		{name: "malformed route id", path: "/routes/not-a-uuid", signedIn: true, status: http.StatusNotFound, want: []string{"Page not found", "Back to your routes"}},
 		{name: "other owner's route", path: "/routes/" + testRouteID, signedIn: true, routeErr: routelib.ErrForbidden, status: http.StatusNotFound, want: []string{"Page not found"}},
 		{name: "store failure", path: "/routes/" + testRouteID, signedIn: true, routeErr: errors.New("database down"), status: http.StatusServiceUnavailable, want: []string{"Something went wrong", "The route could not be loaded."}},
@@ -91,6 +91,19 @@ func TestErrorPagesUseStyledLayout(t *testing.T) {
 				t.Fatalf("Content-Type = %q, want text/html", contentType)
 			}
 			body := response.Body.String()
+			if test.status == http.StatusNotFound {
+				for _, unwanted := range []string{"<header", "<footer", `class="management-sidebar"`} {
+					if strings.Contains(body, unwanted) {
+						t.Errorf("404 should omit site chrome: found %q", unwanted)
+					}
+				}
+				for _, required := range []string{`name="robots" content="noindex"`, `href="/"`, `href="/routes"`, "Wrong", "turn.", "/assets/lost-route.css"} {
+					if !strings.Contains(body, required) {
+						t.Errorf("404 missing %q", required)
+					}
+				}
+			}
+
 			for _, want := range test.want {
 				if !strings.Contains(body, want) {
 					t.Errorf("body does not contain %q", want)

@@ -9,7 +9,7 @@ import (
 
 const notFoundMessage = "This route may have been deleted or unpublished, or the link may be wrong."
 
-// notFound renders the styled 404 page in the layout that matches the request's area of the site.
+// notFound renders a standalone 404 without exposing whether a private route exists.
 func (handlers authHandlers) notFound(response http.ResponseWriter, request *http.Request) {
 	handlers.renderError(response, request, http.StatusNotFound, "Page not found", notFoundMessage)
 }
