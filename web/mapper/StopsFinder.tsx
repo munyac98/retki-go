@@ -132,7 +132,7 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
   return (
     <section className="control-group stops-finder-panel">
       <header className="stops-finder-heading"><h2>Cafés &amp; food</h2></header>
-      <p className="control-hint">Search within 3 km of your route. Off-route distances are straight-line distances.</p>
+      <p className="control-hint">Search within 3 km of your route. Roads may make the ride to a stop longer than the distance shown.</p>
       <div className="control-body stops-finder">
 
         {stale && <p className="control-hint">The route changed. These distances are from your last search; search again to update them.</p>}

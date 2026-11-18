@@ -1,5 +1,5 @@
 import { C as e, T as t, a as n, b as r, c as i, d as a, f as o, g as s, h as c, i as l, l as u, m as d, n as f, o as p, p as m, r as h, s as g, t as _, u as v, w as y } from "./client-DWuVMq92.js";
-import { $ as b, A as x, B as S, C, D as ee, E as w, G as T, H as E, I as D, J as O, K as te, L as k, M as A, N as j, O as M, Q as ne, R as N, S as re, St as P, T as ie, U as F, V as ae, W as I, X as L, Y as oe, Z as se, _ as ce, _t as le, a as R, at as ue, b as de, bt as z, c as B, ct as fe, d as V, dt as pe, et as H, f as me, ft as he, g as ge, gt as _e, h as ve, ht as ye, it as be, j as xe, k as Se, l as Ce, lt as we, m as U, mt as Te, n as Ee, nt as De, o as Oe, ot as ke, p as Ae, q as je, r as Me, rt as Ne, s as Pe, st as Fe, t as Ie, tt as Le, u as Re, ut as ze, v as Be, vt as Ve, w as He, x as Ue, xt as We, y as Ge, yt as Ke, z as qe } from "./stop-popup-CDC1CY1t.js";
+import { $ as b, A as x, B as S, C, D as ee, E as w, G as T, H as E, I as D, J as O, K as te, L as k, M as A, N as j, O as M, Q as ne, R as N, S as re, St as P, T as ie, U as F, V as ae, W as I, X as L, Y as oe, Z as se, _ as ce, _t as le, a as R, at as ue, b as de, bt as z, c as B, ct as fe, d as V, dt as pe, et as H, f as me, ft as he, g as ge, gt as _e, h as ve, ht as ye, it as be, j as xe, k as Se, l as Ce, lt as we, m as U, mt as Te, n as Ee, nt as De, o as Oe, ot as ke, p as Ae, q as je, r as Me, rt as Ne, s as Pe, st as Fe, t as Ie, tt as Le, u as Re, ut as ze, v as Be, vt as Ve, w as He, x as Ue, xt as We, y as Ge, yt as Ke, z as qe } from "./stop-popup-BrjZC_w_.js";
 import { a as Je, c as Ye, i as Xe, l as Ze, n as Qe, o as $e, r as et, s as tt, t as nt } from "./mapper-shared-D9TN81mb.js";
 import { r as rt, t as it } from "./mapbox-global-C6vdzS76.js";
 //#region web/mapper/upstream/packages/engine/src/routing/result-cache.ts
@@ -589,7 +589,7 @@ function bt({ points: e, onPoint: t, onPlaying: n, getMap: r, onControls: a, pre
 						type: "checkbox",
 						checked: x,
 						onChange: (e) => S(e.target.checked)
-					}), "Show this presentation on the public page"]
+					}), "Show meme mode on my shared route"]
 				}),
 				/* @__PURE__ */ (0, G.jsx)(pe, {
 					playing: te,
@@ -8245,7 +8245,7 @@ function hs({ route: t, editor: n, planner: r, api: i, getMap: a, markersVisible
 			}),
 			/* @__PURE__ */ (0, G.jsx)("p", {
 				className: "control-hint",
-				children: "Search within 3 km of your route. Off-route distances are straight-line distances."
+				children: "Search within 3 km of your route. Roads may make the ride to a stop longer than the distance shown."
 			}),
 			/* @__PURE__ */ (0, G.jsxs)("div", {
 				className: "control-body stops-finder",

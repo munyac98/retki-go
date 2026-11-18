@@ -45,14 +45,14 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .editor-panel .routing-preferences input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
 .routing-preferences__choices span { display: flex; align-items: center; justify-content: center; min-height: 32px; border: 1px solid #d8dfd5; border-radius: 6px; color: #526452; font-size: 12px; }
 .routing-preferences__choices label:hover span { border-color: #8a9f90; }
-.routing-preferences input:checked + span { border-color: #365b4e; background: #365b4e; color: #fff; }
+.routing-preferences input:checked + span { border-color: var(--accent); background: var(--accent); color: #fff; }
 .routing-preferences input:focus-visible + span { outline: 2px solid var(--studio-accent); outline-offset: 2px; }
 .routing-preferences p { margin: 5px 0 0; color: #788276; font-size: 10px; line-height: 1.4; }
 .route-identity { display: grid; min-width: 0; margin: 0; }
 .route-identity label { display: grid; gap: 6px; }
 .route-identity input { width: 100%; min-width: 0; }
-.retki-save { width: 100%; background: #285b4d; color: white; min-height: 40px; }
-.retki-save:hover:not(:disabled) { background: #1f483d; color: white; }
+.retki-save { width: 100%; background: var(--accent); color: white; min-height: 40px; }
+.retki-save:hover:not(:disabled) { background: var(--accent-hover); color: white; }
 .retki-save-status { margin: 0; font-size: 12px; color: #5d6058; line-height: 1.5; }
 .circuit-repeat-list { display: grid; gap: 10px; margin: 4px 0; padding: 0; list-style: none; }
 .circuit-repeat-list li { display: grid; gap: 7px; padding: 10px; border: 1px solid #dce4de; border-radius: 8px; background: #f7faf7; }
@@ -60,7 +60,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .circuit-repeat-heading > button:first-child { padding: 0; border: 0; background: transparent; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .circuit-repeat-list label { display: grid; grid-template-columns: 1fr 68px; align-items: center; gap: 8px; }
 .circuit-repeat-list small { font-size: 11px; line-height: 1.5; color: #5d6058; }
-.retki-save-result, .retki-save-notice { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px solid #cee3d9; border-radius: 8px; background: #edf7f0; color: #20553f; font-size: 13px; line-height: 1.4; }
+.retki-save-result, .retki-save-notice { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-soft); color: var(--accent-hover); font-size: 13px; line-height: 1.4; }
 .retki-save-result--saving { background: #f2f5f7; border-color: #dce3e8; color: #405768; }
 .retki-save-result--warning { background: #fff7e7; border-color: #ead2a1; color: #79500d; }
 .retki-save-result--error { background: #fff0ee; border-color: #ecc5bf; color: #9b3029; }
@@ -82,7 +82,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-map-tools .map-theme-select select { appearance: none; -webkit-appearance: none; background-image: none; width: 116px; min-width: 116px; padding: 8px 34px 8px 12px; }
 .retki-map-tools .map-theme-select svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .retki-map-tools :is(button,select) { min-height: 44px; font-size: 12px; font-weight: 400; line-height: 1.25; }
-.retki-map-tools button[aria-pressed="true"] { border-color: #285b4d; background: #285b4d; }
+.retki-map-tools button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); }
 .retki-editor-close { position: fixed; z-index: 5; top: 20px; right: 20px; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #dddcd5; border-radius: 50%; background: white; color: #16181a; font-size: 28px; font-weight: 400; text-decoration: none; box-shadow: 0 5px 18px #0002; }
 .route-map .mapboxgl-ctrl-top-right { top: 80px; right: 10px; }
 /* The editor panel and guidance own the bottom-left corner, so the Mapbox logo sits above the attribution. */
@@ -98,7 +98,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-elevation-message { position:fixed; z-index:5; bottom:0; left:0; right:0; height:var(--retki-profile-height); display:grid; grid-template-rows:28px 1fr; gap:8px; padding:7px 12px; border-top:1px solid #ced5cd; background:#fff; color:#626e68; font-size:12px; }
 .retki-elevation-status { display:flex; align-items:center; justify-content:center; gap:12px; }
 .retki-elevation-status p { margin:0; font-size:12px; font-weight:400; }
-.retki-elevation-message button { min-height:28px; padding:4px 8px; border:1px solid #dce6df; border-radius:6px; background:#fff; color:#365f50; font-size:11px; font-weight:400; }
+.retki-elevation-message button { min-height:28px; padding:4px 8px; border:1px solid #dce6df; border-radius:6px; background:#fff; color:var(--accent); font-size:11px; font-weight:400; }
 
 /* Shared appearance controls: keep nested settings readable in a narrow drawer. */
 .editor-panel .control-body { gap: 14px; padding-bottom: 14px; }
@@ -130,7 +130,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-color-popover .color-popover-heading button { min-height: 28px; width: 28px; padding: 0; border: 0; background: transparent; color: #73766f; font-size: 22px; }
 .color-palette { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
 .retki-color-popover .color-palette button { width: 100%; min-width: 0; min-height: 26px; padding: 0; border: 1px solid rgb(0 0 0 / .12); border-radius: 7px; box-shadow: none; }
-.retki-color-popover .color-palette button[aria-pressed="true"] { outline: 2px solid #285b4d; outline-offset: 2px; }
+.retki-color-popover .color-palette button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
 .retki-color-popover .color-palette button:hover { transform: scale(1.08); }
 .color-custom-row { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: end; gap: 10px; }
 .retki-color-popover label { display: grid; gap: 5px; min-width: 0; font-size: 11px; font-weight: 400; color: #62685f; }
@@ -138,9 +138,9 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-color-popover input[type="color"] { width: 100%; min-width: 0; padding: 3px; cursor: pointer; }
 .retki-color-popover input[aria-invalid="true"] { border-color: #ac3e30; }
 .retki-color-popover small { color: #ac3e30; font-size: 11px; }
-:is(.retki-color-popover, .editor-panel) button:focus-visible { outline: 2px solid #285b4d; outline-offset: 2px; }
+:is(.retki-color-popover, .editor-panel) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.editor-panel .draft-recovery-notice { margin: 0; padding: 9px 11px; border: 1px solid #d5e4db; border-radius: 8px; background: #f2f7f2; color: #285b4d; font-size: 12px; line-height: 1.5; }
+.editor-panel .draft-recovery-notice { margin: 0; padding: 9px 11px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 12px; line-height: 1.5; }
 
 .retki-range-editor { position: fixed; z-index: 7; bottom: calc(var(--retki-profile-height) + 16px); right: 20px; width: 340px; max-width: calc(100vw - 40px); padding: 14px; display: grid; gap: 10px; border: 1px solid #d5dfd5; border-radius: 12px; background: #fff; box-shadow: 0 8px 32px #14271d22; font-size: 12px; }
 .retki-range-heading { display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
@@ -150,14 +150,14 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .retki-range-fields label { min-width: 0; font-size: 11px; font-weight: 400; color: #62685f; }
 .retki-range-fields :is(input,select) { min-width: 0; min-height: 34px; padding: 5px var(--select-padding-end, 7px) 5px 7px; font-size: 12px; border-color: #dddcd5; }
-.retki-range-add { min-height: 34px; background: #285b4d; color: #fff; font-size: 12px; font-weight: 400; }
+.retki-range-add { min-height: 34px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 400; }
 
-.retki-range-editor .retki-range-add:hover:not(:disabled) { background: #214e41; border-color: #214e41; color: #fff; }
+.retki-range-editor .retki-range-add:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
 .retki-climb-inspector { position: fixed; z-index: 7; bottom: calc(var(--retki-profile-height) + 16px); right: 20px; width: 340px; max-width: calc(100vw - 40px); max-height: min(460px, calc(100dvh - var(--retki-profile-height) - 120px)); padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; border: 1px solid #d5dfd5; border-radius: 12px; background: #fff; box-shadow: 0 8px 32px #14271d22; font-size: 12px; }
 .retki-climb-inspector p { margin: 0; font-size: 11px; line-height: 1.5; color: #626e68; }
 .retki-climb-inspector ol { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .retki-climb-inspector li > button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid #e2e8e2; border-radius: 8px; background: #fff; color: #283e36; text-align: left; font-size: 12px; font-weight: 400; }
-.retki-climb-inspector li > button[aria-pressed="true"] { border-color: #88aa9b; background: #f0f7f2; }
+.retki-climb-inspector li > button[aria-pressed="true"] { border-color: var(--accent-border); background: var(--accent-soft); }
 .retki-climb-inspector li > button > span { display: grid; gap: 5px; }
 .retki-climb-inspector li > button > span:last-child { text-align: right; }
 .retki-climb-inspector small { color: #707d75; font-size: 10px; font-weight: 400; }
@@ -177,14 +177,14 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-section-manager .section-route-scope label { display: flex; align-items: center; gap: 6px; }
 .retki-section-manager :is(input:not([type="checkbox"]),select) { width: 100%; min-width: 0; }
 .retki-section-manager .section-route-scope input { width: auto; }
-.retki-section-manager .retki-section-add { min-height: 38px; background: #285b4d; border-color: #285b4d; color: white; }
+.retki-section-manager .retki-section-add { min-height: 38px; background: var(--accent); border-color: var(--accent); color: white; }
 .retki-draft-recovery { width: min(420px, calc(100vw - 32px)); padding: 24px; border: 1px solid #d5dfd5; border-radius: 16px; background: #fff; color: #283e36; box-shadow: 0 16px 48px #14271d26; }
 .retki-draft-recovery::backdrop { background: rgb(22 36 29 / 35%); }
 .retki-draft-recovery h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; }
 .retki-draft-recovery p { margin: 0 0 18px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .retki-draft-recovery > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .retki-draft-recovery button { flex: 1; min-height: 42px; font-size: 13px; font-weight: 400; border-color: #d5dfd5; border-radius: 8px; }
-.retki-draft-recovery button:first-child { background: #285b4d; color: white; border-color: #285b4d; }
+.retki-draft-recovery button:first-child { background: var(--accent); color: white; border-color: var(--accent); }
 .retki-draft-recovery [role="alert"] { color: #a43a30; }
 
 .retki-climb-toggle { display:flex; align-items:center; gap:9px; padding:10px 12px; border:1px solid #fed7aa; border-radius:8px; background:#fff7ed; color:#9a3412; font-size:12px; font-weight:400; cursor:pointer; }
@@ -197,7 +197,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 
 .location-search [role="listbox"] { display: grid; gap: 4px; list-style: none; padding: 0; margin: 8px 0; }
 .location-search [role="option"] { width: 100%; text-align: left; white-space: normal; padding: 10px; line-height: 1.4; }
-.location-search [role="option"][aria-selected="true"] { background: #edf5f1; border-color: #285b4d; }
+.location-search [role="option"][aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); }
 @media(forced-colors:active) { .retki-map-tools .map-theme-select select { appearance: auto; -webkit-appearance: auto; } .retki-map-tools .map-theme-select svg { display: none; } }
 
 /* Compact inspection sheets leave the map available; their headers move the panel. */
@@ -237,7 +237,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
  .retki-elevation-status p { font-size: 11px; }
  .retki-range-editor { overflow: auto; gap: 7px; }
  .retki-section-manager .retki-range-heading { top: -10px; }
- .retki-mobile-drawer-toggle { display: flex; align-items: center; justify-content: space-between; flex: none; margin: 0; border: 0; border-bottom: 1px solid #e3e7e8; padding: 10px 16px; background: #fff; color: #285b4d; border-radius: 0; }
+ .retki-mobile-drawer-toggle { display: flex; align-items: center; justify-content: space-between; flex: none; margin: 0; border: 0; border-bottom: 1px solid #e3e7e8; padding: 10px 16px; background: #fff; color: var(--accent); border-radius: 0; }
  .editor-panel[data-collapsed="true"] .editor-panel__scroll { display: none; }
  body:has(.retki-climb-inspector, .retki-range-editor, .retki-section-manager) .editor-panel { display: none; }
  .retki-climb-inspector, .retki-range-editor { top: auto; left: auto; right: 8px; width: min(344px, calc(100vw - 16px)); max-width: none; padding: 10px; }
@@ -292,7 +292,7 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 }
 .retki-map-tools__body[hidden] { display: none; }
 .retki-tool-toggle { white-space: nowrap; }
-.retki-tool-toggle[aria-expanded="true"] { background: #e8f2ed; border-color: #88aa9b; color: #285b4d; }
+.retki-tool-toggle[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
 .retki-map-tools__body > button { width: 100%; }
 .retki-map-tools label { width: 100%; justify-content: space-between; padding-left: 0; }
 @media (max-width:760px), (max-height:500px) and (pointer:coarse) {
@@ -310,7 +310,7 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .route-map .mapboxgl-ctrl-group button { display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background-color: transparent; }
 .route-map .mapboxgl-ctrl-group button + button { border-top: 1px solid #ecebe6; }
 .route-map .mapboxgl-ctrl-group button:hover:not(:disabled) { border-color: #ecebe6; background-color: #f4f6f3; }
-.route-map .mapboxgl-ctrl-group button:focus-visible { outline: 2px solid #285b4d; outline-offset: -2px; }
+.route-map .mapboxgl-ctrl-group button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Route tools are always visible: summary, icon commands, then a basemap menu. */
 .retki-map-tools { gap: 0; padding: 0; height: 44px; border-radius: 10px; }
 .retki-map-tools__stats { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 0 14px; height: 100%; align-items: center; border-right: 1px solid #ecebe6; font-size: 13px; color: #5d6058; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -320,10 +320,10 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .retki-map-tools .retki-tool { display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #2c302b; }
 .retki-map-tools .retki-tool:hover:not(:disabled) { background: #f0f3ef; }
 .retki-map-tools .retki-tool:disabled { color: #b8bab3; }
-.retki-map-tools .retki-tool[aria-pressed="true"] { background: #e8f2ed; color: #285b4d; }
+.retki-map-tools .retki-tool[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .retki-map-tools .retki-tool--danger, .retki-map-tools .retki-tool--danger:hover:not(:disabled) { background: #fbe9e6; color: #b42318; }
 .retki-map-tools .retki-tool--menu { width: 44px; height: 42px; border-left: 1px solid #ecebe6; border-radius: 0 9px 9px 0; }
-.retki-map-tools .retki-tool--menu[aria-expanded="true"] { background: #e8f2ed; color: #285b4d; }
+.retki-map-tools .retki-tool--menu[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 .retki-map-tools .retki-tool--menu:hover:not(:disabled) { border-color: #ecebe6; }
 .retki-tool-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .retki-map-tools__confirm { position: absolute; top: calc(100% + 8px); right: 44px; margin: 0; padding: 6px 10px; border-radius: 8px; background: #16181a; color: #fff; font-size: 12px; white-space: nowrap; }
@@ -382,28 +382,28 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .ride-weather__line strong { color: #16181a; font-weight: 600; font-variant-numeric: tabular-nums; }
 .route-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .editor-panel .route-preset { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px; border: 1px solid #dddcd5; border-radius: 8px; background: #fff; font-size: 12px; text-align: left; }
-.editor-panel .route-preset[aria-pressed="true"] { border-color: #285b4d; background: #f1f6f3; color: #16181a; box-shadow: inset 0 0 0 1px #285b4d; }
+.editor-panel .route-preset[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: #16181a; box-shadow: inset 0 0 0 1px var(--accent); }
 .route-color-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .route-color-list li { display: grid; grid-template-columns: 1fr 32px 32px; gap: 6px; align-items: center; }
 .editor-panel .route-color-list__icon { width: 32px; min-height: 32px; height: 32px; padding: 0; font-size: 15px; line-height: 1; }
 .retki-share { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid #e3e5df; }
-.editor-panel .retki-share__primary { width: 100%; min-height: 40px; border-color: #285b4d; background: #fff; color: #285b4d; font-weight: 600; }
-.editor-panel .retki-share__primary:hover:not(:disabled) { border-color: #285b4d; background: #f1f6f3; }
+.editor-panel .retki-share__primary { width: 100%; min-height: 40px; border-color: var(--accent); background: #fff; color: var(--accent); font-weight: 600; }
+.editor-panel .retki-share__primary:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .retki-share__hint, .retki-share__status { margin: 0; font-size: 12px; line-height: 1.5; color: #5d6058; }
 .retki-share__link { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
 .editor-panel .retki-share__link input { min-width: 0; font-size: 12px; color: #16181a; }
 .editor-panel .retki-share__link button { min-height: 36px; padding: 6px 14px; }
 .retki-share__actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-.retki-share__actions a { color: #285b4d; font-weight: 600; }
+.retki-share__actions a { color: var(--accent); font-weight: 600; }
 .editor-panel .retki-share__stop { min-height: 0; padding: 4px 0; border: 0; background: none; color: #8a3b2e; font-size: 12px; text-decoration: underline; }
 .editor-panel .retki-share__stop:hover:not(:disabled) { background: none; color: #6e2c22; }
 .stops-finder__note { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 12px; }
 .stops-finder__pending { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: #5d6058; }
-.stops-finder__pending::before { content: ""; width: 12px; height: 12px; border: 2px solid #c9d6cf; border-top-color: #285b4d; border-radius: 50%; animation: retki-saving 0.8s linear infinite; }
+.stops-finder__pending::before { content: ""; width: 12px; height: 12px; border: 2px solid #c9d6cf; border-top-color: var(--accent); border-radius: 50%; animation: retki-saving 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .stops-finder__pending::before { animation: none; } }
 .stops-finder__summary:empty { display: none; }
-.retki-map-tools__stats--routing { gap: 8px; color: #285b4d; font-weight: 600; }
-.retki-routing-spinner { width: 14px; height: 14px; flex: none; border: 2px solid #c9d6cf; border-top-color: #285b4d; border-radius: 50%; animation: retki-saving 0.8s linear infinite; }
+.retki-map-tools__stats--routing { gap: 8px; color: var(--accent); font-weight: 600; }
+.retki-routing-spinner { width: 14px; height: 14px; flex: none; border: 2px solid #c9d6cf; border-top-color: var(--accent); border-radius: 50%; animation: retki-saving 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .retki-routing-spinner { animation: none; } }
 /* Mobile: the toolbar fits exactly, so routing shows as a pill just below it. */
 @media (max-width:760px), (max-height:500px) and (pointer:coarse) {
@@ -431,8 +431,8 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .stops-finder__name { display: grid; min-width: 0; }
 .stops-finder__name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stops-finder__name small { margin: 0; color: #8a4b00; }
-.editor-panel .stops-finder__add { min-height: 30px; margin-right: 8px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #285b4d; }
-.stops-finder__added { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 10px; border-radius: 8px; background: #edf7f0; color: #20553f; font-size: 12px; }
+.editor-panel .stops-finder__add { min-height: 30px; margin-right: 8px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.stops-finder__added { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-hover); font-size: 12px; }
 .editor-panel .stops-finder__added button { min-height: 28px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
 .stops-finder__choices { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; border: 0; }
 .stops-finder__choices legend { margin-bottom: 6px; font-size: 12px; color: #5d6058; }
@@ -443,7 +443,7 @@ button.retki-stop-pin svg { width: 18px; height: 18px; }
 button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2px 6px #0005; }
 
 /* The route sheet: shared edges, quiet controls and colour reserved for the map. */
-.editor-panel { --studio-inset: 24px; --studio-gap: 16px; --studio-control-height: 36px; --studio-control-radius: 8px; --studio-accent: #416c86; --studio-accent-soft: #edf3f7; --studio-accent-border: #b6c9d5; border: 0; border-right: 1px solid #d9d7d0; border-radius: 0; background: #fbfaf7; box-shadow: 2px 0 8px #1c252508; }
+.editor-panel { --studio-inset: 24px; --studio-gap: 16px; --studio-control-height: 36px; --studio-control-radius: 8px; --studio-accent: var(--accent); --studio-accent-soft: var(--accent-soft); --studio-accent-border: var(--accent-border); border: 0; border-right: 1px solid #d9d7d0; border-radius: 0; background: #fbfaf7; box-shadow: 2px 0 8px #1c252508; }
 .editor-panel > .retki-editor-heading { padding: 18px var(--studio-inset) 10px; align-items: center; background: transparent; }
 .retki-editor-heading h1 { margin: 0; color: #252d2d; font-size: 20px; font-weight: 650; letter-spacing: -.045em; }
 .retki-editor-heading nav { gap: 12px; }
@@ -488,7 +488,7 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 .editor-panel .location-search > button { justify-self: start; min-height: 28px; padding: 0; border: 0; background: transparent; color: #6e7a68; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
 .editor-panel .location-search small { font-size: 9px; color: #92998b; }
 .editor-panel__actions { padding: 12px var(--studio-inset); border-top: 1px solid #d9dcd3; background: #fbfaf7; }
-.editor-panel__actions .retki-save { min-height: 36px; border: 0; border-radius: 4px; background: #285b4d; box-shadow: none; font-size: 12px; font-weight: 500; }
+.editor-panel__actions .retki-save { min-height: 36px; border: 0; border-radius: 4px; background: var(--accent); box-shadow: none; font-size: 12px; font-weight: 500; }
 .editor-panel .stops-finder-panel { border: 0; }
 .editor-panel .stops-finder-heading h2 { margin: 0; color: #39433c; font-size: 16px; }
 .stops-finder-panel > .control-hint { margin: 8px 0 0; }
@@ -509,7 +509,7 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 .stops-finder__name { font-size: 12px; color: #39433c; }
 .stops-finder__name small { margin: 4px 0 0; color: #8d917a; font-size: 10px; }
 .editor-panel .stops-finder__add { min-height: 28px; margin-right: 0; padding: 4px 6px; border: 0; background: transparent; color: var(--studio-accent); font-size: 11px; }
-.stops-finder__added { border-radius: 0; background: #edf2e8; font-size: 11px; }
+.stops-finder__added { border-radius: 0; background: var(--accent-soft); font-size: 11px; }
 #studio-panel-play > .route-cursor-picker { border: 0; }
 #studio-panel-play > .route-cursor-picker > summary { display: none; }
 #studio-panel-play > .route-cursor-picker > .control-body { padding: 0; }

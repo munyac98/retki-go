@@ -10,6 +10,7 @@ templ page(title string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
+			<link rel="stylesheet" href={ asset("/assets/theme.css") }/>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="auth-body">
@@ -29,6 +30,7 @@ templ libraryPage(title string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
+			<link rel="stylesheet" href={ asset("/assets/theme.css") }/>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 			<script src={ asset("/assets/delete-confirmation.js") } defer></script>
 			<script src={ asset("/assets/management-feedback.js") } defer></script>
@@ -110,6 +112,7 @@ templ publicPage(title, description string) {
 			<meta name="robots" content="noindex"/>
 			@shareMeta(title, description)
 			<title>{ title } · Retki</title>
+			<link rel="stylesheet" href={ asset("/assets/theme.css") }/>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="public-body">
@@ -153,6 +156,7 @@ templ publicRouteShell(title, description, canonicalURL string) {
 			@shareMeta(title+" · Retki", description)
 			@canonicalMeta(canonicalURL)
 			<title>{ title } · Retki</title>
+			<link rel="stylesheet" href={ asset("/assets/theme.css") }/>
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="public-body public-route-body">

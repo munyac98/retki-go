@@ -1,7 +1,7 @@
 .sync-notice { position: fixed; z-index: 60; right: 20px; bottom: 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; width: min(380px,calc(100vw - 40px)); box-sizing: border-box; padding: 16px; border: 1px solid #dfe6df; border-radius: 12px; background: white; color: #29483c; box-shadow: 0 6px 24px #243c2b16; font: 13px/1.5 system-ui,sans-serif; }
 .sync-notice[hidden] { display: none; }
 .sync-notice p { flex-basis: 100%; margin: 0; }
-.sync-notice a { color: #285b4d; text-decoration: underline; }
+.sync-notice a { color: var(--accent); text-decoration: underline; }
 .sync-notice button { margin-left: auto; padding: 4px; border: 0; background: transparent; color: #52635c; font: inherit; cursor: pointer; }
 .strava-routes-panel { max-width: 1100px; min-width: 0; }
 .strava-routes-panel [hidden] { display: none; }
@@ -12,7 +12,7 @@
 .strava-route-table :is(th,td):nth-child(2) { width: 100%; min-width: 160px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .strava-route-table tbody th { font-weight: 500; }
 .strava-route-table :is(th,td):last-child { font-size: 12px; }
-.strava-import-controls input, .strava-route-table input { width: 16px; height: 16px; min-height: 16px; padding: 0; margin: 0; accent-color: #285b4d; }
+.strava-import-controls input, .strava-route-table input { width: 16px; height: 16px; min-height: 16px; padding: 0; margin: 0; accent-color: var(--accent); }
 .strava-search { display: grid; gap: 6px; }
 .strava-search label { margin: 0; font-size: 12px; }
 .strava-search input { min-height: 40px; margin: 0; }
@@ -22,7 +22,7 @@
 .sync-progress__heading a, .sync-progress__actions { font-size: 12px; }
 .sync-progress__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .sync-progress__actions button { min-height: 32px; }
-.sync-progress progress { width: 100%; height: 6px; accent-color: #285b4d; }
+.sync-progress progress { width: 100%; height: 6px; accent-color: var(--accent); }
 .sync-progress details { border-top: 1px solid var(--border,#dfe6df); padding-top: 10px; }
 .sync-progress summary { cursor: pointer; }
 .sync-progress ul { padding: 0; margin: 12px 0; list-style: none; }

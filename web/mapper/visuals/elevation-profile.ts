@@ -32,7 +32,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	const gradientID = `elevation-fill-${++profileSequence}`;
 	const definitions = svgElement('defs');
 	const gradient = svgElement('linearGradient', { id: gradientID, x1: 0, y1: 0, x2: 0, y2: 1 });
-	gradient.append(svgElement('stop', { offset: '0%', 'stop-color': '#40947c', 'stop-opacity': .28 }), svgElement('stop', { offset: '100%', 'stop-color': '#40947c', 'stop-opacity': .025 }));
+	gradient.append(svgElement('stop', { offset: '0%', 'stop-color': 'var(--accent)', 'stop-opacity': .28 }), svgElement('stop', { offset: '100%', 'stop-color': 'var(--accent)', 'stop-opacity': .025 }));
 	definitions.append(gradient);
 	const circuits = svgElement('g', {class:'elevation-profile__circuits'});
 	const grid = svgElement('g', { class: 'elevation-profile__grid' });
@@ -41,7 +41,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	const gradeLines = svgElement('g', { class: 'elevation-profile__grades' });
 	const cursor = svgElement('line', { class: 'elevation-profile__cursor', visibility: 'hidden' });
 	const cursorPoint = svgElement('circle', { class: 'elevation-profile__cursor-point', r: 4.5, visibility: 'hidden' });
-	const selection = svgElement('rect', { class: 'elevation-profile__selection', visibility: 'hidden', fill: '#0f766e', 'fill-opacity': .15 });
+	const selection = svgElement('rect', { class: 'elevation-profile__selection', visibility: 'hidden', fill: 'var(--accent)', 'fill-opacity': .15 });
 	svg.append(definitions, circuits, grid, fill, selection, stroke, gradeLines, cursor, cursorPoint);
 	const header = document.createElement('div'); header.className = 'elevation-profile__header';
 	const title = document.createElement('span'); title.className = 'elevation-profile__title'; title.textContent = 'Elevation';

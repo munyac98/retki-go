@@ -1,0 +1,8 @@
+/* Shared interface colours; saved map line colours are independent. */
+:root {
+	--accent: #416c86;
+	--accent-hover: #31546a;
+	--accent-soft: #edf3f7;
+	--accent-border: #b6c9d5;
+	--accent-ring: #416c862e;
+}

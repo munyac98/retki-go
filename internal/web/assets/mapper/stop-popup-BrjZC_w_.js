@@ -1810,11 +1810,11 @@ function Mt(e, t, n, r, i) {
 	});
 	ae.append(x("stop", {
 		offset: "0%",
-		"stop-color": "#40947c",
+		"stop-color": "var(--accent)",
 		"stop-opacity": .28
 	}), x("stop", {
 		offset: "100%",
-		"stop-color": "#40947c",
+		"stop-color": "var(--accent)",
 		"stop-opacity": .025
 	})), ie.append(ae);
 	let C = x("g", { class: "elevation-profile__circuits" }), w = x("g", { class: "elevation-profile__grid" }), T = x("path", {
@@ -1830,7 +1830,7 @@ function Mt(e, t, n, r, i) {
 	}), k = x("rect", {
 		class: "elevation-profile__selection",
 		visibility: "hidden",
-		fill: "#0f766e",
+		fill: "var(--accent)",
 		"fill-opacity": .15
 	});
 	S.append(ie, C, w, T, k, oe, E, D, O);
