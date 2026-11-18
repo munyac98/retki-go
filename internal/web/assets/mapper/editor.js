@@ -589,7 +589,7 @@ function bt({ points: e, onPoint: t, onPlaying: n, getMap: r, onControls: a, pre
 						type: "checkbox",
 						checked: x,
 						onChange: (e) => S(e.target.checked)
-					}), "Show meme mode on my shared route"]
+					}), "Show playback on my shared route"]
 				}),
 				/* @__PURE__ */ (0, W.jsx)(ze, {
 					playing: k,

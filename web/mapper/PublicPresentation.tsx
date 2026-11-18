@@ -44,7 +44,7 @@ export function PublicPresentation({points,settings,getMap,onPoint,onPlaying,onC
  },[]);
  if(!settings.enabled)return null;
  return <div className="route-presentation">
-  <button type="button" className="route-presentation__toggle" aria-pressed={!disabled} onClick={()=>{pause();musicRequested.current=false;setWithMusic(false);setDisabled(value=>!value);}}>{disabled?'Memes off':'Memes on'}</button>
+  <button type="button" className="route-presentation__toggle" aria-pressed={!disabled} onClick={()=>{pause();musicRequested.current=false;setWithMusic(false);setDisabled(value=>!value);}}>{disabled?'Playback off':'Playback on'}</button>
   {!disabled&&musicEnabled&&settings.music&&(!withMusic?<button type="button" onClick={()=>{pause();player.current?.restart();musicRequested.current=true;setWithMusic(true);}}>Play with music</button>:<RouteMusic readOnly initialClip={settings.music} onReady={ready} onPlaying={musicPlaying}/>)}
  </div>;
 }

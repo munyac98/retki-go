@@ -87,7 +87,7 @@ export function RoutePlayback({points,onPoint,onPlaying,getMap,onControls,presen
  return <details open className="control-group route-cursor-picker" onToggle={event=>{if(!event.currentTarget.open)pauseAll();}}>
   <summary>Playback <small>Experiment</small></summary>
   <div className="control-body">
-   <label className="route-custom-cursor__checkbox"><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>Show meme mode on my shared route</label>
+   <label className="route-custom-cursor__checkbox"><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>Show playback on my shared route</label>
    <PlaybackButtons playing={playing} disabled={!available} repeat={repeat} onRepeatChange={setRepeat} onPlayPause={()=>{if(playing)playback.current?.pause();else if(music.current)music.current.play();else playback.current?.play();}} onRestart={()=>{playback.current?.restart();music.current?.restart();}}/>
    <p className="control-hint">{available?`One lap in ${Math.round(60/speed)} seconds. ${repeat==='loop'?'Loops until paused.':'Stops at the finish.'}`:'Draw or import a route to play it.'}</p>
    <label className="route-music__slider">Playback speed <output>{speed}×</output><input aria-label="Playback speed" type="range" min=".5" max="16" step=".5" value={speed} onChange={event=>setSpeed(Number(event.target.value))}/></label>

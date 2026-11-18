@@ -118,7 +118,7 @@ function Ae({ points: e, settings: t, getMap: n, onPoint: r, onPlaying: i, onCon
 			onClick: () => {
 				_(), g.current = !1, l(!1), d((e) => !e);
 			},
-			children: u ? "Memes off" : "Memes on"
+			children: u ? "Playback off" : "Playback on"
 		}), !u && o && t.music && (c ? /* @__PURE__ */ (0, E.jsx)(b, {
 			readOnly: !0,
 			initialClip: t.music,

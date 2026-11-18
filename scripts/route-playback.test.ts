@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {HookHarness,nodes} from './mapper-hooks-harness';
+import {HookHarness,nodes,text} from './mapper-hooks-harness';
 import {RoutePlayback,type PlaybackControls} from '../web/mapper/RoutePlayback';
 import {PaceComparison} from '../web/mapper/PaceComparison';
 import {PlaybackButtons} from '../web/mapper/PlaybackButtons';
@@ -16,7 +16,7 @@ const props={musicEnabled:true,presentation:{...defaultPresentation,enabled:true
 const harness=new HookHarness(()=>RoutePlayback({...props,points}));
 const play=()=>nodes(harness.value).find(node=>node.type===PlaybackButtons);
 try{
- harness.flush();assert.ok(controls);assert.equal(saved.at(-1)?.cursor,'cat','Hydration must not overwrite the saved animal with browser preferences');assert.equal(saved.at(-1)?.enabled,true);
+ harness.flush();assert.match(text(harness.value),/Show playback on my shared route/);assert.doesNotMatch(text(harness.value),/meme/i);assert.ok(controls);assert.equal(saved.at(-1)?.cursor,'cat','Hydration must not overwrite the saved animal with browser preferences');assert.equal(saved.at(-1)?.enabled,true);
  play().props.onRepeatChange('once');harness.flush();assert.equal(saved.at(-1)?.repeat,'once','The public presentation saves the creator’s repeat choice');
  play().props.onRepeatChange('loop');harness.flush();
  const comparison=nodes(harness.value).find(node=>node.type===PaceComparison);
