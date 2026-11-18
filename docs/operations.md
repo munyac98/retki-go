@@ -88,6 +88,18 @@ Mapbox, your Redis provider and any paid monitoring service.
 
 ## Releases and recovery
 
+Run `make test-container` before a release (Go, Docker Compose and curl required).
+It builds the production image, runs migrations against disposable PostgreSQL,
+checks non-root startup, readiness and local frontend assets, then stops Redis to
+verify readiness fails while liveness stays healthy. It restarts Redis and checks
+recovery. Its containers and test data are removed on exit; your development
+services and application credentials are not used. CI runs the same smoke test.
+
+`go run ./cmd/checkrelease -url https://retki.ca -requests 4 -concurrency 1 -max-p95 2s`
+is the bounded read-only gate for a deployed instance. It checks the builder and
+its directly referenced local assets as well as dependency readiness and latency;
+it does not fetch third-party resources or replace a browser drawing/save test.
+
 Confirm CI and pre-deploy migrations pass. After release, test readiness,
 sign-in, a route save and a public route. App Platform can redeploy an older app
 revision, but migrations remain applied. Keep schema changes backward compatible.

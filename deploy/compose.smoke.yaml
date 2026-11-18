@@ -1,0 +1,51 @@
+# Disposable release test. No application credentials or persistent volumes.
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+    environment:
+      POSTGRES_DB: retki_smoke
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d retki_smoke"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  redis:
+    image: redis:8-alpine@sha256:becdda6c7f4b3fb42e42fd7f120bbf5c54c4caaaf16f26da24e4563d2c1f0576
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  migrate:
+    image: ${RETKI_SMOKE_IMAGE:-retki:smoke}
+    command: ["/app/retki-migrate", "up"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/retki_smoke?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+  web:
+    image: ${RETKI_SMOKE_IMAGE:-retki:smoke}
+    environment:
+      APP_ENV: production
+      PUBLIC_BASE_URL: https://retki.invalid
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/retki_smoke?sslmode=disable
+      DATABASE_MAX_CONNS: "3"
+      DATABASE_MIN_CONNS: "0"
+      REDIS_URL: redis://redis:6379/0
+      # Read-only probes never send email or call paid mapping/routing services.
+      RESEND_API_KEY: unused
+      BROUTER_URL: http://127.0.0.1:9
+      OVERPASS_URL: ""
+      WEATHER_URL: ""
+      RELEASE_SHA: container-smoke
+    ports:
+      - "127.0.0.1::3001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy

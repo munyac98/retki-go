@@ -30,6 +30,7 @@ results. See `.env.example` for configuration.
 ```sh
 make test           # Go tests with race detection
 make test-db        # PostgreSQL and Redis integration tests
+make test-container # Production-image smoke test (also requires curl)
 make generate       # After changing .templ files
 make migrate-status # Check local schema migrations
 ```
@@ -46,6 +47,10 @@ npm run build:mapper
 
 Commit generated templates and map assets with their source changes. Restart Go
 after changing embedded assets. `make db-down` stops the local dependencies.
+
+The container smoke test creates and removes a separate PostgreSQL/Redis stack.
+It uses dummy configuration and does not use application credentials or call
+email, map or routing providers.
 
 Local dependencies use ports 55432 (PostgreSQL) and 56379 (Redis).
 Use `make db-logs` for database logs. If the schema is behind, run `make migrate`

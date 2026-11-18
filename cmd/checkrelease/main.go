@@ -23,7 +23,7 @@ func main() {
 	limit := flag.Duration("max-p95", 750*time.Millisecond, "Maximum public-read p95")
 	flag.Parse()
 	origin, err := url.Parse(*base)
-	if err != nil || origin.Host == "" || origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" || (*count < 1 || *count > 100) || (*concurrency < 1 || *concurrency > 8) || *limit <= 0 {
+	if err != nil || origin.Host == "" || origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" || origin.ForceQuery || (origin.Path != "" && origin.Path != "/") || (*count < 1 || *count > 100) || (*concurrency < 1 || *concurrency > 8) || *limit <= 0 {
 		fmt.Fprintln(os.Stderr, "Provide a public origin and bounded request settings")
 		os.Exit(2)
 	}
@@ -57,6 +57,9 @@ func main() {
 			fail("Release changed during readiness check")
 		}
 		release = payload.Release
+	}
+	if err := checkBuilderAssets(client, *base); err != nil {
+		fail(err.Error())
 	}
 	jobs := make(chan int)
 	durations := make(chan time.Duration, *count)

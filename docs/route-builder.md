@@ -55,9 +55,9 @@ strokes; expand **Edit colours** for the individual colours. Changes apply to
 the map immediately and support undo. The route name stays visible while switching between Route, Cafés, Line and
 Play.
 
-## Pace comparison
+## Let’s race
 
-**Play → Pace comparison** runs a local what-if race with two to
+**Play → Let’s race** runs a local what-if race with two to
 six named riders. Set each rider's average moving speed in km/h and choose an
 animal marker. Click a rider’s avatar to choose an animal or **Upload image**
 (PNG, JPG, WebP or GIF, up to 2 MB and 2048 × 2048 pixels). Face images default
@@ -73,7 +73,7 @@ or incomplete distances disable playback until corrected. Times and signed gaps 
 constant: the estimates do not model hills, weather, drafting, traffic, stops,
 or how long someone can sustain an effort. These are not Strava segment records.
 
-Public pages have the same **Pace comparison** below the elevation profile.
+Public pages have the same **Let’s race** below the elevation profile.
 Names, speeds, estimated times and gaps share one compact roster. Appearance
 settings expand beneath the selected rider. Visitors can change names, speeds,
 animals and custom images locally. Nothing is sent to the
@@ -89,9 +89,9 @@ options menu holds replay speed, looping and **Edit riders**. Use **Watch
 comparison on map** from setup to start watching. Reduced motion keeps the
 time comparison available without animation. Music's feature flag is independent.
 
-## Meme mode
+## Playback
 
-Meme mode and pace comparison require `FEATURE_MEME_MODE_ENABLED=true` and a
+Playback and Let’s race require `FEATURE_MEME_MODE_ENABLED=true` and a
 server restart. The flag defaults off on builder and public pages. Disabling it
 hides the controls and stops saved presentations from playing; saved settings
 are retained so enabling it again restores them.
@@ -131,7 +131,7 @@ previews the soundtrack in the builder; saving keeps the selection even when its
 preview is collapsed. Music and the beat camera require
 `FEATURE_MEME_MUSIC_ENABLED=true` and a server restart. The flag defaults off
 on both builder and public pages. Music requires both flags; disabling only the
-music flag leaves animals available when Meme mode is enabled. Saved music
+music flag leaves animals available when playback is enabled. Saved music
 settings are retained. BPM and **Tap beat** are manual, not audio beat detection.
 The camera kicks on each beat and releases quickly. Use **25 ms earlier/later**
 to adjust alignment without changing the tempo or seeking the clip.

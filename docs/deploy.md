@@ -148,7 +148,9 @@ Before directing users to the app:
 - Confirm production terms and spending controls for routing, maps and weather.
 
 Keep automatic deployments off until the release process gates on passing CI.
-GitHub CI checks the code and image but does not deploy this app.
+GitHub CI checks the code, then boots the production image against disposable
+PostgreSQL/Redis to exercise migrations, bundled assets and outage recovery. It
+does not deploy this app. Run the same check locally with `make test-container`.
 
 Production serves canonical links, `/robots.txt` and a homepage-only
 `/sitemap.xml`; it does not enumerate users' shared routes. Submit the sitemap in

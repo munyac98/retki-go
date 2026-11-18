@@ -46,7 +46,7 @@ jobs:
         run: >-
           docker run --rm --volume "$PWD:/mnt:ro"
           koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
-          deploy/healthcheck.sh
+          deploy/healthcheck.sh scripts/check-container.sh
 
       - name: Check migration versions
         run: ./scripts/check-migration-versions.sh
@@ -91,7 +91,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=high
       - run: npm run check:mapper
       - run: npm run check:async
       - run: npm run check:history
@@ -159,8 +159,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
       - name: Build production image
         run: |
           docker build --tag "retki:$GITHUB_SHA" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
+
+      - name: Smoke-test production image
+        run: ./scripts/check-container.sh
+        env:
+          RETKI_SMOKE_IMAGE: retki:${{ github.sha }}
