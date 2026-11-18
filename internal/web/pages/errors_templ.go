@@ -264,20 +264,33 @@ func lostRoutePage(view ErrorView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\"></head><body class=\"lost-route-body\"><main class=\"lost-route\" aria-labelledby=\"lost-route-heading\"><div class=\"lost-route__copy\"><p class=\"lost-route__kicker\"><span>404</span> Retki · Route not found</p><h1 id=\"lost-route-heading\">Wrong<br>turn.</h1><p class=\"lost-route__message\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\"></head><body class=\"lost-route-body\"><main class=\"lost-route\" aria-labelledby=\"lost-route-heading\"><section class=\"lost-route__receipt\"><div class=\"lost-route__shop\" aria-hidden=\"true\">retki.</div><p class=\"lost-route__order\">Route order #404</p><div class=\"lost-route__tear\" aria-hidden=\"true\"></div><dl class=\"lost-route__items\"><div><dt>1 × route</dt><dd>Missing</dd></div><div><dt>1 × coffee</dt><dd>Still an option</dd></div></dl><div class=\"lost-route__tear\" aria-hidden=\"true\"></div><h1 id=\"lost-route-heading\">No route.<br>Coffee?</h1><p class=\"lost-route__message\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var15 string
 		templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(view.Message)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/errors.templ`, Line: 56, Col: 50}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/errors.templ`, Line: 63, Col: 50}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</p><div class=\"lost-route__actions\"><a class=\"button\" href=\"/\">Draw a new route <span aria-hidden=\"true\">↗</span></a> <a class=\"lost-route__library\" href=\"/routes\">Back to your routes <span aria-hidden=\"true\">→</span></a></div></div><div class=\"lost-route__map\" aria-hidden=\"true\"><svg viewBox=\"0 0 640 660\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><g class=\"lost-route__contours\"><path d=\"M-80 167C55 202 5 35 146 47S279 206 390 119 569 78 711 1M-78 188C72 225 23 61 147 69S274 232 396 143 577 105 713 27M-66 212C83 250 43 87 151 91S273 256 403 167 581 133 717 55M-51 237C91 279 65 114 159 115S274 280 410 192 590 164 726 88M-30 264C104 310 87 141 169 139S278 306 418 219 598 195 734 121M-8 294C117 341 108 170 181 165S286 335 427 248 607 227 743 156\"></path> <path d=\"M-100 519C48 382 178 614 307 516S512 360 736 443M-90 548C63 407 184 641 319 543S526 387 748 472M-78 577C75 433 193 670 331 570S541 415 759 504M-66 607C90 458 204 698 344 599S558 444 772 537M-53 638C103 483 215 727 356 628S573 474 784 569\"></path></g> <g class=\"lost-route__roads\"><path d=\"M-20 391L137 311 232 328 343 258 501 276 680 166M78-20L182 170 164 285 282 425 335 683M-20 61L137 134 289 137 461 402 658 473M419-20L374 132 490 339 453 571 526 684\"></path></g> <text x=\"320\" y=\"377\" text-anchor=\"middle\" class=\"lost-route__number\">404</text> <path class=\"lost-route__road-edge\" d=\"M88 493L156 434Q164 427 164 416V286Q164 275 174 269L263 217Q273 211 283 220L345 278Q354 286 366 283L452 258Q463 255 466 243L488 170\"></path> <path class=\"lost-route__road\" d=\"M88 493L156 434Q164 427 164 416V286Q164 275 174 269L263 217Q273 211 283 220L345 278Q354 286 366 283L452 258Q463 255 466 243L488 170\"></path> <path class=\"lost-route__missing\" d=\"M488 170L507 108\"></path> <circle cx=\"88\" cy=\"493\" r=\"9\" class=\"lost-route__start\"></circle> <circle cx=\"488\" cy=\"170\" r=\"15\" class=\"lost-route__end\"></circle> <path d=\"M482 164L494 176M494 164L482 176\" class=\"lost-route__cross\"></path> <g class=\"lost-route__annotation\"><path d=\"M512 174H557V211\"></path> <text x=\"557\" y=\"233\" text-anchor=\"end\">ROAD ENDS</text> <text x=\"81\" y=\"531\">LOOKED PROMISING.</text></g></svg> <span class=\"lost-route__map-note\">Not the scenic route.</span></div></main></body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</p><a class=\"lost-route__draw\" href=\"/\">Draw a new route <span aria-hidden=\"true\">↗</span></a> <a class=\"lost-route__library\" href=\"/routes\">Back to your routes</a><div class=\"lost-route__end\" aria-hidden=\"true\"><span>END OF ROUTE</span><span>404</span></div><img class=\"lost-route__cat\" src=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var16 string
+		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.ResolveAttributeValue(asset("/assets/route-cursors/cat.svg"))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/pages/errors.templ`, Line: 67, Col: 78}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" width=\"64\" height=\"64\" alt=\"\"></section></main></body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

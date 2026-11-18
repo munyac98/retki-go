@@ -97,7 +97,7 @@ func TestErrorPagesUseStyledLayout(t *testing.T) {
 						t.Errorf("404 should omit site chrome: found %q", unwanted)
 					}
 				}
-				for _, required := range []string{`name="robots" content="noindex"`, `href="/"`, `href="/routes"`, "Wrong", "turn.", "/assets/lost-route.css"} {
+				for _, required := range []string{`name="robots" content="noindex"`, `href="/"`, `href="/routes"`, "No route.", "Coffee?", "/assets/lost-route.css"} {
 					if !strings.Contains(body, required) {
 						t.Errorf("404 missing %q", required)
 					}
