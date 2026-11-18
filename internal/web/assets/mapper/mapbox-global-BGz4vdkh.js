@@ -18,5 +18,4 @@ var { Map: e, Marker: t, Popup: n, NavigationControl: r, LngLatBounds: i } = awa
 		clearTimeout(i), r();
 	}, { once: !0 });
 });
-//#endregion
 export { n as a, r as i, e as n, t as r, i as t };

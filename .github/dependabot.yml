@@ -26,3 +26,12 @@ updates:
       container-images:
         patterns:
           - "*"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      javascript-dependencies:
+        patterns:
+          - "*"

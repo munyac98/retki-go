@@ -1,5 +1,5 @@
-import { S as e, i as t, o as n, r, t as i, v as a } from "./client-DWuVMq92.js";
-//#region web/mapper/experiments/durand-data.ts
+import { S as e, i as t, o as n, r, t as i, v as a } from "./client-LRIkRyaZ.js";
+// web/mapper/experiments/durand-data.ts
 var o = r(), s = i(), c = [
 	{
 		lng: -79.8845,
@@ -189,8 +189,7 @@ function h(e, t) {
 		speed: t >= e.at(-1).seconds ? 0 : (i.meters - r.meters) / (i.seconds - r.seconds) * 3.6
 	};
 }
-//#endregion
-//#region web/mapper/experiments/durand.tsx
+// web/mapper/experiments/durand.tsx
 var g = t();
 function _({ token: t }) {
 	let r = (0, o.useRef)(null), i = (0, o.useRef)(null), a = (0, o.useRef)([]), s = (0, o.useRef)(0), [u, d] = (0, o.useState)(0), [_, v] = (0, o.useState)(!1), [y, b] = (0, o.useState)(8), [x, S] = (0, o.useState)(""), C = (0, o.useCallback)((e) => {
@@ -205,7 +204,7 @@ function _({ token: t }) {
 	}, []);
 	(0, o.useEffect)(() => {
 		let e = !1;
-		return import("./mapbox-global-DT0LsVV7.js").then(({ Map: o, Marker: u, NavigationControl: d }) => {
+		return import("./mapbox-global-Cdl02S40.js").then(({ Map: o, Marker: u, NavigationControl: d }) => {
 			if (e || !r.current) return;
 			if (!t) {
 				S("A Mapbox token is needed to display the map. The replay controls and standings still work.");
@@ -530,4 +529,3 @@ function _({ token: t }) {
 }
 var v = document.getElementById("durand-replay");
 v && (0, s.createRoot)(v).render(/* @__PURE__ */ (0, g.jsx)(_, { token: v.dataset.mapboxToken ?? "" }));
-//#endregion

@@ -1,8 +1,7 @@
-import { a as e, n as t, o as n, r } from "./mapper-shared-D9TN81mb.js";
-//#region \0rolldown/runtime.js
+import { a as e, n as t, o as n, r } from "./mapper-shared-DNJzcQCn.js";
+// \0rolldown/runtime.js
 var i = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports);
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/geo/route-position.ts
+// web/mapper/upstream/packages/engine/src/geo/route-position.ts
 function a(n, i) {
 	let a;
 	for (let o of n.segments) {
@@ -42,8 +41,7 @@ function c(e) {
 function l(e) {
 	return e.reduce((e, t) => e + t, 0);
 }
-//#endregion
-//#region web/mapper/pace-comparison.ts
+// web/mapper/pace-comparison.ts
 var u = [
 	{
 		id: "me",
@@ -170,8 +168,7 @@ function h(e, t, n, r, i, a) {
 		}
 	};
 }
-//#endregion
-//#region web/mapper/custom-cursor.ts
+// web/mapper/custom-cursor.ts
 var g = "retki:custom-cursor", _ = null, v = () => _;
 function y(e) {
 	return window.addEventListener(g, e), () => window.removeEventListener(g, e);
@@ -233,8 +230,7 @@ async function S(e) {
 		throw URL.revokeObjectURL(t), n && URL.revokeObjectURL(n), e;
 	}
 }
-//#endregion
-//#region web/mapper/route-cursor.ts
+// web/mapper/route-cursor.ts
 var ne = [
 	{
 		id: "dot",
@@ -342,8 +338,7 @@ function C(e, t, n) {
 		}
 	};
 }
-//#endregion
-//#region node_modules/react/cjs/react-jsx-runtime.production.js
+// node_modules/react/cjs/react-jsx-runtime.production.js
 var w = /* @__PURE__ */ i(((e) => {
 	var t = Symbol.for("react.transitional.element"), n = Symbol.for("react.fragment");
 	function r(e, n, r) {
@@ -5836,7 +5831,7 @@ var w = /* @__PURE__ */ i(((e) => {
 		return e = fo.current, e !== null && (e.flags |= 32), Yl;
 	}
 	function hu(e, t, n) {
-		(e === G && (J === 2 || J === 9) || e.cancelPendingCommit !== null) && (Su(e, 0), yu(e, q, Yl, !1)), ct(e, n), (!(W & 2) || e !== G) && (e === G && (!(W & 2) && (ql |= n), Y === 4 && yu(e, q, Yl, !1)), rd(e));
+		(e === G && (J === 2 || J === 9) || e.cancelPendingCommit !== null) && (Su(e, 0), yu(e, q, Yl, !1)), ct(e, n), W & 2 && e === G || (e === G && (!(W & 2) && (ql |= n), Y === 4 && yu(e, q, Yl, !1)), rd(e));
 	}
 	function gu(e, t, n) {
 		if (W & 6) throw Error(i(327));
@@ -8380,5 +8375,4 @@ var w = /* @__PURE__ */ i(((e) => {
 	}
 	n(), t.exports = T();
 }));
-//#endregion
 export { a as C, f as S, s as T, h as _, C as a, m as b, oe as c, ee as d, S as f, y as g, x as h, ue as i, se as l, b as m, me as n, le as o, v as p, fe as r, ne as s, E as t, ce as u, p as v, o as w, d as x, u as y };

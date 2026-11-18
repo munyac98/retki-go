@@ -1,5 +1,5 @@
-import { a as e } from "./mapper-shared-D9TN81mb.js";
-//#region web/mapper/route-flyover.ts
+import { a as e } from "./mapper-shared-DNJzcQCn.js";
+// web/mapper/route-flyover.ts
 function t(t, n) {
 	let r = document.createElement("details");
 	r.className = "retki-flyover", r.innerHTML = "<summary>3D preview <small>Beta</small></summary><div class=\"retki-flyover-controls\"><p>Fly along one lap. Dragging the map pauses playback.</p><div><button type=\"button\" data-play>Play</button><button type=\"button\" data-restart>Restart</button><button type=\"button\" data-close aria-label=\"Close 3D preview\">×</button></div><label>Progress<input type=\"range\" min=\"0\" max=\"100\" step=\"0.1\" value=\"0\" aria-label=\"3D preview progress\"></label><p role=\"status\"></p></div>";
@@ -105,5 +105,4 @@ function t(t, n) {
 		}
 	};
 }
-//#endregion
 export { t as mountRouteFlyover };

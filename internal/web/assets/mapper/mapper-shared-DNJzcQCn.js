@@ -1,4 +1,4 @@
-//#region web/mapper/upstream/packages/engine/src/document/variant.ts
+// web/mapper/upstream/packages/engine/src/document/variant.ts
 function e(e, t) {
 	return !t || !e.traversal ? [...e.path?.segments ?? []] : e.traversal.flatMap(({ segmentId: e, direction: n }) => {
 		let r = t.segments.find(({ id: t }) => t === e);
@@ -27,8 +27,7 @@ function t(t, n) {
 		coordinates: e
 	}));
 }
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/document/variant-migration.ts
+// web/mapper/upstream/packages/engine/src/document/variant-migration.ts
 function n(e) {
 	let t = r(e), n = {
 		...t,
@@ -168,8 +167,7 @@ function c(e) {
 		"width"
 	].filter((t) => e[t] !== void 0).map((t) => [t, e[t]]));
 }
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/editor/error.ts
+// web/mapper/upstream/packages/engine/src/editor/error.ts
 var l = class extends Error {
 	code;
 	constructor(e, t) {
@@ -544,7 +542,7 @@ var Ve = class {
 	}
 	finishDraft(e, t) {
 		let n = e && e[f];
-		(!n || !n.isManual_) && p(9);
+		n && n.isManual_ || p(9);
 		let { scope_: r } = n;
 		return ye(r, t), we(void 0, r);
 	}
@@ -751,7 +749,7 @@ function Ge() {
 			let { path: i, op: a } = t, o = e;
 			for (let e = 0; e < i.length - 1; e++) {
 				let t = T(o), n = i[e];
-				typeof n != "string" && typeof n != "number" && (n = "" + n), (t === 0 || t === 1) && (n === "__proto__" || n === g) && p(19), M(o) && n === _ && p(19), o = D(o, n), (o === null || !j(o)) && p(18, i.join("/"));
+				typeof n != "string" && typeof n != "number" && (n = "" + n), t !== 0 && t !== 1 || n !== "__proto__" && n !== g || p(19), M(o) && n === _ && p(19), o = D(o, n), o !== null && j(o) || p(18, i.join("/"));
 			}
 			let s = T(o), c = m(t.value), l = i[i.length - 1];
 			switch (a) {
@@ -799,8 +797,7 @@ globalThis.Iterator?.from;
 var H = new Ve();
 H.produce;
 var Ke = /* @__PURE__ */ H.produceWithPatches.bind(H), qe = /* @__PURE__ */ H.applyPatches.bind(H), U = (e) => e;
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/history/patch-history.ts
+// web/mapper/upstream/packages/engine/src/history/patch-history.ts
 Ge();
 var Je = class {
 	#e = [];
@@ -884,8 +881,7 @@ function G(e, t) {
 function K(e) {
 	return e * Math.PI / 180;
 }
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/geo/line-position.ts
+// web/mapper/upstream/packages/engine/src/geo/line-position.ts
 function et(e, t) {
 	let n = it(e), r = ct(n);
 	if (r === 0) return 0;
@@ -961,8 +957,7 @@ function st(e) {
 function ct(e) {
 	return e.reduce((e, t) => e + t, 0);
 }
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/editor/variant-branch-assignment.ts
+// web/mapper/upstream/packages/engine/src/editor/variant-branch-assignment.ts
 function lt(e, t, n) {
 	let r = dt(e, t);
 	if (r.branchAssignments?.some((e) => e.branchId === n)) return !1;
@@ -1012,8 +1007,7 @@ function dt(e, t) {
 function ft(e) {
 	return new l("invalid_variant_branch", e);
 }
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/editor/apply-command.ts
+// web/mapper/upstream/packages/engine/src/editor/apply-command.ts
 var pt = 10;
 function mt(e, t, n) {
 	ht(t) && gt(e, n);
@@ -1802,8 +1796,7 @@ function $(e) {
 function wn(e) {
 	throw Error(`Unhandled command: ${JSON.stringify(e)}`);
 }
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/editor/route-editor.ts
+// web/mapper/upstream/packages/engine/src/editor/route-editor.ts
 var Tn = class {
 	#e;
 	#t = new Je();
@@ -1880,5 +1873,4 @@ function En(e) {
 		"variant.branch.unassign"
 	].includes(e.type);
 }
-//#endregion
 export { G as a, Ze as c, tt as i, t as l, nt as n, W as o, et as r, Xe as s, Tn as t, e as u };

@@ -1,10 +1,9 @@
-import { S as e, T as t, _ as n, f as r, i, m as a, n as o, o as s, r as c, s as l, v as u, w as d, x as f, y as p } from "./client-DWuVMq92.js";
-import { a as m, c as h, i as g, n as _, o as v, s as y, u as ee } from "./mapper-shared-D9TN81mb.js";
-import { i as b, n as te, r as ne, t as x } from "./mapbox-global-C6vdzS76.js";
-//#region web/mapper/upstream/packages/map-gl/src/layer-ids.ts
+import { S as e, T as t, _ as n, f as r, i, m as a, n as o, o as s, r as c, s as l, v as u, w as d, x as f, y as p } from "./client-LRIkRyaZ.js";
+import { a as m, c as h, i as g, n as _, o as v, s as y, u as ee } from "./mapper-shared-DNJzcQCn.js";
+import { i as b, n as te, r as ne, t as x } from "./mapbox-global-BGz4vdkh.js";
+// web/mapper/upstream/packages/map-gl/src/layer-ids.ts
 var S = "the-mapper-route-alternatives", re = "the-mapper-route-alternatives-casing", ie = "the-mapper-route-alternatives", ae = "the-mapper-route-alternatives-labels", C = "the-mapper-route-alternatives-hit-area", w = "the-mapper-route", T = "the-mapper-route-shadow", oe = "the-mapper-route-casing", E = "the-mapper-route", D = "the-mapper-route-pattern", O = "the-mapper-route-arrows", k = "the-mapper-route-label", A = "the-mapper-route-overlays", se = "the-mapper-route-overlays-dashed", j = "the-mapper-route-overlays-dotted", M = "the-mapper-direction-", N = "the-mapper-pattern-", P = "the-mapper-route-drag", ce = "the-mapper-route-drag", le = "the-mapper-route-hit-area", F = "the-mapper-route-hit-area", I = "the-mapper-sections", L = "the-mapper-section-casing", ue = "the-mapper-sections", de = "the-mapper-section-patterns", R = "the-mapper-section-labels", z = "the-mapper-section-boundaries", B = "the-mapper-section-boundary-shadows", V = "the-mapper-section-boundaries", H = "the-mapper-section-boundary-labels", U = "the-mapper-markers", W = "the-mapper-marker-shadows", G = "the-mapper-markers", fe = "the-mapper-marker-assets", pe = "the-mapper-marker-overlap-assets", me = "the-mapper-marker-labels", he = "the-mapper-marker-text", ge = "the-mapper-marker-asset-", K = "the-mapper-waypoints", q = "the-mapper-waypoint-hit-area", _e = "the-mapper-waypoint-shadows", ve = "the-mapper-waypoints", ye = "the-mapper-waypoint-labels";
-//#endregion
-//#region web/mapper/playback-arrows.ts
+// web/mapper/playback-arrows.ts
 function be(e, t) {
 	let n = !1;
 	function r() {
@@ -21,8 +20,7 @@ function be(e, t) {
 		}
 	};
 }
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/document/route-document.ts
+// web/mapper/upstream/packages/engine/src/document/route-document.ts
 function xe({ id: e, name: t = "Untitled route", now: n = /* @__PURE__ */ new Date() }) {
 	let r = n.toISOString();
 	return {
@@ -42,8 +40,7 @@ function xe({ id: e, name: t = "Untitled route", now: n = /* @__PURE__ */ new Da
 		updatedAt: r
 	};
 }
-//#endregion
-//#region web/mapper/upstream/packages/engine/src/geo/coordinate.ts
+// web/mapper/upstream/packages/engine/src/geo/coordinate.ts
 function Se(e, t) {
 	if (!Number.isFinite(e) || e < -180 || e > 180) throw RangeError("Longitude must be between -180 and 180 degrees.");
 	if (!Number.isFinite(t) || t < -90 || t > 90) throw RangeError("Latitude must be between -90 and 90 degrees.");
@@ -150,8 +147,7 @@ function we(e, t = [], n = 1) {
 		])
 	};
 }
-//#endregion
-//#region web/mapper/presentation-settings.ts
+// web/mapper/presentation-settings.ts
 var Te = "retki.presentation", Ee = {
 	version: 1,
 	enabled: !1,
@@ -233,8 +229,7 @@ function Ne(e) {
 		custom: Me(e.custom)
 	};
 }
-//#endregion
-//#region web/mapper/PlaybackButtons.tsx
+// web/mapper/PlaybackButtons.tsx
 var J = i();
 function Pe({ name: e }) {
 	let t;
@@ -326,8 +321,7 @@ function Fe({ playing: e, disabled: t = !1, restartDisabled: n = !1, repeat: r, 
 		]
 	});
 }
-//#endregion
-//#region web/mapper/PaceSectionPicker.tsx
+// web/mapper/PaceSectionPicker.tsx
 var Ie = o();
 function Le({ options: e, selection: t, start: n, end: r, maxKm: i, onChange: a, onStartChange: o, onEndChange: s }) {
 	let c = e.filter((e) => e.id !== "all"), l = c.some((e) => e.id === t);
@@ -389,8 +383,7 @@ function Le({ options: e, selection: t, start: n, end: r, maxKm: i, onChange: a,
 		]
 	});
 }
-//#endregion
-//#region web/mapper/PaceRiderAppearance.tsx
+// web/mapper/PaceRiderAppearance.tsx
 var Y = c();
 function Re({ index: e, avatar: t, image: n, size: i, onAvatar: o, onImage: s, onSize: c }) {
 	let [u, d] = (0, Y.useState)(!1), [f, p] = (0, Y.useState)(""), m = (0, Y.useRef)(0);
@@ -502,8 +495,7 @@ function Re({ index: e, avatar: t, image: n, size: i, onAvatar: o, onImage: s, o
 		]
 	});
 }
-//#endregion
-//#region web/mapper/use-pace-images.ts
+// web/mapper/use-pace-images.ts
 function ze(e) {
 	let [t, n] = (0, Y.useState)({}), r = (0, Y.useRef)({}), i = (0, Y.useCallback)((e, t) => {
 		let i = r.current[e], o = { ...r.current };
@@ -519,8 +511,7 @@ function ze(e) {
 		replace: i
 	};
 }
-//#endregion
-//#region web/mapper/pace-markers.ts
+// web/mapper/pace-markers.ts
 var Be = [
 	"#285b4d",
 	"#974b24",
@@ -578,8 +569,7 @@ function Ve(e, t, n, r) {
 		}
 	};
 }
-//#endregion
-//#region web/mapper/PaceComparison.tsx
+// web/mapper/PaceComparison.tsx
 var He = [];
 function Ue({ points: t, getMap: r, splits: i = He, onStart: a, onControls: o, fitPadding: c, onPlaying: l, enabled: d = !0, controlsHost: m }) {
 	let [h, g] = (0, Y.useState)(!1), [_, v] = (0, Y.useState)(!1), [y, ee] = (0, Y.useState)(2), [b, te] = (0, Y.useState)("all"), [ne, x] = (0, Y.useState)(() => p.map((e) => ({
@@ -969,8 +959,7 @@ function Ue({ points: t, getMap: r, splits: i = He, onStart: a, onControls: o, f
 		})]
 	}) : null;
 }
-//#endregion
-//#region web/mapper/cursor-playback.ts
+// web/mapper/cursor-playback.ts
 function We(e, t, n) {
 	let r = [0], i = 1, a = "loop", o = 0, s = 0, c, l = 0, u = !1, d = !1;
 	for (let t = 1; t < e.length; t++) o += m({
@@ -1031,8 +1020,7 @@ function We(e, t, n) {
 		}
 	};
 }
-//#endregion
-//#region web/mapper/route-music.ts
+// web/mapper/route-music.ts
 function Ge(e) {
 	try {
 		let t = new URL(e);
@@ -1084,8 +1072,7 @@ function Xe() {
 		window.onYouTubeIframeAPIReady = s, n.onerror = o, document.head.append(n);
 	}), Ye);
 }
-//#endregion
-//#region web/mapper/RouteMusic.tsx
+// web/mapper/RouteMusic.tsx
 function Ze(e) {
 	return e === 101 || e === 150 ? "This video does not allow embedding. Try another YouTube link." : e === 100 ? "This video is unavailable or private. Try another link." : "YouTube could not play this video. Try another link.";
 }
@@ -1240,8 +1227,7 @@ function Qe({ onReady: e, onPlaying: t, initialClip: n, onClipChange: r, readOnl
 		]
 	});
 }
-//#endregion
-//#region web/mapper/beat-camera.ts
+// web/mapper/beat-camera.ts
 function $e(e, t) {
 	let n = window.matchMedia("(prefers-reduced-motion: reduce)"), r, i = -Infinity;
 	function a(t = !0) {
@@ -1365,8 +1351,7 @@ function dt(e) {
 		gain: h(e)?.gainMeters
 	};
 }
-//#endregion
-//#region web/mapper/circuit-visuals.ts
+// web/mapper/circuit-visuals.ts
 var ft = /* @__PURE__ */ new WeakMap();
 function pt(e) {
 	let t = ft.get(e);
@@ -1408,8 +1393,7 @@ function pt(e) {
 function mt(e) {
 	return `${Number((e / 1e3).toFixed(1))} km`;
 }
-//#endregion
-//#region web/mapper/range-highlight.ts
+// web/mapper/range-highlight.ts
 function ht(e, t, n) {
 	if (t.length < 2) return;
 	let r = new x();
@@ -1469,8 +1453,7 @@ function gt(e, t) {
 		}
 	};
 }
-//#endregion
-//#region web/mapper/panel-drag.ts
+// web/mapper/panel-drag.ts
 var _t = () => window.matchMedia("(max-width:760px), (max-height:500px) and (pointer:coarse)").matches;
 function vt(e, t, n) {
 	let r = 0, i = 0, a, o = (t, a) => {
@@ -1505,8 +1488,7 @@ function vt(e, t, n) {
 		e.removeEventListener("pointerdown", s), e.removeEventListener("pointermove", c), e.removeEventListener("pointerup", l), e.removeEventListener("pointercancel", l), e.removeEventListener("keydown", u), window.removeEventListener("resize", d);
 	};
 }
-//#endregion
-//#region web/mapper/map-circuits.ts
+// web/mapper/map-circuits.ts
 function yt(e, t) {
 	let n = "retki-circuits", r = n + "-band", i = n + "-gate", a, o = [], s = [], c = () => {
 		if (!a || !e.getLayer("the-mapper-route")) return;
@@ -1607,8 +1589,7 @@ function yt(e, t) {
 		}
 	};
 }
-//#endregion
-//#region web/mapper/visuals/geometry.ts
+// web/mapper/visuals/geometry.ts
 function bt(e) {
 	return "lng" in e ? {
 		lng: Number(e.lng),
@@ -1647,8 +1628,7 @@ function wt(e, t) {
 	}
 	return Math.round(o);
 }
-//#endregion
-//#region web/mapper/visuals/elevation-analysis.ts
+// web/mapper/visuals/elevation-analysis.ts
 var Tt = /* @__PURE__ */ new WeakMap();
 function Et(e) {
 	if (Tt.has(e)) return Tt.get(e);
@@ -1786,8 +1766,7 @@ function Et(e) {
 	};
 	return Tt.set(e, y), y;
 }
-//#endregion
-//#region web/mapper/visuals/elevation-profile.ts
+// web/mapper/visuals/elevation-profile.ts
 var Dt = "http://www.w3.org/2000/svg", X = (e, t, n) => e.setAttribute(t, String(n)), Ot = /* @__PURE__ */ new WeakMap(), kt = 0, At = /* @__PURE__ */ new WeakMap();
 function jt(e, t, n = !0, r = null, i = {}) {
 	if (!e) return;
@@ -2141,8 +2120,7 @@ function Mt(e, t, n, r, i) {
 		}
 	};
 }
-//#endregion
-//#region web/mapper/upstream/packages/map-gl/src/map-gl-contributions.ts
+// web/mapper/upstream/packages/map-gl/src/map-gl-contributions.ts
 var Nt = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
@@ -2340,8 +2318,7 @@ function Zt(e, t, n, r) {
 		else for (let [t, n] of Object.entries(l)) e.setPaintProperty(o, t, n);
 	}
 }
-//#endregion
-//#region node_modules/@fortawesome/free-solid-svg-icons/index.mjs
+// node_modules/@fortawesome/free-solid-svg-icons/index.mjs
 var Qt = {
 	prefix: "fas",
 	iconName: "flag-checkered",
@@ -2363,8 +2340,7 @@ var Qt = {
 		"M64 32C64 14.3 49.7 0 32 0S0 14.3 0 32L0 480c0 17.7 14.3 32 32 32s32-14.3 32-32l0-121.6 62.7-18.8c41.9-12.6 87.1-8.7 126.2 10.9 42.7 21.4 92.5 24 137.2 7.2l37.1-13.9c12.5-4.7 20.8-16.6 20.8-30l0-247.7c0-23-24.2-38-44.8-27.7l-11.8 5.9c-44.9 22.5-97.8 22.5-142.8 0-36.4-18.2-78.3-21.8-117.2-10.1L64 54.4 64 32z"
 	]
 };
-//#endregion
-//#region web/mapper/upstream/packages/map-gl/src/waypoint-icons.ts
+// web/mapper/upstream/packages/map-gl/src/waypoint-icons.ts
 function en(e) {
 	return `the-mapper-waypoint-${e}`;
 }
@@ -2387,8 +2363,7 @@ function tn() {
 		};
 	});
 }
-//#endregion
-//#region web/mapper/upstream/packages/map-gl/src/route-geo-json.ts
+// web/mapper/upstream/packages/map-gl/src/route-geo-json.ts
 function Z(e) {
 	return [e.longitude, e.latitude];
 }
@@ -2567,8 +2542,7 @@ function pn(e, t, n) {
 		};
 	}
 }
-//#endregion
-//#region web/mapper/upstream/packages/map-gl/src/annotation-geo-json.ts
+// web/mapper/upstream/packages/map-gl/src/annotation-geo-json.ts
 function mn(e, t, n, r = /* @__PURE__ */ new Set(), i = /* @__PURE__ */ new Map()) {
 	let a = new Map(e.segments.map((e) => [e.id, e])), o = new Map(e.annotationTypes.map((e) => [e.id, e]));
 	return {
@@ -2688,14 +2662,12 @@ function _n(e, t) {
 function vn(e) {
 	return [e.longitude, e.latitude];
 }
-//#endregion
-//#region web/mapper/upstream/packages/map-gl/src/renderer-math.ts
+// web/mapper/upstream/packages/map-gl/src/renderer-math.ts
 function yn(e, t, n) {
 	let r = n.x - t.x, i = n.y - t.y, a = r * r + i * i, o = a === 0 ? 0 : Math.max(0, Math.min(1, ((e.x - t.x) * r + (e.y - t.y) * i) / a));
 	return Math.hypot(e.x - (t.x + o * r), e.y - (t.y + o * i));
 }
-//#endregion
-//#region web/mapper/upstream/packages/map-gl/src/route-images.ts
+// web/mapper/upstream/packages/map-gl/src/route-images.ts
 function bn() {
 	return [
 		Cn("chevron", [
@@ -2838,8 +2810,7 @@ function Mn(e, t, n) {
 	}
 	return r;
 }
-//#endregion
-//#region web/mapper/upstream/packages/map-gl/src/route-layers.ts
+// web/mapper/upstream/packages/map-gl/src/route-layers.ts
 function Nn({ map: e, document: t, options: n, defaultTextFont: r, alternatives: i, routeData: a, waypoints: o, assetIds: s, markerKinds: c, getDocument: l, isDraggingWaypoint: u, renderAlternativeStyles: d, bindHoverEvents: f }) {
 	e.addSource(S, {
 		type: "geojson",
@@ -3464,8 +3435,7 @@ function Fn(e, t) {
 function In(e) {
 	return e ? { "text-font": [...e] } : {};
 }
-//#endregion
-//#region web/mapper/upstream/packages/map-gl/src/map-gl-renderer.ts
+// web/mapper/upstream/packages/map-gl/src/map-gl-renderer.ts
 var Ln = class {
 	runtime;
 	options;
@@ -4115,8 +4085,7 @@ function Bn(e, t) {
 	} : e;
 	return t.decorativePatterns === !1 ? zn(n) : n;
 }
-//#endregion
-//#region web/mapper/upstream/packages/mapbox/src/mapbox-renderer.ts
+// web/mapper/upstream/packages/mapbox/src/mapbox-renderer.ts
 var Vn = {
 	standard: "mapbox://styles/mapbox/standard",
 	standardSatellite: "mapbox://styles/mapbox/standard-satellite",
@@ -4202,8 +4171,7 @@ function Gn(e, t, n = {}) {
 		e.textContent = [i.unknown > 0 ? "Some surfaces haven’t been mapped." : "", n.repeats ? "Each circuit shown once." : ""].filter(Boolean).join(" "), t.append(e);
 	}
 }
-//#endregion
-//#region web/mapper/surfaces.ts
+// web/mapper/surfaces.ts
 var Kn = /* @__PURE__ */ new WeakMap();
 function qn(e) {
 	let t = Kn.get(e.segments);
@@ -4344,8 +4312,7 @@ async function cr(e, t) {
 function lr(e) {
 	return e.data?.unpaved === !0 || Wn(String(e.value)).key === "unpaved";
 }
-//#endregion
-//#region web/mapper/visuals/terrain-sampling.ts
+// web/mapper/visuals/terrain-sampling.ts
 async function ur(e, t, n = {}) {
 	let r = t.map(bt);
 	if (r.length < 2 || r.some((e) => !Number.isFinite(e.lng) || !Number.isFinite(e.lat))) return null;
@@ -4411,8 +4378,7 @@ function dr(e) {
 	}
 	return Math.round(t);
 }
-//#endregion
-//#region web/mapper/route-document.ts
+// web/mapper/route-document.ts
 var fr = () => crypto.randomUUID(), pr = (e) => "lng" in e, mr = (e) => pr(e) ? Se(e.lng, e.lat) : Se(e[0], e[1]), hr = (e, t) => ({
 	lng: e.longitude,
 	lat: e.latitude,
@@ -4579,8 +4545,7 @@ function Sr(e) {
 		...i ? { variants: i } : {}
 	};
 }
-//#endregion
-//#region web/mapper/terrain-elevation.ts
+// web/mapper/terrain-elevation.ts
 async function Cr(e, t, n) {
 	let r = await ur(e, yr(t), { signal: n });
 	if (!r || n.aborted) return null;
@@ -4593,8 +4558,7 @@ async function Cr(e, t, n) {
 		};
 	});
 }
-//#endregion
-//#region web/mapper/profile-hover.ts
+// web/mapper/profile-hover.ts
 function wr(e, t, n) {
 	let r = 0, i = null, a = !1, o = null, s = /* @__PURE__ */ new Map(), c = () => {
 		r && cancelAnimationFrame(r), r = 0, i = null, a && n()?.clearHover(), a = !1;
@@ -4647,8 +4611,7 @@ function wr(e, t, n) {
 		c(), e.off("mousemove", u), e.off("mouseout", c), e.off("movestart", c);
 	};
 }
-//#endregion
-//#region web/mapper/elevation-range.ts
+// web/mapper/elevation-range.ts
 function Tr(e, t, n) {
 	let r = e.at(t).point, i = e.at(n).point, a = 0, o = e.samples.length;
 	for (; a < o;) {
@@ -4659,8 +4622,7 @@ function Tr(e, t, n) {
 	for (let t = a; t < e.points.length && e.samples[t].distance < n; t++) s.push([e.points[t].lng, e.points[t].lat]);
 	return s.push([i.lng, i.lat]), s;
 }
-//#endregion
-//#region web/mapper/map-slopes.ts
+// web/mapper/map-slopes.ts
 function Er(e, t, n) {
 	let r = `retki-map-${t}`, i = [
 		`${r}-halo`,
@@ -4812,8 +4774,7 @@ function Er(e, t, n) {
 		}
 	};
 }
-//#endregion
-//#region web/mapper/variant-name.ts
+// web/mapper/variant-name.ts
 function Dr(e) {
 	return e.replace(/^(?:[A-Z]\s*·\s*)+/, "").trim() || "Route option";
 }
@@ -4822,8 +4783,7 @@ function Or(e, t) {
 	for (; t.some((e) => Dr(e.name) === r);) r = `${n} copy ${i++}`;
 	return r;
 }
-//#endregion
-//#region web/mapper/surface-overlays.ts
+// web/mapper/surface-overlays.ts
 function kr(e, t) {
 	let n = e.style.width ?? 5, r = Math.max(5, n);
 	return Pr(e, t).flatMap((t) => {
@@ -4921,8 +4881,7 @@ function Lr() {
 		decoration: "dotted"
 	};
 }
-//#endregion
-//#region web/mapper/upstream/packages/renderer/src/marker-kinds.ts
+// web/mapper/upstream/packages/renderer/src/marker-kinds.ts
 var Rr = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
@@ -5058,8 +5017,7 @@ function $(e, t, n, r, i, a, o) {
 		...o ? { fields: o } : {}
 	};
 }
-//#endregion
-//#region web/mapper/feature-flags.ts
+// web/mapper/feature-flags.ts
 function Wr(e) {
 	let t = e.getElementById("route-feature-flags")?.textContent, n = t ? JSON.parse(t) : null;
 	return Object.freeze({
@@ -5070,8 +5028,7 @@ function Wr(e) {
 		memeMode: n?.memeMode === !0
 	});
 }
-//#endregion
-//#region web/mapper/route-renderer.ts
+// web/mapper/route-renderer.ts
 function Gr(e) {
 	return new Hn({
 		decorativePatterns: !1,
@@ -5087,8 +5044,7 @@ function Gr(e) {
 		}
 	});
 }
-//#endregion
-//#region web/mapper/stop-icons.tsx
+// web/mapper/stop-icons.tsx
 var Kr = {
 	water: "Drinking water",
 	cafe: "Café",
@@ -5108,8 +5064,7 @@ function Yr({ kind: e }) {
 		dangerouslySetInnerHTML: { __html: Jr(e) }
 	});
 }
-//#endregion
-//#region web/mapper/planned-stops.ts
+// web/mapper/planned-stops.ts
 function Xr(e) {
 	return {
 		placeKind: e.kind,
@@ -5157,8 +5112,7 @@ function Zr(e) {
 	}
 	return r.sort((e, t) => e.distanceM - t.distanceM);
 }
-//#endregion
-//#region web/mapper/stop-popup.ts
+// web/mapper/stop-popup.ts
 function Qr(e, t, n) {
 	let r = (e, t, n) => {
 		let r = document.createElement(e);
@@ -5217,5 +5171,4 @@ function $r(e, t, n) {
 		d.disconnect(), cancelAnimationFrame(c);
 	};
 }
-//#endregion
 export { ct as $, Yn as A, jt as B, vr as C, qn as D, hr as E, Gn as F, gt as G, yt as H, Vn as I, pt as J, ht as K, Jt as L, or as M, Xn as N, cr as O, Jn as P, nt as Q, Pt as R, br as S, O as St, _r as T, vt as U, Et as V, _t as W, rt as X, et as Y, ut as Z, Dr as _, we as _t, Kr as a, Qe as at, wr as b, xe as bt, Gr as c, We as ct, Br as d, Ee as dt, lt as et, Vr as f, Ne as ft, Or as g, je as gt, kr as h, Me as ht, Zr as i, $e as it, sr as j, ir as k, Wr as l, Ue as lt, Ir as m, Ae as mt, Qr as n, dt as nt, Yr as o, Je as ot, Hr as p, Te as pt, mt as q, Xr as r, ot as rt, Jr as s, Ke as st, $r as t, at as tt, Ur as u, Fe as ut, Er as v, Ce as vt, yr as w, Cr as x, be as xt, Tr as y, Se as yt, Nt as z };
