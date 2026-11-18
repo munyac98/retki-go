@@ -38,6 +38,8 @@ const (
 	weatherCacheTTL   = 30 * time.Minute
 )
 
+var ErrIncompleteForecast = fmt.Errorf("%w: incomplete forecast", ErrUnavailable)
+
 var ErrOutsideForecast = fmt.Errorf("%w: ride is outside the forecast window", ErrInvalidInput)
 
 // WeatherClient fetches hourly forecasts from an Open-Meteo compatible API.
@@ -145,7 +147,7 @@ func (weather *WeatherClient) Forecast(ctx context.Context, samples []WeatherSam
 	for index, sample := range samples {
 		point, ok := nearestHour(locations[index], sample.Time)
 		if !ok {
-			return nil, fmt.Errorf("%w: no forecast for %s", ErrUnavailable, sample.Time.Format(time.RFC3339))
+			return nil, fmt.Errorf("%w: no forecast for %s", ErrIncompleteForecast, sample.Time.Format(time.RFC3339))
 		}
 		points[index] = point
 	}
@@ -155,34 +157,27 @@ func (weather *WeatherClient) Forecast(ctx context.Context, samples []WeatherSam
 
 func nearestHour(location openMeteoLocation, at time.Time) (WeatherPoint, bool) {
 	hourly := location.Hourly
-	best, bestGap := -1, time.Duration(math.MaxInt64)
+	target := at.UTC().Round(time.Hour)
 	for index, raw := range hourly.Time {
 		hour, err := time.Parse("2006-01-02T15:04", raw)
-		if err != nil {
+		if err != nil || !hour.Equal(target) {
 			continue
 		}
-		gap := hour.Sub(at.UTC())
-		if gap < 0 {
-			gap = -gap
+		temperature := valueAt(hourly.Temperature, index)
+		rain := valueAt(hourly.PrecipitationProbability, index)
+		wind := valueAt(hourly.WindSpeed, index)
+		gust := valueAt(hourly.WindGusts, index)
+		direction := valueAt(hourly.WindDirection, index)
+		// A provider's null or missing value is unavailable, not a zero forecast.
+		if temperature == nil || rain == nil || wind == nil || gust == nil || direction == nil {
+			return WeatherPoint{}, false
 		}
-		if gap < bestGap && valueAt(hourly.WindSpeed, index) != nil && valueAt(hourly.WindDirection, index) != nil {
-			best, bestGap = index, gap
-		}
+		return WeatherPoint{
+			Time: hour.UTC(), TemperatureC: *temperature, PrecipitationProbability: int(math.Round(*rain)),
+			WindSpeedKPH: *wind, WindGustKPH: *gust, WindFromDegrees: *direction,
+		}, true
 	}
-	if best < 0 || bestGap > 90*time.Minute {
-		return WeatherPoint{}, false
-	}
-	hour, _ := time.Parse("2006-01-02T15:04", hourly.Time[best])
-	number := func(values []*float64) float64 {
-		if value := valueAt(values, best); value != nil {
-			return *value
-		}
-		return 0
-	}
-	return WeatherPoint{
-		Time: hour.UTC(), TemperatureC: number(hourly.Temperature), PrecipitationProbability: int(math.Round(number(hourly.PrecipitationProbability))),
-		WindSpeedKPH: number(hourly.WindSpeed), WindGustKPH: number(hourly.WindGusts), WindFromDegrees: number(hourly.WindDirection),
-	}, true
+	return WeatherPoint{}, false
 }
 
 func valueAt(values []*float64, index int) *float64 {
@@ -192,11 +187,11 @@ func valueAt(values []*float64, index int) *float64 {
 	return nil
 }
 
-// weatherKey groups requests by ~1 km and the hour, so small edits reuse a forecast.
+// weatherKey groups requests by ~1 km and the forecast hour selected by nearestHour.
 func weatherKey(samples []WeatherSample) string {
 	var key strings.Builder
 	for _, sample := range samples {
-		fmt.Fprintf(&key, "%.2f,%.2f,%s;", sample.Latitude, sample.Longitude, sample.Time.UTC().Truncate(time.Hour).Format(time.RFC3339))
+		fmt.Fprintf(&key, "%.2f,%.2f,%s;", sample.Latitude, sample.Longitude, sample.Time.UTC().Round(time.Hour).Format(time.RFC3339))
 	}
 	return key.String()
 }

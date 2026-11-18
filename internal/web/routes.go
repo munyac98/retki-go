@@ -522,6 +522,8 @@ func (handlers authHandlers) forecastWeather(response http.ResponseWriter, reque
 	}
 	points, err := handlers.weather.Forecast(request.Context(), input.Samples)
 	switch {
+	case errors.Is(err, routelib.ErrIncompleteForecast):
+		writeJSONError(response, http.StatusServiceUnavailable, "Some weather data is unavailable for that ride time. Try a different date or check again later.")
 	case errors.Is(err, routelib.ErrOutsideForecast):
 		writeJSONError(response, http.StatusUnprocessableEntity, "Forecasts cover the next 15 days. Pick a start time in that window.")
 	case errors.Is(err, routelib.ErrInvalidInput):
