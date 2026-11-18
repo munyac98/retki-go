@@ -1,3 +1,4 @@
+import './route-style-editor.test';
 import './stop-clusters.test';
 import './durand-replay.test';
 import './route-music-player.test';
@@ -8,7 +9,7 @@ import './playback-arrows.test';
 import './pace-comparison.test';
 import './pace-images.test';
 import './route-cursor.test';
-import './meme-mode.test';
+import './route-playback.test';
 import './public-presentation.test';
 import './planned-stops.test';
 import './stop-detour.test';

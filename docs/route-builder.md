@@ -217,17 +217,15 @@ zoom level. Saved surface evidence and statistics are unchanged.
 
 ## Appearance
 
-Route appearance has three colour modes: **Solid**, **Colours** and
-**Elevation**. Colours takes 2–8 colours, with one-tap presets (Terrain,
-Rainbow, Sunset, Ocean, Forest, Fire, Aurora, Neon, Racing), drawn as a **Blend**
-from start to finish, equal **Bands** along the route, or a **Ribbon** of
-stripes side by side across the line (first colour on the left).
-**Elevation** colours the line by height using the same palette, from the
-route's lowest point (first colour) to its highest (last): a smooth **Blend**,
-or contour-style **Bands** where each colour covers an equal slice of height.
-The legend shows the real lowest and highest heights. It needs elevation data
-and stays the solid colour until heights load. Routes saved with the older
-Steepness mode are drawn as Elevation.
+Route appearance offers **Solid** and **Colours**. Colours takes 2–8 colours,
+with one-tap presets (Terrain, Rainbow, Sunset, Ocean, Forest, Fire, Aurora,
+Neon, Racing), drawn as a **Blend** from start to finish, equal **Bands** along
+the route, or a **Ribbon** of stripes side by side across the line (first colour
+on the left). Stroke weight offers Fine, Regular and Bold.
+
+Elevation colouring is retired from the editor. Existing routes retain their
+saved appearance, including on shared pages. Choose Solid or Colours to replace
+it; that change is undoable. The elevation profile is unchanged.
 
 ## Ride time, wind and weather
 

@@ -1,7 +1,7 @@
 import {bindPlaybackArrows} from './playback-arrows';
 import {paceRouteSplits} from './pace-comparison';
 import {presentationKey,readPresentation,type PresentationSettings} from './presentation-settings';
-import {MemeMode} from './MemeMode';
+import {RoutePlayback} from './RoutePlayback';
 import {createRouteCursor} from './route-cursor';
 import {circuitVisuals} from './circuit-visuals';
 import {circuitAtPoint} from './circuit-selection';
@@ -279,7 +279,7 @@ function App(){
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
   <a className="retki-editor-close" href={routesURL} aria-label="Close route builder">×</a>
-  <RouteBuilder memeMode={featureFlags.memeMode?<MemeMode fitPadding={fitPadding} comparisonSplits={comparisonSplits} musicEnabled={featureFlags.memeMusic} key={document.id} presentation={presentation} onPresentationChange={savePresentation} getMap={getActiveMap} points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>:undefined} onPickCircuit={pickingCircuit?coordinate=>{
+  <RouteBuilder playback={featureFlags.memeMode?<RoutePlayback fitPadding={fitPadding} comparisonSplits={comparisonSplits} musicEnabled={featureFlags.memeMusic} key={document.id} presentation={presentation} onPresentationChange={savePresentation} getMap={getActiveMap} points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>:undefined} onPickCircuit={pickingCircuit?coordinate=>{
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');

@@ -17,7 +17,7 @@ import type {Map} from 'mapbox-gl';
 
 export type PlaybackControls={pause():void};
 type Point={lng:number;lat:number};
-export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentation,onPresentationChange,musicEnabled=false,comparisonSplits,fitPadding}:{fitPadding?:()=>{top:number;bottom:number;left:number;right:number};comparisonSplits?:readonly PaceSplit[];musicEnabled?:boolean;presentation?:PresentationSettings;onPresentationChange?:(settings:PresentationSettings)=>void;onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
+export function RoutePlayback({points,onPoint,onPlaying,getMap,onControls,presentation,onPresentationChange,musicEnabled=false,comparisonSplits,fitPadding}:{fitPadding?:()=>{top:number;bottom:number;left:number;right:number};comparisonSplits?:readonly PaceSplit[];musicEnabled?:boolean;presentation?:PresentationSettings;onPresentationChange?:(settings:PresentationSettings)=>void;onControls?:(controls:PlaybackControls|null)=>void;getMap:()=>Map|null;points:readonly Point[];onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void}){
  const [initial]=useState(()=>presentation??defaultPresentation);
  const [hydrated,setHydrated]=useState(false),[enabled,setEnabled]=useState(initial.enabled);
  const [repeat,setRepeat]=useState<PlaybackRepeat>(initial.repeat);
@@ -85,7 +85,7 @@ export function MemeMode({points,onPoint,onPlaying,getMap,onControls,presentatio
   onPresentationChange?.({version:1,enabled,repeat,cursor:selected,speed,bpm,intensity,beatOffset:offset,music:clip,custom:savedCustomCursor(custom)});
  },[hydrated,enabled,repeat,selected,speed,bpm,intensity,offset,clip,custom,onPresentationChange]);
  return <details open className="control-group route-cursor-picker" onToggle={event=>{if(!event.currentTarget.open)pauseAll();}}>
-  <summary>Meme mode <small>Experiment</small></summary>
+  <summary>Playback <small>Experiment</small></summary>
   <div className="control-body">
    <label className="route-custom-cursor__checkbox"><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>Show meme mode on my shared route</label>
    <PlaybackButtons playing={playing} disabled={!available} repeat={repeat} onRepeatChange={setRepeat} onPlayPause={()=>{if(playing)playback.current?.pause();else if(music.current)music.current.play();else playback.current?.play();}} onRestart={()=>{playback.current?.restart();music.current?.restart();}}/>

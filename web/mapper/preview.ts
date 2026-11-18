@@ -7,7 +7,7 @@ import {stopIconMarkup} from './stop-icons';
 import {keepStopPopupVisible} from './stop-popup';
 import {createElement} from 'react';
 import {createRoot} from 'react-dom/client';
-import type {PlaybackControls} from './MemeMode';
+import type {PlaybackControls} from './RoutePlayback';
 import {PublicPresentation} from './PublicPresentation';
 import {readPresentation,presentationAppearance,defaultPresentation} from './presentation-settings';
 import {createRouteCursor} from './route-cursor';

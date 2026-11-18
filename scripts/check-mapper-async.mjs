@@ -5,6 +5,7 @@ const file = path => fileURLToPath(new URL(path, import.meta.url));
 const result = await build({configFile: false, logLevel: 'silent', plugins: [react()],
  resolve: {alias: [
   {find: /^react(?:\/jsx-runtime)?$/, replacement: file('./mapper-hooks-harness.ts')},
+  {find: '@the-mapper/map-gl', replacement: file('../web/mapper/upstream/packages/map-gl/src/index.ts')},
   {find: '@the-mapper/engine', replacement: file('../web/mapper/upstream/packages/engine/src/index.ts')},
  ]},
  build: {write: false, target: 'esnext', minify: false,

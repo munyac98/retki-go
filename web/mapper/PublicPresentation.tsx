@@ -4,7 +4,7 @@ import {createCursorPlayback} from './cursor-playback';
 import {createBeatCamera} from './beat-camera';
 import {RouteMusic,type MusicControls} from './RouteMusic';
 import type {PresentationSettings} from './presentation-settings';
-import type {PlaybackControls} from './MemeMode';
+import type {PlaybackControls} from './RoutePlayback';
 type Point={lng:number;lat:number};
 /** Public visitors view the creator's saved presentation; no preference store or editing UI. */
 export function PublicPresentation({points,settings,getMap,onPoint,onPlaying,onControls,musicEnabled=false,onEnabledChange}:{onEnabledChange?:(enabled:boolean)=>void;musicEnabled?:boolean;points:readonly Point[];settings:PresentationSettings;getMap:()=>Map|null;onPoint:(point:Point|null)=>void;onPlaying:(playing:boolean)=>void;onControls:(controls:PlaybackControls|null)=>void}){

@@ -70,7 +70,7 @@ export function RouteBuilder({
   ridePlan,
   stopFinder,
   assistantPanel,
-  memeMode,
+  playback,
   panelActions,
   mapTools,
   onEditSection,
@@ -82,7 +82,7 @@ export function RouteBuilder({
   ridePlan?: ReactNode;
   stopFinder?: (planner: RoutePlanner, markersVisible: boolean) => ReactNode;
   assistantPanel?: ReactNode;
-  memeMode?: ReactNode;
+  playback?: ReactNode;
   panelActions?: ReactNode;
   mapTools?: ReactNode;
   onEditSection(sectionId: string): void;
@@ -107,7 +107,7 @@ export function RouteBuilder({
   }); if (editor.document.segments.length) planner.acceptCurrentGeometry(); return planner; }, [routingProvider]);
   useEditorHistoryShortcuts(editor);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("build");
-  const sidebarTabs: readonly SidebarTab[] = memeMode ? ["build", "stops", "style", "play"] : ["build", "stops", "style"];
+  const sidebarTabs: readonly SidebarTab[] = playback ? ["build", "stops", "style", "play"] : ["build", "stops", "style"];
   const [name, setName] = useState(route.name);
   const [drawerCollapsed,setDrawerCollapsed]=useState(true);
   const routeMap = useRef<RouteMapHandle>(null);
@@ -566,7 +566,7 @@ export function RouteBuilder({
           <div className="studio-page" id="studio-panel-style" role="tabpanel" aria-labelledby="studio-tab-style" hidden={sidebarTab !== "style"}>
             <RouteStyleEditor editor={editor} route={route} />
           </div>
-          {memeMode&&<div className="studio-page" id="studio-panel-play" role="tabpanel" aria-labelledby="studio-tab-play" hidden={sidebarTab !== "play"}>{memeMode}</div>}
+          {playback&&<div className="studio-page" id="studio-panel-play" role="tabpanel" aria-labelledby="studio-tab-play" hidden={sidebarTab !== "play"}>{playback}</div>}
 
           </div>
           {panelActions && <footer className="editor-panel__actions" aria-label="Save route">{panelActions}</footer>}
