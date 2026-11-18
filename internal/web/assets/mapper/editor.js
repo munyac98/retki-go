@@ -7711,7 +7711,7 @@ function ts({ route: e, rideType: t, api: n, getMap: r }) {
 	}
 	return /* @__PURE__ */ (0, W.jsxs)("details", {
 		className: "control-group",
-		children: [/* @__PURE__ */ (0, W.jsxs)("summary", { children: ["Ride time", b > 0 && /* @__PURE__ */ (0, W.jsxs)("span", {
+		children: [/* @__PURE__ */ (0, W.jsxs)("summary", { children: ["Wind & weather", b > 0 && /* @__PURE__ */ (0, W.jsxs)("span", {
 			className: "control-summary-value",
 			children: ["≈ ", Mo(b)]
 		})] }), /* @__PURE__ */ (0, W.jsxs)("div", {

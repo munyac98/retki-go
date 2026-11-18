@@ -104,7 +104,7 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
 
   return (
     <details className="control-group">
-      <summary>Ride time{minutes > 0 && <span className="control-summary-value">≈ {formatDuration(minutes)}</span>}</summary>
+      <summary>Wind &amp; weather{minutes > 0 && <span className="control-summary-value">≈ {formatDuration(minutes)}</span>}</summary>
       <div className="control-body ride-plan">
         <div className="ride-plan__pace">
           {minutes > 0

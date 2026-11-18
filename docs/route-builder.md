@@ -227,9 +227,9 @@ Elevation colouring is retired from the editor. Existing routes retain their
 saved appearance, including on shared pages. Choose Solid or Colours to replace
 it; that change is undoable. The elevation profile is unchanged.
 
-## Ride time, wind and weather
+## Wind & weather
 
-**Ride time** estimates moving time from an average flat speed (remembered per
+**Wind & weather** estimates moving time from an average flat speed (remembered per
 ride type in this browser) plus a climbing allowance, then shows the finish
 time and sunset for a chosen start, warning when the ride runs into darkness.
 **Check wind & weather** splits the ride into eight sections, fetches the
