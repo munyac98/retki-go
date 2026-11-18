@@ -84,7 +84,7 @@ func TestReadinessReportsUnavailableDependency(t *testing.T) {
 	}
 }
 
-func TestReadinessKeepsServingWhenRateLimitStoreIsUnavailable(t *testing.T) {
+func TestReadinessRejectsUnavailableRateLimitStore(t *testing.T) {
 	handler := NewHandler(Dependencies{
 		Logger:             slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Release:            "test-release",
@@ -96,15 +96,15 @@ func TestReadinessKeepsServingWhenRateLimitStoreIsUnavailable(t *testing.T) {
 
 	handler.ServeHTTP(response, request)
 
-	if response.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	if response.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusServiceUnavailable)
 	}
 	var body readinessResponse
 	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if !body.OK || body.Checks["rateLimitStore"] != "unavailable" {
-		t.Fatalf("body = %#v, want available service with degraded rate-limit store", body)
+	if body.OK || body.Checks["rateLimitStore"] != "unavailable" {
+		t.Fatalf("body = %#v, want unavailable rate-limit store", body)
 	}
 }
 
@@ -167,5 +167,38 @@ func TestDurandExperimentIsDevelopmentOnly(t *testing.T) {
 		} else if response.Code != http.StatusNotFound {
 			t.Fatalf("experiment exposed in %q: %d", environment, response.Code)
 		}
+	}
+}
+
+func TestReadinessRequiresBothStoresWithoutFailingLiveness(t *testing.T) {
+	for _, test := range []struct {
+		name            string
+		database, redis ReadinessChecker
+	}{
+		{name: "missing database", redis: readinessStub{}},
+		{name: "missing Redis", database: readinessStub{}},
+		{name: "Redis outage", database: readinessStub{}, redis: readinessStub{err: context.DeadlineExceeded}},
+		{name: "database outage", database: readinessStub{err: context.DeadlineExceeded}, redis: readinessStub{}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			handler := NewHandler(Dependencies{Readiness: test.database, RateLimitReadiness: test.redis})
+			for _, path := range []string{"/api/health", "/api/ready"} {
+				response := serve(handler, http.MethodGet, path, "", false)
+				want := http.StatusServiceUnavailable
+				if path == "/api/health" {
+					want = http.StatusOK
+				}
+				if response.Code != want {
+					t.Fatalf("%s status=%d want=%d", path, response.Code, want)
+				}
+				var body healthResponse
+				if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+					t.Fatal(err)
+				}
+				if body.OK != (path == "/api/health") {
+					t.Fatalf("%s ok=%v", path, body.OK)
+				}
+			}
+		})
 	}
 }

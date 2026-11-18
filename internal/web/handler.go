@@ -196,7 +196,6 @@ func readinessHandler(dependencies Dependencies) http.HandlerFunc {
 		response.Header().Set("Cache-Control", "no-store")
 		response.Header().Set("Content-Type", "application/json; charset=utf-8")
 
-		status := http.StatusOK
 		result := readinessResponse{
 			OK:      true,
 			Checks:  map[string]string{"database": "ok", "rateLimitStore": "ok"},
@@ -217,8 +216,6 @@ func readinessHandler(dependencies Dependencies) http.HandlerFunc {
 		}
 
 		if dependencies.Readiness == nil {
-			status = http.StatusServiceUnavailable
-			result.OK = false
 			result.Checks["database"] = "not configured"
 		} else {
 			timeout := dependencies.ReadinessTimeout
@@ -228,12 +225,17 @@ func readinessHandler(dependencies Dependencies) http.HandlerFunc {
 			ctx, cancel := context.WithTimeout(request.Context(), timeout)
 			defer cancel()
 			if err := dependencies.Readiness.Ping(ctx); err != nil {
-				status = http.StatusServiceUnavailable
-				result.OK = false
 				result.Checks["database"] = "unavailable"
 			}
 		}
 
+		status := http.StatusOK
+		for _, check := range result.Checks {
+			if check != "ok" {
+				result.OK = false
+				status = http.StatusServiceUnavailable
+			}
+		}
 		response.WriteHeader(status)
 		if err := json.NewEncoder(response).Encode(result); err != nil {
 			dependencies.Logger.Error("encode readiness response", "error", err)
