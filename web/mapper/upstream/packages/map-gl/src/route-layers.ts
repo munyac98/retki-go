@@ -1,3 +1,4 @@
+import {waypointIcons} from './waypoint-icons';
 import type { Map, SymbolLayerSpecification } from 'maplibre-gl';
 import type { RouteDocument } from '@the-mapper/engine';
 import type { RouteAlternativeOverlay } from '@the-mapper/renderer';
@@ -476,17 +477,26 @@ export function installRouteLayers({ map, document, options, defaultTextFont, al
             "circle-stroke-width": 2.5,
         },
     });
+    for (const icon of waypointIcons()) {
+        if (!map.hasImage(icon.id)) map.addImage(icon.id, icon.image, {pixelRatio: 2});
+    }
     map.addLayer({
         id: WAYPOINT_LABEL_LAYER_ID,
         type: "symbol",
         source: WAYPOINT_SOURCE_ID,
         filter: ["!=", ["get", "icon"], ""],
         layout: {
-            "text-field": ["get", "icon"],
-            "text-size": 10,
+            "icon-image": ["get", "icon"],
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true,
+            "text-optional": true,
+            "text-field": ["match", ["get", "kind"], "start", "Start", "finish", "Finish", "loop", "Start / finish", ""],
+            "text-size": 11,
+            "text-anchor": "top",
+            "text-offset": [0, 1.6],
             ...textFontLayout(options.textFont ?? defaultTextFont),
         },
-        paint: { "text-color": ["get", "textColor"] },
+        paint: { "text-color": "#283d48", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
     });
 }
 function pointShadowPaint(radius: number) {

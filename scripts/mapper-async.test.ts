@@ -1,3 +1,4 @@
+import './waypoint-icons.test';
 import './route-style-editor.test';
 import './stop-clusters.test';
 import './durand-replay.test';
@@ -256,6 +257,8 @@ for (const sectionsVisible of [false,true]) {
  assert.deepEqual(surfaceDots.paint['line-opacity'],['get','opacity'],'Unpaved texture stays visible at overview zooms');
  const arrow = layers.get('the-mapper-route-arrows');
  assert.equal(arrow.layout['icon-image'], 'the-mapper-direction-chevron');
+ assert.equal(layers.get('the-mapper-waypoint-labels').layout['icon-allow-overlap'], true, 'Endpoint icons stay visible near other symbols');
+ assert.equal(layers.get('the-mapper-waypoint-labels').layout['text-optional'], true, 'Label collisions cannot hide the flags');
  assert.equal(arrow.layout['symbol-spacing'], 200);
  assert.equal(arrow.layout['icon-size'].at(-1), 1.05, 'Default arrows stay compact when zoomed in');
  assert.ok(pointLayers().every(layer => layer.layout.visibility === 'none'));

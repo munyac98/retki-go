@@ -1,3 +1,4 @@
+import {waypointIconId} from './waypoint-icons';
 import { coordinateDistanceMeters, type Coordinate, type RouteDocument } from '@the-mapper/engine';
 import type { RouteAlternativeOverlay } from '@the-mapper/renderer';
 import type { MapGlWaypointStyle } from './map-gl-renderer';
@@ -195,30 +196,26 @@ function waypointAppearance(kind: "start" | "finish" | "loop" | "via", style: Ma
         case "start":
             return {
                 color: style.startColor ?? "#16a34a",
-                icon: "▶",
+                icon: waypointIconId("start"),
                 radius: endpointRadius,
-                textColor: "#ffffff",
             };
         case "finish":
             return {
                 color: style.finishColor ?? "#dc2626",
-                icon: "⚑",
+                icon: waypointIconId("finish"),
                 radius: endpointRadius,
-                textColor: "#ffffff",
             };
         case "loop":
             return {
                 color: style.loopColor ?? "#2563eb",
-                icon: "↻",
+                icon: waypointIconId("loop"),
                 radius: endpointRadius,
-                textColor: "#ffffff",
             };
         case "via":
             return {
                 color: style.viaColor ?? routeColor ?? "#2563eb",
                 icon: "",
                 radius: style.viaRadius ?? 3,
-                textColor: "#ffffff",
             };
     }
 }
