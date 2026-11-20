@@ -54,6 +54,29 @@ const click = (h: HookHarness<any>, label: string) => {
  assert.ok(button, `Missing button: ${label}; found ${text(h.value)}`); button.props.onClick(); h.flush();
 };
 
+// A gateway may return HTML during an outage. Keep previous results and show
+// an actionable error rather than exposing JSON parser errors to riders.
+for (const [status, expected] of [
+ [200, /returned an invalid response/],
+ [503, /temporarily unavailable \(HTTP 503\)/],
+ [504, /search timed out/],
+] as const) {
+ const editor=fixture(), planner={state:{status:'idle'},subscribe:()=>()=>{}} as any;
+ let failed=false;
+ globalThis.fetch=(async()=>failed
+  ? new Response('<!DOCTYPE html><title>Unavailable</title>', {status,headers:{'Content-Type':'text/html'}})
+  : response({amenities:[amenity('Keep this café')]})) as any;
+ const h=new HookHarness(()=>StopsFinder({route:editor.document,editor,planner,api:'/routes',getMap:()=>null}));
+ click(h,'Find cafés & food'); await tick();h.flush();
+ failed=true;click(h,'Search again');await tick();await delay();h.flush();
+ const message=text(h.value);
+ assert.match(message,/Keep this café/);
+ assert.match(message,expected);
+ assert.doesNotMatch(message,/Unexpected token|DOCTYPE|No stops found/);
+ assert.equal(nodes(h.value).find(node=>node.type==='button'&&text(node)==='Search again')?.props.disabled,false);
+ h.dispose();
+}
+
 // Returning to the same geometry must not revive an older request.
 {
  const editor = fixture(); let route = editor.document;

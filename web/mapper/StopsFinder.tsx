@@ -63,7 +63,15 @@ export function StopsFinder({route, editor, planner, api, getMap, markersVisible
       body: JSON.stringify({points: flattened(route)}),
       signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
     });
-    const result = await response.json();
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      if (response.status === 504) throw new Error('Café and food search timed out. Try again in a minute.');
+      if (!response.ok) throw new Error(`Café and food search is temporarily unavailable (HTTP ${response.status}). Try again in a minute.`);
+      throw new Error('The stop search returned an invalid response. Try again.');
+    }
     if (!response.ok) throw new Error(result.error || 'Stops couldn’t be found. Try again.');
     if (result.placesUnavailable) throw new Error(`${scope === 'cafe' ? 'Cafés' : 'Food places'} couldn’t be checked right now.`);
     if (!Array.isArray(result.amenities)) throw new Error('The stop search returned an incomplete response. Try again.');

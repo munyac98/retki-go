@@ -8102,7 +8102,12 @@ function ys({ route: e, editor: t, planner: n, api: r, getMap: a, markersVisible
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ points: we(e) }),
 			signal: AbortSignal.any([n, AbortSignal.timeout(hs)])
-		}), a = await i.json();
+		}), a;
+		try {
+			a = await i.json();
+		} catch (e) {
+			throw e instanceof SyntaxError ? i.status === 504 ? Error("Café and food search timed out. Try again in a minute.") : i.ok ? Error("The stop search returned an invalid response. Try again.") : Error(`Café and food search is temporarily unavailable (HTTP ${i.status}). Try again in a minute.`) : e;
+		}
 		if (!i.ok) throw Error(a.error || "Stops couldn’t be found. Try again.");
 		if (a.placesUnavailable) throw Error(`${t === "cafe" ? "Cafés" : "Food places"} couldn’t be checked right now.`);
 		if (!Array.isArray(a.amenities)) throw Error("The stop search returned an incomplete response. Try again.");
