@@ -32,7 +32,7 @@ try{
  const pointer=(x:number)=>({clientX:x,button:0,pointerId:1});
  const near=(actual:readonly[number,number]|null,start:number,end:number)=>{assert.ok(actual);assert.ok(Math.abs(actual[0]-start)<1e-6);assert.ok(Math.abs(actual[1]-end)<1e-6);};
  assert.equal(updates.at(-1)!.range,null);
- button('Zoom profile').listeners.click();
+ assert.equal(button('Zoom profile'),undefined,'Zoom does not need an activation button');
  svg.listeners.pointerdown(pointer(48+736*.2));
  svg.listeners.pointermove(pointer(48+736*.6));
  near(updates.at(-1)!.range,.2,.6);assert.equal(updates.at(-1)!.fit,false);
@@ -42,15 +42,32 @@ try{
  const highlighted=elevationRangeCoordinates(analysis,analysis.total*.2,analysis.total*.6);
  assert.ok(Math.abs(highlighted[0][0]-.0032)<1e-6);
  assert.ok(Math.abs(highlighted.at(-1)![0]-.0096)<1e-6);
- button('Zoom profile').listeners.click();
  svg.listeners.pointerdown(pointer(48+736*.25));svg.listeners.pointermove(pointer(48+736*.75));
  container.listeners.keydown({target:container,key:'Escape'});
  near(updates.at(-1)!.range,.2,.6);assert.equal(updates.at(-1)!.fit,false);
  button('Reset profile zoom').listeners.click();
  assert.equal(updates.at(-1)!.range,null);assert.equal(updates.at(-1)!.fit,true);
- controls.zoomTo(.1,.4);near(updates.at(-1)!.range,.1,.4);
+ // A click inspects without zooming; touch cancellation restores the full map
+ // highlight, and another pointer cannot complete the active selection.
+ svg.listeners.pointerdown(pointer(200));svg.listeners.pointerup(pointer(201));
+ assert.equal(updates.at(-1)!.range,null);
+ svg.listeners.pointerdown(pointer(200));svg.listeners.pointermove(pointer(400));
+ svg.listeners.pointerup({...pointer(600),pointerId:2});
+ assert.equal(svg.captured,true);
+ svg.listeners.pointercancel();
+ assert.equal(updates.at(-1)!.range,null);assert.equal(svg.captured,false);
+ controls.zoomTo(.1,.4,{gradient:true});near(updates.at(-1)!.range,.1,.4);
+ assert.equal(button('Colour profile by gradient').attributes['aria-pressed'],'true');
  controls.destroy();assert.equal(updates.at(-1)!.range,null);
- console.log('PASS: profile zoom previews, committed ranges, map geometry clipping, cancel, reset and cleanup.');
+ let selected:readonly number[]|undefined;
+ const sectionControls=renderElevationProfile(container as any,points,true,null,{onSelectRange:(start,end)=>{selected=[start,end];}})!;
+ sectionControls.zoomTo(0,1);
+ const sectionSvg=elements(container).find(node=>node.tagName==='svg');
+ sectionSvg.listeners.pointerdown(pointer(48+736*.2));sectionSvg.listeners.pointermove(pointer(48+736*.6));sectionSvg.listeners.pointerup(pointer(48+736*.6));
+ near(selected as [number,number],.2,.6);
+ assert.deepEqual(sectionControls.getViewport(),[0,1],'Explicit section creation selects without zooming');
+ sectionControls.destroy();
+ console.log('PASS: direct profile drag zoom, live map highlight, click inspection, pointer isolation, cancel, reset, gradient inspection and explicit section creation.');
  const steepPoints=Array.from({length:61},(_,i)=>({lat:0,lng:i*10/111195,elevation:200-i*1.3}));
  let warningClicks=0;
  const warningControls=renderElevationProfile(container as any,steepPoints,true,null,{onToggleSteepDrops:()=>warningClicks++})!;

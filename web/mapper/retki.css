@@ -161,6 +161,11 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-climb-inspector li > button > span { display: grid; gap: 5px; }
 .retki-climb-inspector li > button > span:last-child { text-align: right; }
 .retki-climb-inspector small { color: #707d75; font-size: 10px; font-weight: 400; }
+.retki-climb-inspector li > .retki-climb-option { display: grid; gap: 10px; }
+.retki-climb-inspector li > .retki-climb-option > .retki-climb-summary { display: flex; justify-content: space-between; gap: 10px; text-align: left; }
+.retki-climb-summary > span { display: grid; gap: 5px; }
+.retki-climb-summary > span:last-child { text-align: right; }
+.retki-climb-profile { display: block; width: 100%; height: 56px; }
 .retki-range-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px 0; border-block: 1px solid #e6ece7; font-variant-numeric: tabular-nums; }
 .retki-range-stats > span { display: grid; gap: 5px; color: #283e36; font-size: 12px; }
 .retki-range-stats small { color: #707d75; font-size: 10px; }
@@ -187,8 +192,8 @@ body:has(.retki-elevation.has-circuits:not([hidden])) { --retki-profile-extra-he
 .retki-draft-recovery button:first-child { background: var(--accent); color: white; border-color: var(--accent); }
 .retki-draft-recovery [role="alert"] { color: #a43a30; }
 
-.retki-climb-toggle { display:flex; align-items:center; gap:9px; padding:10px 12px; border:1px solid #fed7aa; border-radius:8px; background:#fff7ed; color:#9a3412; font-size:12px; font-weight:400; cursor:pointer; }
-.retki-climb-toggle input { width:16px; height:16px; margin:0; accent-color:#c2410c; }
+.retki-climb-toggle { display:flex; align-items:center; gap:9px; padding:4px 0; color:#5d6058; font-size:12px; font-weight:400; cursor:pointer; }
+.retki-climb-toggle input { width:16px; height:16px; margin:0; accent-color:var(--accent); }
 
 .circuit-laps { display: grid; gap: 8px; border: 1px solid #e1e5df; border-radius: 9px; padding: 12px; }
 .circuit-laps label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

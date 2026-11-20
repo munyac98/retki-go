@@ -293,7 +293,11 @@ if (container && payload) {
             popup?.remove();
             selectedRange = key;
             const highlightColor=key.startsWith('steepDrops:')?'#b45309':key.startsWith('descents:')?'#2563eb':key.startsWith('climbs:')?'#ea580c':'#0f766e';
-            profileControls?.setSelection(startM / analysis.total, endM / analysis.total);
+            if (key.startsWith('climbs:') || key.startsWith('descents:') || key.startsWith('steepDrops:')) {
+                profileControls?.zoomTo(startM / analysis.total, endM / analysis.total, {gradient:true});
+            } else {
+                profileControls?.setSelection(startM / analysis.total, endM / analysis.total);
+            }
             const coordinates = elevationRangeCoordinates(analysis, startM, endM);
             const panel = document.getElementById('public-route-details');
             const panelWidth = panel && !panel.hidden ? panel.getBoundingClientRect().width : 0;

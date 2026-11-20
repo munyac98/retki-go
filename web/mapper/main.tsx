@@ -286,7 +286,7 @@ function App(){
   }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} ridePlan={<RidePlan route={document} getMap={getActiveMap} rideType={type} api={root.dataset.routesApi||'/api/routes'}/>} stopFinder={(planner,markersVisible)=><StopsFinder markersVisible={markersVisible} planner={planner} route={document} editor={editor} api={root.dataset.routesApi||'/api/routes'} getMap={getActiveMap}/>} panelActions={panelActions} mapTools={mapTools}/>
   {featureFlags.sections&&sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
   {(climbsOpen||descentsOpen||steepDropsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={inspectorKind} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
-   profileControls.current?.zoomTo(start/analysis.total,end/analysis.total);
+   profileControls.current?.zoomTo(start/analysis.total,end/analysis.total,{gradient:true});
    if(activeMap)fitRangeCoordinates(activeMap,elevationRangeCoordinates(analysis,start,end),{padding:fitPadding(),duration:0});
 
   }}/>}

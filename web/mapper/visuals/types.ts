@@ -18,7 +18,7 @@ export type ProfilePoint=ElevationPoint;
 export type ProfileControls={
  setSelection(start:number,end:number):void;
  clearSelection():void;
- zoomTo(start:number,end:number):void;
+ zoomTo(start:number,end:number,settings?:{gradient:boolean}):void;
  getViewport():[number,number];
  focusDistance(distance:number):boolean;
  clearHover():void;

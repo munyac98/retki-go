@@ -1,4 +1,5 @@
 import {analyzeElevation} from './elevation-analysis';
+import {GRADIENT_BANDS, gradientBand} from './gradient-colours';
 import type {RawElevationPoint,ProfilePoint,ProfileOptions,ProfileControls,ElevationAnalysis} from './types';
 const svgNS='http://www.w3.org/2000/svg';
 const attribute=(element:Element,key:string,value:string|number)=>element.setAttribute(key,String(value));
@@ -19,7 +20,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	const { samples, total } = analysis;
 	const cached = profileViews.get(container);
 	let view:[number,number] = cached?.points === rawPoints ? [...cached.view] : [0, total];
-	let selectedDistance=view[0],focused=false,zooming=false;
+	let selectedDistance=view[0],focused=false;
  let drag:{start:number;x:number;id:number;zoom:boolean}|null=null,selectionRange:[number,number]|null=null;
 	let grades = cached?.points === rawPoints && !!cached.grades;
 	let width = 0, height = 0, plotOffset = 0, plotTop = 0, left = 48, right = 0, top = 8, bottom = 0, lower = 0, upper = 1;
@@ -55,12 +56,6 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		const caption = document.createElement('span'); caption.className = 'elevation-profile__action-label'; caption.textContent = text; element.append(caption);
 		element.addEventListener('click', action); actions.append(element); return element;
 	};
-	const zoomButton = button('Zoom profile', 'Zoom', '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M7 10h6M10 7v6"/>', () => {
-		zooming = !zooming; attribute(zoomButton,'aria-pressed', String(zooming));
-		zoomButton.title = zooming ? 'Drag across the profile to zoom. Escape cancels.' : 'Zoom profile';
-		svg.style.touchAction = zooming ? 'none' : 'pan-y'; svg.style.cursor = zooming ? 'zoom-in' : 'crosshair';
-	});
-	attribute(zoomButton,'aria-pressed', 'false'); zoomButton.disabled = !!options.onSelectRange;
 	const resetButton = button('Reset profile zoom', 'Reset', '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>', () => setView(0, total));
 	resetButton.hidden = view[0] === 0 && view[1] === total;
  if (options.onToggleSteepDrops && analysis.steepDrops.length > 0) {
@@ -103,14 +98,9 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
             attribute(descentsButton,'aria-pressed', String(!!options.descentsOpen));
         }
 	const legend = document.createElement('div'); legend.className = 'elevation-profile__grade-legend';
-	const bands = [
-		{ color:'#2563eb', label:'Downhill', detail:'Downhill: steeper than 3% downward' },
-		{ color:'#64748b', label:'Gentle', detail:'Gentle: less than 3% uphill or downhill' },
-		{ color:'#c27803', label:'Uphill 3–6%', detail:'Uphill: 3% to below 6%' },
-		{ color:'#be185d', label:'Steep 6%+', detail:'Steep uphill: 6% or more' },
-	];
+	const bands = GRADIENT_BANDS;
 	for(const band of bands){const item=document.createElement('span'),chip=document.createElement('i');chip.style.backgroundColor=band.color;attribute(chip,'aria-hidden','true');item.title=band.detail;attribute(item,'aria-label',band.detail);item.append(chip,document.createTextNode(band.label));legend.append(item);}
-	const gradeButton = button('Color elevation by slope', 'Slope', '<path d="M3 20h18M5 16h4v4M10 11h4v9M15 5h4v15"/>',()=>{
+	const gradeButton = button('Colour profile by gradient', 'Gradient', '<path d="M3 20h18M5 16h4v4M10 11h4v9M15 5h4v15"/>',()=>{
 		grades=!grades;profileViews.set(container,{points:rawPoints,view,grades});draw();
 	});
 	attribute(gradeButton,'aria-pressed',String(grades));
@@ -121,7 +111,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	detailReading.className = 'elevation-profile__reading'; detailSlope.className = 'elevation-profile__slope';
 	detail.append(detailReading, detailSlope);
 	container.replaceChildren(header, legend, svg, detail); container.classList.toggle('has-circuits', !!options.circuits?.length); attribute(container,'role', 'region');
-	attribute(container,'aria-label', `Elevation profile over ${(total / 1000).toFixed(1)} kilometres. Left and right arrows inspect distance, height and estimated grade. Plus and minus zoom. Grade uses up to 200 metres.`);
+	attribute(container,'aria-label', `Elevation profile over ${(total / 1000).toFixed(1)} kilometres. Drag across the profile to zoom. Left and right arrows inspect distance, height and estimated grade. Plus and minus zoom. Grade uses up to 200 metres.`);
 	attribute(container,'aria-keyshortcuts', 'ArrowLeft ArrowRight Home End + - Escape'); container.tabIndex = 0; container.hidden = false;
 	const plot = (sample:{distance:number;elevation:number}) => ({ x: left + (sample.distance - view[0]) / (view[1] - view[0]) * (right - left), y: bottom - (sample.elevation - lower) / (upper - lower) * (bottom - top) });
 	function hideSample() { focused = false; attribute(cursor,'visibility', 'hidden'); attribute(cursorPoint,'visibility', 'hidden'); detail.hidden = true; onFocusPoint?.(null); }
@@ -209,7 +199,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 			const paths:string[][]=bands.map(()=>[]),areas:string[][]=bands.map(()=>[]);
 			for(let i=1;i<visible.length;i++){
 				const a=visible[i-1],b=visible[i],grade=Math.round((analysis.gradeAt((a.distance+b.distance)/2)??0)*10)/10;
-				const band=grade < -3 ? 0 : grade < 3 ? 1 : grade < 6 ? 2 : 3;
+				const band=gradientBand(grade);
 				const start=plot(a),end=plot(b);paths[band].push(`M${start.x.toFixed(1)},${start.y.toFixed(1)} L${end.x.toFixed(1)},${end.y.toFixed(1)}`);
                     areas[band].push(`M${start.x.toFixed(1)},${bottom} L${start.x.toFixed(1)},${start.y.toFixed(1)} L${end.x.toFixed(1)},${end.y.toFixed(1)} L${end.x.toFixed(1)},${bottom} Z`);
 			}
@@ -227,7 +217,6 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 		const a = Math.max(0, Math.min(total, start)), b = Math.max(0, Math.min(total, end));
 		if (b - a < Math.min(25, total)) return;
 		view = [a, b]; profileViews.set(container, { points: rawPoints, view, grades });
-		zooming = false; attribute(zoomButton,'aria-pressed', 'false'); zoomButton.title = 'Zoom profile';
 		svg.style.touchAction = options.onSelectRange ? 'none' : 'pan-y'; svg.style.cursor = 'crosshair';
 		resetButton.hidden = a === 0 && b === total; hideSample(); draw(); publishZoom(true);
 	}
@@ -237,16 +226,16 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	};
 	const pointerDown = (event:PointerEvent) => {
 		showDistance(ratio(event) * total);
-		if ((!options.onSelectRange && !zooming) || event.button !== 0) return;
-		drag = { start: ratio(event), x: event.clientX, id: event.pointerId, zoom: zooming };
+		if (event.button !== 0 || event.isPrimary === false || drag) return;
+		drag = { start: ratio(event), x: event.clientX, id: event.pointerId, zoom: !options.onSelectRange };
 		svg.setPointerCapture(event.pointerId);
 	};
-	const pointerMove = (event:PointerEvent) => { showDistance(ratio(event) * total); if (drag) {
+	const pointerMove = (event:PointerEvent) => { if(drag && drag.id!==event.pointerId)return;showDistance(ratio(event) * total); if (drag) {
    paintSelection(drag.start, ratio(event));
    if(drag.zoom) options.onZoomRange?.([Math.min(drag.start,ratio(event)),Math.max(drag.start,ratio(event))],false);
   } };
 	const pointerUp = (event:PointerEvent) => {
-		if (!drag) return;
+		if (!drag || drag.id!==event.pointerId) return;
 		const { start, x, zoom } = drag, end = ratio(event); drag = null;
 		if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
 		if (Math.abs(event.clientX - x) >= 4 && Math.abs(end - start) * total >= (zoom ? 25 : 1)) {
@@ -261,7 +250,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 	const focus = () => showDistance(selectedDistance);
 	const keydown = (event:KeyboardEvent) => {
 		if (event.target !== container) return;
-		if (event.key === 'Escape') { cancelDrag(); zooming = false; attribute(zoomButton,'aria-pressed', 'false'); svg.style.touchAction = options.onSelectRange ? 'none' : 'pan-y'; svg.style.cursor = 'crosshair'; return; }
+		if (event.key === 'Escape') { cancelDrag(); return; }
 		if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
 			event.preventDefault(); showDistance(event.key === 'Home' ? view[0] : event.key === 'End' ? view[1] : selectedDistance + (event.key === 'ArrowRight' ? 1 : -1) * (view[1] - view[0]) / 100);
 		} else if (['+', '=', '-'].includes(event.key)) {
@@ -269,7 +258,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
 			const start = Math.max(0, Math.min(total - span, selectedDistance - span / 2)); setView(start, start + span);
 		}
 	};
-	if (options.onSelectRange) { svg.style.touchAction = 'none'; svg.style.cursor = 'crosshair'; }
+	svg.style.touchAction = options.onSelectRange ? 'none' : 'pan-y'; svg.style.cursor = 'crosshair';
 	svg.addEventListener('pointermove', pointerMove); svg.addEventListener('pointerdown', pointerDown); svg.addEventListener('pointerup', pointerUp);
 	svg.addEventListener('pointerleave', () => { if (!drag) hideSample(); }); svg.addEventListener('pointercancel', cancelDrag);
 	container.addEventListener('focus', focus); container.addEventListener('blur', hideSample); container.addEventListener('keydown', keydown);
@@ -281,7 +270,7 @@ function renderProfile(container:HTMLElement,rawPoints:readonly RawElevationPoin
   clearSelection,
   destroy(){profileCleanups.get(container)?.();},
 		setSelection(start, end) { if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end <= 1 && end > start) paintSelection(start, end); else { selectionRange = null; attribute(selection,'visibility', 'hidden'); } },
-		zoomTo(start, end) { if (Number.isFinite(start) && Number.isFinite(end)) setView(start * total, end * total); },
+		zoomTo(start, end, settings) { if (Number.isFinite(start) && Number.isFinite(end)) { if(settings?.gradient!==undefined)grades=settings.gradient;setView(start * total, end * total); } },
 		getViewport() { return [view[0] / total, view[1] / total]; },
 		focusDistance(distance) { if(!Number.isFinite(distance)||distance<view[0]||distance>view[1]){hideSample();return false;}showDistance(distance);return true; },
 		clearHover() { hideSample(); },

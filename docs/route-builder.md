@@ -191,14 +191,21 @@ create sections through Add section in the profile. Use Sections to edit names,
 types, colors and boundaries. Selecting a section highlights its range. Types
 in use cannot be deleted. Sections are rider annotations, not terrain evidence.
 
-Climbs and descents can be listed or highlighted on the map. They require at
-least 1 km and 5% average grade for climbs (6% for descents). Maximum grade is an estimate over 100 m.
+Drag across the elevation profile to zoom directly; Reset restores the whole
+route. During the drag, the same range is highlighted on the map. Add section
+still selects an annotation range instead of zooming.
+
+Climbs and descents can be listed or highlighted on the map. Climbs require at
+least 500 m and 5% average grade; descents require 1 km and 6% average grade.
+Maximum grade is an estimate over 100 m. Builder list items include small
+gradient-coloured elevation previews; selecting a climb or descent zooms its
+profile and enables gradient colours.
 A separate **Steep drops** warning flags downhill sections averaging above 12%
 for more than 500 m, including sections shorter than 1 km. Selecting a warning
 zooms the elevation profile and highlights that part of the map. These warnings
 use elevation only and remain active while surface detection is disabled.
-Select an item to frame it; closing inspection returns to the route. Grade mode
-colors the profile by slope. Estimates depend on elevation quality.
+Select an item to frame it. Gradient colours distinguish downhill, gentle,
+uphill and steep uphill sections. Estimates depend on elevation quality.
 
 ## Stops and surfaces
 

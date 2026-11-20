@@ -1,4 +1,5 @@
 import './waypoint-icons.test';
+import './climb-profile.test';
 import './route-style-editor.test';
 import './stop-clusters.test';
 import './durand-replay.test';
