@@ -78,10 +78,21 @@ templ RouteBuilder(view BuilderView) {
 				data-login-url="/login"
 				data-draft-id={ builderDraftID(view.Route) }
 			>
-				<h1>Cycling route builder</h1>
-				<p>{ builderDescription }</p>
-				<p role="status">Loading route builder…</p>
-				<noscript>Enable JavaScript to draw routes and use the interactive map.</noscript>
+				<div class="builder-loading" role="status">
+					<span class="visually-hidden">Loading route builder…</span>
+					<div class="builder-loading__panel" aria-hidden="true">
+						<span class="builder-loading__name"></span>
+						<span class="builder-loading__choices"></span>
+						<span class="builder-loading__content"></span>
+					</div>
+				</div>
+				<noscript>
+					<section class="builder-no-script">
+						<h1>Cycling route builder</h1>
+						<p>{ builderDescription }</p>
+						<p>Enable JavaScript to draw routes and use the interactive map.</p>
+					</section>
+				</noscript>
 			</main>
 			@templ.JSONScript("route-feature-flags", view.Features)
 			if view.Route != nil {

@@ -137,6 +137,28 @@ func TestLibraryPaginationShowsTotalAndKeepsFilters(t *testing.T) {
 	}
 }
 
+func TestBuilderLoadingKeepsIntroInsideNoScript(t *testing.T) {
+	var body bytes.Buffer
+	if err := RouteBuilder(BuilderView{}).Render(context.Background(), &body); err != nil {
+		t.Fatal(err)
+	}
+	html := body.String()
+	start := strings.Index(html, "<noscript>")
+	end := strings.Index(html, "</noscript>")
+	if start < 0 || end < start {
+		t.Fatal("missing JavaScript-disabled fallback")
+	}
+	fallback := html[start:end]
+	for _, text := range []string{"<h1>Cycling route builder</h1>", "Enable JavaScript to draw routes"} {
+		if !strings.Contains(fallback, text) || strings.Contains(html[:start], text) {
+			t.Errorf("intro must only appear with JavaScript disabled: %s", text)
+		}
+	}
+	if !strings.Contains(html, `class="builder-loading" role="status"`) || !strings.Contains(html, `<span class="visually-hidden">Loading route builder…</span>`) {
+		t.Fatal("missing accessible, visually quiet loading state")
+	}
+}
+
 func TestRouteFeatureManifest(t *testing.T) {
 	for _, flags := range []features.Flags{{}, {Crits: true}, {Sections: true}, {Crits: true, Sections: true}, {MemeMode: true}, {MemeMusic: true}} {
 		want, _ := json.Marshal(flags)
