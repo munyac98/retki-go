@@ -1,4 +1,4 @@
-import { A as e, B as t, C as n, F as r, G as i, H as a, J as o, K as s, P as c, St as l, U as u, V as d, W as f, X as p, _ as ee, at as m, b as h, c as g, ct as _, d as v, dt as y, f as te, ft as ne, h as re, i as ie, it as b, l as x, lt as ae, m as oe, mt as se, p as ce, s as le, t as ue, tt as de, u as fe, v as pe, w as S, x as me, xt as he, y as ge, z as _e } from "./stop-popup-CEbppsvM.js";
+import { A as e, B as t, C as n, Ct as r, F as i, G as a, H as o, J as s, K as c, P as l, St as u, U as d, V as f, W as p, X as m, _ as h, at as g, b as _, c as v, ct as y, d as ee, dt as te, f as ne, ft as re, h as ie, i as ae, it as b, l as x, lt as oe, m as se, mt as ce, p as le, s as ue, t as de, tt as fe, u as pe, v as me, w as S, x as he, y as ge, z as _e } from "./stop-popup-D_3pouFD.js";
 import { a as ve, b as ye, i as C, r as be, t as w, w as xe } from "./client-LRIkRyaZ.js";
 import { a as Se, r as Ce } from "./mapbox-global-BGz4vdkh.js";
 import { c as we, t as Te } from "./mapper-shared-DNJzcQCn.js";
@@ -64,28 +64,28 @@ function ke({ points: e, settings: t, getMap: n, onPoint: r, onPlaying: i, onCon
 	(0, E.useEffect)(() => {
 		s?.(!u);
 	}, [u, s]);
-	let f = (0, E.useRef)(null), p = (0, E.useRef)(null), ee = (0, E.useRef)(!1), h = (0, E.useRef)(!1), g = (0, E.useRef)(!1), v = (0, E.useCallback)(() => {
+	let f = (0, E.useRef)(null), p = (0, E.useRef)(null), m = (0, E.useRef)(!1), h = (0, E.useRef)(!1), _ = (0, E.useRef)(!1), v = (0, E.useCallback)(() => {
 		f.current?.pause(), p.current?.pause();
 	}, []);
 	(0, E.useEffect)(() => {
 		if (!t.enabled || u) return;
-		let s = window.matchMedia("(prefers-reduced-motion: reduce)"), c = null, l = !1, d = _(e, (e) => {
-			if (r(e), !o || !e || !ee.current || !f.current || l) return;
+		let s = window.matchMedia("(prefers-reduced-motion: reduce)"), c = null, l = !1, d = y(e, (e) => {
+			if (r(e), !o || !e || !m.current || !f.current || l) return;
 			let i = n();
 			!c && i && (c = b(i, () => {
 				l = !0;
 			})), c?.show(e, f.current.time() - t.beatOffset, t.bpm, t.intensity);
 		}, (e) => {
-			ee.current = e, i(e), e || (h.current || f.current?.pause(), c?.reset());
+			m.current = e, i(e), e || (h.current || f.current?.pause(), c?.reset());
 		});
 		p.current = d, d.setSpeed(t.speed), d.setRepeat(t.repeat), a({ pause: v });
-		let m = () => {
-			s.matches ? v() : document.hidden || g.current || d.finished || d.play();
-		}, y = () => {
-			document.hidden ? v() : s.matches || g.current || d.finished || d.play();
+		let g = () => {
+			s.matches ? v() : document.hidden || _.current || d.finished || d.play();
+		}, ee = () => {
+			document.hidden ? v() : s.matches || _.current || d.finished || d.play();
 		};
-		return s.addEventListener("change", m), document.addEventListener("visibilitychange", y), d.restart(), s.matches || document.hidden || g.current || d.finished || d.play(), () => {
-			d.destroy(), c?.destroy(), r(null), p.current = null, a(null), s.removeEventListener("change", m), document.removeEventListener("visibilitychange", y);
+		return s.addEventListener("change", g), document.addEventListener("visibilitychange", ee), d.restart(), s.matches || document.hidden || _.current || d.finished || d.play(), () => {
+			d.destroy(), c?.destroy(), r(null), p.current = null, a(null), s.removeEventListener("change", g), document.removeEventListener("visibilitychange", ee);
 		};
 	}, [
 		e,
@@ -98,7 +98,7 @@ function ke({ points: e, settings: t, getMap: n, onPoint: r, onPlaying: i, onCon
 		o,
 		u
 	]);
-	let y = (0, E.useCallback)((e) => {
+	let ee = (0, E.useCallback)((e) => {
 		f.current = e, e && e.play();
 	}, []), te = (0, E.useCallback)((e) => {
 		h.current = !0;
@@ -115,18 +115,18 @@ function ke({ points: e, settings: t, getMap: n, onPoint: r, onPlaying: i, onCon
 			className: "route-presentation__toggle",
 			"aria-pressed": !u,
 			onClick: () => {
-				v(), g.current = !1, l(!1), d((e) => !e);
+				v(), _.current = !1, l(!1), d((e) => !e);
 			},
 			children: u ? "Playback off" : "Playback on"
-		}), !u && o && t.music && (c ? /* @__PURE__ */ (0, D.jsx)(m, {
+		}), !u && o && t.music && (c ? /* @__PURE__ */ (0, D.jsx)(g, {
 			readOnly: !0,
 			initialClip: t.music,
-			onReady: y,
+			onReady: ee,
 			onPlaying: te
 		}) : /* @__PURE__ */ (0, D.jsx)("button", {
 			type: "button",
 			onClick: () => {
-				v(), p.current?.restart(), g.current = !0, l(!0);
+				v(), p.current?.restart(), _.current = !0, l(!0);
 			},
 			children: "Play with music"
 		}))]
@@ -177,15 +177,15 @@ function je(e) {
 // web/mapper/preview.ts
 var O = x(document), k = document.getElementById("public-route-map"), A = document.getElementById("public-route");
 if (k && A) {
-	let m = JSON.parse(A.textContent), _ = n(m);
+	let g = JSON.parse(A.textContent), y = n(g);
 	{
-		let n = new Te(_), b = m.Variants?.variants || [{
+		let n = new Te(y), b = g.Variants?.variants || [{
 			id: "primary",
-			name: m.Name || "Route",
-			distanceMeters: m.DistanceM || 0,
-			elevationGainMeters: m.ElevationGainM || 0
-		}], x = m.VariantID || _.variants?.[0]?.id;
-		x && _.variants?.some((e) => e.id === x) && n.execute({
+			name: g.Name || "Route",
+			distanceMeters: g.DistanceM || 0,
+			elevationGainMeters: g.ElevationGainM || 0
+		}], x = g.VariantID || y.variants?.[0]?.id;
+		x && y.variants?.some((e) => e.id === x) && n.execute({
 			type: "variant.select",
 			variantId: x
 		}, { history: "ignore" });
@@ -195,7 +195,7 @@ if (k && A) {
 		F.className = "public-route-presentation", k.parentElement.append(F);
 		let Pe = (0, Oe.createRoot)(F), Fe = document.getElementById("public-route-pace-comparison"), Ie = Fe ? (0, Oe.createRoot)(Fe) : null, Le = document.createElement("div");
 		k.parentElement.append(Le);
-		let I = S(C), Re = O.memeMode ? se(C) : y, ze = () => w, Be = (e) => T?.show(A ? e : null), Ve = (e) => {
+		let I = S(C), Re = O.memeMode ? ce(C) : te, ze = () => w, Be = (e) => T?.show(A ? e : null), Ve = (e) => {
 			A = e, P(), T?.show(null), T?.refresh(), He();
 		}, He = () => {
 			if (!O.memeMode) {
@@ -203,7 +203,7 @@ if (k && A) {
 				return;
 			}
 			let e = S(C);
-			(e.length !== I.length || e.some((e, t) => e.lng !== I[t].lng || e.lat !== I[t].lat)) && (I = e), Ie?.render((0, E.createElement)(ae, {
+			(e.length !== I.length || e.some((e, t) => e.lng !== I[t].lng || e.lat !== I[t].lat)) && (I = e), Ie?.render((0, E.createElement)(oe, {
 				controlsHost: Le,
 				enabled: A,
 				points: I,
@@ -244,11 +244,11 @@ if (k && A) {
 				offset: 18,
 				maxWidth: "300px",
 				className: "retki-place-popup"
-			}).setLngLat([e.coordinate.longitude, e.coordinate.latitude]).setDOMContent(n).addTo(w), R = ue(w, D, n), D.on("close", R);
+			}).setLngLat([e.coordinate.longitude, e.coordinate.latitude]).setDOMContent(n).addTo(w), R = de(w, D, n), D.on("close", R);
 		}
 		function Ye() {
 			L.forEach((e) => e.remove()), L = [];
-			let e = ie(C), t = document.getElementById("public-route-stops");
+			let e = ae(C), t = document.getElementById("public-route-stops");
 			if (t && Ee(t, e, Je), w) for (let t of e) {
 				if (!t.id.startsWith("waypoint:")) continue;
 				let e = document.createElement("button");
@@ -258,17 +258,17 @@ if (k && A) {
 						food: "#ea580c",
 						water: "#0284c7"
 					}[t.kind];
-					e.innerHTML = le(t.kind), e.style.setProperty("--stop-color", n);
+					e.innerHTML = ue(t.kind), e.style.setProperty("--stop-color", n);
 				} else e.textContent = "S";
 				e.addEventListener("click", (e) => {
 					e.stopPropagation(), Je(t);
 				}), L.push(new Ce({ element: e }).setLngLat([t.coordinate.longitude, t.coordinate.latitude]).addTo(w));
 			}
 		}
-		let z, B = null, Xe, Ze = document.getElementById("public-route-details"), Qe = Ze ? u(Ze, ".public-route-details__header", () => Ze.parentElement.getBoundingClientRect()) : void 0, V, $e = () => {}, H = null, U = null, W = !1, G = !1, et, tt, nt = C.segments, rt = () => {
+		let z, B = null, Xe, Ze = document.getElementById("public-route-details"), Qe = Ze ? d(Ze, ".public-route-details__header", () => Ze.parentElement.getBoundingClientRect()) : void 0, V, $e = () => {}, H = null, U = null, W = !1, G = !1, et, tt, nt = C.segments, rt = () => {
 			if (nt === C.segments && tt || (tt?.abort(), nt = C.segments, !w || we(C))) return;
 			let e = C, t = new AbortController();
-			tt = t, me(w, e, t.signal).then((r) => {
+			tt = t, he(w, e, t.signal).then((r) => {
 				r && !t.signal.aborted && C === e && (n.execute({
 					type: "segments.replace",
 					segments: r
@@ -276,43 +276,43 @@ if (k && A) {
 			}).catch(() => {});
 		}, it = () => {
 			if (!w) return;
-			let t = O.surfaces ? c(C) : void 0, n = document.getElementById("public-route-surface-summary");
-			K.setRouteAlternatives?.(re(C, e(C, t) || [])), at(), r(t, n, { repeats: p(C) > 1 || de(C).length > 0 }), n && (n.hidden = !t);
+			let t = O.surfaces ? l(C) : void 0, n = document.getElementById("public-route-surface-summary");
+			K.setRouteAlternatives?.(ie(C, e(C, t) || [])), at(), i(t, n, { repeats: m(C) > 1 || fe(C).length > 0 }), n && (n.hidden = !t);
 		};
 		be.register({
 			id: "retki-public",
 			mount(e) {
 				w = e.map;
-				let t = he(w, () => C);
-				N = t, t.setPlaying(j || M), w.setLayoutProperty(l, "icon-allow-overlap", !1), w.setLayoutProperty(l, "icon-ignore-placement", !1), Xe = i(w, "retki-public-range"), z = i(w, "retki-public-profile-zoom"), B && z.show(B, "#0f766e");
-				let n = O.crits ? a(w) : void 0;
+				let t = u(w, () => C);
+				N = t, t.setPlaying(j || M), w.setLayoutProperty(r, "icon-allow-overlap", !1), w.setLayoutProperty(r, "icon-ignore-placement", !1), Xe = a(w, "retki-public-range"), z = a(w, "retki-public-profile-zoom"), B && z.show(B, "#0f766e");
+				let n = O.crits ? o(w) : void 0;
 				n?.update(C);
-				let r = (e) => (t, n) => {
+				let i = (e) => (t, n) => {
 					Z(e), st(`${e}:${n}`, t.startM, t.endM);
 				};
-				H = pe(w, "climbs", r("climbs")), U = pe(w, "descents", r("descents")), k.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-6XIqc7Ao.js").then(({ mountRouteFlyover: e }) => {
+				H = me(w, "climbs", i("climbs")), U = me(w, "descents", i("descents")), k.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-6XIqc7Ao.js").then(({ mountRouteFlyover: e }) => {
 					w && (et = e(w, () => S(C)));
 				}), H.update(J, W), U.update(J, G), w.scrollZoom.enable(), it(), rt();
-				let o = ve(w, (e) => new Ce({ element: e }), () => ne(A ? Re : {
+				let s = ve(w, (e) => new Ce({ element: e }), () => re(A ? Re : {
 					...Re,
 					enabled: !1
 				}));
-				T = o, A && Re.enabled && o.show(S(C)[0] ?? null), Ye();
-				let s = h(w, () => C, () => V ?? null);
+				T = s, A && Re.enabled && s.show(S(C)[0] ?? null), Ye();
+				let c = _(w, () => C, () => V ?? null);
 				return {
 					setDocument() {
 						n?.update(C), it(), rt();
 					},
 					destroy() {
-						t.destroy(), N === t && (N = null), L.forEach((e) => e.remove()), L = [], R(), P(), Ie?.unmount(), Le.remove(), Pe.unmount(), F.remove(), $e(), Qe?.(), V?.destroy(), n?.destroy(), et?.destroy(), Xe?.destroy(), z?.destroy(), w = null, H?.destroy(), H = null, U?.destroy(), U = null, tt?.abort(), s(), o.destroy(), T === o && (T = null), D?.remove();
+						t.destroy(), N === t && (N = null), L.forEach((e) => e.remove()), L = [], R(), P(), Ie?.unmount(), Le.remove(), Pe.unmount(), F.remove(), $e(), Qe?.(), V?.destroy(), n?.destroy(), et?.destroy(), Xe?.destroy(), z?.destroy(), w = null, H?.destroy(), H = null, U?.destroy(), U = null, tt?.abort(), c(), s.destroy(), T === s && (T = null), D?.remove();
 					}
 				};
 			}
 		});
-		let K = g({
+		let K = v({
 			sectionsVisible: O.sections,
 			accessToken: k.dataset.mapboxToken,
-			markerKinds: fe,
+			markerKinds: pe,
 			contributions: be,
 			fitPadding: () => ({
 				top: 24,
@@ -327,8 +327,8 @@ if (k && A) {
 			let t = e.target.markerId, n = C.markers.find((e) => e.id === t);
 			if (!n) return;
 			let r = document.createElement("div"), i = document.createElement("strong");
-			i.textContent = n.label || fe.values().find((e) => e.id === n.kind)?.label || "Route stop", r.append(i);
-			let a = n.kind ? fe.get(n.kind) : void 0;
+			i.textContent = n.label || pe.values().find((e) => e.id === n.kind)?.label || "Route stop", r.append(i);
+			let a = n.kind ? pe.get(n.kind) : void 0;
 			for (let e of a?.fields || []) {
 				let t = n.data?.[e.key];
 				if (t === void 0 || t === "") continue;
@@ -340,17 +340,17 @@ if (k && A) {
 		function at() {
 			let t = document.getElementById("public-route-legend");
 			if (!t) return;
-			let n = v(O.sections ? C : {
+			let n = ee(O.sections ? C : {
 				...C,
 				sections: []
-			}), r = O.surfaces ? oe(e(C, c(C)) || []) : [];
+			}), r = O.surfaces ? se(e(C, l(C)) || []) : [];
 			t.hidden = n.length === 0 && r.length === 0;
 			let i = document.createElement("ul"), a = document.createElement("li");
 			a.className = "public-route-legend__route";
 			let o = document.createElement("span");
-			o.className = "public-route-legend__line", o.style.background = ce(C);
+			o.className = "public-route-legend__line", o.style.background = le(C);
 			let s = document.createElement("strong");
-			s.textContent = te(C), a.append(o, s), i.append(a);
+			s.textContent = ne(C), a.append(o, s), i.append(a);
 			for (let e of n) {
 				let t = document.createElement("li"), n = document.createElement("span");
 				n.className = "public-route-legend__marker", n.style.background = e.color, n.textContent = e.icon ?? "", t.append(n, e.label), i.append(t);
@@ -376,8 +376,8 @@ if (k && A) {
 				onPlaying: Ue,
 				onControls: Ge
 			}) : null);
-			let n = de(C), r = b.find((e) => e.id === C.activeVariantId), i = document.querySelector("[data-public-route-summary]");
-			n.length && i && (i.textContent = `${Number(((r?.distanceMeters ?? m.DistanceM ?? 0) / 1e3).toFixed(1))} km · ${r?.elevationGainMeters ?? m.ElevationGainM} m climbing · ${n.map((e) => `${e.name || "Circuit"} ×${e.laps}`).join(" · ")}`), J = we(C) ? d(e) : null, H?.update(J, W), U?.update(J, G);
+			let n = fe(C), r = b.find((e) => e.id === C.activeVariantId), i = document.querySelector("[data-public-route-summary]");
+			n.length && i && (i.textContent = `${Number(((r?.distanceMeters ?? g.DistanceM ?? 0) / 1e3).toFixed(1))} km · ${r?.elevationGainMeters ?? g.ElevationGainM} m climbing · ${n.map((e) => `${e.name || "Circuit"} ×${e.laps}`).join(" · ")}`), J = we(C) ? f(e) : null, H?.update(J, W), U?.update(J, G);
 			let a = document.getElementById("public-route-elevation-profile");
 			a && (V = t(a, e, !!we(C), (e) => {
 				!j && !M && T?.show(e);
@@ -385,7 +385,7 @@ if (k && A) {
 				onZoomRange: (e, t) => {
 					if (B = J && e ? ge(J, e[0] * J.total, e[1] * J.total) : null, B ? z?.show(B, "#0f766e") : z?.clear(), t && w && J) {
 						let e = B ?? ge(J, 0, J.total);
-						s(w, e, {
+						c(w, e, {
 							padding: {
 								top: 40,
 								bottom: 40,
@@ -396,9 +396,9 @@ if (k && A) {
 						});
 					}
 				},
-				laps: p(C),
+				laps: m(C),
 				circuitRepeats: n.length > 0,
-				circuits: O.crits ? o(C) : [],
+				circuits: O.crits ? s(C) : [],
 				onToggleMapClimbs: () => {
 					W = !W, q();
 				},
@@ -426,7 +426,7 @@ if (k && A) {
 			w.stop(), D?.remove(), X = e;
 			let r = e.startsWith("steepDrops:") ? "#b45309" : e.startsWith("descents:") ? "#2563eb" : e.startsWith("climbs:") ? "#ea580c" : "#0f766e";
 			V?.setSelection(t / J.total, n / J.total);
-			let i = ge(J, t, n), a = document.getElementById("public-route-details"), o = a && !a.hidden ? a.getBoundingClientRect().width : 0, s = f(), c = s && window.innerWidth > window.innerHeight && window.innerHeight <= 500, l = s && !c ? 40 : Math.min(o + 80, w.getContainer().clientWidth * .48);
+			let i = ge(J, t, n), a = document.getElementById("public-route-details"), o = a && !a.hidden ? a.getBoundingClientRect().width : 0, s = p(), c = s && window.innerWidth > window.innerHeight && window.innerHeight <= 500, l = s && !c ? 40 : Math.min(o + 80, w.getContainer().clientWidth * .48);
 			Xe?.show(i, r, {
 				padding: {
 					top: 48,
@@ -440,7 +440,7 @@ if (k && A) {
 			}), $();
 		}, Z = (e) => {
 			let t = !!X;
-			Y = e, ot(), D?.remove(), t && w && (w.stop(), K.fitToRoute()), q(), e && f() && window.innerHeight <= 500 && k.getBoundingClientRect().top < 0 && k.scrollIntoView({
+			Y = e, ot(), D?.remove(), t && w && (w.stop(), K.fitToRoute()), q(), e && p() && window.innerHeight <= 500 && k.getBoundingClientRect().top < 0 && k.scrollIntoView({
 				block: "start",
 				behavior: "instant"
 			});
@@ -512,13 +512,13 @@ if (k && A) {
 		$e = je(ct[0]?.parentElement ?? null);
 		let lt = (e) => {
 			let t = b.find((t) => t.id === e);
-			if (!t || !_.variants?.some((t) => t.id === e)) return !1;
+			if (!t || !y.variants?.some((t) => t.id === e)) return !1;
 			P(), n.execute({
 				type: "variant.select",
 				variantId: e
 			}, { history: "ignore" }), C = Ae(n.document), D?.remove(), ot(), K.setDocument(C), K.fitToRoute(), q(), at();
-			let r = `${(t.distanceMeters / 1e3).toFixed(1)} km${p(C) > 1 ? ` · ${p(C)} laps` : ""}${de(C).length ? ` · ${de(C).map((e) => `${e.name || "Circuit"} ×${e.laps}`).join(" · ")}` : ""}`, i = `${t.elevationGainMeters} m`;
-			for (let [e, n] of [["[data-public-route-name]", ee(t.name)], ["[data-public-route-summary]", `${r} · ${i} climbing`]]) {
+			let r = `${(t.distanceMeters / 1e3).toFixed(1)} km${m(C) > 1 ? ` · ${m(C)} laps` : ""}${fe(C).length ? ` · ${fe(C).map((e) => `${e.name || "Circuit"} ×${e.laps}`).join(" · ")}` : ""}`, i = `${t.elevationGainMeters} m`;
+			for (let [e, n] of [["[data-public-route-name]", h(t.name)], ["[data-public-route-summary]", `${r} · ${i} climbing`]]) {
 				let t = document.querySelector(e);
 				t && (t.textContent = n);
 			}
@@ -531,7 +531,7 @@ if (k && A) {
 			return !0;
 		};
 		for (let e of ct) e.addEventListener("click", (t) => {
-			if (t.button !== 0 || t.metaKey || t.ctrlKey || t.shiftKey || t.altKey || !_.variants?.some((t) => t.id === e.dataset.publicVariant)) return;
+			if (t.button !== 0 || t.metaKey || t.ctrlKey || t.shiftKey || t.altKey || !y.variants?.some((t) => t.id === e.dataset.publicVariant)) return;
 			t.preventDefault();
 			let n = window.scrollY;
 			if (lt(e.dataset.publicVariant)) {

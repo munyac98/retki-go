@@ -1,5 +1,5 @@
 import { geometryKey } from "./surfaces";
-import { createRouteDocument, coordinate, coordinateDistanceMeters, lineDistanceMeters, routeDistanceMeters, routeOffsetAnchor, routeVariantSegments, type RouteDocument, type Coordinate, type RouteLineStyle, type RouteSegment } from '@the-mapper/engine';
+import { DEFAULT_ROUTE_COLOR, createRouteDocument, coordinate, coordinateDistanceMeters, lineDistanceMeters, routeDistanceMeters, routeOffsetAnchor, routeVariantSegments, type RouteDocument, type Coordinate, type RouteLineStyle, type RouteSegment } from '@the-mapper/engine';
 // One storage boundary for editor and public preview. Geometry-only uploads and
 // imports become the same graph; rendering uses one engine.
 export type SavedPoint = {lng:number;lat:number;elevation?:number};
@@ -30,7 +30,7 @@ const toCoordinate = (p:GeometryPoint) => isPoint(p)?coordinate(p.lng,p.lat):coo
 export const point = (c:Coordinate,elevation?:number):SavedPoint => ({lng:c.longitude,lat:c.latitude,...(Number.isFinite(elevation)?{elevation}:{})});
 function styleFromAnnotations(a:SavedAnnotations|null|undefined):RouteLineStyle {
     const style = a?.appearance || {};
-    return { color: style.color || '#285b4d', width: style.width || 6, direction: { enabled: style.directionIcon !== 'none', ...(style.directionIcon && style.directionIcon !== 'chevron' && style.directionIcon !== 'none' ? { icon: style.directionIcon } : {}) },
+    return { color: style.color || DEFAULT_ROUTE_COLOR, width: style.width || 6, direction: { enabled: style.directionIcon !== 'none', ...(style.directionIcon && style.directionIcon !== 'chevron' && style.directionIcon !== 'none' ? { icon: style.directionIcon } : {}) },
         ...(style.pattern === 'dashed' ? { dash: [2, 2] } : style.pattern === 'dotted' ? { dash: [.25, 1.5] } : {}),
     };
 }
@@ -108,7 +108,7 @@ export function hydrateRouteDocument(document:RouteDocument):RouteDocument {
  return {...document,closed:active.closed??false,geometryLocked:active.geometryLocked??false,
   waypoints:(active.waypointIds||[]).flatMap(id=>{const waypoint=waypoints.get(id);return waypoint?[waypoint]:[];}),
   segments:routeVariantSegments(active,document.variantNetwork),sections:active.sections||[],markers:active.markers||[],
-  style:{...active.style,color:active.style?.color??active.color??document.style.color??'#285b4d'},
+  style:{...active.style,color:active.style?.color??active.color??document.style.color??DEFAULT_ROUTE_COLOR},
  };
 }
 

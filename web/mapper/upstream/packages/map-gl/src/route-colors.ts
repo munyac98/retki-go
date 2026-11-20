@@ -1,4 +1,4 @@
-import type { RouteLineStyle } from "@the-mapper/engine";
+import { DEFAULT_ROUTE_COLOR, type RouteLineStyle } from "@the-mapper/engine";
 import { ROUTE_ARROW_LAYER_ID, ROUTE_SOURCE_ID } from "./layer-ids.js";
 
 export const MAX_ROUTE_COLORS = 8;
@@ -13,7 +13,7 @@ const MIN_STRIPE_WIDTH = 2.5;
 export function routeColors(style: RouteLineStyle): readonly string[] | undefined {
   const colors = style.gradientColors?.slice(0, MAX_ROUTE_COLORS);
   if (colors && colors.length >= 2) return colors;
-  if (style.gradientColor) return [style.color ?? "#285b4d", style.gradientColor];
+  if (style.gradientColor) return [style.color ?? DEFAULT_ROUTE_COLOR, style.gradientColor];
   return undefined;
 }
 

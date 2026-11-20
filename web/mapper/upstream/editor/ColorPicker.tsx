@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-const COLORS = ["#285b4d", "#059669", "#84cc16", "#facc15", "#f97316", "#dc2626", "#e11d48", "#db2777", "#8b5cf6", "#2563eb", "#0891b2", "#111827", "#64748b", "#ffffff"];
+const COLORS = ["#416c86", "#059669", "#84cc16", "#facc15", "#f97316", "#dc2626", "#e11d48", "#db2777", "#8b5cf6", "#2563eb", "#0891b2", "#111827", "#64748b", "#ffffff"];
 
 type Props = {
   value: string;
@@ -83,7 +83,7 @@ export function ColorPicker({ value, compact = false, onChange, "aria-label": la
         <label className="color-native" title="Choose a custom color"><span>Custom</span><input type="color" aria-label="Custom color" value={value}
           onChange={event => onChange(event.target.value, group.current)} /></label>
       </div>
-      {!valid && <small role="status">Enter a six-digit hex color, such as #285b4d.</small>}
+      {!valid && <small role="status">Enter a six-digit hex color, such as #416c86.</small>}
     </div>, document.body)}
   </span>;
 }

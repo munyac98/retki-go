@@ -1,5 +1,7 @@
 import type { RouteExternalReference } from "./external-reference.js";
 
+export const DEFAULT_ROUTE_COLOR = "#416c86";
+
 export type RouteAnchor = Readonly<{
   segmentId: string;
   offset: number;

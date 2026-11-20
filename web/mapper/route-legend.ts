@@ -1,5 +1,5 @@
 import {variantName} from "./variant-name";
-import type { RouteDocument } from '@the-mapper/engine';
+import { DEFAULT_ROUTE_COLOR, type RouteDocument } from '@the-mapper/engine';
 import { TERRAIN_COLORS, routeColors, routeElevationRange } from '@the-mapper/map-gl';
 
 const byHeight = (route: RouteDocument) => route.style.colorBy === 'elevation' || route.style.colorBy === 'grade';
@@ -55,7 +55,7 @@ export function legendTitle(route: RouteDocument): string {
 }
 
 export function routeBackground(route: RouteDocument): string {
-  const color = route.style.color ?? '#285b4d';
+  const color = route.style.color ?? DEFAULT_ROUTE_COLOR;
   if (byHeight(route)) return `linear-gradient(90deg, ${(routeColors(route.style) ?? TERRAIN_COLORS).join(', ')})`;
   const colors = routeColors(route.style);
   if (!colors) return color;

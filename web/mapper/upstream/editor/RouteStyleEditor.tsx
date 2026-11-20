@@ -1,6 +1,6 @@
 import {LineSample} from "./LineSample";
 import { ColorPicker } from "./ColorPicker";
-import type { RouteDocument, RouteEditor, RouteLineStyle } from "@the-mapper/engine";
+import { DEFAULT_ROUTE_COLOR, type RouteDocument, type RouteEditor, type RouteLineStyle } from "@the-mapper/engine";
 import { MAX_ROUTE_COLORS, TERRAIN_COLORS, routeColors } from "@the-mapper/map-gl";
 import { COLOR_PRESETS } from "../../route-color-presets";
 
@@ -9,8 +9,7 @@ type RouteStyleEditorProps = Readonly<{
   route: RouteDocument;
 }>;
 
-const DEFAULT_COLOR = "#285b4d";
-const DEFAULT_COLORS = ["#285b4d", "#e4572e"];
+const DEFAULT_COLORS = [DEFAULT_ROUTE_COLOR, "#e4572e"];
 
 type ColorMode = "solid" | "colors";
 type GradientMode = NonNullable<RouteLineStyle["gradientMode"]>;
@@ -32,7 +31,7 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
   const colors = stored ?? (legacyElevation ? TERRAIN_COLORS : undefined);
   const gradientMode: GradientMode = route.style.gradientMode ?? "blend";
   const modeColors: Record<ColorMode, readonly string[]> = {
-    solid: [route.style.color ?? DEFAULT_COLOR],
+    solid: [route.style.color ?? DEFAULT_ROUTE_COLOR],
     colors: DEFAULT_COLORS,
   };
 
@@ -51,7 +50,7 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
   return (
     <div className="route-style-panel">
       <section className="control-body route-appearance" aria-label="Route appearance">
-        <div className="route-line-preview"><LineSample colors={colors??[route.style.color??DEFAULT_COLOR]} mode={mode==="solid"?"blend":gradientMode} width={route.style.width??5}/></div>
+        <div className="route-line-preview"><LineSample colors={colors??[route.style.color??DEFAULT_ROUTE_COLOR]} mode={mode==="solid"?"blend":gradientMode} width={route.style.width??5}/></div>
         <div className="route-appearance__modes" role="radiogroup" aria-label="Route colour" style={{gridTemplateColumns: "repeat(2, minmax(0, 1fr))"}}>
           {MODES.map(option => (
             <button key={option.id} type="button" role="radio" aria-checked={mode === option.id}
@@ -62,13 +61,13 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
         {legacyElevation && <p className="control-hint">This route uses the retired elevation style. Choose Solid or Colours to change it.</p>}
 
         <fieldset className="route-pen-width"><legend>Stroke weight</legend><div role="group" aria-label="Line width">
-          {[{label:'Fine',width:3},{label:'Regular',width:5},{label:'Bold',width:8}].map(pen=><button key={pen.width} type="button" aria-pressed={(route.style.width??5)===pen.width} onClick={()=>update({width:pen.width})}><span style={{height:pen.width,background:route.style.color??DEFAULT_COLOR}}/><small>{pen.label}</small></button>)}
+          {[{label:'Fine',width:3},{label:'Regular',width:5},{label:'Bold',width:8}].map(pen=><button key={pen.width} type="button" aria-pressed={(route.style.width??5)===pen.width} onClick={()=>update({width:pen.width})}><span style={{height:pen.width,background:route.style.color??DEFAULT_ROUTE_COLOR}}/><small>{pen.label}</small></button>)}
         </div></fieldset>
 
         {mode === "solid" && (
           <label>
             Colour
-            <ColorPicker aria-label="Route color" value={route.style.color ?? DEFAULT_COLOR}
+            <ColorPicker aria-label="Route color" value={route.style.color ?? DEFAULT_ROUTE_COLOR}
               onChange={(color, historyGroup) => update({ color }, historyGroup)} />
           </label>
         )}
@@ -104,7 +103,7 @@ export function RouteStyleEditor({ editor, route }: RouteStyleEditorProps) {
               ))}
             </ol>
             <button type="button" disabled={colors.length >= MAX_ROUTE_COLORS}
-              onClick={() => setColors([...colors, colors.at(-1) ?? DEFAULT_COLOR])}>
+              onClick={() => setColors([...colors, colors.at(-1) ?? DEFAULT_ROUTE_COLOR])}>
               {colors.length >= MAX_ROUTE_COLORS ? `Up to ${MAX_ROUTE_COLORS} colours` : "Add colour"}
             </button>
             </details>

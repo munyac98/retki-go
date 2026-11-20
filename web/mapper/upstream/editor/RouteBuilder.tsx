@@ -435,7 +435,7 @@ export function RouteBuilder({
         </div>
 
         <aside className="editor-panel" aria-label="Route controls" data-collapsed={drawerCollapsed}>
-          <button type="button" className="retki-mobile-drawer-toggle" aria-expanded={!drawerCollapsed} onClick={()=>setDrawerCollapsed(!drawerCollapsed)}>{drawerCollapsed?"Edit route":"Hide route controls"}<span aria-hidden="true">{drawerCollapsed?"＋":"−"}</span></button>
+          <button type="button" className="retki-mobile-drawer-toggle" aria-label={drawerCollapsed?"Edit route":"Hide route controls"} aria-expanded={!drawerCollapsed} onClick={()=>setDrawerCollapsed(!drawerCollapsed)}>{drawerCollapsed?"Edit":"Hide route controls"}<span aria-hidden="true">{drawerCollapsed?"＋":"−"}</span></button>
           {panelHeader}
           <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
             <label>

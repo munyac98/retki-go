@@ -1,4 +1,4 @@
-import {lineDistanceMeters,routeAnchorOffset,routeDistanceMeters,sliceLine,type RouteDocument} from '@the-mapper/engine';
+import {DEFAULT_ROUTE_COLOR,lineDistanceMeters,routeAnchorOffset,routeDistanceMeters,sliceLine,type RouteDocument} from '@the-mapper/engine';
 import {activeCircuitLaps,circuitSections} from './circuit';
 export type CircuitVisual={id:string;name:string;laps:number;startOffset:number;endOffset:number;distanceMeters:number;color:string;coordinates:[number,number][]};
 const cached=new WeakMap<RouteDocument,readonly CircuitVisual[]>();
@@ -24,7 +24,7 @@ export function circuitVisuals(document:RouteDocument):readonly CircuitVisual[]{
    travelled=end;
   }
   if(coordinates.length<2)continue;
-  visuals.push({...range,distanceMeters:endM-startM,color:document.style.color||'#285b4d',coordinates});
+  visuals.push({...range,distanceMeters:endM-startM,color:document.style.color||DEFAULT_ROUTE_COLOR,coordinates});
  }
  cached.set(document,visuals);return visuals;
 }

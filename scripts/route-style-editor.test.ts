@@ -1,7 +1,27 @@
 import assert from 'node:assert/strict';
 import {HookHarness, nodes, text} from './mapper-hooks-harness';
 import {RouteStyleEditor} from '../web/mapper/upstream/editor/RouteStyleEditor';
-import {createRouteDocument, RouteEditor} from '../web/mapper/upstream/packages/engine/src/index';
+import {createRouteDocument, DEFAULT_ROUTE_COLOR, RouteEditor} from '../web/mapper/upstream/packages/engine/src/index';
+import {documentFromSavedRoute} from '../web/mapper/route-document';
+import {routeBackground} from '../web/mapper/route-legend';
+import {routeColors} from '../web/mapper/upstream/packages/map-gl/src/route-colors';
+
+// Drawing, imports, the colour picker and legends must agree. An explicit
+// colour on an older saved route remains the rider's choice.
+assert.equal(DEFAULT_ROUTE_COLOR, '#416c86');
+assert.equal(createRouteDocument({id:'new-blue'}).style.color, DEFAULT_ROUTE_COLOR);
+assert.equal(documentFromSavedRoute(null).style.color, DEFAULT_ROUTE_COLOR);
+assert.equal(documentFromSavedRoute({Annotations:{appearance:{color:'#285b4d'}}}).style.color, '#285b4d');
+assert.equal(routeBackground({...createRouteDocument({id:'unstyled'}),style:{}}), DEFAULT_ROUTE_COLOR);
+assert.deepEqual(routeColors({gradientColor:'#e4572e'}), [DEFAULT_ROUTE_COLOR,'#e4572e']);
+{
+ const route={...createRouteDocument({id:'picker-blue'}),style:{}};
+ const editor=new RouteEditor(route);
+ const harness=new HookHarness(()=>RouteStyleEditor({route,editor}));
+ const samples=nodes(harness.flush()).filter(node=>node.props?.colors);
+ assert.deepEqual(samples[0].props.colors,[DEFAULT_ROUTE_COLOR]);
+ harness.dispose();
+}
 
 for (const colorBy of ['elevation', 'grade'] as const) {
  const editor = new RouteEditor({...createRouteDocument({id: `legacy-${colorBy}`}), style: {

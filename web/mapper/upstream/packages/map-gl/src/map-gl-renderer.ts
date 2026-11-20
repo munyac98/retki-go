@@ -48,7 +48,7 @@ import {
   toLngLat,
   type WaypointRequests
 } from './route-geo-json';
-import { type Coordinate, type RouteDocument } from "@the-mapper/engine";
+import { DEFAULT_ROUTE_COLOR, type Coordinate, type RouteDocument } from "@the-mapper/engine";
 import type {
   RouteMarkerKindRegistry,
   RendererImageAsset,
@@ -820,7 +820,7 @@ class MapGlRendererSession implements RouteRendererSession {
       source(this.map, WAYPOINT_SOURCE_ID).setData(this.waypointData());
     }
     this.renderedDocument = this.document;
-    this.map.setPaintProperty(ROUTE_LAYER_ID, "line-color", this.document.style.color ?? "#285b4d");
+    this.map.setPaintProperty(ROUTE_LAYER_ID, "line-color", this.document.style.color ?? DEFAULT_ROUTE_COLOR);
     // line-gradient overrides line-color; clearing it restores the solid colour.
     // Steepness falls back to the solid colour without usable elevations.
     const colorMode = this.document.style.gradientMode ?? "blend";

@@ -1,6 +1,6 @@
 import type { RouteSegment, Waypoint } from "./geometry.js";
 import type { RouteAnnotationType, RouteMarker } from "./annotations.js";
-import type { RouteLineStyle, RouteSection } from "./style.js";
+import { DEFAULT_ROUTE_COLOR, type RouteLineStyle, type RouteSection } from "./style.js";
 import type { RouteVariant, RouteVariantNetwork } from "./variant.js";
 import type { RouteExtensionState } from "../extensions/extension-data.js";
 
@@ -54,7 +54,7 @@ export function createRouteDocument({
     annotationTypes: [],
     markers: [],
     variants: [],
-    style: {},
+    style: { color: DEFAULT_ROUTE_COLOR },
     createdAt: timestamp,
     updatedAt: timestamp,
   };
