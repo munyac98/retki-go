@@ -154,7 +154,8 @@ does not deploy this app. Run the same check locally with `make test-container`.
 
 Production serves canonical links, `/robots.txt` and a homepage-only
 `/sitemap.xml`; it does not enumerate users' shared routes. Submit the sitemap in
-Google Search Console after deployment. Account pages and nonproduction
+Google Search Console after deployment; follow the [search setup guide](seo.md).
+Account pages and nonproduction
 deployments send `noindex`.
 
 For a plain-language explanation of limits, scaling and browser storage, read

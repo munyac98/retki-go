@@ -1,3 +1,3 @@
 package pages
 
-const builderDescription = "Plan cycling routes with elevation profiles, compare route variants, find stops along the way, and import or export GPX files with Retki."
+const builderDescription = "Plan cycling routes around cafés and food stops. Compare route variants, check elevation profiles, and import or export GPX files with Retki."
