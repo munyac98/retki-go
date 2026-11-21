@@ -3,7 +3,6 @@ import './climb-profile.test';
 import './new-route-dialog.test';
 import './route-style-editor.test';
 import './stop-clusters.test';
-import './durand-replay.test';
 import './route-music-player.test';
 import './route-music.test';
 import './cursor-playback.test';

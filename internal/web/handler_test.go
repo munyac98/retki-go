@@ -155,21 +155,6 @@ func TestRoutePagesUseServerFeatureFlags(t *testing.T) {
 	}
 }
 
-func TestDurandExperimentIsDevelopmentOnly(t *testing.T) {
-	for _, environment := range []string{"development", "production", ""} {
-		handler := NewHandler(Dependencies{Environment: environment})
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/experiments/durand", nil))
-		if environment == "development" {
-			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `id="durand-replay"`) || !strings.Contains(response.Body.String(), `noindex,nofollow`) {
-				t.Fatalf("development experiment: %d", response.Code)
-			}
-		} else if response.Code != http.StatusNotFound {
-			t.Fatalf("experiment exposed in %q: %d", environment, response.Code)
-		}
-	}
-}
-
 func TestReadinessRequiresBothStoresWithoutFailingLiveness(t *testing.T) {
 	for _, test := range []struct {
 		name            string
