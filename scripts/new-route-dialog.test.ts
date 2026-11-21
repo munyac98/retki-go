@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {NewRouteDialog} from '../web/mapper/NewRouteDialog';
+import {HookHarness,nodes,text} from './mapper-hooks-harness';
+
+let opened=0,closed=0,cancelled=0,confirmed=0,prevented=false;
+const harness=new HookHarness(()=>NewRouteDialog({onCancel:()=>cancelled++,onConfirm:()=>confirmed++}));
+harness.slots[0]={current:{showModal(){opened++;},close(){closed++;}}};
+const dialog=harness.flush();
+assert.equal(opened,1);
+assert.equal(dialog.type,'dialog');
+assert.equal(dialog.props['aria-labelledby'],'new-route-title');
+assert.match(text(dialog),/unsaved changes will be discarded/);
+const buttons=nodes(dialog).filter(node=>node.type==='button');
+assert.equal(buttons[0].props.autoFocus,true,'Opening the dialog must focus the safe action');
+buttons[0].props.onClick();assert.equal(cancelled,1);assert.equal(confirmed,0);
+dialog.props.onCancel({preventDefault(){prevented=true;}});
+assert.equal(prevented,true);assert.equal(cancelled,2);assert.equal(confirmed,0,'Escape cannot discard edits');
+buttons[1].props.onClick();assert.equal(confirmed,1);
+harness.dispose();assert.equal(closed,1);
+console.log('PASS: new-route dialog focuses cancellation, distinguishes discard, handles Escape and closes on unmount.');

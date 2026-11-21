@@ -45,6 +45,8 @@ export function useMemo(factory: () => any, deps: any[]) {
   if (!previous || !same(previous.deps, deps)) owner.slots[index] = {deps, value: factory()};
   return owner.slots[index].value;
 }
+// Both effect types run at the harness's synchronous commit boundary.
+export const useLayoutEffect = useEffect;
 let nextID = 0;
 export function useId() { return useMemo(() => `test-${++nextID}`, []); }
 export function useCallback(callback: any, deps: any[]) { return useMemo(() => callback, deps); }

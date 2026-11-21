@@ -71,7 +71,6 @@ export const publishRoute=(published:boolean)=>session.publish(published);
 window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
 let intentionalNavigation=false;
 export function startNewRoute(){
- if(session.dirty&&!window.confirm("Start a new route? Unsaved changes to this route will be discarded."))return;
  session.discardForNewRoute();
  intentionalNavigation=true;
  location.assign("/");

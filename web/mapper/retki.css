@@ -206,6 +206,17 @@ body:has(.builder-no-script) .builder-loading { display: none; }
 .retki-draft-recovery button { flex: 1; min-height: 42px; font-size: 13px; font-weight: 400; border-color: #d5dfd5; border-radius: 8px; }
 .retki-draft-recovery button:first-child { background: var(--accent); color: white; border-color: var(--accent); }
 .retki-draft-recovery [role="alert"] { color: #a43a30; }
+.retki-new-route-dialog { box-sizing: border-box; width: min(420px,calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px; overflow: auto; border: 1px solid #d9d7d0; border-radius: 12px; background: #fbfaf7; color: #252d2d; box-shadow: 0 12px 40px #172b2426; }
+.retki-new-route-dialog::backdrop { background: rgb(22 32 38 / 35%); }
+.retki-new-route-dialog h2 { margin: 0 0 10px; font-size: 20px; font-weight: 550; letter-spacing: -.025em; }
+.retki-new-route-dialog p { margin: 0; color: #626964; font-size: 14px; line-height: 1.5; }
+.retki-new-route-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.retki-new-route-dialog button { min-height: 44px; padding: 9px 12px; border: 1px solid #c9ccc7; border-radius: 8px; background: #fff; color: #303c38; font: inherit; font-size: 13px; }
+.retki-new-route-dialog button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.retki-new-route-dialog .retki-new-route-dialog__confirm { border-color: var(--accent); background: var(--accent); color: #fff; }
+.retki-new-route-dialog .retki-new-route-dialog__confirm:hover { background: var(--accent-hover); }
+.retki-new-route-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media(max-width:480px) { .retki-new-route-dialog__actions { flex-direction: column; } }
 
 .retki-climb-toggle { display:flex; align-items:center; gap:9px; padding:4px 0; color:#5d6058; font-size:12px; font-weight:400; cursor:pointer; }
 .retki-climb-toggle input { width:16px; height:16px; margin:0; accent-color:var(--accent); }
