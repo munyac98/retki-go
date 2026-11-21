@@ -35,6 +35,7 @@ import './upstream/styles.css';
 import './retki.css';
 import {RidePlan} from './RidePlan';
 import {RoutingPreferences} from './RoutingPreferences';
+import {routeNameError} from './route-name';
 import {ShareRoute} from './ShareRoute';
 import {StopsFinder} from './StopsFinder';
 
@@ -127,6 +128,7 @@ function App(){
  const [pendingDraft,setPendingDraft]=useState(recoverableNewDraft);
  const [draftError,setDraftError]=useState('');
  const [saveConflict,setSaveConflict]=useState(false);
+ const [nameValidationAttempt,setNameValidationAttempt]=useState(0);
  const [publication,setPublication]=useState(session.publication);
  const [elevation,setElevation]=useState<ElevationState>(elevationState);
  useEffect(()=>{const listener=()=>setElevation(elevationState);elevationListeners.add(listener);listener();return()=>{elevationListeners.delete(listener);};},[]);
@@ -243,6 +245,7 @@ function App(){
  }
  async function save(){
   if(saving)return;
+  if(routeNameError(editor.document.name)){setNameValidationAttempt(attempt=>attempt+1);return;}
   setSaving(true);setMessage('');setSaveNoticeOpen(true);
   setSaveFeedback({kind:'saving',title:'Saving route…',detail:'Saving your route and all variants.'});
   try{
@@ -279,7 +282,7 @@ function App(){
    catch{setDraftError('This draft could not be restored. Start fresh to open an empty route.');}
   }}/>}
   <a className="retki-editor-close" href={routesURL} aria-label="Close route builder">×</a>
-  <RouteBuilder playback={featureFlags.memeMode?<RoutePlayback fitPadding={fitPadding} comparisonSplits={comparisonSplits} musicEnabled={featureFlags.memeMusic} key={document.id} presentation={presentation} onPresentationChange={savePresentation} getMap={getActiveMap} points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>:undefined} onPickCircuit={pickingCircuit?coordinate=>{
+  <RouteBuilder nameValidationAttempt={nameValidationAttempt} playback={featureFlags.memeMode?<RoutePlayback fitPadding={fitPadding} comparisonSplits={comparisonSplits} musicEnabled={featureFlags.memeMusic} key={document.id} presentation={presentation} onPresentationChange={savePresentation} getMap={getActiveMap} points={points} onPoint={showPlaybackPoint} onPlaying={setCursorPlaying}/>:undefined} onPickCircuit={pickingCircuit?coordinate=>{
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');

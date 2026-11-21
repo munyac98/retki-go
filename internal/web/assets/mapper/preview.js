@@ -1,7 +1,7 @@
-import { A as e, B as t, C as n, F as r, G as i, J as a, K as o, P as s, Q as c, Tt as l, U as u, W as d, X as f, _ as p, b as ee, c as m, d as h, dt as g, f as _, gt as te, h as ne, i as re, l as v, m as ie, mt as ae, ot as y, p as oe, pt as se, q as ce, rt as le, s as ue, st as b, t as de, u as fe, ut as x, v as pe, w as S, wt as me, x as he, y as ge, z as _e } from "./stop-popup-DjggoroH.js";
-import { a as ve, b as ye, i as C, r as be, t as w, w as xe } from "./client-LRIkRyaZ.js";
+import { A as e, B as t, C as n, F as r, G as i, J as a, K as o, P as s, Q as c, Tt as l, U as u, W as d, X as f, _ as p, b as ee, c as m, d as h, dt as g, f as _, gt as te, h as ne, i as re, l as v, m as ie, mt as ae, ot as y, p as oe, pt as se, q as ce, rt as le, s as ue, st as b, t as de, u as fe, ut as x, v as pe, w as S, wt as me, x as he, y as ge, z as _e } from "./stop-popup-4l_6t1i4.js";
+import { a as ve, b as ye, i as C, r as be, t as w, w as xe } from "./client-dWX-DlQ7.js";
 import { a as Se, r as Ce } from "./mapbox-global-BGz4vdkh.js";
-import { c as we, t as Te } from "./mapper-shared-DNJzcQCn.js";
+import { c as we, t as Te } from "./mapper-shared-Bg45vT3c.js";
 // web/mapper/public-stops.ts
 var T = (e) => `${(e / 1e3).toFixed(1)} km`;
 function Ee(e, t, n) {
@@ -290,7 +290,7 @@ if (k && A) {
 				let r = (e) => (t, n) => {
 					Z(e), st(`${e}:${n}`, t.startM, t.endM);
 				};
-				V = pe(w, "climbs", r("climbs")), H = pe(w, "descents", r("descents")), k.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-6XIqc7Ao.js").then(({ mountRouteFlyover: e }) => {
+				V = pe(w, "climbs", r("climbs")), H = pe(w, "descents", r("descents")), k.getAttribute("data-preview-3d-enabled") === "true" && import("./route-flyover-D8gObksZ.js").then(({ mountRouteFlyover: e }) => {
 					w && (tt = e(w, () => S(C)));
 				}), V.update(J, U), H.update(J, W), w.scrollZoom.enable(), it(), rt();
 				let i = ve(w, (e) => new Ce({ element: e }), () => ae(A ? ze : {

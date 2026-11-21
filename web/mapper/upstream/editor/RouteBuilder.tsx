@@ -53,6 +53,7 @@ import { markerKinds } from "./marker-kinds";
 import { MarkerKindPicker } from "./MarkerKindPicker";
 import { useRouteSurfaces } from "./useRouteSurfaces";
 import {surfaceLegendEntries} from "../../surface-overlays";
+import {routeNameError} from "../../route-name";
 import {featureFlags, editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
 const TAB_LABELS = {build: "Route", stops: "Cafés", style: "Line", play: "Play"};
@@ -76,6 +77,7 @@ export function RouteBuilder({
   onEditSection,
   onSelectCircuit,
   onPickCircuit,
+  nameValidationAttempt = 0,
 }: Readonly<{
   panelHeader?: ReactNode;
   routingPreferences?: ReactNode;
@@ -88,6 +90,7 @@ export function RouteBuilder({
   onEditSection(sectionId: string): void;
   onSelectCircuit(id?:string): void;
   onPickCircuit?(coordinate:Coordinate):void;
+  nameValidationAttempt?:number;
   contextActions?: RouteContextActionRegistry;
   createRenderer: (dependencies: Readonly<{
     assets: RendererImageRegistry;
@@ -109,7 +112,16 @@ export function RouteBuilder({
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("build");
   const sidebarTabs: readonly SidebarTab[] = playback ? ["build", "stops", "style", "play"] : ["build", "stops", "style"];
   const [name, setName] = useState(route.name);
+  const [nameTouched,setNameTouched]=useState(false);
+  const nameInput=useRef<HTMLInputElement>(null);
+  const nameError=nameTouched?routeNameError(name):'';
   const [drawerCollapsed,setDrawerCollapsed]=useState(true);
+  useEffect(()=>{
+    if(!nameValidationAttempt)return;
+    setNameTouched(true);setDrawerCollapsed(false);
+    const frame=requestAnimationFrame(()=>nameInput.current?.focus());
+    return()=>cancelAnimationFrame(frame);
+  },[nameValidationAttempt]);
   const routeMap = useRef<RouteMapHandle>(null);
   const mapShell = useRef<HTMLDivElement>(null);
   const [renderer] = useState<RouteRenderer>(() => (
@@ -180,7 +192,7 @@ export function RouteBuilder({
 
   function commitRouteName() {
     const next = name.trim();
-    if (!next) { setName(route.name); return; }
+    setNameTouched(true);
     if (next !== route.name) editor.execute({ type: "route.rename", name: next });
     setName(next);
   }
@@ -440,12 +452,14 @@ export function RouteBuilder({
           <form className="route-identity" aria-label="Route name" onSubmit={renameRoute}>
             <label>
               <span className="visually-hidden">Route name</span>
-              <input aria-label="Route name" value={name} maxLength={100} required
+              <input ref={nameInput} aria-label="Route name" placeholder="Name your route" value={name} maxLength={100} required
+                onInvalid={()=>setNameTouched(true)} aria-invalid={!!nameError} aria-describedby={nameError?'route-name-error':undefined}
                 onChange={(event) => setName(event.target.value)}
                 onBlur={commitRouteName}
                 onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setName(route.name); } }}
               />
             </label>
+            {nameError&&<p id="route-name-error" className="route-name-error" role="alert">{nameError}</p>}
           </form>
           <div className="studio-overview" aria-label="Route overview">
             <div><strong>{distanceKilometers.toFixed(1)}<small> km</small></strong><span>Distance</span></div>

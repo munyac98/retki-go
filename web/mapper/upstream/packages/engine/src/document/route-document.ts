@@ -38,7 +38,7 @@ export type CreateRouteDocumentOptions = Readonly<{
 
 export function createRouteDocument({
   id,
-  name = "Untitled route",
+  name = "",
   now = new Date(),
 }: CreateRouteDocumentOptions): RouteDocument {
   const timestamp = now.toISOString();

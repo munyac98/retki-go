@@ -1344,7 +1344,6 @@ function Nt(e, t) {
 }
 function Pt(e, t) {
 	let n = t.name.trim();
-	if (!n) throw new l("invalid_route_name", "Route name cannot be empty.");
 	return n !== e.name && (e.name = n, !0);
 }
 function Ft(e, t) {

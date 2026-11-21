@@ -30,7 +30,7 @@ export function useRouteBranch({editor, route, routingProvider, onStart, onMenuC
     if (!document.activeVariantId) {
       document = editor.execute({
         type: "variant.add",
-        name: editor.document.name,
+        name: editor.document.name.trim() || 'Main route',
         color: VARIANT_COLORS[0],
       });
     }

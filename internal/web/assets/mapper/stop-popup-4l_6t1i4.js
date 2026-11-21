@@ -1,5 +1,5 @@
-import { S as e, T as t, _ as n, f as r, i, m as a, n as o, o as s, r as c, s as l, v as u, w as d, x as f, y as p } from "./client-LRIkRyaZ.js";
-import { a as m, c as h, i as g, n as _, o as v, s as y, u as b } from "./mapper-shared-DNJzcQCn.js";
+import { S as e, T as t, _ as n, f as r, i, m as a, n as o, o as s, r as c, s as l, v as u, w as d, x as f, y as p } from "./client-dWX-DlQ7.js";
+import { a as m, c as h, i as g, n as _, o as v, s as y, u as b } from "./mapper-shared-Bg45vT3c.js";
 import { i as ee, n as te, r as x, t as S } from "./mapbox-global-BGz4vdkh.js";
 // web/mapper/upstream/packages/map-gl/src/layer-ids.ts
 var C = "the-mapper-route-alternatives", w = "the-mapper-route-alternatives-casing", ne = "the-mapper-route-alternatives", re = "the-mapper-route-alternatives-labels", T = "the-mapper-route-alternatives-hit-area", E = "the-mapper-route", D = "the-mapper-route-shadow", ie = "the-mapper-route-casing", O = "the-mapper-route", k = "the-mapper-route-pattern", A = "the-mapper-route-arrows", j = "the-mapper-route-label", M = "the-mapper-route-overlays", ae = "the-mapper-route-overlays-dashed", N = "the-mapper-route-overlays-dotted", P = "the-mapper-direction-", F = "the-mapper-pattern-", I = "the-mapper-route-drag", oe = "the-mapper-route-drag", se = "the-mapper-route-hit-area", L = "the-mapper-route-hit-area", R = "the-mapper-sections", z = "the-mapper-section-casing", B = "the-mapper-sections", V = "the-mapper-section-patterns", H = "the-mapper-section-labels", U = "the-mapper-section-boundaries", ce = "the-mapper-section-boundary-shadows", W = "the-mapper-section-boundaries", le = "the-mapper-section-boundary-labels", G = "the-mapper-markers", K = "the-mapper-marker-shadows", ue = "the-mapper-markers", de = "the-mapper-marker-assets", fe = "the-mapper-marker-overlap-assets", pe = "the-mapper-marker-labels", me = "the-mapper-marker-text", he = "the-mapper-marker-asset-", q = "the-mapper-waypoints", ge = "the-mapper-waypoint-hit-area", _e = "the-mapper-waypoint-shadows", ve = "the-mapper-waypoints", ye = "the-mapper-waypoint-labels";
@@ -23,7 +23,7 @@ function be(e, t) {
 // web/mapper/upstream/packages/engine/src/document/style.ts
 var xe = "#416c86";
 // web/mapper/upstream/packages/engine/src/document/route-document.ts
-function Se({ id: e, name: t = "Untitled route", now: n = /* @__PURE__ */ new Date() }) {
+function Se({ id: e, name: t = "", now: n = /* @__PURE__ */ new Date() }) {
 	let r = n.toISOString();
 	return {
 		schemaVersion: 1,
@@ -4403,7 +4403,7 @@ function br(e, n) {
 	let r = {
 		...Se({
 			id: n,
-			name: e.Name || "Untitled route"
+			name: e.Name ?? ""
 		}),
 		style: yr(e.Annotations)
 	}, i = (e.Geometry || []).map((e) => ({

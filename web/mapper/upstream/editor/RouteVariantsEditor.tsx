@@ -23,7 +23,7 @@ export function RouteVariantsEditor({
   function addVariant() {
     editor.execute({
       type: "variant.add",
-      name: variants.length === 0 ? route.name : copiedVariantName(active?.name || route.name, variants),
+      name: variants.length === 0 ? route.name.trim() || 'Main route' : copiedVariantName(active?.name || route.name, variants),
       color: variants.length === 0 ? route.style.color : VARIANT_COLORS[variants.length % VARIANT_COLORS.length],
     });
   }

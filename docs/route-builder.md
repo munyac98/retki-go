@@ -14,6 +14,11 @@ uses the visible map area, including when the elevation panel changes height. St
 and finish use Font Awesome flag icons and labels; closed routes show a shared flag at
 the shared start/finish point. Marker visibility hides these along with waypoints.
 
+New routes start without a name. Enter one before saving; blank or oversized
+names show an inline error, and Save opens the mobile controls and focuses the
+field. An unnamed local draft can still be edited or given variants. Imported
+and existing route names are retained.
+
 Climbs are detected from elevation data, rather than road names: at least 500 m
 averaging 5% uphill. Sustained descents still require 1 km averaging 6% downhill.
 

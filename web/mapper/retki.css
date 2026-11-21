@@ -463,6 +463,8 @@ button.retki-stop-pin:hover:not(:disabled) { border-color: #fff; box-shadow: 0 2
 .editor-panel .route-identity input { height: 42px; min-height: 42px; padding: 6px 10px; border: 1px solid #c9ccc7; border-radius: var(--studio-control-radius); background: #fff; box-shadow: none; color: #252d2d; font-size: 21px; font-weight: 500; letter-spacing: -.035em; }
 .editor-panel .route-identity input:hover { border-color: #8f9ea7; }
 .editor-panel .route-identity input:focus { border-color: var(--studio-accent); }
+.editor-panel .route-identity input[aria-invalid=true] { border-color: #b4493a; }
+.route-identity .route-name-error { margin: 6px 0 0; color: #9e382c; font-size: 12px; line-height: 1.4; }
 .studio-overview { display: grid; grid-template-columns: 1fr 1fr; flex: none; margin: 8px var(--studio-inset) 18px; padding: 0; border: 0; }
 .studio-overview > div { display: grid; gap: 4px; }
 .studio-overview > div + div { border-left: 1px solid #dfdfd7; padding-left: 20px; }

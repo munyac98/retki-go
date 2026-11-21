@@ -35,7 +35,7 @@ function styleFromAnnotations(a:SavedAnnotations|null|undefined):RouteLineStyle 
     };
 }
 export function fromGeometry(source:SavedRoute, documentID: string): RouteDocument {
-    const doc:RouteDraft = { ...createRouteDocument({ id: documentID, name: source.Name || 'Untitled route' }), style: styleFromAnnotations(source.Annotations) };
+    const doc:RouteDraft = { ...createRouteDocument({ id: documentID, name: source.Name ?? '' }), style: styleFromAnnotations(source.Annotations) };
     const geometry = (source.Geometry || []).map(p => ({coordinate:toCoordinate(p),elevation:isPoint(p)?p.elevation:p[2]}));
     if (geometry.length < 2)
         return doc;

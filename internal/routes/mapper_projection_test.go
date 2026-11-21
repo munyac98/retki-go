@@ -5,9 +5,28 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/munyac98/retki-go/internal/dbtest"
+	"strings"
 	"testing"
+
+	"github.com/munyac98/retki-go/internal/dbtest"
 )
+
+func TestMapperSaveRejectsInvalidNames(t *testing.T) {
+	for _, name := range []string{"", " \t ", strings.Repeat("x", 101)} {
+		var doc map[string]any
+		if err := json.Unmarshal([]byte(canonicalGraphFixture), &doc); err != nil {
+			t.Fatal(err)
+		}
+		doc["name"] = name
+		raw, err := json.Marshal(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ProjectMapperDocument(raw, "road"); !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("name %q: got %v, want invalid input", name, err)
+		}
+	}
+}
 
 // A stored version-2 graph intentionally has no duplicate active snapshot.
 const canonicalGraphFixture = `{

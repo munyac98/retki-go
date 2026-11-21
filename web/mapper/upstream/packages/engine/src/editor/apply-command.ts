@@ -634,12 +634,7 @@ function renameRoute(
   command: CommandOf<"route.rename">,
 ) {
   const name = command.name.trim();
-  if (!name) {
-    throw new RouteEditorError(
-      "invalid_route_name",
-      "Route name cannot be empty.",
-    );
-  }
+  // An unfinished draft may be unnamed; the save boundary requires a name.
   if (name === document.name) return false;
   document.name = name;
   return true;
