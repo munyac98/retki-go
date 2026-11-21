@@ -55,6 +55,13 @@ if (container && payload) {
         let doc = publicRouteDocument(editor.document);
         const contributions = new MapGlContributionRegistry();
         let map: any = null, cursor:ReturnType<typeof createRouteCursor>|null=null, popup: any = null;
+        const infoDialog=document.getElementById('public-route-info') as HTMLDialogElement|null;
+        const closeRouteInfo=()=>{if(infoDialog?.open)infoDialog.close();};
+        const editRiders=()=>{
+            if(infoDialog&&!infoDialog.open)infoDialog.showModal();
+            comparisonHost?.scrollIntoView({block:'start'});
+        };
+        let mapInteracted=false;
         let playbackEnabled=true;
         let cursorPlaying=false,comparisonPlaying=false,playbackArrows:ReturnType<typeof bindPlaybackArrows>|null=null,playbackControls:PlaybackControls|null=null,comparisonControls:PlaybackControls|null=null;
         const pausePresentations=()=>{playbackControls?.pause();comparisonControls?.pause();};
@@ -76,20 +83,18 @@ if (container && payload) {
             if(!featureFlags.memeMode){comparisonRoot?.render(null);return;}
             const points=flattened(doc);
             if(points.length!==presentationPoints.length||points.some((point,index)=>point.lng!==presentationPoints[index].lng||point.lat!==presentationPoints[index].lat))presentationPoints=points;
-            comparisonRoot?.render(createElement(PaceComparison,{controlsHost:comparisonControlsHost,enabled:playbackEnabled,points:presentationPoints,splits:featureFlags.sections?paceRouteSplits(doc):undefined,getMap:getPlaybackMap,onStart:startComparison,onPlaying:setComparisonPlaying,onControls:setComparisonControls}));
+            comparisonRoot?.render(createElement(PaceComparison,{controlsHost:comparisonControlsHost,enabled:playbackEnabled,points:presentationPoints,splits:featureFlags.sections?paceRouteSplits(doc):undefined,getMap:getPlaybackMap,onStart:startComparison,onEditRiders:editRiders,onPlaying:setComparisonPlaying,onControls:setComparisonControls}));
         };
         const setPlaybackPlaying=(playing:boolean)=>{cursorPlaying=playing;playbackArrows?.setPlaying(cursorPlaying||comparisonPlaying);};
         const setComparisonPlaying=(playing:boolean)=>{comparisonPlaying=playing;playbackArrows?.setPlaying(cursorPlaying||comparisonPlaying);};
         const setPlaybackControls=(controls:PlaybackControls|null)=>{playbackControls=controls;};
         const setComparisonControls=(controls:PlaybackControls|null)=>{comparisonControls=controls;};
-        const startComparison=()=>{playbackControls?.pause();cursor?.show(null);releaseStopPopup();popup?.remove();container!.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
+        const startComparison=()=>{closeRouteInfo();playbackControls?.pause();cursor?.show(null);releaseStopPopup();popup?.remove();};
         let stopPins:InstanceType<typeof Marker>[]=[],releaseStopPopup=()=>{};
         function focusStop(stop:PlannedStop){
             if(!map)return;
-            pausePresentations();releaseStopPopup();popup?.remove();
+            closeRouteInfo();pausePresentations();releaseStopPopup();popup?.remove();
             details=null;clearHighlight();renderDetails();
-            const bounds=container!.getBoundingClientRect();
-            if(bounds.top<0||bounds.bottom>window.innerHeight)container!.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
             map.flyTo({center:[stop.coordinate.longitude,stop.coordinate.latitude],zoom:Math.max(map.getZoom(),15)});
             const content=publicStopPopup(stop);
             popup=new Popup({anchor:'bottom',offset:18,maxWidth:'300px',className:'retki-place-popup'}).setLngLat([stop.coordinate.longitude,stop.coordinate.latitude]).setDOMContent(content).addTo(map);
@@ -157,6 +162,8 @@ if (container && payload) {
         };
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
+                const markMapInteraction=(event:any)=>{if(event.originalEvent)mapInteracted=true;};
+                map.on('movestart',markMapInteraction);
                 weatherRoot?.render(createElement(PublicWeather,{route:doc,rideType:route.RideType || 'road',map}));
                 const arrows=bindPlaybackArrows(map,()=>doc);playbackArrows=arrows;arrows.setPlaying(cursorPlaying||comparisonPlaying);
                 // Sparse direction cues should yield to one another on tight loops.
@@ -180,12 +187,11 @@ if (container && payload) {
                 if(playbackEnabled&&presentationSettings.enabled)routeCursor.show(flattened(doc)[0]??null);
                 renderStops();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();comparisonControlsHost.remove();weatherRoot?.unmount();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { ctx.map.off('movestart',markMapInteraction);arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();comparisonControlsHost.remove();weatherRoot?.unmount();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
         session.setWaypointVisibility?.(true);
-        session.fitToRoute();
         session.subscribe(event => {
             if (event.type !== 'target.activate' || event.target.kind !== 'marker' || !map)
                 return;
@@ -262,6 +268,7 @@ if (container && payload) {
             analysis = routeElevationMetrics(doc) ? analyzeElevation(points) : null;
             mapClimbs?.update(analysis,showMapClimbs);mapDescents?.update(analysis,showMapDescents);
             const profile = document.getElementById('public-route-elevation-profile');
+            const wasHidden=profile?.hidden;
             if (profile)
                 profileControls = renderElevationProfile(profile, points, !!routeElevationMetrics(doc), (p: any) => {
                     if(!cursorPlaying&&!comparisonPlaying)cursor?.show(p);
@@ -281,6 +288,9 @@ if (container && payload) {
                     onToggleDescents:()=>showDetails(details==='descents'?null:'descents'),descentsOpen:details==='descents',
                     ...(featureFlags.sections && doc.sections.length ? { onManageSections: () => showDetails(details === 'sections' ? null : 'sections'), sectionsOpen: details === 'sections', sectionCount: doc.sections.length } : {}),
                 });
+            // Late elevation changes the map's available height. Refit only until
+            // the visitor starts navigating or playing an animation.
+            if (profile && wasHidden!==profile.hidden && map && !mapInteracted && !cursorPlaying && !comparisonPlaying) session.fitToRoute();
             renderDetails();
         };
         // Climbs and sections are read-only here: choosing one highlights it on the map and the profile.
@@ -393,14 +403,15 @@ if (container && payload) {
             popup?.remove();
             clearHighlight();
             session.setDocument(doc);
-            session.fitToRoute();
             renderProfile();
+            session.fitToRoute();
             renderLegend();
             const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km${activeCircuitLaps(doc)>1?` · ${activeCircuitLaps(doc)} laps`:""}${circuitSections(doc).length?` · ${circuitSections(doc).map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`:''}`, climbing = `${meta.elevationGainMeters} m`;
             for (const [selector, text] of [['[data-public-route-name]', variantName(meta.name)], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`]]) {
-                const el = document.querySelector(selector);
-                if (el)
+                for (const el of document.querySelectorAll(selector)) {
                     el.textContent = text;
+                    if (selector === '[data-public-route-name]') el.setAttribute('title',text);
+                }
             }
             for (const link of links)
                 link.setAttribute('aria-current', String(link.dataset.publicVariant === id));
@@ -434,6 +445,7 @@ if (container && payload) {
         window.addEventListener('popstate', () => { const id = new URL(location.href).searchParams.get('variant') || variants[0].id; if (id !== doc.activeVariantId)
             update(id); });
         renderProfile();
+        session.fitToRoute();
         renderLegend();
     }
 }

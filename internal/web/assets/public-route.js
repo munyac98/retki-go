@@ -1,5 +1,11 @@
-// Share the route with the device's share sheet, or copy the link where sharing isn't available.
+// Public route details and device sharing, with clipboard fallback.
 (() => {
+	const info = document.getElementById("public-route-info");
+	const open = document.querySelector("[data-route-info-open]");
+	if (info && open) {
+		open.addEventListener("click", () => { if (!info.open) info.showModal(); });
+		info.querySelector("[data-route-info-close]").addEventListener("click", () => info.close());
+	}
 	const button = document.querySelector("[data-share]");
 	if (!button) return;
 	button.addEventListener("click", async () => {

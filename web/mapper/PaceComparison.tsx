@@ -14,8 +14,9 @@ type EditableRider = Omit<PaceRider, 'speedKph'> & {
 };
 const noSplits: readonly PaceSplit[] = [];
 /** Local what-if comparison. Visitor edits never write to the shared route. */
-export function PaceComparison({ points, getMap, splits = noSplits, onStart, onControls, fitPadding, onPlaying, enabled=true, controlsHost }: {
+export function PaceComparison({ points, getMap, splits = noSplits, onStart, onControls, fitPadding, onPlaying, enabled=true, controlsHost, onEditRiders }: {
     controlsHost?:HTMLElement;
+    onEditRiders?:()=>void;
     enabled?:boolean;
     onPlaying?:(playing:boolean)=>void;
     fitPadding?: () => {
@@ -188,7 +189,7 @@ export function PaceComparison({ points, getMap, splits = noSplits, onStart, onC
                 <span>{selected.name}</span>
                 {rateControl}
                 <label className="pace-map-controls__loop"><input type="checkbox" checked={repeat==='loop'} onChange={event=>setRepeat(event.target.checked?'loop':'once')}/>Loop playback</label>
-                <button type="button" onClick={()=>panel.current?.scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'})}>Edit riders</button>
+                <button type="button" onClick={()=>{if(onEditRiders)onEditRiders();else panel.current?.scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'});}}>Edit riders</button>
               </div>
             </details>
             {error&&<p role="alert">{error}</p>}
