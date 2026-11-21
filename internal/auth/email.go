@@ -20,14 +20,17 @@ func NewResendSender(apiKey, from string) *ResendSender {
 	return &ResendSender{client: resend.NewCustomClient(httpClient, apiKey), from: from}
 }
 
-func (sender *ResendSender) SendLoginCode(_ context.Context, email, code string) error {
-	_, err := sender.client.Emails.Send(&resend.SendEmailRequest{
+func (sender *ResendSender) SendLoginCode(ctx context.Context, email, code string) error {
+	_, err := sender.client.Emails.SendWithContext(ctx, &resend.SendEmailRequest{
 		From:    sender.from,
 		To:      []string{email},
 		Subject: "Your sign-in code",
 		Text:    fmt.Sprintf("Your sign-in code is %s. It expires in 10 minutes.\n\nIf you didn't request this code, you can ignore this email.", code),
 	})
-	return err
+	if err != nil {
+		return fmt.Errorf("resend: %w", err)
+	}
+	return nil
 }
 
 type DevelopmentSender struct {

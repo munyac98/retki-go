@@ -78,14 +78,14 @@ func (handlers authHandlers) loginPage(response http.ResponseWriter, request *ht
 		http.Redirect(response, request, safeNext(next), http.StatusSeeOther)
 		return
 	}
-	handlers.render(response, request, http.StatusOK, pages.Login("", next))
+	handlers.render(response, request, http.StatusOK, pages.Login("", next, ""))
 }
 
 func (handlers authHandlers) requestCode(response http.ResponseWriter, request *http.Request) {
 	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 	next := ""
 	if err := request.ParseForm(); err != nil {
-		handlers.render(response, request, http.StatusBadRequest, pages.Login("Check the email address and try again.", next))
+		handlers.render(response, request, http.StatusBadRequest, pages.Login("Check the email address and try again.", next, ""))
 		return
 	}
 	email := auth.NormalizeEmail(request.FormValue("email"))
@@ -93,12 +93,12 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 	if handlers.devAuthBypass {
 		user, token, err := handlers.service.DevelopmentLogin(request.Context(), email)
 		if errors.Is(err, auth.ErrInvalidEmail) {
-			handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next))
+			handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next, email))
 			return
 		}
 		if err != nil {
 			handlers.logError(request, "development login", err)
-			handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly.", next))
+			handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly.", next, email))
 			return
 		}
 		if !handlers.claimGuestRoutes(response, request, user.ID) {
@@ -114,38 +114,38 @@ func (handlers authHandlers) requestCode(response http.ResponseWriter, request *
 	)
 	if limitErr != nil {
 		handlers.logError(request, "check login rate limit", limitErr)
-		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly.", next))
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly.", next, email))
 		return
 	}
 	if !allowed {
 		setRetryAfter(response, retryAfter)
-		handlers.render(response, request, http.StatusTooManyRequests, pages.Login("Too many sign-in emails were requested. Try again later.", next))
+		handlers.render(response, request, http.StatusTooManyRequests, pages.Login("Too many sign-in emails were requested. Try again later.", next, email))
 		return
 	}
 	if _, err := auth.NormalizeAndValidateEmail(email); err != nil {
-		handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next))
+		handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next, email))
 		return
 	}
 	decision, err := handlers.rateLimits.AllowBudget(request.Context(), "login:email", handlers.loginEmailBudget)
 	if err != nil {
 		handlers.logError(request, "reserve login email budget", err)
-		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly.", next))
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in is temporarily unavailable. Try again shortly.", next, email))
 		return
 	}
 	if !decision.Allowed {
 		handlers.metrics.RecordRateLimitDenial(request.Context(), "login:budget")
 		setRetryAfter(response, decision.RetryAfter)
-		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in emails are temporarily paused. Try again later.", next))
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("Sign-in emails are temporarily paused. Try again later.", next, email))
 		return
 	}
-	email, err = handlers.service.RequestCode(request.Context(), email)
+	_, err = handlers.service.RequestCode(request.Context(), email)
 	if errors.Is(err, auth.ErrInvalidEmail) {
-		handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next))
+		handlers.render(response, request, http.StatusUnprocessableEntity, pages.Login("Enter a valid email address.", next, email))
 		return
 	}
 	if err != nil {
 		handlers.logError(request, "request login code", err)
-		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("The sign-in email could not be sent. Try again shortly.", next))
+		handlers.render(response, request, http.StatusServiceUnavailable, pages.Login("The sign-in email could not be sent. Try again shortly.", next, email))
 		return
 	}
 	handlers.render(response, request, http.StatusOK, pages.VerifyLogin(email, "", next))
@@ -155,7 +155,7 @@ func (handlers authHandlers) verifyCode(response http.ResponseWriter, request *h
 	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 	next := ""
 	if err := request.ParseForm(); err != nil {
-		handlers.render(response, request, http.StatusBadRequest, pages.Login("Something went wrong. Enter your email to start again.", next))
+		handlers.render(response, request, http.StatusBadRequest, pages.Login("Something went wrong. Enter your email to start again.", next, ""))
 		return
 	}
 	email := auth.NormalizeEmail(request.FormValue("email"))

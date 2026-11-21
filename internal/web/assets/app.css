@@ -103,6 +103,7 @@ h2 { font-size: var(--heading-section); line-height: 1.25; }
 .auth-card > p:not(.eyebrow):not([role="alert"]) { color: var(--muted); line-height: 1.5; }
 .auth-card form { max-width: none; margin-top: 1.5rem; }
 .auth-card .back-link { margin: 1.5rem 0 0; }
+.auth-card [data-login-error] { padding: 10px 12px; border: 1px solid #d99299; border-radius: var(--radius-ui); background: var(--danger-soft); line-height: 1.5; outline-color: var(--danger); outline-offset: 2px; }
 /* Buttons. Links that look like buttons share the same box model. */
 .button, button { display: inline-flex; min-height: var(--control-height); align-items: center; justify-content: center; gap: 0.5rem; border: 1px solid var(--ride); border-radius: var(--radius-ui); background: var(--ride); padding: 0.6rem 0.9rem; color: var(--on-ride); font: inherit; font-size: var(--text-md); font-weight: 500; line-height: 1.25; white-space: nowrap; cursor: pointer; transition: transform 100ms, background-color 150ms, border-color 150ms, opacity 150ms; }
 .button:hover, button:hover { border-color: var(--ride-hover); background: var(--ride-hover); color: var(--on-ride); }

@@ -8,11 +8,13 @@ import (
 )
 
 type authStoreStub struct {
-	issuedEmail  string
-	issuedExpiry time.Time
-	issuedHash   []byte
-	authHash     []byte
-	invalidated  string
+	issuedEmail            string
+	issuedExpiry           time.Time
+	issuedHash             []byte
+	authHash               []byte
+	invalidated            string
+	invalidateContextError error
+	invalidateHasDeadline  bool
 }
 
 func (store *authStoreStub) IssueLoginCode(_ context.Context, email string, codeHash []byte, expiresAt time.Time) (string, error) {
@@ -22,8 +24,10 @@ func (store *authStoreStub) IssueLoginCode(_ context.Context, email string, code
 	return "code-id", nil
 }
 
-func (store *authStoreStub) InvalidateLoginCode(_ context.Context, id string) error {
+func (store *authStoreStub) InvalidateLoginCode(ctx context.Context, id string) error {
 	store.invalidated = id
+	store.invalidateContextError = ctx.Err()
+	_, store.invalidateHasDeadline = ctx.Deadline()
 	return nil
 }
 
@@ -80,5 +84,25 @@ func TestRequestCodeInvalidatesCodeWhenDeliveryFails(t *testing.T) {
 	}
 	if store.invalidated != "code-id" {
 		t.Fatalf("invalidated code = %q, want code-id", store.invalidated)
+	}
+}
+
+type senderFunc func(context.Context, string, string) error
+
+func (send senderFunc) SendLoginCode(ctx context.Context, email, code string) error {
+	return send(ctx, email, code)
+}
+
+func TestCancelledDeliveryStillInvalidatesItsCode(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	store := &authStoreStub{}
+	service := NewService(store, senderFunc(func(ctx context.Context, _, _ string) error {
+		cancel()
+		return ctx.Err()
+	}), Config{})
+	_, err := service.RequestCode(ctx, "rider@example.test")
+	if !errors.Is(err, context.Canceled) || store.invalidated != "code-id" || store.invalidateContextError != nil || !store.invalidateHasDeadline {
+		t.Fatalf("error=%v invalidated=%q cleanup error=%v deadline=%v", err, store.invalidated, store.invalidateContextError, store.invalidateHasDeadline)
 	}
 }

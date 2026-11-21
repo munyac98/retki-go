@@ -1,9 +1,11 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -106,7 +108,8 @@ func TestProtectedRoutesFailClosedWithoutLimiter(t *testing.T) {
 
 type loginIssueStore struct {
 	auth.Store
-	issued int
+	issued      int
+	invalidated string
 }
 
 func (store *loginIssueStore) IssueLoginCode(context.Context, string, []byte, time.Time) (string, error) {
@@ -114,11 +117,44 @@ func (store *loginIssueStore) IssueLoginCode(context.Context, string, []byte, ti
 	return "issued-code", nil
 }
 
-type countingEmailSender struct{ sent int }
+func (store *loginIssueStore) InvalidateLoginCode(_ context.Context, id string) error {
+	store.invalidated = id
+	return nil
+}
+
+type countingEmailSender struct {
+	sent int
+	err  error
+}
 
 func (sender *countingEmailSender) SendLoginCode(context.Context, string, string) error {
 	sender.sent++
-	return nil
+	return sender.err
+}
+
+func TestFailedEmailPreservesLoginFormAndLogsCause(t *testing.T) {
+	store := &loginIssueStore{}
+	sender := &countingEmailSender{err: errors.New("resend: sender domain is not verified")}
+	var logs bytes.Buffer
+	handler := NewHandler(Dependencies{Logger: slog.New(slog.NewJSONHandler(&logs, nil)), RateLimits: &rateLimitStub{}, Auth: auth.NewService(store, sender, auth.Config{}), Routes: routelib.NewService(panicRouteStore{}, nil)})
+	request := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(url.Values{"email": {"Rider@example.test"}, "next": {"/routes/new"}}.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusServiceUnavailable || sender.sent != 1 || store.invalidated != "issued-code" {
+		t.Fatalf("status=%d sent=%d invalidated=%q", response.Code, sender.sent, store.invalidated)
+	}
+	for _, expected := range []string{`value="rider@example.test"`, `value="/routes/new"`, `data-login-form`, `data-login-error`, `The sign-in email could not be sent`, `Continue without signing in`} {
+		if !strings.Contains(response.Body.String(), expected) {
+			t.Errorf("missing failure recovery: %s", expected)
+		}
+	}
+	if strings.Contains(response.Body.String(), "Check your email") || strings.Contains(response.Body.String(), "sender domain is not verified") {
+		t.Fatal("delivery failure claimed success or exposed provider configuration")
+	}
+	if !strings.Contains(logs.String(), `"msg":"request login code"`) || !strings.Contains(logs.String(), "sender domain is not verified") || !strings.Contains(logs.String(), `"request_id":`) {
+		t.Fatalf("missing correlated provider failure: %s", logs.String())
+	}
 }
 func TestLoginReservesConfiguredBudgetAndSendsNormally(t *testing.T) {
 	store := &loginIssueStore{}

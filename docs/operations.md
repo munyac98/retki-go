@@ -114,6 +114,30 @@ Restore PostgreSQL, configure its replacement URL and Redis connection, deploy
 a compatible revision, and verify the main flows before resuming traffic.
 Keep recovery credentials and the Strava encryption key in a password manager.
 
+## Sign-in email failures
+
+The sign-in form keeps the email and return destination on a failed request.
+With JavaScript enabled, errors appear inline without navigating to a provider
+or platform error page; the send button shows progress and prevents duplicate
+submits. Only a successful send opens code entry. Retry is explicit, and failures
+still return their real HTTP status and consume their reserved email allowance.
+
+For a failed `POST /login`, find the matching `request_id` in runtime logs.
+`http request failed` is the summary. The preceding entry identifies the stage:
+`check login rate limit`, `reserve login email budget`, or `request login code`.
+Email-provider failures include `send login code: resend:` and the provider's
+error text. A database failure while issuing a code has a different cause.
+
+Check Resend's Logs and Domains views for rejected sends. After a nameserver
+change, confirm the sending domain's Resend DNS records were copied to the new
+authoritative zone. Incorrect keys, an unverified sending domain, exhausted
+provider quota and provider outages require different fixes; repeated retries
+do not repair configuration. Do not paste API keys or login codes into reports.
+
+Resend sends follow request cancellation and a ten-second HTTP timeout. Failed
+delivery invalidates its login code using a separate, bounded cleanup context,
+including when the visitor disconnected. There are no automatic resends.
+
 ## Email budget exhaustion
 
 `LOGIN_EMAIL_HOURLY_BUDGET` and `LOGIN_EMAIL_DAILY_BUDGET` cap login-email attempts

@@ -77,7 +77,11 @@ func (service *Service) RequestCode(ctx context.Context, rawEmail string) (strin
 		return "", fmt.Errorf("issue login code: %w", err)
 	}
 	if err := service.sender.SendLoginCode(ctx, email, code); err != nil {
-		if invalidateErr := service.store.InvalidateLoginCode(ctx, codeID); invalidateErr != nil {
+		// Delivery may fail because the browser disconnected. Cleanup must still
+		// invalidate the code, with a bounded deadline of its own.
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if invalidateErr := service.store.InvalidateLoginCode(cleanupCtx, codeID); invalidateErr != nil {
 			return "", errors.Join(fmt.Errorf("send login code: %w", err), fmt.Errorf("invalidate undelivered code: %w", invalidateErr))
 		}
 		return "", fmt.Errorf("send login code: %w", err)
