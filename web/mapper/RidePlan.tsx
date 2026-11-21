@@ -3,12 +3,11 @@ import type {RouteDocument} from '@the-mapper/engine';
 import {circuitTotals} from './circuit';
 import {DEFAULT_SPEED_KPH, summarizeWind, daylight, formatDuration, movingMinutes, rideType as toRideType, sectionMidpoints, windSections, type WindSection} from './ride-plan';
 import {flattened} from './route-document';
-import {geometryKey} from './surfaces';
+import {forecastKey, readWeatherPlan, validWeatherPoints, type SavedWeatherPlan, type SavedForecast} from './saved-weather';
 import {mountWindCompass} from './wind-compass';
 
 const WEATHER_SECTIONS = 8;
-type WeatherPoint = Readonly<{time: string; temperatureC: number; precipitationProbability: number; windSpeedKph: number; windGustKph: number; windFromDegrees: number}>;
-type Weather = Readonly<{key: string; points: readonly WeatherPoint[]; sections: readonly WindSection[]}>;
+type Weather = SavedForecast & Readonly<{sections: readonly WindSection[]}>;
 const SECTION_LABEL = {head: 'Headwind', cross: 'Crosswind or light', tail: 'Tailwind'} as const;
 
 const speedKey = (type: string) => `retki.plan.speed.${type}`;
@@ -30,14 +29,22 @@ function storedSpeed(type: string, fallback: number) {
 }
 
 /** Estimated moving time, finish time and daylight for the active variant, including laps. */
-export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteDocument; rideType: string; api: string; getMap?(): any}>) {
+export function RidePlan({route, rideType, api, getMap, onChange}: Readonly<{route: RouteDocument; rideType: string; api: string; getMap?(): any; onChange?(plan: SavedWeatherPlan): void}>) {
   const type = toRideType(rideType);
-  const [speed, setSpeed] = useState(() => storedSpeed(type, DEFAULT_SPEED_KPH[type]));
-  const [speedInput, setSpeedInput] = useState(() => String(storedSpeed(type, DEFAULT_SPEED_KPH[type])));
-  const [showWind, setShowWind] = useState(true);
-  const [start, setStart] = useState(() => toInputValue(nextFullHour()));
-  useEffect(() => { const next = storedSpeed(type, DEFAULT_SPEED_KPH[type]); setSpeed(next); setSpeedInput(String(next)); }, [type]);
-  const [weather, setWeather] = useState<Weather>();
+  const [saved] = useState(() => readWeatherPlan(route));
+  const [speed, setSpeed] = useState(() => saved?.speed ?? storedSpeed(type, DEFAULT_SPEED_KPH[type]));
+  const [speedInput, setSpeedInput] = useState(() => String(saved?.speed ?? storedSpeed(type, DEFAULT_SPEED_KPH[type])));
+  const [showWind, setShowWind] = useState(saved?.showWind ?? true);
+  const [start, setStart] = useState(() => saved ? toInputValue(new Date(saved.start)) : toInputValue(nextFullHour()));
+  const previousType = useRef(type);
+  useEffect(() => {
+    if (previousType.current === type) return;
+    previousType.current = type;
+    const next = storedSpeed(type, DEFAULT_SPEED_KPH[type]);
+    setSpeed(next); setSpeedInput(String(next));
+    persist({speed: next});
+  }, [type]);
+  const [weather, setWeather] = useState<Weather | undefined>(() => saved?.forecast ? {...saved.forecast, sections: windSections(flattened(route), saved.forecast.points)} : undefined);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState('');
 
@@ -50,7 +57,13 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
   const finish = valid ? new Date(startDate.getTime() + minutes * 60_000) : undefined;
   const light = valid && finish && origin ? daylight(startDate, finish, origin.latitude, origin.longitude) : undefined;
 
-  const weatherKey = `${route.segments.length ? geometryKey(route) : ''}|${start}|${speed}`;
+  const startISO = valid ? startDate.toISOString() : '';
+  const weatherKey = forecastKey(route, startISO, speed, type);
+  function persist(changes: Partial<SavedWeatherPlan>) {
+    if (!startISO && !changes.start) return;
+    const forecast = weather && {key: weather.key, points: weather.points, checkedAt: weather.checkedAt};
+    onChange?.({start: startISO, speed, showWind, ...(forecast ? {forecast} : {}), ...changes});
+  }
   const currentWeather = weather?.key === weatherKey ? weather : undefined;
   const weatherRequest = useRef<AbortController | undefined>(undefined);
   useEffect(() => {
@@ -83,10 +96,12 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'The forecast couldn’t be loaded. Try again.');
       if (request.signal.aborted) return;
-      if (!Array.isArray(result.points) || result.points.length !== samples.length || result.points.some((point: WeatherPoint) => !point || ![point.temperatureC, point.precipitationProbability, point.windSpeedKph, point.windGustKph, point.windFromDegrees].every(Number.isFinite))) {
+      if (!validWeatherPoints(result.points)) {
         throw new Error('The forecast response was incomplete. Try again.');
       }
-      setWeather({key: weatherKey, points: result.points, sections: windSections(points, result.points)});
+      const forecast = {key: weatherKey, checkedAt: new Date().toISOString(), points: result.points};
+      setWeather({...forecast, sections: windSections(points, result.points)});
+      persist({forecast});
     } catch (error) {
       if (!request.signal.aborted) setWeatherError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -99,6 +114,7 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
     const next = Number(value);
     if (!value.trim() || !(next >= 5 && next <= 60)) return;
     setSpeed(next);
+    persist({speed: next});
     try { localStorage.setItem(speedKey(type), String(next)); } catch { /* Preference only. */ }
   }
 
@@ -116,7 +132,10 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
           </label>
         </div>
         <label>Start
-          <input type="datetime-local" value={start} onChange={event => setStart(event.target.value)} />
+          <input type="datetime-local" value={start} onChange={event => {
+            const value = event.target.value; setStart(value);
+            if (Number.isFinite(new Date(value).getTime())) persist({start: new Date(value).toISOString()});
+          }} />
         </label>
         {finish && light && (
           <>
@@ -138,7 +157,7 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
             {weatherError && <p role="alert">{weatherError}</p>}
             {currentWeather && <>
               <WeatherSummary weather={currentWeather} />
-              {getMap && <label className="wind-map-toggle"><input type="checkbox" checked={showWind} onChange={event => setShowWind(event.target.checked)} />Show wind compass</label>}
+              {getMap && <label className="wind-map-toggle"><input type="checkbox" checked={showWind} onChange={event => {setShowWind(event.target.checked); persist({showWind: event.target.checked});}} />Show wind compass</label>}
             </>}
           </div>
         )}
@@ -147,7 +166,7 @@ export function RidePlan({route, rideType, api, getMap}: Readonly<{route: RouteD
   );
 }
 
-function WeatherSummary({weather}: Readonly<{weather: Weather}>) {
+export function WeatherSummary({weather}: Readonly<{weather: Weather}>) {
   const {points, sections} = weather;
   const wind = summarizeWind(points), temps = points.map(p => p.temperatureC);
   const gust = Math.max(...points.map(p => p.windGustKph));

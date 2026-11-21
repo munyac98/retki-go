@@ -1,3 +1,5 @@
+import './saved-weather.test';
+import './terrain-sampling.test';
 import './waypoint-icons.test';
 import './climb-profile.test';
 import './new-route-dialog.test';
@@ -29,6 +31,8 @@ import {MapGlRenderer} from '../web/mapper/upstream/packages/map-gl/src/map-gl-r
 import {StopsFinder} from '../web/mapper/StopsFinder';
 import {ShareRoute} from '../web/mapper/ShareRoute';
 import {RidePlan} from '../web/mapper/RidePlan';
+import {readWeatherPlan, weatherKey} from '../web/mapper/saved-weather';
+import {PublicWeather} from '../web/mapper/PublicWeather';
 import {RoutingPreferences} from '../web/mapper/RoutingPreferences';
 import {RouteSession} from '../web/mapper/route-session';
 import {useRouteDraft} from '../web/mapper/upstream/packages/react/src/use-route-draft';
@@ -208,11 +212,15 @@ getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() =
   // Weather is now one HUD control and never creates route markers.
   globalThis.fetch = (async () => response({points:Array.from({length:8}, () => ({time:'2026-11-13T12:00', temperatureC:10, precipitationProbability:0, windSpeedKph:12, windGustKph:18, windFromDegrees:90}))})) as any;
   let weatherRoute=editor.document;
-  const weather = new HookHarness(() => RidePlan({route:weatherRoute, rideType:'road', api:'/routes', getMap}));
+  const weather = new HookHarness(() => RidePlan({route:weatherRoute, rideType:'road', api:'/routes', getMap, onChange:plan=>{weatherRoute={...weatherRoute,extensions:{...weatherRoute.extensions,[weatherKey]:{primary:plan}}};}}));
   const beforeWeather = pins.length;
   click(weather, 'Check wind'); await tick(); weather.flush();
   assert.equal(pins.length, beforeWeather, 'Forecasts must not add scattered map markers');
   assert.equal(compassCards.length,1,'One forecast creates one compass control');
+  assert.equal(readWeatherPlan(weatherRoute)?.forecast?.points.length,8,'Checking weather must persist the forecast into the document');
+  const reloaded = new HookHarness(()=>RidePlan({route:weatherRoute,rideType:'road',api:'/routes'}));
+  assert.ok(nodes(reloaded.flush()).some(node=>node.type=== 'button' && text(node)==='Check again'),'Reloading must restore the checked forecast');
+  reloaded.dispose();
   visible = false; weather.render();
   assert.equal(compassCards[0].removed,false,'Hiding route markers does not hide the compass HUD');
   const windToggle=nodes(weather.value).find(node=>node.type==='input'&&node.props.type==='checkbox');
@@ -223,6 +231,16 @@ getContainer:() => ({ownerDocument:{querySelector:() => null},querySelector:() =
   weatherRoute={...weatherRoute,segments:[{...weatherRoute.segments[0],geometry:{type:'LineString',coordinates:[coordinate(25,60),coordinate(25.1,60.1)]}}]};
   weather.render();assert.equal(compassCards[1].removed,true,'An out-of-date forecast must remove the compass');
   weather.dispose();
+  let publicMap:typeof map|null=null;
+  // Restore a valid saved forecast for the original shape.
+  const savedRoute=weatherRoute;
+  const validRoute={...savedRoute,segments:editor.document.segments};
+  const publicWeather=new HookHarness(()=>PublicWeather({route:validRoute,rideType:'road',map:publicMap}));
+  const count=compassCards.length;publicWeather.flush();
+  assert.equal(compassCards.length,count);
+  publicMap=map;publicWeather.render();
+  assert.equal(compassCards.length,count+1,'A saved public compass mounts when the map finishes loading');
+  publicWeather.dispose();assert.equal(compassCards.at(-1)!.removed,true);
  } finally {globalThis.document = originalDocument; globalThis.ResizeObserver = originalResize; globalThis.requestAnimationFrame = originalFrame; globalThis.cancelAnimationFrame = originalCancel; delete (window as any).mapboxgl;}
 }
 

@@ -36,8 +36,8 @@ export type ProfileOptions={
 export interface TerrainMap{
  getSource(id:string):unknown;
  addSource(id:string,source:{type:'raster-dem';url:string;tileSize:number;maxzoom:number}):unknown;
- getTerrain():{source:string}|null|undefined;
- setTerrain(terrain:{source:string;exaggeration:number}):unknown;
+ getTerrain():{source:string;exaggeration?:unknown}|null|undefined;
+ setTerrain(terrain:{source:string;exaggeration:number}|null):unknown;
  queryTerrainElevation(point:[number,number],options:{exaggerated:false}):number|null|undefined;
 }
 export type TerrainElevation={points:ElevationPoint[];elevationGain:number};

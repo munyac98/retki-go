@@ -1,3 +1,4 @@
+import {PublicWeather} from './PublicWeather';
 import {bindPlaybackArrows} from './playback-arrows';
 import {PaceComparison} from './PaceComparison';
 import {paceRouteSplits} from './pace-comparison';
@@ -60,6 +61,8 @@ if (container && payload) {
         const playbackHost=document.createElement('div');playbackHost.className='public-route-presentation';
         container.parentElement!.append(playbackHost);
         const playbackRoot=createRoot(playbackHost);
+        const weatherHost=document.getElementById('public-route-weather');
+        const weatherRoot=weatherHost?createRoot(weatherHost):null;
         const comparisonHost=document.getElementById('public-route-pace-comparison');
         const comparisonRoot=comparisonHost?createRoot(comparisonHost):null;
         const comparisonControlsHost=document.createElement('div');
@@ -154,6 +157,7 @@ if (container && payload) {
         };
         contributions.register({ id: 'retki-public', mount(ctx) {
                 map = ctx.map;
+                weatherRoot?.render(createElement(PublicWeather,{route:doc,rideType:route.RideType || 'road',map}));
                 const arrows=bindPlaybackArrows(map,()=>doc);playbackArrows=arrows;arrows.setPlaying(cursorPlaying||comparisonPlaying);
                 // Sparse direction cues should yield to one another on tight loops.
                 map.setLayoutProperty(ROUTE_ARROW_LAYER_ID, 'icon-allow-overlap', false);
@@ -176,7 +180,7 @@ if (container && payload) {
                 if(playbackEnabled&&presentationSettings.enabled)routeCursor.show(flattened(doc)[0]??null);
                 renderStops();
                 const unbindHover = bindProfileHover(map, () => doc, () => profileControls ?? null);
-                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();comparisonControlsHost.remove();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
+                return { setDocument() { circuits?.update(doc);renderSurfaces(); enrichElevation(); }, destroy() { arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;stopPins.forEach(pin=>pin.remove());stopPins=[];releaseStopPopup();pausePresentations();comparisonRoot?.unmount();comparisonControlsHost.remove();weatherRoot?.unmount();playbackRoot.unmount();playbackHost.remove();disposeVariantTabs();disposePanelDrag?.();profileControls?.destroy();circuits?.destroy();flyover?.destroy();rangeHighlight?.destroy();profileZoomHighlight?.destroy();map=null;mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null; elevationRequest?.abort(); unbindHover(); routeCursor.destroy();if(cursor===routeCursor)cursor=null; popup?.remove(); } };
             } });
         const renderer = createRouteRenderer({ sectionsVisible:featureFlags.sections, accessToken: container.dataset.mapboxToken!, markerKinds, contributions, fitPadding: () => ({top:24,bottom:24,left:24,right:56}), waypointStyle: {hideViaPoints: true} });
         const session = renderer.mount(container, doc);
@@ -244,6 +248,7 @@ if (container && payload) {
             legend.replaceChildren(list);
         }
         const renderProfile = () => {
+            weatherRoot?.render(createElement(PublicWeather,{route:doc,rideType:route.RideType || 'road',map}));
             renderStops();
             flyover?.update();
             cursor?.show(null);

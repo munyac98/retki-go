@@ -34,7 +34,9 @@ import {createRouteRenderer} from './route-renderer';
 import {featureFlags,editor,onCircuitNotice,root,session,startNewRoute,flattened,saveDocument,publishRoute,signedIn,routesURL,signInURL,signInToSave,setRideType,currentRideType,recoverableNewDraft,resolveNewRouteDraft,staleDraftPending} from './host';
 import './upstream/styles.css';
 import './retki.css';
+import '../../internal/web/assets/route-weather.css';
 import {RidePlan} from './RidePlan';
+import {weatherKey} from './saved-weather';
 import {RoutingPreferences} from './RoutingPreferences';
 import {routeNameError} from './route-name';
 import {ShareRoute} from './ShareRoute';
@@ -207,9 +209,11 @@ function App(){
  useEffect(()=>{
   const m=activeMap;if(!m)return;
   const apply=()=>{
-   if(terrain || m.getSource('retki-terrain-dem')){
+   if(terrain){
     if(!m.getSource('retki-terrain-dem'))m.addSource('retki-terrain-dem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});
     m.setTerrain({source:'retki-terrain-dem',exaggeration:1});
+   }else{
+    m.setTerrain(null);
    }
    m.easeTo({pitch:terrain?55:0});
   };
@@ -297,7 +301,7 @@ function App(){
    const selected=circuitAtPoint(document,coordinate);
    if(!selected){setCircuitPickError('No complete loop found here. Click where the route enters and leaves the loop. If it doesn’t return there yet, draw one complete lap first.');return;}
    setRange(selected);setPickingCircuit(false);setCircuitPickError('');
-  }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} ridePlan={<RidePlan route={document} getMap={getActiveMap} rideType={type} api={root.dataset.routesApi||'/api/routes'}/>} stopFinder={(planner,markersVisible)=><StopsFinder markersVisible={markersVisible} planner={planner} route={document} editor={editor} api={root.dataset.routesApi||'/api/routes'} getMap={getActiveMap}/>} panelActions={panelActions} mapTools={mapTools}/>
+  }:undefined} onEditSection={editSection} onSelectCircuit={selectCircuit} createRenderer={createRenderer} panelHeader={panelHeader} routingPreferences={routingPreferences} ridePlan={<RidePlan key={document.activeVariantId || 'primary'} onChange={plan=>{const doc=editor.document;if(doc.activeVariantId!==document.activeVariantId)return;editor.execute({type:'route.extension.set',pluginId:weatherKey,value:{...doc.extensions?.[weatherKey],[doc.activeVariantId || 'primary']:plan}},{history:'ignore'});}} route={document} getMap={getActiveMap} rideType={type} api={root.dataset.routesApi||'/api/routes'}/>} stopFinder={(planner,markersVisible)=><StopsFinder markersVisible={markersVisible} planner={planner} route={document} editor={editor} api={root.dataset.routesApi||'/api/routes'} getMap={getActiveMap}/>} panelActions={panelActions} mapTools={mapTools}/>
   {featureFlags.sections&&sectionsOpen&&<SectionManager document={document} editor={editor} selectedId={selectedSectionId} onSelect={setSelectedSectionId} onAdd={toggleSectionSelection} onClose={()=>setOpenPanel(null)}/>}
   {(climbsOpen||descentsOpen||steepDropsOpen)&&analysis&&<ElevationInspector key={openPanel} kind={inspectorKind} analysis={analysis} showRanges={descentsOpen?showDescents:showClimbs} onToggleMapRanges={()=>descentsOpen?setShowDescents(!showDescents):setShowClimbs(!showClimbs)} getMap={()=>activeMap} onClose={()=>openInspector(null)} onInspect={(start,end)=>{
    profileControls.current?.zoomTo(start/analysis.total,end/analysis.total,{gradient:true});

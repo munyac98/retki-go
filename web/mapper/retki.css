@@ -394,17 +394,7 @@ a.retki-save { display: flex; align-items: center; justify-content: center; bord
 .stops-finder__name { overflow: hidden; color: #16181a; text-overflow: ellipsis; white-space: nowrap; }
 .stops-finder__name small { margin-left: 6px; color: #5d6058; }
 .ride-weather { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid #ecebe6; }
-.ride-weather__result { display: grid; gap: 8px; }
-.ride-weather__strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 14px; margin: 0; padding: 0; list-style: none; }
-.ride-weather__section { border-radius: 3px; }
-.ride-weather__section--head, .ride-weather__key--head::before { background: #dc6b4a; }
-.ride-weather__section--cross { background: #cfd3cb; }
-.ride-weather__section--tail, .ride-weather__key--tail::before { background: #3f9b74; }
-.ride-weather__legend { display: flex; gap: 14px; margin: 0; font-size: 12px; color: #5d6058; }
-.ride-weather__key { display: inline-flex; align-items: center; gap: 6px; }
-.ride-weather__key::before { content: ""; width: 10px; height: 10px; border-radius: 2px; }
-.ride-weather__line { margin: 0; font-size: 13px; color: #5d6058; }
-.ride-weather__line strong { color: #16181a; font-weight: 600; font-variant-numeric: tabular-nums; }
+
 .route-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .editor-panel .route-preset { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px; border: 1px solid #dddcd5; border-radius: 8px; background: #fff; font-size: 12px; text-align: left; }
 .route-color-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
