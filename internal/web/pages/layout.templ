@@ -7,6 +7,7 @@ templ page(title string) {
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
+			@siteIcons()
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
@@ -27,6 +28,7 @@ templ libraryPage(title string) {
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
+			@siteIcons()
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			<title>{ title } · Retki</title>
@@ -108,6 +110,7 @@ templ publicPage(title, description string) {
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
+			@siteIcons()
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="robots" content="noindex"/>
 			@shareMeta(title, description)
@@ -152,6 +155,7 @@ templ publicRouteShell(title, description, canonicalURL string) {
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
+			@siteIcons()
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			@shareMeta(title+" · Retki", description)
 			@canonicalMeta(canonicalURL)
@@ -230,4 +234,10 @@ templ canonicalMeta(canonicalURL string) {
 		<link rel="canonical" href={ templ.SafeURL(canonicalURL) }/>
 		<meta property="og:url" content={ canonicalURL }/>
 	}
+}
+
+templ siteIcons() {
+	<link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png"/>
+	<link rel="icon" type="image/svg+xml" sizes="any" href="/assets/favicon.svg"/>
+	<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png"/>
 }

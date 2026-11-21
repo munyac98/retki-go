@@ -6,6 +6,15 @@ It does not enumerate riders' shared routes. Public route pages have their own
 titles, descriptions and canonical URLs; account pages and nonproduction
 environments send `noindex`. The builder has WebApplication structured data.
 
+Use relevant terms naturally in titles and useful page copy. Google ignores
+`meta keywords`; repeating keyword lists does not improve the site. Retki's
+description focuses on cycling routes, café stops, elevation and GPX.
+
+All page shells link to the same colourful bicycle favicon. Its source is
+`internal/web/assets/favicon.svg`; keep the 96px PNG fallback and 180px Apple
+touch icon consistent when changing it. Favicon URLs stay stable across normal
+deployments. Google chooses when to refresh its search-result icon.
+
 ## After the domain and HTTPS work
 
 1. Open [Google Search Console](https://search.google.com/search-console) and
@@ -31,4 +40,6 @@ manufacturing pages for keywords.
 
 Sources: [Search Console verification](https://support.google.com/webmasters/answer/9008080),
 [sitemap submission](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap),
-[JavaScript search guidance](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).
+[JavaScript search guidance](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics),
+[keywords guidance](https://developers.google.com/search/docs/fundamentals/seo-starter-guide),
+[favicon requirements](https://developers.google.com/search/docs/appearance/favicon-in-search).
