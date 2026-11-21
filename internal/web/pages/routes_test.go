@@ -79,7 +79,7 @@ func TestPublicRouteIsFocusedOnTheMapWithoutPrintOrSiteChrome(t *testing.T) {
 	if err := PublicRoutePage(view).Render(context.Background(), &body); err != nil {
 		t.Fatal(err)
 	}
-	for _, unwanted := range []string{`class="site-header"`, `class="site-footer"`, `data-print`, `public-route-print-map`, `Print course`, `id="public-route-pace-comparison"`, `/assets/mapper/style.css`} {
+	for _, unwanted := range []string{`class="site-header"`, `class="site-footer"`, `data-print`, `public-route-print-map`, `Print course`, `id="public-route-pace-comparison"`, `/assets/mapper/style.css`, `public-route-info__overview`} {
 		if strings.Contains(body.String(), unwanted) {
 			t.Errorf("public route contains removed UI: %s", unwanted)
 		}
@@ -88,6 +88,9 @@ func TestPublicRouteIsFocusedOnTheMapWithoutPrintOrSiteChrome(t *testing.T) {
 		if !strings.Contains(body.String(), required) {
 			t.Errorf("public route missing %s", required)
 		}
+	}
+	if !strings.Contains(body.String(), `data-route-info-open hidden`) {
+		t.Fatal("a route without extra details must not initially show the details button")
 	}
 	info := strings.Index(body.String(), `<dialog id="public-route-info"`)
 	profile := strings.Index(body.String(), `id="public-route-elevation-profile"`)

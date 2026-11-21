@@ -334,7 +334,7 @@ templ PublicRoutePage(view PublicRouteView) {
           <p data-public-route-summary>{ routeSummary(view.Route) }</p>
          </div>
          <div class="public-route-actions">
-          <button class="button button--secondary" type="button" data-route-info-open aria-controls="public-route-info" aria-haspopup="dialog">Route details</button>
+          <button class="button button--secondary" type="button" data-route-info-open hidden?={ len(view.Route.VariantOptions()) <= 1 } aria-controls="public-route-info" aria-haspopup="dialog">Route details</button>
           <button class="button button--secondary" type="button" data-share>Share</button>
           <a class="button" data-public-gpx href={ templ.SafeURL("/r/" + view.Route.Slug + ".gpx?variant=" + view.Route.VariantID) }>Download GPX</a>
          </div>
@@ -369,10 +369,6 @@ templ PublicRoutePage(view PublicRouteView) {
           <button type="button" data-route-info-close aria-label="Close route details" autofocus>×</button>
          </header>
          <div class="public-route-info__body">
-          <section class="public-route-info__overview" aria-label="Route summary">
-           <h3 data-public-route-name>{ view.Route.Name }</h3>
-           <p data-public-route-summary>{ routeSummary(view.Route) }</p>
-          </section>
 				<div id="public-route-weather"></div>
 				<link rel="stylesheet" href={ asset("/assets/route-weather.css") }/>
 				<div id="public-route-surface-summary" class="route-surface-summary" hidden></div>

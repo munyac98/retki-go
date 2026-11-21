@@ -1,4 +1,5 @@
 import {PublicWeather} from './PublicWeather';
+import {readWeatherPlan,forecastKey} from './saved-weather';
 import {bindPlaybackArrows} from './playback-arrows';
 import {PaceComparison} from './PaceComparison';
 import {paceRouteSplits} from './pace-comparison';
@@ -104,6 +105,10 @@ if (container && payload) {
             stopPins.forEach(pin=>pin.remove());stopPins=[];
             const stops=plannedStops(doc),section=document.getElementById('public-route-stops');
             if(section)renderPublicStops(section,stops,focusStop);
+            const plan=readWeatherPlan(doc);
+            const weatherAvailable=!!plan?.forecast && plan.forecast.key===forecastKey(doc,plan.start,plan.speed,route.RideType || 'road');
+            const infoButton=document.querySelector<HTMLButtonElement>('[data-route-info-open]');
+            if(infoButton)infoButton.hidden=!(stops.length || weatherAvailable || featureFlags.memeMode || variants.length>1 || (featureFlags.surfaces && surfaceReport(doc)));
             if(!map)return;
             for(const stop of stops){
                 // Explicit route markers already have their own map symbol.
@@ -408,7 +413,8 @@ if (container && payload) {
             renderLegend();
             const distance = `${(meta.distanceMeters / 1000).toFixed(1)} km${activeCircuitLaps(doc)>1?` · ${activeCircuitLaps(doc)} laps`:""}${circuitSections(doc).length?` · ${circuitSections(doc).map(s=>`${s.name||'Circuit'} ×${s.laps}`).join(' · ')}`:''}`, climbing = `${meta.elevationGainMeters} m`;
             for (const [selector, text] of [['[data-public-route-name]', variantName(meta.name)], ['[data-public-route-summary]', `${distance} · ${climbing} climbing`]]) {
-                for (const el of document.querySelectorAll(selector)) {
+                const el=document.querySelector(selector);
+                if (el) {
                     el.textContent = text;
                     if (selector === '[data-public-route-name]') el.setAttribute('title',text);
                 }
