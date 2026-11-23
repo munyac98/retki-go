@@ -295,7 +295,7 @@ if (container && payload) {
                 });
             // Late elevation changes the map's available height. Refit only until
             // the visitor starts navigating or playing an animation.
-            if (profile && wasHidden!==profile.hidden && map && !mapInteracted && !cursorPlaying && !comparisonPlaying) session.fitToRoute();
+            if (profile && wasHidden!==profile.hidden && map && !mapInteracted && !cursorPlaying && !comparisonPlaying) session.fitToRoute({animate:false});
             renderDetails();
         };
         // Climbs and sections are read-only here: choosing one highlights it on the map and the profile.
@@ -451,7 +451,7 @@ if (container && payload) {
         window.addEventListener('popstate', () => { const id = new URL(location.href).searchParams.get('variant') || variants[0].id; if (id !== doc.activeVariantId)
             update(id); });
         renderProfile();
-        session.fitToRoute();
+        session.fitToRoute({animate:false});
         renderLegend();
     }
 }

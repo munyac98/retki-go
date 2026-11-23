@@ -1,4 +1,4 @@
-import { $ as e, A as t, At as n, D as r, Dt as i, E as a, Et as o, Gt as s, H as c, J as l, K as u, L as d, Nt as f, O as p, Ot as ee, Q as te, S as m, St as h, T as g, V as _, Yt as ne, Z as re, _ as ie, _t as v, at as ae, b as oe, d as y, en as se, et as ce, f as le, g as ue, h as de, i as fe, it as pe, j as b, l as x, lt as me, mt as he, nt as ge, p as _e, q as ve, s as ye, st as be, t as xe, tn as Se, tt as Ce, u as S, v as we, vt as C, w as Te, wt as w, x as Ee, xt as T, y as De } from "./stop-popup-3JmJyX79.js";
+import { $ as e, A as t, At as n, D as r, Dt as i, E as a, Et as o, Gt as s, H as c, J as l, K as u, L as d, Nt as f, O as p, Ot as ee, Q as te, S as m, St as h, T as g, V as _, Yt as ne, Z as re, _ as ie, _t as v, at as ae, b as oe, d as y, en as se, et as ce, f as le, g as ue, h as de, i as fe, it as pe, j as b, l as x, lt as me, mt as he, nt as ge, p as _e, q as ve, s as ye, st as be, t as xe, tn as Se, tt as Ce, u as S, v as we, vt as C, w as Te, wt as w, x as Ee, xt as T, y as De } from "./stop-popup-hGk8P6-1.js";
 import { c as Oe, t as ke } from "./mapper-shared-Bg45vT3c.js";
 // web/mapper/PublicWeather.tsx
 var E = w(), D = o();
@@ -460,7 +460,7 @@ if (k && Re) {
 					sectionsOpen: Y === "sections",
 					sectionCount: x.sections.length
 				} : {}
-			})), i && s !== i.hidden && S && !Re && !j && !M && K.fitToRoute(), $();
+			})), i && s !== i.hidden && S && !Re && !j && !M && K.fitToRoute({ animate: !1 }), $();
 		}, J = null, Y = null, X = "", ht = () => {
 			X = "", V?.clearSelection(), at?.clear();
 		}, gt = (e, t, n) => {
@@ -588,6 +588,6 @@ if (k && Re) {
 		window.addEventListener("popstate", () => {
 			let e = new URL(location.href).searchParams.get("variant") || y[0].id;
 			e !== x.activeVariantId && vt(e);
-		}), q(), K.fitToRoute(), mt();
+		}), q(), K.fitToRoute({ animate: !1 }), mt();
 	}
 }

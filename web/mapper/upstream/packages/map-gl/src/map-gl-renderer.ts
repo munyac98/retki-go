@@ -217,11 +217,15 @@ class MapGlRendererSession implements RouteRendererSession {
       if (change.type === "set") this.mountContribution(change.contribution);
       else this.removeContribution(change.id);
     });
+    // Open on the route itself. A default camera elsewhere downloads unrelated
+    // tiles, and the first fit then animates a long flight on slow GPUs.
+    const initialBounds = options.center ? undefined : coordinateBounds(allCoordinates(document));
     this.map = runtime.createMap({
       container,
       style: options.style ?? runtime.defaultStyle,
-      center: toLngLat(options.center ?? { longitude: -79.8711, latitude: 43.2557 }),
-      zoom: options.zoom ?? 12,
+      ...(initialBounds
+        ? { bounds: initialBounds, fitBoundsOptions: { maxZoom: 15, padding: options.fitPadding?.() ?? 48 } }
+        : { center: toLngLat(options.center ?? { longitude: -79.8711, latitude: 43.2557 }), zoom: options.zoom ?? 12 }),
     });
     // The elevation panel changes container size without resizing the window.
     this.resizeObserver = new ResizeObserver(() => this.map.resize());
@@ -327,7 +331,7 @@ class MapGlRendererSession implements RouteRendererSession {
     }
   }
 
-  fitToRoute(): void {
+  fitToRoute({ animate = true }: Readonly<{ animate?: boolean }> = {}): void {
     const coordinates = allCoordinates(this.document);
     const first = coordinates[0];
     if (!first) return;
@@ -338,7 +342,7 @@ class MapGlRendererSession implements RouteRendererSession {
     }
     // Read the current container before fitting, even if its observer is pending.
     this.map.resize();
-    this.map.fitBounds(bounds, { maxZoom: 15, padding: this.options.fitPadding?.() ?? 48, retainPadding: false });
+    this.map.fitBounds(bounds, { maxZoom: 15, padding: this.options.fitPadding?.() ?? 48, retainPadding: false, ...(animate ? {} : { duration: 0 }) });
   }
 
   focus(coordinate: Coordinate): void {
@@ -930,4 +934,14 @@ function withoutDecorativePatterns(document: RouteDocument): RouteDocument {
 function presentationDocument(document: RouteDocument, options: MapGlRendererOptions): RouteDocument {
  const visible = options.sectionsVisible === false && document.sections.length ? {...document, sections: []} : document;
  return options.decorativePatterns === false ? withoutDecorativePatterns(visible) : visible;
+}
+
+function coordinateBounds(coordinates: readonly Coordinate[]): [[number, number], [number, number]] | undefined {
+  if (!coordinates.length) return undefined;
+  let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+  for (const { longitude, latitude } of coordinates) {
+    west = Math.min(west, longitude); east = Math.max(east, longitude);
+    south = Math.min(south, latitude); north = Math.max(north, latitude);
+  }
+  return [[west, south], [east, north]];
 }

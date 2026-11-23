@@ -73,7 +73,8 @@ export interface RouteRendererSession {
   setDocument(document: RouteDocument): void;
   setRouteAlternatives?(alternatives: readonly RouteAlternativeOverlay[]): void;
   setWaypointVisibility?(visible: boolean): void;
-  fitToRoute(): void;
+  /** Animates by default; pass animate: false for initial framing and layout corrections. */
+  fitToRoute(options?: Readonly<{ animate?: boolean }>): void;
   focus(coordinate: Coordinate): void;
   subscribe(listener: RouteRendererListener): () => void;
   destroy(): void;
