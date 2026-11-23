@@ -11,13 +11,29 @@ import (
 )
 
 type ResendSender struct {
-	client *resend.Client
-	from   string
+	client  *resend.Client
+	from    string
+	codeTTL time.Duration
 }
 
-func NewResendSender(apiKey, from string) *ResendSender {
+// NewResendSender states codeTTL in the email, so it must match the service's CodeTTL.
+func NewResendSender(apiKey, from string, codeTTL time.Duration) *ResendSender {
 	httpClient := &http.Client{Timeout: 10 * time.Second}
-	return &ResendSender{client: resend.NewCustomClient(httpClient, apiKey), from: from}
+	return &ResendSender{client: resend.NewCustomClient(httpClient, apiKey), from: from, codeTTL: codeTTL}
+}
+
+// expiryText describes a code lifetime in whole minutes or hours, rounding up
+// so the email never promises less time than the code actually has.
+func expiryText(ttl time.Duration) string {
+	minutes := int((ttl + time.Minute - 1) / time.Minute)
+	unit, count := "minute", max(1, minutes)
+	if count >= 60 && count%60 == 0 {
+		unit, count = "hour", count/60
+	}
+	if count != 1 {
+		unit += "s"
+	}
+	return fmt.Sprintf("%d %s", count, unit)
 }
 
 func (sender *ResendSender) SendLoginCode(ctx context.Context, email, code string) error {
@@ -25,7 +41,7 @@ func (sender *ResendSender) SendLoginCode(ctx context.Context, email, code strin
 		From:    sender.from,
 		To:      []string{email},
 		Subject: "Your sign-in code",
-		Text:    fmt.Sprintf("Your sign-in code is %s. It expires in 10 minutes.\n\nIf you didn't request this code, you can ignore this email.", code),
+		Text:    fmt.Sprintf("Your sign-in code is %s. It expires in %s.\n\nIf you didn't request this code, you can ignore this email.", code, expiryText(sender.codeTTL)),
 	})
 	if err != nil {
 		return fmt.Errorf("resend: %w", err)

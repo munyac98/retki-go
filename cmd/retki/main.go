@@ -98,7 +98,7 @@ func main() {
 	if databasePool != nil {
 		var sender auth.Sender = auth.NewDevelopmentSender(logger)
 		if cfg.ResendAPIKey != "" {
-			sender = auth.NewResendSender(cfg.ResendAPIKey, cfg.EmailFrom)
+			sender = auth.NewResendSender(cfg.ResendAPIKey, cfg.EmailFrom, cfg.LoginCodeTTL)
 		}
 		authService = auth.NewService(auth.NewPostgresStore(databasePool), sender, auth.Config{
 			CodeTTL:    cfg.LoginCodeTTL,

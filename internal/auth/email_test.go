@@ -26,7 +26,7 @@ func TestResendSenderCancelsDeliveryWithRequest(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	sender := NewResendSender("test-key", "signin@example.test")
+	sender := NewResendSender("test-key", "signin@example.test", 10*time.Minute)
 	sender.client.BaseURL, _ = url.Parse(server.URL + "/")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -55,12 +55,39 @@ func TestResendFailuresRemainErrorsWithoutAutomaticResends(t *testing.T) {
 				_, _ = io.WriteString(w, `{"message":"provider failure details"}`)
 			}))
 			defer server.Close()
-			sender := NewResendSender("test-key", "signin@example.test")
+			sender := NewResendSender("test-key", "signin@example.test", 10*time.Minute)
 			sender.client.BaseURL, _ = url.Parse(server.URL + "/")
 			err := sender.SendLoginCode(context.Background(), "rider@example.test", "123456")
 			if err == nil || !strings.Contains(err.Error(), "resend:") || !strings.Contains(err.Error(), "provider failure details") || calls != 1 {
 				t.Fatalf("error=%v calls=%d, want provider error and one attempt", err, calls)
 			}
 		})
+	}
+}
+
+func TestResendEmailStatesConfiguredCodeLifetime(t *testing.T) {
+	var body string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		body = string(raw)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"test-email"}`)
+	}))
+	defer server.Close()
+	sender := NewResendSender("test-key", "signin@example.test", 15*time.Minute)
+	sender.client.BaseURL, _ = url.Parse(server.URL + "/")
+	if err := sender.SendLoginCode(context.Background(), "rider@example.test", "123456"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(body, "It expires in 15 minutes.") {
+		t.Fatalf("email body = %s, want the configured 15 minute lifetime", body)
+	}
+	for ttl, want := range map[time.Duration]string{
+		30 * time.Second: "1 minute", time.Minute: "1 minute", 90 * time.Second: "2 minutes",
+		10 * time.Minute: "10 minutes", time.Hour: "1 hour", 2 * time.Hour: "2 hours", 90 * time.Minute: "90 minutes",
+	} {
+		if got := expiryText(ttl); got != want {
+			t.Errorf("expiryText(%v) = %q, want %q", ttl, got, want)
+		}
 	}
 }
