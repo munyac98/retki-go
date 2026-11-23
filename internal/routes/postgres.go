@@ -164,7 +164,50 @@ type routeWriter interface {
 }
 
 func (store *PostgresStore) Create(ctx context.Context, owner Owner, route SavedRoute) (SavedRoute, error) {
-	return createRoute(ctx, store.pool, owner, route)
+	if owner.UserID != "" || len(owner.GuestHash) != 32 {
+		return createRoute(ctx, store.pool, owner, route)
+	}
+	tx, err := store.pool.Begin(ctx)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	defer tx.Rollback(ctx)
+	if owner, err = claimedGuestOwner(ctx, tx, owner); err != nil {
+		return SavedRoute{}, err
+	}
+	created, err := createRoute(ctx, tx, owner, route)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	return created, tx.Commit(ctx)
+}
+
+// guestClaimWindow covers guest requests already in flight when their browser
+// signs in; later guest cookies are new owners again.
+const guestClaimWindow = "5 minutes"
+
+// claimedGuestOwner serializes a guest write with ClaimGuestRoutes and redirects
+// it to the account when the guest was claimed moments ago. Without this, a save
+// committing just after the claim would belong to a cookie the browser deleted.
+func claimedGuestOwner(ctx context.Context, tx pgx.Tx, owner Owner) (Owner, error) {
+	if err := lockGuestOwner(ctx, tx, owner.GuestHash); err != nil {
+		return Owner{}, err
+	}
+	var userID string
+	err := tx.QueryRow(ctx, `SELECT user_id::text FROM guest_claims
+		WHERE guest_owner_hash=$1 AND claimed_at > now() - $2::interval`, owner.GuestHash, guestClaimWindow).Scan(&userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return owner, nil
+	}
+	if err != nil {
+		return Owner{}, err
+	}
+	return Owner{UserID: userID}, nil
+}
+
+func lockGuestOwner(ctx context.Context, tx pgx.Tx, hash []byte) error {
+	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('retki-guest:' || encode($1::bytea, 'hex'), 0))", hash)
+	return err
 }
 
 func createRoute(ctx context.Context, writer routeWriter, owner Owner, route SavedRoute) (SavedRoute, error) {
@@ -254,9 +297,27 @@ func creationDigest(route SavedRoute) string {
 // creation key across sign-in and sign-out, so an account may already hold the
 // same key. The key only makes a retried first save idempotent; the moved route
 // drops a colliding key instead of failing sign-in on a unique violation.
+// The claim is recorded so guest saves still in flight follow it (see claimedGuestOwner).
 func (store *PostgresStore) ClaimGuestRoutes(ctx context.Context, hash []byte, userID string) error {
-	_, err := store.pool.Exec(ctx, `UPDATE routes AS guest SET owner_id=$2, guest_owner_hash=NULL, updated_at=now(),
+	tx, err := store.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockGuestOwner(ctx, tx, hash); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM guest_claims WHERE claimed_at < now() - $1::interval`, guestClaimWindow); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO guest_claims (guest_owner_hash, user_id) VALUES ($1, $2)
+		ON CONFLICT (guest_owner_hash) DO UPDATE SET user_id=EXCLUDED.user_id, claimed_at=now()`, hash, userID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE routes AS guest SET owner_id=$2, guest_owner_hash=NULL, updated_at=now(),
 		creation_key = CASE WHEN EXISTS (SELECT 1 FROM routes AS account WHERE account.owner_id=$2 AND account.creation_key=guest.creation_key) THEN NULL ELSE guest.creation_key END
-		WHERE guest.guest_owner_hash=$1 AND guest.owner_id IS NULL`, hash, userID)
-	return err
+		WHERE guest.guest_owner_hash=$1 AND guest.owner_id IS NULL`, hash, userID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

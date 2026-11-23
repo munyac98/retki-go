@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/munyac98/retki-go/internal/dbtest"
@@ -148,6 +150,83 @@ func TestPostgresClaimGuestRoutesWithReusedCreationKey(t *testing.T) {
 	again, err := store.Create(ctx, Owner{UserID: owner}, SavedRoute{CreationKey: key, Name: "Account " + suffix, RideType: "road", Geometry: geometry, Waypoints: geometry, DistanceM: 900})
 	if err != nil || again.ID != account.ID {
 		t.Fatalf("retried account save = %v, %v, want %s", again.ID, err, account.ID)
+	}
+}
+
+// A guest save still in flight when its browser signs in must not end up owned
+// by the guest cookie the sign-in just deleted.
+func TestPostgresGuestSaveAfterClaimLandsInAccount(t *testing.T) {
+	pool := dbtest.Open(t)
+	ctx := context.Background()
+	suffix := dbtest.Unique(t)
+	owner := dbtest.User(t, pool, "late-save-"+suffix+"@example.test")
+	store := NewPostgresStore(pool)
+	geometry := json.RawMessage(`[[24.94,60.17],[24.95,60.18]]`)
+	hash := sha256.Sum256([]byte("late-guest-" + suffix))
+	guest := Owner{GuestHash: hash[:]}
+	t.Cleanup(func() {
+		pool.Exec(ctx, `DELETE FROM routes WHERE guest_owner_hash=$1`, guest.GuestHash)
+		pool.Exec(ctx, `DELETE FROM guest_claims WHERE guest_owner_hash=$1`, guest.GuestHash)
+	})
+	draft := func(name string) SavedRoute {
+		return SavedRoute{CreationKey: dbtest.UUID(t), Name: name + " " + suffix, RideType: "road", Geometry: geometry, Waypoints: geometry, DistanceM: 900}
+	}
+
+	if err := store.ClaimGuestRoutes(ctx, guest.GuestHash, owner); err != nil {
+		t.Fatal(err)
+	}
+	late, err := store.Create(ctx, guest, draft("Late"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Get(ctx, Owner{UserID: owner}, late.ID); err != nil {
+		t.Fatalf("save committed after the claim is not in the account: %v", err)
+	}
+
+	// Long after sign-in, a guest cookie with this value is an ordinary guest again.
+	if _, err := pool.Exec(ctx, `UPDATE guest_claims SET claimed_at=now()-interval '1 hour' WHERE guest_owner_hash=$1`, guest.GuestHash); err != nil {
+		t.Fatal(err)
+	}
+	later, err := store.Create(ctx, guest, draft("Later"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Get(ctx, guest, later.ID); err != nil {
+		t.Fatalf("save after the claim window left the guest: %v", err)
+	}
+}
+
+func TestPostgresConcurrentGuestSaveAndClaimLeaveNoOrphans(t *testing.T) {
+	pool := dbtest.Open(t)
+	ctx := context.Background()
+	suffix := dbtest.Unique(t)
+	owner := dbtest.User(t, pool, "race-"+suffix+"@example.test")
+	store := NewPostgresStore(pool)
+	geometry := json.RawMessage(`[[24.94,60.17],[24.95,60.18]]`)
+	for attempt := range 20 {
+		hash := sha256.Sum256([]byte(fmt.Sprintf("race-guest-%s-%d", suffix, attempt)))
+		guest := Owner{GuestHash: hash[:]}
+		t.Cleanup(func() {
+			pool.Exec(ctx, `DELETE FROM routes WHERE guest_owner_hash=$1`, guest.GuestHash)
+			pool.Exec(ctx, `DELETE FROM guest_claims WHERE guest_owner_hash=$1`, guest.GuestHash)
+		})
+		var wait sync.WaitGroup
+		errs := make([]error, 2)
+		wait.Go(func() {
+			_, errs[0] = store.Create(ctx, guest, SavedRoute{CreationKey: dbtest.UUID(t), Name: "Race " + suffix, RideType: "road", Geometry: geometry, Waypoints: geometry, DistanceM: 900})
+		})
+		wait.Go(func() { errs[1] = store.ClaimGuestRoutes(ctx, guest.GuestHash, owner) })
+		wait.Wait()
+		if err := errors.Join(errs...); err != nil {
+			t.Fatal(err)
+		}
+		var orphans int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM routes WHERE guest_owner_hash=$1`, guest.GuestHash).Scan(&orphans); err != nil {
+			t.Fatal(err)
+		}
+		if orphans != 0 {
+			t.Fatalf("attempt %d: %d guest route(s) left behind by a claimed cookie", attempt, orphans)
+		}
 	}
 }
 
