@@ -4,11 +4,19 @@ export function waypointIconId(kind: 'start' | 'finish' | 'loop') {
   return `the-mapper-waypoint-${kind}`;
 }
 
-/** Mapbox needs bitmap data; rasterize the original Font Awesome vector paths. */
+let drawnIcons: ReturnType<typeof drawWaypointIcons> | undefined;
+
+/** Mapbox needs bitmap data; rasterize the original Font Awesome vector paths once per page. */
 export function waypointIcons() {
+  return drawnIcons ??= drawWaypointIcons();
+}
+
+function drawWaypointIcons() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
-  const context = canvas.getContext('2d');
+  // A CPU-backed canvas: reading pixels back from a GPU canvas stalls the GPU
+  // (notably on Windows, where Chrome accelerates 2D canvases through Direct3D).
+  const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('The map endpoint icons could not be drawn.');
   return (['start', 'finish', 'loop'] as const).map(kind => {
     const [width, height, , , paths] = (kind === 'start' ? faFlag : faFlagCheckered).icon;
