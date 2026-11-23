@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -233,3 +234,23 @@ func TestStaticAndProbeRequestsSkipSessionLookup(t *testing.T) {
 	}
 }
 
+// A missing route is a 404; a store outage must be logged and reported, not
+// disguised as a missing thumbnail.
+func TestRoutePreviewSeparatesMissingRoutesFromOutages(t *testing.T) {
+	for _, test := range []struct {
+		err    error
+		status int
+	}{
+		{nil, http.StatusOK},
+		{routelib.ErrForbidden, http.StatusNotFound},
+		{errors.New("database down"), http.StatusServiceUnavailable},
+	} {
+		request := httptest.NewRequest(http.MethodGet, "/routes/"+testRouteID+"/preview.svg", nil)
+		request.AddCookie(&http.Cookie{Name: sessionCookieName, Value: testSession})
+		response := httptest.NewRecorder()
+		testHandler(test.err).ServeHTTP(response, request)
+		if response.Code != test.status {
+			t.Errorf("store error %v: status = %d, want %d", test.err, response.Code, test.status)
+		}
+	}
+}

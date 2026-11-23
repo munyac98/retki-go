@@ -3,6 +3,7 @@ package web
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -27,8 +28,13 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 		return
 	}
 	geometry, err := service.PreviewGeometry(request.Context(), userID, routeID)
-	if err != nil {
+	if errors.Is(err, routelib.ErrForbidden) || errors.Is(err, routelib.ErrInvalidInput) {
 		http.NotFound(response, request)
+		return
+	}
+	if err != nil {
+		handlers.logError(request, "load route preview", err)
+		http.Error(response, "The route preview could not be loaded.", http.StatusServiceUnavailable)
 		return
 	}
 	// Revalidation always runs the authorized read; no shared cache can expose
