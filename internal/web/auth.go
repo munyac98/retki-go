@@ -242,7 +242,7 @@ func (handlers authHandlers) logout(response http.ResponseWriter, request *http.
 func (handlers authHandlers) loadUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		cookie, err := request.Cookie(sessionCookieName)
-		if err != nil {
+		if err != nil || !needsViewer(request.URL.Path) {
 			next.ServeHTTP(response, request)
 			return
 		}
@@ -261,6 +261,13 @@ func (handlers authHandlers) loadUser(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(response, request.WithContext(ctx))
 	})
+}
+
+// needsViewer is false for static files and probes. Browsers send the session
+// cookie with every same-origin asset request; resolving it would cost a
+// database round trip per file.
+func needsViewer(path string) bool {
+	return !strings.HasPrefix(path, "/assets/") && path != "/api/health" && path != "/api/ready"
 }
 
 func (handlers authHandlers) currentUser(request *http.Request) *auth.User {

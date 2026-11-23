@@ -8,7 +8,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/munyac98/retki-go/internal/auth"
 	"github.com/munyac98/retki-go/internal/features"
@@ -187,3 +189,47 @@ func TestReadinessRequiresBothStoresWithoutFailingLiveness(t *testing.T) {
 		})
 	}
 }
+
+type countingSessionStore struct {
+	auth.Store
+	lookups *atomic.Int32
+}
+
+func (store countingSessionStore) UserForSession(context.Context, []byte, time.Time) (auth.User, error) {
+	store.lookups.Add(1)
+	return auth.User{ID: "user-1", Email: "rider@example.test"}, nil
+}
+
+// Browsers send the session cookie with every same-origin request. Static files
+// and probes must not turn each of those into a database round trip.
+func TestStaticAndProbeRequestsSkipSessionLookup(t *testing.T) {
+	var lookups atomic.Int32
+	handler := NewHandler(Dependencies{
+		Logger:             slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Readiness:          readinessStub{},
+		RateLimitReadiness: readinessStub{},
+		RateLimits:         &rateLimitStub{},
+		Auth:               auth.NewService(countingSessionStore{lookups: &lookups}, nil, auth.Config{}),
+		Routes:             routelib.NewService(routeStoreStub{}, nil),
+	})
+	for _, path := range []string{"/assets/app.css", "/api/health", "/api/ready"} {
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		request.AddCookie(&http.Cookie{Name: sessionCookieName, Value: testSession})
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s status = %d", path, response.Code)
+		}
+	}
+	if got := lookups.Load(); got != 0 {
+		t.Fatalf("session lookups for static/probe requests = %d, want 0", got)
+	}
+
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.AddCookie(&http.Cookie{Name: sessionCookieName, Value: testSession})
+	handler.ServeHTTP(httptest.NewRecorder(), request)
+	if got := lookups.Load(); got != 1 {
+		t.Fatalf("session lookups for a page = %d, want 1", got)
+	}
+}
+
