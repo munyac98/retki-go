@@ -2,6 +2,7 @@ package routes
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -109,6 +110,44 @@ func TestPostgresCreateIsIdempotentPerCreationKey(t *testing.T) {
 	draft.Name = "Changed " + suffix
 	if _, err := store.Create(ctx, Owner{UserID: owner}, draft); !errors.Is(err, ErrConflict) {
 		t.Fatalf("Create() with reused key and new content error = %v, want ErrConflict", err)
+	}
+}
+
+// A draft keeps its creation key in browser storage across sign-in and sign-out,
+// so one key can end up on both an account route and a guest route. Claiming
+// must still succeed, or every later sign-in from that browser fails.
+func TestPostgresClaimGuestRoutesWithReusedCreationKey(t *testing.T) {
+	pool := dbtest.Open(t)
+	ctx := context.Background()
+	suffix := dbtest.Unique(t)
+	owner := dbtest.User(t, pool, "claim-"+suffix+"@example.test")
+	store := NewPostgresStore(pool)
+	geometry := json.RawMessage(`[[24.94,60.17],[24.95,60.18]]`)
+	key := dbtest.UUID(t)
+	hash := sha256.Sum256([]byte("claim-guest-" + suffix))
+	guest := Owner{GuestHash: hash[:]}
+	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM routes WHERE guest_owner_hash=$1`, guest.GuestHash) })
+
+	account, err := store.Create(ctx, Owner{UserID: owner}, SavedRoute{CreationKey: key, Name: "Account " + suffix, RideType: "road", Geometry: geometry, Waypoints: geometry, DistanceM: 900})
+	if err != nil {
+		t.Fatal(err)
+	}
+	guestRoute, err := store.Create(ctx, guest, SavedRoute{CreationKey: key, Name: "Guest " + suffix, RideType: "road", Geometry: geometry, Waypoints: geometry, DistanceM: 900})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ClaimGuestRoutes(ctx, guest.GuestHash, owner); err != nil {
+		t.Fatalf("ClaimGuestRoutes() error = %v", err)
+	}
+	for _, id := range []string{account.ID, guestRoute.ID} {
+		if _, err := store.Get(ctx, Owner{UserID: owner}, id); err != nil {
+			t.Fatalf("route %s not in account after claim: %v", id, err)
+		}
+	}
+	// The account's own key still makes its first save idempotent.
+	again, err := store.Create(ctx, Owner{UserID: owner}, SavedRoute{CreationKey: key, Name: "Account " + suffix, RideType: "road", Geometry: geometry, Waypoints: geometry, DistanceM: 900})
+	if err != nil || again.ID != account.ID {
+		t.Fatalf("retried account save = %v, %v, want %s", again.ID, err, account.ID)
 	}
 }
 

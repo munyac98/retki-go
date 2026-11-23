@@ -250,7 +250,13 @@ func creationDigest(route SavedRoute) string {
 	return fmt.Sprintf("%x", sha256.Sum256(payload))
 }
 
+// ClaimGuestRoutes moves guest routes into an account. Browser drafts keep their
+// creation key across sign-in and sign-out, so an account may already hold the
+// same key. The key only makes a retried first save idempotent; the moved route
+// drops a colliding key instead of failing sign-in on a unique violation.
 func (store *PostgresStore) ClaimGuestRoutes(ctx context.Context, hash []byte, userID string) error {
-	_, err := store.pool.Exec(ctx, `UPDATE routes SET owner_id=$2,guest_owner_hash=NULL,updated_at=now() WHERE guest_owner_hash=$1 AND owner_id IS NULL`, hash, userID)
+	_, err := store.pool.Exec(ctx, `UPDATE routes AS guest SET owner_id=$2, guest_owner_hash=NULL, updated_at=now(),
+		creation_key = CASE WHEN EXISTS (SELECT 1 FROM routes AS account WHERE account.owner_id=$2 AND account.creation_key=guest.creation_key) THEN NULL ELSE guest.creation_key END
+		WHERE guest.guest_owner_hash=$1 AND guest.owner_id IS NULL`, hash, userID)
 	return err
 }
