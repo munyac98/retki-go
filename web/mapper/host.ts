@@ -68,7 +68,11 @@ export const recoverableNewDraft=()=>session.recovery;
 export const resolveNewRouteDraft=(restore:boolean)=>session.resolveRecovery(restore);
 export const saveDocument=(asCopy=false)=>session.save(asCopy);
 export const publishRoute=(published:boolean)=>session.publish(published);
-window.addEventListener('pagehide',()=>{void draftStore.save(editor.document).catch(()=>{});});
+/** Fields that hold edits until blur (route name) flush them here before the page is left. */
+const pendingEditFlushes=new Set<()=>void>();
+export function onLeaveFlush(flush:()=>void){pendingEditFlushes.add(flush);return()=>{pendingEditFlushes.delete(flush);};}
+const flushPendingEdits=()=>pendingEditFlushes.forEach(flush=>flush());
+window.addEventListener('pagehide',()=>{flushPendingEdits();void draftStore.save(editor.document).catch(()=>{});});
 let intentionalNavigation=false;
 export function startNewRoute(){
  session.discardForNewRoute();
@@ -76,8 +80,8 @@ export function startNewRoute(){
  location.assign("/");
 }
 /** Keeps the draft in this browser, then signs in and returns here to restore it. */
-export async function signInToSave(){intentionalNavigation=true;await draftStore.save(editor.document).catch(()=>{});location.assign(signInURL());}
-window.addEventListener('beforeunload',event=>{if(session.dirty&&!intentionalNavigation){event.preventDefault();event.returnValue='';}});
+export async function signInToSave(){flushPendingEdits();intentionalNavigation=true;await draftStore.save(editor.document).catch(()=>{});location.assign(signInURL());}
+window.addEventListener('beforeunload',event=>{flushPendingEdits();if(session.dirty&&!intentionalNavigation){event.preventDefault();event.returnValue='';}});
 export const {geocoder,createRoutingProvider,createEnrichmentProvider}=createRouteProviders({
  editor,mapboxToken:root.dataset.mapboxToken||'',geocodingPermanent:root.dataset.geocodingPermanent==='true',snapUrl:root.dataset.snapUrl!,
  library:routesAPI,surfaceAnalysisAvailable,currentRideType,

@@ -54,7 +54,7 @@ import { MarkerKindPicker } from "./MarkerKindPicker";
 import { useRouteSurfaces } from "./useRouteSurfaces";
 import {surfaceLegendEntries} from "../../surface-overlays";
 import {routeNameError} from "../../route-name";
-import {featureFlags, editor, geocoder, draftStore, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
+import {featureFlags, editor, geocoder, draftStore, onLeaveFlush, surfaceAnalysisAvailable, createRoutingProvider as retkiRouter, createEnrichmentProvider as retkiEnricher} from "../../host";
 
 const TAB_LABELS = {build: "Route", stops: "Cafés", style: "Line", play: "Play"};
 type SidebarTab = keyof typeof TAB_LABELS;
@@ -174,6 +174,14 @@ export function RouteBuilder({
   ]);
 
   useEffect(() => setName(route.name), [route.name]);
+  // Closing or reloading the tab does not blur the name field; commit a typed
+  // name before the page checks for unsaved changes and saves the draft.
+  useEffect(() => onLeaveFlush(() => {
+    const value = nameInput.current?.value;
+    if (value === undefined || value === editor.document.name) return;
+    const next = value.trim();
+    if (next !== editor.document.name) editor.execute({ type: "route.rename", name: next });
+  }), [editor]);
   useEffect(() => () => planner.destroy(), [planner]);
   useEffect(() => {
     if (plannerState.status === "success") {
