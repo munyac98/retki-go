@@ -141,28 +141,29 @@ func TestSnapSelectsProfileAndRejectsBadCoordinates(t *testing.T) {
 	}
 }
 
-func TestSaveDrawnPersistsCalculatedRoute(t *testing.T) {
+func TestSaveProjectionPersistsCalculatedRoute(t *testing.T) {
 	store := &routeStoreStub{}
 	service := NewService(store, nil)
-	points := []Point{
-		{Latitude: 43.25, Longitude: -79.87, Elevation: 100},
-		{Latitude: 43.26, Longitude: -79.85, Elevation: 125},
+	document := json.RawMessage(`{"schemaVersion":1,"id":"waterfront","name":" Waterfront ","waypoints":[{"id":"a","coordinate":{"longitude":-79.87,"latitude":43.25}},{"id":"b","coordinate":{"longitude":-79.85,"latitude":43.26}}],"segments":[{"id":"leg","startWaypointId":"a","endWaypointId":"b","geometry":{"type":"LineString","coordinates":[{"longitude":-79.87,"latitude":43.25},{"longitude":-79.85,"latitude":43.26}]},"elevations":[100,125]}],"sections":[],"markers":[],"annotationTypes":[]}`)
+	projection, err := ProjectMapperDocument(document, "gravel")
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	if _, err := service.SaveDrawn(context.Background(), "user", " Waterfront ", "gravel", points, points, json.RawMessage(`{"version":2,"guides":[],"sections":[],"markers":[]}`), ""); err != nil {
-		t.Fatalf("SaveDrawn() error = %v", err)
+	if _, err := service.SaveProjection(context.Background(), "user", projection, ""); err != nil {
+		t.Fatalf("SaveProjection() error = %v", err)
 	}
-	if store.created.Name != "Waterfront" || store.created.DistanceM <= 0 || store.created.ElevationGainM != 25 {
+	if store.created.Name != "Waterfront" || store.created.RideType != "gravel" || store.created.DistanceM <= 0 || store.created.ElevationGainM != 25 || len(store.created.Variants) == 0 {
 		t.Fatalf("created route = %#v, want calculated drawn route", store.created)
 	}
 	var coordinates [][]float64
 	if err := json.Unmarshal(store.created.Geometry, &coordinates); err != nil || len(coordinates) != 2 {
 		t.Fatalf("geometry = %s, error = %v", store.created.Geometry, err)
 	}
-	if _, err := service.SaveDrawn(context.Background(), "user", "Waterfront", "gravel", points, points, nil, "not-a-uuid"); !errors.Is(err, ErrInvalidInput) {
+	if _, err := service.SaveProjection(context.Background(), "user", projection, "not-a-uuid"); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("bad creation key error = %v, want ErrInvalidInput", err)
 	}
-	if _, err := service.SaveDrawn(context.Background(), "user", "Waterfront", "track", points, points, nil, ""); !errors.Is(err, ErrInvalidInput) {
+	if _, err := ProjectMapperDocument(document, "track"); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("invalid ride type error = %v, want ErrInvalidInput", err)
 	}
 }

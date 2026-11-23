@@ -9,10 +9,12 @@ import (
 
 // MapperProjection contains derived geometry and summary data. MapperDocument remains
 // authoritative; geometry columns are read-optimized projections, not inputs.
+// Fields are unexported so only ProjectMapperDocument can produce one, and the
+// service can store it without re-validating the flattened paths against it.
 type MapperProjection struct {
-	Name, RideType        string
-	Points, Waypoints     []Point
-	Annotations, Variants json.RawMessage
+	name, rideType        string
+	points, waypoints     []Point
+	annotations, variants json.RawMessage
 }
 type mapperCoordinateValue struct{ Longitude, Latitude float64 }
 
@@ -143,7 +145,7 @@ func ProjectMapperDocument(raw json.RawMessage, fallbackRideType string) (Mapper
 		return MapperProjection{}, ErrInvalidInput
 	}
 	encoded, err := json.Marshal(envelope)
-	return MapperProjection{Name: primaryName, RideType: primary.RideType, Points: primary.Points, Waypoints: primary.Waypoints, Annotations: primary.Annotations, Variants: encoded}, err
+	return MapperProjection{name: primaryName, rideType: primary.RideType, points: primary.Points, waypoints: primary.Waypoints, annotations: primary.Annotations, variants: encoded}, err
 }
 
 func (document mapperDocumentValue) variantPath(id string) (mapperPathValue, mapperStyleValue, error) {

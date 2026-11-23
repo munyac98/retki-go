@@ -395,10 +395,10 @@ func (handlers authHandlers) saveRoute(response http.ResponseWriter, request *ht
 			writeJSONError(response, http.StatusPreconditionRequired, "Reload this route before saving. Your local changes are still here.")
 			return
 		}
-		route, err = service.UpdateDrawn(request.Context(), userID, routeID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, input.Revision, projection.Variants)
+		route, err = service.UpdateProjection(request.Context(), userID, routeID, projection, input.Revision)
 		status = http.StatusOK
 	} else {
-		route, err = service.SaveDrawn(request.Context(), userID, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, input.CreationKey, projection.Variants)
+		route, err = service.SaveProjection(request.Context(), userID, projection, input.CreationKey)
 	}
 	switch {
 	case errors.Is(err, routelib.ErrConflict):

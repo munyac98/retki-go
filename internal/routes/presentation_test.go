@@ -84,7 +84,7 @@ func TestPresentationSurvivesProjectionWithoutWeakeningGeometryLimits(t *testing
 		t.Fatal(err)
 	}
 	var envelope RouteVariants
-	if err = json.Unmarshal(projection.Variants, &envelope); err != nil {
+	if err = json.Unmarshal(projection.variants, &envelope); err != nil {
 		t.Fatal(err)
 	}
 	var restored map[string]any

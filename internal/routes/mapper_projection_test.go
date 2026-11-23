@@ -51,7 +51,7 @@ func TestCanonicalGraphProjectsExportsWithoutStoringDuplicateVariantPaths(t *tes
 		MapperDocument json.RawMessage
 		Variants       []map[string]json.RawMessage
 	}
-	if err := json.Unmarshal(projection.Variants, &envelope); err != nil {
+	if err := json.Unmarshal(projection.variants, &envelope); err != nil {
 		t.Fatal(err)
 	}
 	if envelope.Version != 2 || len(envelope.Variants) != 2 {
@@ -62,11 +62,11 @@ func TestCanonicalGraphProjectsExportsWithoutStoringDuplicateVariantPaths(t *tes
 			t.Fatal("variant summary duplicates stored geometry")
 		}
 	}
-	if !projection.Points[0].hasElevation || projection.Points[0].Elevation != 0 {
+	if !projection.points[0].hasElevation || projection.points[0].Elevation != 0 {
 		t.Fatal("measured sea level must survive projection")
 	}
-	geometry, _ := encodeGeometry(projection.Points)
-	route := SavedRoute{Name: projection.Name, RideType: projection.RideType, Geometry: geometry, Variants: projection.Variants}
+	geometry, _ := encodeGeometry(projection.points)
+	route := SavedRoute{Name: projection.name, RideType: projection.rideType, Geometry: geometry, Variants: projection.variants}
 	alternate, err := route.WithVariant("alternate")
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +82,7 @@ func TestCanonicalGraphProjectsExportsWithoutStoringDuplicateVariantPaths(t *tes
 		t.Fatal("reverse traversal lost coordinate/elevation orientation")
 	}
 	var annotations RouteAnnotations
-	if err := json.Unmarshal(projection.Annotations, &annotations); err != nil {
+	if err := json.Unmarshal(projection.annotations, &annotations); err != nil {
 		t.Fatal(err)
 	}
 	if len(annotations.Markers) != 1 || annotations.Markers[0].Type != "WATER" {
@@ -90,16 +90,19 @@ func TestCanonicalGraphProjectsExportsWithoutStoringDuplicateVariantPaths(t *tes
 	}
 }
 
-func TestCanonicalEnvelopeRejectsIndependentGeometry(t *testing.T) {
-	projection, err := ProjectMapperDocument(json.RawMessage(canonicalGraphFixture), "road")
-	if err != nil {
-		t.Fatal(err)
+// The service stores flattened paths without re-deriving them, which is only
+// safe because nothing but ProjectMapperDocument can fill a projection.
+func TestServiceRejectsProjectionsNotMadeFromADocument(t *testing.T) {
+	store := &routeStoreStub{}
+	service := NewService(store, nil)
+	if _, err := service.SaveProjection(context.Background(), "user", MapperProjection{}, ""); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("SaveProjection(zero) error = %v, want ErrInvalidInput", err)
 	}
-	points := append([]Point(nil), projection.Points...)
-	points[0].Longitude += 1
-	_, err = normalizeVariants([]json.RawMessage{projection.Variants}, projection.Name, projection.RideType, points, projection.Waypoints, projection.Annotations)
-	if !errors.Is(err, ErrInvalidInput) {
-		t.Fatalf("independent geometry accepted: %v", err)
+	if _, err := service.UpdateProjection(context.Background(), "user", "route-1", MapperProjection{}, 1); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("UpdateProjection(zero) error = %v, want ErrInvalidInput", err)
+	}
+	if store.created.Name != "" {
+		t.Fatal("zero projection reached the store")
 	}
 }
 
@@ -141,7 +144,7 @@ func longVariantDocument(t *testing.T, count int) json.RawMessage {
 func TestMapperProjectionAcceptsCompleteVariantsAboveRoutingLimit(t *testing.T) {
 	for _, count := range []int{51, MaxSavedRouteWaypoints} {
 		projection, err := ProjectMapperDocument(longVariantDocument(t, count), "road")
-		if err != nil || len(projection.Waypoints) != count || len(projection.Points) != count {
+		if err != nil || len(projection.waypoints) != count || len(projection.points) != count {
 			t.Fatalf("%d-point route rejected: %v", count, err)
 		}
 	}
@@ -159,7 +162,7 @@ func TestPostgresSaveKeepsLongOriginalAndShortAlternate(t *testing.T) {
 		t.Fatal(err)
 	}
 	service := NewService(NewPostgresStore(pool), nil)
-	saved, err := service.SaveDrawn(ctx, owner, projection.Name, projection.RideType, projection.Points, projection.Waypoints, projection.Annotations, dbtest.UUID(t), projection.Variants)
+	saved, err := service.SaveProjection(ctx, owner, projection, dbtest.UUID(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +199,7 @@ func TestPlannedPlaceMetadataSurvivesCanonicalProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	var saved RouteVariants
-	if err := json.Unmarshal(projection.Variants, &saved); err != nil {
+	if err := json.Unmarshal(projection.variants, &saved); err != nil {
 		t.Fatal(err)
 	}
 	var restored map[string]any
@@ -229,7 +232,7 @@ func TestPlannedStopMetadataSurvivesMapperProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	var envelope RouteVariants
-	if err = json.Unmarshal(projection.Variants, &envelope); err != nil {
+	if err = json.Unmarshal(projection.variants, &envelope); err != nil {
 		t.Fatal(err)
 	}
 	var stored map[string]any

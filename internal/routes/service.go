@@ -242,11 +242,12 @@ func (service *Service) Snap(ctx context.Context, points []Point, rideType strin
 	return service.engine.Snap(ctx, points, rideType)
 }
 
-func (service *Service) SaveDrawn(ctx context.Context, userID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, creationKey string, variants ...json.RawMessage) (SavedRoute, error) {
+// SaveProjection stores a projected builder document as a new route.
+func (service *Service) SaveProjection(ctx context.Context, userID string, projection MapperProjection, creationKey string) (SavedRoute, error) {
 	if creationKey != "" && !creationKeyPattern.MatchString(creationKey) {
 		return SavedRoute{}, ErrInvalidInput
 	}
-	route, err := drawnRoute(name, rideType, points, waypoints, annotations, variants)
+	route, err := projection.savedRoute()
 	if err != nil {
 		return SavedRoute{}, err
 	}
@@ -254,11 +255,12 @@ func (service *Service) SaveDrawn(ctx context.Context, userID, name, rideType st
 	return service.store.Create(ctx, service.owner(userID), route)
 }
 
-func (service *Service) UpdateDrawn(ctx context.Context, userID, routeID, name, rideType string, points, waypoints []Point, annotations json.RawMessage, revision int64, variants ...json.RawMessage) (SavedRoute, error) {
+// UpdateProjection replaces a saved route with a projected builder document.
+func (service *Service) UpdateProjection(ctx context.Context, userID, routeID string, projection MapperProjection, revision int64) (SavedRoute, error) {
 	if strings.TrimSpace(routeID) == "" {
 		return SavedRoute{}, ErrInvalidInput
 	}
-	route, err := drawnRoute(name, rideType, points, waypoints, annotations, variants)
+	route, err := projection.savedRoute()
 	if err != nil {
 		return SavedRoute{}, err
 	}
@@ -266,8 +268,8 @@ func (service *Service) UpdateDrawn(ctx context.Context, userID, routeID, name, 
 	return service.store.UpdateDrawn(ctx, service.owner(userID), routeID, route)
 }
 
-// drawnRoute validates and measures a builder submission into a storable row.
-func drawnRoute(name, rideType string, points, waypoints []Point, annotations json.RawMessage, variants []json.RawMessage) (SavedRoute, error) {
+// drawnRoute validates and measures imported geometry into a storable row.
+func drawnRoute(name, rideType string, points, waypoints []Point, annotations json.RawMessage) (SavedRoute, error) {
 	name, rideType, err := normalizeMetadata(name, rideType)
 	if err != nil || !validDrawnPoints(points, waypoints) {
 		return SavedRoute{}, ErrInvalidInput
@@ -284,13 +286,9 @@ func drawnRoute(name, rideType string, points, waypoints []Point, annotations js
 	if err != nil {
 		return SavedRoute{}, err
 	}
-	variantData, err := normalizeVariants(variants, name, rideType, points, waypoints, annotations)
-	if err != nil {
-		return SavedRoute{}, err
-	}
 	distance, elevation := circuitMetrics(points, annotations)
 	return SavedRoute{
-		Name: name, RideType: rideType, Geometry: geometry, Waypoints: waypointData, Annotations: annotations, Variants: variantData,
+		Name: name, RideType: rideType, Geometry: geometry, Waypoints: waypointData, Annotations: annotations,
 		DistanceM: distance, ElevationGainM: elevation,
 	}, nil
 }
@@ -393,4 +391,25 @@ func validRideType(rideType string) bool {
 	default:
 		return false
 	}
+}
+
+// savedRoute stores a projection without re-deriving it: ProjectMapperDocument
+// has already validated and normalized every field. A zero value is rejected.
+func (projection MapperProjection) savedRoute() (SavedRoute, error) {
+	if len(projection.variants) == 0 {
+		return SavedRoute{}, ErrInvalidInput
+	}
+	geometry, err := encodeGeometry(projection.points)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	waypoints, err := json.Marshal(projection.waypoints)
+	if err != nil {
+		return SavedRoute{}, err
+	}
+	distance, elevation := circuitMetrics(projection.points, projection.annotations)
+	return SavedRoute{
+		Name: projection.name, RideType: projection.rideType, Geometry: geometry, Waypoints: waypoints,
+		Annotations: projection.annotations, Variants: projection.variants, DistanceM: distance, ElevationGainM: elevation,
+	}, nil
 }

@@ -30,27 +30,6 @@ type RouteVariants struct {
 	Variants        []RouteVariant  `json:"variants"`
 }
 
-func normalizeVariants(inputs []json.RawMessage, name, rideType string, points, waypoints []Point, annotations json.RawMessage) (json.RawMessage, error) {
-	if len(inputs) == 0 || len(inputs[0]) == 0 || string(inputs[0]) == "null" {
-		return nil, nil
-	}
-	var doc RouteVariants
-	if json.Unmarshal(inputs[0], &doc) != nil || doc.Version != 2 || len(doc.Variants) < 1 || len(doc.Variants) > 12 {
-		return nil, ErrInvalidInput
-	}
-	projection, err := ProjectMapperDocument(doc.MapperDocument, doc.RideType)
-	if err != nil {
-		return nil, err
-	}
-	// Cached primary data must be a projection of this very document.
-	left, _ := json.Marshal(VariantPath{Points: points, Waypoints: waypoints, RideType: rideType, Annotations: annotations})
-	right, _ := json.Marshal(VariantPath{Points: projection.Points, Waypoints: projection.Waypoints, RideType: projection.RideType, Annotations: projection.Annotations})
-	if name != projection.Name || string(left) != string(right) {
-		return nil, ErrInvalidInput
-	}
-	return projection.Variants, nil
-}
-
 // VariantOptions returns the route options without loading their geometry.
 func (route SavedRoute) VariantOptions() []RouteVariant {
 	var doc RouteVariants

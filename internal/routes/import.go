@@ -27,7 +27,7 @@ func PrepareImport(name, rideType string, data []byte, creationKey string) (Save
 	if creationKey != "" && !creationKeyPattern.MatchString(creationKey) {
 		return SavedRoute{}, ErrInvalidInput
 	}
-	route, err := drawnRoute(name, rideType, points, waypoints, nil, nil)
+	route, err := drawnRoute(name, rideType, points, waypoints, nil)
 	if err != nil {
 		return SavedRoute{}, err
 	}
