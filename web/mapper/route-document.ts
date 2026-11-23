@@ -108,7 +108,7 @@ export function hydrateRouteDocument(document:RouteDocument):RouteDocument {
  return {...document,closed:active.closed??false,geometryLocked:active.geometryLocked??false,
   waypoints:(active.waypointIds||[]).flatMap(id=>{const waypoint=waypoints.get(id);return waypoint?[waypoint]:[];}),
   segments:routeVariantSegments(active,document.variantNetwork),sections:active.sections||[],markers:active.markers||[],
-  style:{...active.style,color:active.style?.color??active.color??document.style.color??DEFAULT_ROUTE_COLOR},
+  style:{...active.style,color:active.style?.color??active.color??document.style?.color??DEFAULT_ROUTE_COLOR},
  };
 }
 
@@ -125,7 +125,8 @@ export function withCurrentArrowDefaults(document: RouteDocument): RouteDocument
         const { icon: _icon, size: _size, spacing: _spacing, ...direction } = style.direction!;
         return { ...style, direction };
     };
-    const style = strip(document.style);
+    // The server accepts documents without a style; the renderer requires one.
+    const style = strip(document.style ?? { color: DEFAULT_ROUTE_COLOR });
     const variants = document.variants?.map(variant => variant.style && legacy(variant.style.direction) ? { ...variant, style: strip(variant.style) } : variant);
     if (style === document.style && variants?.every((variant, index) => variant === document.variants![index]) !== false) return document;
     return { ...document, style, ...(variants ? { variants } : {}) } as RouteDocument;

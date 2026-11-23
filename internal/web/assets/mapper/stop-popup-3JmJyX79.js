@@ -12924,7 +12924,7 @@ function fi(e) {
 		markers: t.markers || [],
 		style: {
 			...t.style,
-			color: t.style?.color ?? t.color ?? e.style.color ?? "#416c86"
+			color: t.style?.color ?? t.color ?? e.style?.color ?? "#416c86"
 		}
 	};
 }
@@ -12936,7 +12936,7 @@ function pi(e) {
 			...e,
 			direction: a
 		};
-	}, r = n(e.style), i = e.variants?.map((e) => e.style && t(e.style.direction) ? {
+	}, r = n(e.style ?? { color: "#416c86" }), i = e.variants?.map((e) => e.style && t(e.style.direction) ? {
 		...e,
 		style: n(e.style)
 	} : e);
