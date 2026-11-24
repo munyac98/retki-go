@@ -3,11 +3,8 @@ package pages
 templ Login(errorMessage, next, email string) {
 	@page("Sign in") {
 		<section class="auth-card">
-			<a class="auth-card__brand" href="/">@bikeMark()
-</a>
-			<p class="eyebrow">Route library</p>
 			<h1>Sign in</h1>
-			<p>We'll email you a sign-in code to keep your routes across devices. You can also draw, save and share routes without an account.</p>
+			<p>We'll email you a code. Signing in keeps your routes on every device.</p>
 			<p data-login-error role="alert" tabindex="-1" hidden?={ errorMessage == "" }>{ errorMessage }</p>
 			<form method="post" action="/login" data-login-form>
 				if next != "" {
@@ -26,9 +23,6 @@ templ Login(errorMessage, next, email string) {
 templ VerifyLogin(email, errorMessage, next string) {
 	@page("Enter your code") {
 		<section class="auth-card">
-			<a class="auth-card__brand" href="/">@bikeMark()
-</a>
-			<p class="eyebrow">Route library</p>
 			<h1>Check your email</h1>
 			<p>Enter the six-digit code sent to <strong>{ email }</strong>.</p>
 			if errorMessage != "" {

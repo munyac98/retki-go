@@ -15,6 +15,14 @@ templ page(title string) {
 			<link rel="stylesheet" href={ asset("/assets/app.css") }/>
 		</head>
 		<body class="auth-body">
+			<header class="management-header">
+				<div class="management-header__inner">
+					<a class="brand-home" href="/">
+						@bikeMark()
+						<span class="brand-home__name">Retki</span>
+					</a>
+				</div>
+			</header>
 			<main class="auth-shell">
 				{ children... }
 			</main>
@@ -40,59 +48,47 @@ templ libraryPage(title string) {
 		</head>
 		<body class="management-body">
 			<a class="skip-link" href="#main">Skip to content</a>
-			<header class="management-mobile-header">
-				<a class="brand-home" href="/">
-					@bikeMark()
-					<span class="brand-home__name">Retki</span>
-				</a>
-				<details class="management-menu">
-					<summary>Menu</summary>
-					<nav aria-label="Library">
-						<a href="/">New route</a>
-						if !signedIn(ctx) {
-							<a href="/routes" aria-current="page">Your routes</a>
-						} else if title == "Connections" {
-							<a href="/routes">Your routes</a><a href="/settings/connections" aria-current="page">Connections</a>
-						} else {
-							<a href="/routes" aria-current="page">Your routes</a><a href="/settings/connections">Connections</a>
-						}
-						if signedIn(ctx) {
-							<form method="post" action="/logout"><button type="submit">Sign out</button></form>
-						} else {
-							<a href="/login?next=%2Froutes">Sign in to keep your routes</a>
-						}
+			<header class="management-header">
+				<div class="management-header__inner">
+					<a class="brand-home" href="/">
+						@bikeMark()
+						<span class="brand-home__name">Retki</span>
+					</a>
+					<nav class="management-header__nav" aria-label="Library">
+						@libraryNavLinks(title)
 					</nav>
-				</details>
-			</header>
-			<aside class="management-sidebar">
-				<a class="management-brand" href="/">
-					@bikeMark()
-					<span class="brand-home__name">Retki</span>
-				</a>
-				<nav class="management-nav" aria-label="Library">
-					if !signedIn(ctx) {
-						<a href="/routes" aria-current="page">Your routes</a>
-					} else if title == "Connections" {
-						<a href="/routes">Your routes</a><a href="/settings/connections" aria-current="page">Connections</a>
-					} else {
-						<a href="/routes" aria-current="page">Your routes</a><a href="/settings/connections">Connections</a>
-					}
-				</nav>
-				<div class="management-sidebar__footer">
-					<a href="/">New route</a>
-					if signedIn(ctx) {
-						<form method="post" action="/logout"><button type="submit">Sign out</button></form>
-					} else {
-						<a href="/login?next=%2Froutes">Sign in to keep your routes</a>
-					}
+					<details class="management-menu">
+						<summary>Menu</summary>
+						<nav aria-label="Library">
+							@libraryNavLinks(title)
+						</nav>
+					</details>
 				</div>
-			</aside>
+			</header>
 			@feedbackNotice()
 			<main id="main" class="management-main site-frame">
 				{ children... }
 			</main>
 		</body>
 	</html>
+}
+
+templ libraryNavLinks(title string) {
+	<a href="/">New route</a>
+	<a href="/routes" aria-current={ navCurrent(title != "Connections") }>Your routes</a>
+	if signedIn(ctx) {
+		<a href="/settings/connections" aria-current={ navCurrent(title == "Connections") }>Connections</a>
+		<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+	} else {
+		<a href="/login?next=%2Froutes">Sign in</a>
+	}
+}
+
+func navCurrent(current bool) string {
+	if current {
+		return "page"
+	}
+	return ""
 }
 
 templ feedbackNotice() {

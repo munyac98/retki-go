@@ -8380,15 +8380,15 @@ function vs() {
 		!co && /* @__PURE__ */ (0, G.jsxs)("p", {
 			className: "retki-guest-note",
 			children: [
-				"Guest routes belong to this browser. Clearing cookies loses editing access. ",
+				"Saved in this browser. ",
 				/* @__PURE__ */ (0, G.jsx)("a", {
 					href: fo(),
 					onClick: (e) => {
 						e.preventDefault(), No();
 					},
-					children: "Sign in to keep them"
+					children: "Sign in"
 				}),
-				"."
+				" to keep it on every device."
 			]
 		})
 	] }), nt = /* @__PURE__ */ (0, G.jsxs)(G.Fragment, { children: [/* @__PURE__ */ (0, G.jsxs)("label", { children: ["Map", /* @__PURE__ */ (0, G.jsxs)("span", {

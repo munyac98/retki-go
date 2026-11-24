@@ -99,3 +99,6 @@
 .console-route__publish[aria-busy="true"] .console-route__icon::after { content: ""; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: route-share-pending .8s linear infinite; }
 @keyframes route-share-pending { to { transform: rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .console-route__publish[aria-busy="true"] .console-route__icon::after { animation: none; } }
+.route-library-tools[hidden] { display: none; }
+.route-library-header__note { margin: .4rem 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
+.route-library-header__note a { color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }

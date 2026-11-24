@@ -1,7 +1,6 @@
 package pages
 
 import (
- "strconv"
  "net/http"
 )
 
@@ -28,7 +27,6 @@ templ ErrorPage(view ErrorView) {
 
 templ errorCard(view ErrorView, backHref, backLabel string) {
 	<section class="management-panel confirm-card" aria-labelledby="error-heading">
-		<p class="eyebrow">Error { strconv.Itoa(view.Status) }</p>
 		<h1 id="error-heading">{ view.Heading }</h1>
 		<p>{ view.Message }</p>
 		<div class="confirm-actions"><a class="button" href={ templ.SafeURL(backHref) }>{ backLabel }</a></div>
@@ -52,8 +50,8 @@ templ lostRoutePage(view ErrorView) {
   <body class="lost-route-body">
    <main class="lost-route" aria-labelledby="lost-route-heading">
     <section class="lost-route__content">
-     <div class="lost-route__mark"><span>404</span><img src={ asset("/assets/route-cursors/cat.svg") } width="40" height="40" alt=""/></div>
-     <h1 id="lost-route-heading">Route not found.</h1>
+     <div class="lost-route__mark"><img src={ asset("/assets/route-cursors/cat.svg") } width="40" height="40" alt=""/></div>
+     <h1 id="lost-route-heading">Route not found</h1>
      <p class="lost-route__message">{ view.Message }</p>
      <div class="lost-route__actions">
       <a class="button" href="/">Draw a new route</a>

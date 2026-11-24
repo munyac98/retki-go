@@ -153,6 +153,13 @@ func routeLibraryResultLabel(page routelib.LibraryPage) string {
 	return fmt.Sprintf("%d routes", count)
 }
 
+// routeLibraryToolsUseful hides search, filters and sort while every route fits
+// on one page; they stay visible whenever a search or filter is active.
+func routeLibraryToolsUseful(page routelib.LibraryPage) bool {
+	q := page.Query
+	return page.Total > routelib.LibraryPageSize || q.Search != "" || routeLibraryFilterCount(q) > 0 || q.Sort != "recent"
+}
+
 func optionalDistanceKM(value int) string {
 	if value == 0 {
 		return ""
@@ -162,13 +169,15 @@ func optionalDistanceKM(value int) string {
 
 templ Library(page routelib.LibraryPage, errorMessage string) {
  @libraryPage("Your routes") {
- if !signedIn(ctx) {
- <p class="console-muted">These routes belong to this browser. Clearing its cookies loses editing access. Sign in to keep them in your account.</p>
- }
 		<script src={ asset("/assets/route-library.js") } defer></script>
 		<link rel="stylesheet" href={ asset("/assets/route-library.css") }/>
 		<header class="route-library-header" data-route-library-page>
-			<div><h1>Your routes</h1></div>
+			<div>
+				<h1>Your routes</h1>
+				if !signedIn(ctx) {
+					<p class="route-library-header__note">Saved in this browser. <a href="/login?next=%2Froutes">Sign in</a> to keep them on every device.</p>
+				}
+			</div>
 			<div class="route-library-header__actions">
 				<a class="button" href="/">Draw a route</a>
 			</div>
@@ -177,7 +186,7 @@ templ Library(page routelib.LibraryPage, errorMessage string) {
 			<p class="route-library-error" data-route-initial-error role="alert">{ errorMessage } <a href={ templ.SafeURL(page.Query.URL("/routes", page.Query.Page)) }>Reload routes</a></p>
 		}
 		<section class="route-library" aria-label="Route library">
-			<form id="route-library-search" class="route-library-tools" method="get" role="search" aria-label="Find routes">
+			<form id="route-library-search" class="route-library-tools" method="get" role="search" aria-label="Find routes" hidden?={ !routeLibraryToolsUseful(page) }>
 				<label class="route-library-search"><span class="visually-hidden">Search routes</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5" stroke-linecap="round"></path></svg><input type="search" name="q" value={ page.Query.Search } maxlength="100" data-route-search placeholder="Search your routes…" autocomplete="off" aria-controls="route-library-results"/></label>
 				<details class="route-library-filters">
 					<summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" stroke-linecap="round"></path></svg>Filters <span data-route-filter-count hidden?={ routeLibraryFilterCount(page.Query)==0 }>{ fmt.Sprint(routeLibraryFilterCount(page.Query)) }</span></summary>
@@ -221,7 +230,7 @@ templ Library(page routelib.LibraryPage, errorMessage string) {
 						@libraryCard(route)
 					}
 				</div>
-				if page.Total > 0 {
+				if page.TotalPages() > 1 {
 					<nav class="route-library-pagination" aria-label="Route pages">
 						<div class="route-library-pagination__direction">
 							if page.Query.Page > 1 {
@@ -291,7 +300,6 @@ templ ArchiveRoute(route routelib.SavedRoute, errorMessage string) {
 	@libraryPage("Delete " + route.Name) {
 		<a class="back-link" href="/routes">← Back to your routes</a>
 		<section class="management-panel confirm-card">
-			<p class="eyebrow">Your routes</p>
 			<h1>Delete { route.Name }?</h1>
 			if route.Published() {
 				<p>This route is published. Deleting it also takes its public page offline.</p>
@@ -329,9 +337,8 @@ templ PublicRoutePage(view PublicRouteView) {
 	@publicRouteShell(view.Route.Name, publicRouteDescription(view.Route), view.CanonicalURL) {
         <div class="public-route-topbar">
          <div class="public-route-identity">
-          <p class="eyebrow">{ rideTypeLabel(view.Route.RideType) } route</p>
           <h1 data-public-route-name title={ view.Route.Name }>{ view.Route.Name }</h1>
-          <p data-public-route-summary>{ routeSummary(view.Route) }</p>
+          <p>{ rideTypeLabel(view.Route.RideType) } · <span data-public-route-summary>{ routeSummary(view.Route) }</span></p>
          </div>
          <div class="public-route-actions">
           <button class="button button--secondary" type="button" data-route-info-open hidden?={ len(view.Route.VariantOptions()) <= 1 } aria-controls="public-route-info" aria-haspopup="dialog">Route details</button>
