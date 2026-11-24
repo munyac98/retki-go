@@ -120,16 +120,16 @@ func (store *PostgresStore) GetPublicBySlug(ctx context.Context, slug string) (S
 	`, slug))
 }
 
-func (store *PostgresStore) PreviewGeometry(ctx context.Context, owner Owner, routeID string) (json.RawMessage, error) {
-	var geometry json.RawMessage
+func (store *PostgresStore) PreviewGeometry(ctx context.Context, owner Owner, routeID string) (RoutePreview, error) {
+	var preview RoutePreview
 	err := store.pool.QueryRow(ctx, `
-		SELECT routes.geometry FROM routes
+		SELECT routes.geometry, COALESCE(routes.annotations->'appearance'->>'color', '') FROM routes
 		WHERE routes.id = $2 AND `+owner.column()+` = $1 AND routes.deleted_at IS NULL
-	`, owner.value(), routeID).Scan(&geometry)
+	`, owner.value(), routeID).Scan(&preview.Geometry, &preview.Color)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrForbidden
+		return RoutePreview{}, ErrForbidden
 	}
-	return geometry, err
+	return preview, err
 }
 
 // CreateImportedTx lets background jobs commit the route and their outcome together.

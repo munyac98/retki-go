@@ -226,3 +226,17 @@ func TestGPXExportPreservesNameAndPoints(t *testing.T) {
 }
 
 func (*routeStoreStub) ClaimGuestRoutes(context.Context, []byte, string) error { return nil }
+
+func TestPreviewUsesTheRouteColourAndRejectsUnsafeValues(t *testing.T) {
+	for _, test := range []struct{ annotations, want string }{
+		{`{"version":2,"appearance":{"color":"#e11d48","width":6,"directionIcon":"arrow"},"guides":[],"sections":[],"markers":[]}`, "#e11d48"},
+		{`{"version":2,"appearance":{"color":"red\"/><script>","width":6,"directionIcon":"arrow"},"guides":[],"sections":[],"markers":[]}`, defaultRouteColor},
+		{``, defaultRouteColor},
+	} {
+		store := &routeStoreStub{stored: SavedRoute{ID: "route-1", Geometry: json.RawMessage(`[[24.9,60.1],[24.95,60.2]]`), Annotations: json.RawMessage(test.annotations)}}
+		preview, err := NewService(store, nil).PreviewGeometry(context.Background(), "user", "route-1")
+		if err != nil || preview.Color != test.want || len(preview.Geometry) == 0 {
+			t.Errorf("annotations %q: preview = %+v, %v; want colour %s", test.annotations, preview, err, test.want)
+		}
+	}
+}

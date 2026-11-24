@@ -27,7 +27,7 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 		http.NotFound(response, request)
 		return
 	}
-	geometry, err := service.PreviewGeometry(request.Context(), userID, routeID)
+	preview, err := service.PreviewGeometry(request.Context(), userID, routeID)
 	if errors.Is(err, routelib.ErrForbidden) || errors.Is(err, routelib.ErrInvalidInput) {
 		http.NotFound(response, request)
 		return
@@ -39,7 +39,7 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 	}
 	// Revalidation always runs the authorized read; no shared cache can expose
 	// another organizer's geometry, and saved edits invalidate the image.
-	digest := sha256.Sum256(geometry)
+	digest := sha256.Sum256(append([]byte(preview.Color), preview.Geometry...))
 	etag := fmt.Sprintf(`"preview-v1-%x"`, digest[:12])
 	response.Header().Set("Cache-Control", "private, no-cache")
 	response.Header().Set("ETag", etag)
@@ -50,11 +50,12 @@ func (handlers authHandlers) routePreview(response http.ResponseWriter, request 
 		response.WriteHeader(http.StatusNotModified)
 		return
 	}
-	_, _ = response.Write([]byte(routePreviewSVG(geometry)))
+	_, _ = response.Write([]byte(routePreviewSVG(preview.Geometry, preview.Color)))
 }
 
 // routePreviewSVG draws a route thumbnail: the route shape, and an elevation strip underneath when heights are known.
-func routePreviewSVG(geometry json.RawMessage) string {
+// color must already be a validated hex value.
+func routePreviewSVG(geometry json.RawMessage, color string) string {
 	const background = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Route preview"><rect width="320" height="160" fill="#f3f6f2"/>`
 	var raw [][]float64
 	if json.Unmarshal(geometry, &raw) != nil || len(raw) < 2 {
@@ -90,7 +91,7 @@ func routePreviewSVG(geometry json.RawMessage) string {
 		minY, maxY = math.Min(minY, p.y), math.Max(maxY, p.y)
 	}
 	if len(points) < 2 {
-		return routePreviewSVG(nil)
+		return routePreviewSVG(nil, color)
 	}
 	// The route shape fills the card, or the space above the elevation strip.
 	centerY, height := 80.0, 128.0
@@ -123,15 +124,15 @@ func routePreviewSVG(geometry json.RawMessage) string {
 	start, end := project(points[0]), project(points[len(points)-1])
 	finish := ""
 	if math.Hypot(start.x-end.x, start.y-end.y) > 4 {
-		finish = fmt.Sprintf(`<rect x="%.1f" y="%.1f" width="8" height="8" rx="1.5" fill="#fff" stroke="#285b4d" stroke-width="2"/>`, end.x-4, end.y-4)
+		finish = fmt.Sprintf(`<rect x="%.1f" y="%.1f" width="8" height="8" rx="1.5" fill="#fff" stroke="%s" stroke-width="2"/>`, end.x-4, end.y-4, color)
 	}
-	return background + elevationStrip(points[len(points)-1].distance, hasElevation, len(points), func(index int) (float64, float64) {
+	return background + elevationStrip(color, points[len(points)-1].distance, hasElevation, len(points), func(index int) (float64, float64) {
 		return points[index].distance, points[index].elevation
-	}) + fmt.Sprintf(`<path d="%s" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="%s" fill="none" stroke="#285b4d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="%.1f" cy="%.1f" r="4" fill="#285b4d" stroke="#fff" stroke-width="2"/>%s</svg>`, path.String(), path.String(), start.x, start.y, finish)
+	}) + fmt.Sprintf(`<path d="%s" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="%s" fill="none" stroke="%s" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="%.1f" cy="%.1f" r="4" fill="%s" stroke="#fff" stroke-width="2"/>%s</svg>`, path.String(), path.String(), color, start.x, start.y, color, finish)
 }
 
 // elevationStrip draws a filled elevation profile along the bottom of the thumbnail.
-func elevationStrip(total float64, hasElevation bool, count int, at func(int) (float64, float64)) string {
+func elevationStrip(color string, total float64, hasElevation bool, count int, at func(int) (float64, float64)) string {
 	if !hasElevation || total <= 0 {
 		return ""
 	}
@@ -161,6 +162,6 @@ func elevationStrip(total float64, hasElevation bool, count int, at func(int) (f
 		}
 	}
 	profile := line.String()
-	return fmt.Sprintf(`<path d="%sL%.1f %.1fL%.1f %.1fZ" fill="#285b4d" fill-opacity=".12"/><path d="%s" fill="none" stroke="#285b4d" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/>`,
-		profile, left+width, bottom, left, bottom, profile)
+	return fmt.Sprintf(`<path d="%sL%.1f %.1fL%.1f %.1fZ" fill="%s" fill-opacity=".12"/><path d="%s" fill="none" stroke="%s" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/>`,
+		profile, left+width, bottom, left, bottom, color, profile, color)
 }
