@@ -10935,7 +10935,7 @@ function ar(e, t, n) {
 			radius: r
 		};
 		case "via": return {
-			color: t.viaColor ?? n ?? "#2563eb",
+			color: t.viaColor ?? n ?? "#416c86",
 			icon: "",
 			radius: t.viaRadius ?? 3
 		};
@@ -11005,7 +11005,7 @@ function sr(e, t, n) {
 						sectionId: a.id,
 						boundary: i,
 						label: i === "start" ? "S" : "E",
-						color: a.style?.color ?? o?.color ?? e.style.color ?? "#2563eb"
+						color: a.style?.color ?? o?.color ?? e.style?.color ?? "#416c86"
 					},
 					geometry: {
 						type: "Point",
@@ -11029,7 +11029,7 @@ function cr(e) {
 				id: n.id,
 				properties: {
 					sectionId: n.id,
-					color: n.style?.color ?? i?.color ?? e.style.color ?? "#2563eb",
+					color: n.style?.color ?? i?.color ?? e.style?.color ?? "#416c86",
 					label: e.labels?.sectionNames === !1 ? "" : n.name ?? i?.label ?? "",
 					opacity: n.style?.opacity ?? e.style.opacity ?? 1,
 					pattern: n.style?.pattern?.id ?? "",
@@ -13352,7 +13352,7 @@ function z(e) {
 	for (let t of e.sections) !t.annotationTypeId && t.name && n.push({
 		id: `section:${t.id}`,
 		label: t.name,
-		color: t.style?.color ?? e.style.color ?? "#2563eb"
+		color: t.style?.color ?? e.style.color ?? "#416c86"
 	});
 	return n;
 }

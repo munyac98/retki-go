@@ -41,7 +41,7 @@ export function legendEntries(route: RouteDocument): LegendEntry[] {
     entries.push({
       id: `section:${section.id}`,
       label: section.name,
-      color: section.style?.color ?? route.style.color ?? '#2563eb',
+      color: section.style?.color ?? route.style.color ?? DEFAULT_ROUTE_COLOR,
     });
   }
   return entries;

@@ -1,5 +1,5 @@
 import {waypointIconId} from './waypoint-icons';
-import { coordinateDistanceMeters, type Coordinate, type RouteDocument } from '@the-mapper/engine';
+import { DEFAULT_ROUTE_COLOR, coordinateDistanceMeters, type Coordinate, type RouteDocument } from '@the-mapper/engine';
 import type { RouteAlternativeOverlay } from '@the-mapper/renderer';
 import type { MapGlWaypointStyle } from './map-gl-renderer';
 export type WaypointRequests = WeakMap<RouteDocument['segments'][number]['geometry'], {
@@ -213,7 +213,7 @@ function waypointAppearance(kind: "start" | "finish" | "loop" | "via", style: Ma
             };
         case "via":
             return {
-                color: style.viaColor ?? routeColor ?? "#2563eb",
+                color: style.viaColor ?? routeColor ?? DEFAULT_ROUTE_COLOR,
                 icon: "",
                 radius: style.viaRadius ?? 3,
             };

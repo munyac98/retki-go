@@ -1,4 +1,5 @@
 import {
+  DEFAULT_ROUTE_COLOR,
   lineCoordinateAt,
   sliceLine,
   type Coordinate,
@@ -116,8 +117,8 @@ export function sectionBoundaryGeoJson(
             label: boundary === "start" ? "S" : "E",
             color: section.style?.color
               ?? annotationType?.color
-              ?? document.style.color
-              ?? "#2563eb",
+              ?? document.style?.color
+              ?? DEFAULT_ROUTE_COLOR,
           },
           geometry: {
             type: "Point" as const,
@@ -146,7 +147,7 @@ export function sectionGeoJson(document: RouteDocument) {
         id: section.id,
         properties: {
           sectionId: section.id,
-          color: section.style?.color ?? annotationType?.color ?? document.style.color ?? "#2563eb",
+          color: section.style?.color ?? annotationType?.color ?? document.style?.color ?? DEFAULT_ROUTE_COLOR,
           label: document.labels?.sectionNames === false
             ? ""
             : section.name ?? annotationType?.label ?? "",

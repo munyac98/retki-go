@@ -11,6 +11,9 @@ import (
 // authoritative; geometry columns are read-optimized projections, not inputs.
 // Fields are unexported so only ProjectMapperDocument can produce one, and the
 // service can store it without re-validating the flattened paths against it.
+// defaultRouteColor matches the builder's DEFAULT_ROUTE_COLOR for routes saved without one.
+const defaultRouteColor = "#416c86"
+
 type MapperProjection struct {
 	name, rideType        string
 	points, waypoints     []Point
@@ -323,7 +326,7 @@ func (document mapperDocumentValue) projectPath(id, fallbackRideType string) (Va
 	}
 	color := style.Color
 	if color == "" {
-		color = "#2563eb"
+		color = defaultRouteColor
 	}
 	width := int(math.Round(style.Width))
 	if width == 0 {

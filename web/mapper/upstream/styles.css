@@ -21,7 +21,7 @@ button {
 }
 
 button:hover:not(:disabled) { border-color: #7d8ca3; background: #f7f9fc; }
-button[aria-pressed="true"] { border-color: #1d4ed8; color: #fff; background: #2563eb; }
+button[aria-pressed="true"] { border-color: #31546a; color: #fff; background: #416c86; }
 button:disabled { cursor: not-allowed; opacity: .45; }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
   outline: 3px solid rgb(37 99 235 / 24%);
@@ -84,9 +84,9 @@ main {
 }
 .route-drawing-mode legend { grid-column: 1 / -1; }
 .route-drawing-mode button[aria-pressed="true"] {
-  border-color: #2563eb;
-  color: #1d4ed8;
-  background: #eff6ff;
+  border-color: #b6c9d5;
+  color: #31546a;
+  background: #edf3f7;
 }
 .route-drawing-mode small { grid-column: 1 / -1; color: #64748b; line-height: 1.35; }
 .notice-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -304,7 +304,7 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
 
 .route-action-popup :is(input:not([type="checkbox"]),select) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 38px; padding: 8px var(--select-padding-end, 10px) 8px 10px; border: 1px solid #dce3dd; border-radius: 8px; background-color: #fff; color: #283e36; }
 
-.route-action-popup :is(button,input,select):focus-visible { outline: 2px solid #285b4d; outline-offset: 2px; }
+.route-action-popup :is(button,input,select):focus-visible { outline: 2px solid #416c86; outline-offset: 2px; }
 
 .marker-kind-picker { display: grid; width: auto; min-width: 0; gap: 12px; padding: 4px; }
 
@@ -324,7 +324,7 @@ legend { padding: 0 4px; color: #46536a; font-size: 12px; font-weight: 700; }
 
 .marker-kind-options button:hover { background: #f1f5f2; }
 
-.marker-kind-options button[aria-pressed="true"] { border-color: #285b4d; background: #edf4ef; color: #214d3f; }
+.marker-kind-options button[aria-pressed="true"] { border-color: #b6c9d5; background: #edf3f7; color: #31546a; }
 
 .marker-kind-options span {
   font-weight: 800;

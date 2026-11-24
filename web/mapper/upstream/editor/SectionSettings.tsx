@@ -1,4 +1,4 @@
-import type { RouteDocument, RouteEditor, RouteSection } from '@the-mapper/engine';
+import { DEFAULT_ROUTE_COLOR, type RouteDocument, type RouteEditor, type RouteSection } from '@the-mapper/engine';
 import { ColorPicker } from './ColorPicker';
 import { DeleteButton } from './DeleteButton';
 export function SectionSettings({ editor, route, section, scope, onScopeChange, onClose }: Readonly<{
@@ -70,7 +70,7 @@ export function SectionSettings({ editor, route, section, scope, onScopeChange, 
               </label>
               <label>
                 Section color
-                <ColorPicker aria-label="Section color" value={section.style?.color ?? sectionType?.color ?? route.style.color ?? "#2563eb"} onChange={(color, historyGroup) => editor.execute({
+                <ColorPicker aria-label="Section color" value={section.style?.color ?? sectionType?.color ?? route.style.color ?? DEFAULT_ROUTE_COLOR} onChange={(color, historyGroup) => editor.execute({
             type: "section.update",
             sectionId: section.id,
             applyTo: scope,
