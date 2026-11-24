@@ -1,4 +1,5 @@
 import {bindPlaybackArrows} from './playback-arrows';
+import {rememberMapView,startAtGrantedLocation,storedMapView} from './map-view';
 import {paceRouteSplits} from './pace-comparison';
 import {presentationKey,readPresentation,type PresentationSettings} from './presentation-settings';
 import {RoutePlayback} from './RoutePlayback';
@@ -73,8 +74,11 @@ function fitPadding(){
  return {top:Math.min(96,height*.25),right:35,bottom:Math.min(occupied+24,height*.4),left:35};
 }
 const contributions=new MapGlContributionRegistry();
+const isBlankRoute=()=>!editor.document.waypoints.length&&!editor.document.segments.length;
 contributions.register({id:'retki-map',mount({map,getDocument}){
  activeMap=map;
+ const forgetView=rememberMapView(map);
+ if(isBlankRoute()){const {lng,lat}=map.getCenter();void startAtGrantedLocation(map,()=>{const c=map.getCenter();return isBlankRoute()&&c.lng===lng&&c.lat===lat;});}
  const arrows=bindPlaybackArrows(map,getDocument);playbackArrows=arrows;arrows.setPlaying(cursorPlaying);
  profileZoomHighlight=createRangeHighlight(map,'retki-profile-zoom');
  if(profileZoomCoordinates)profileZoomHighlight.show(profileZoomCoordinates,'#0f766e');
@@ -123,7 +127,7 @@ contributions.register({id:'retki-map',mount({map,getDocument}){
   clearTimeout(elevationTimer);
   elevationTimer=setTimeout(()=>enrich(editor.document),180);
   circuits?.update(doc);flyover?.update();
- },destroy(){arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;profileZoomHighlight?.destroy();profileZoomHighlight=undefined;clearTimeout(elevationTimer);circuits?.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;cursor.destroy();if(routeCursor===cursor)routeCursor=null;if(activeMap===map)activeMap=null;}};
+ },destroy(){forgetView();arrows.destroy();if(playbackArrows===arrows)playbackArrows=null;profileZoomHighlight?.destroy();profileZoomHighlight=undefined;clearTimeout(elevationTimer);circuits?.destroy();flyover?.destroy();mapClimbs?.destroy();mapClimbs=null;mapDescents?.destroy();mapDescents=null;unbindHover();disposed=true;request?.abort();unsubscribe();map.off('movestart',trackMove);if(retryElevation===retry)retryElevation=undefined;cursor.destroy();if(routeCursor===cursor)routeCursor=null;if(activeMap===map)activeMap=null;}};
 }});
 function App(){
  const [document,setDocument]=useState(editor.document);
@@ -224,7 +228,7 @@ function App(){
  let inspectorKind:'climbs'|'descents'|'steepDrops'='climbs';
  if(descentsOpen)inspectorKind='descents';
  if(steepDropsOpen)inspectorKind='steepDrops';
- const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({sectionsVisible:featureFlags.sections,fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
+ const createRenderer=({assets,markerKinds}:any)=>createRouteRenderer({...(isBlankRoute()?storedMapView():undefined),sectionsVisible:featureFlags.sections,fitPadding,accessToken:root.dataset.mapboxToken!,markerAssets:assets,markerKinds,contributions});
  function openInspector(panel:typeof openPanel){
   if((climbsOpen||descentsOpen||steepDropsOpen)&&panel!==openPanel){
    profileControls.current?.zoomTo(0,1);
