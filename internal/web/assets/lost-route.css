@@ -1,5 +1,5 @@
 /* A quiet recovery page with Retki's small playback mascot. */
-.lost-route-body { background: #f5f6f4; }
+.lost-route-body { background: var(--canvas); }
 .lost-route { display: grid; place-items: center; min-height: 100svh; width: 100%; margin: 0; padding: 48px 24px; }
 .lost-route__content { width: min(100%, 430px); }
 .lost-route__mark { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 20px; color: var(--accent); }

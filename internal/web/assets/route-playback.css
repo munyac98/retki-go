@@ -5,7 +5,7 @@
 .route-cursor-picker .control-body { display: grid; gap: 12px; }
 .route-cursor-picker .control-hint { margin: 0; color: #65716a; font-size: 11px; line-height: 1.5; }
 .route-cursor-picker fieldset { min-width: 0; margin: 0; }
-.route-cursor-picker button, .route-cursor-picker input { font: inherit; border: 1px solid #dddcd5; border-radius: 6px; box-sizing: border-box; }
+.route-cursor-picker button, .route-cursor-picker input { font: inherit; border: 1px solid #e3e7e8; border-radius: 6px; box-sizing: border-box; }
 .route-cursor-picker button { padding: 8px 12px; background: #fff; color: #283e36; cursor: pointer; }
 .route-cursor-picker button:hover:not(:disabled) { background: var(--accent-soft); }
 .route-cursor-picker button:disabled { opacity: .5; cursor: default; }
@@ -56,14 +56,14 @@
 .route-custom-cursor__controls .route-custom-cursor__checkbox { display: flex; align-items: center; gap: 8px; }
 
 
-.pace-comparison { container-type: inline-size; border-top: 1px solid var(--border,#dddcd5); color: #283e36; font-size: 12px; min-width: 0; }
+.pace-comparison { container-type: inline-size; border-top: 1px solid var(--border,#e3e7e8); color: #283e36; font-size: 12px; min-width: 0; }
 .pace-comparison > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; cursor: pointer; font-weight: 600; }
 .pace-comparison > summary small, .pace-comparison__privacy { color: #65716a; font-size: 10px; font-weight: 400; }
 .pace-comparison__body { display: grid; gap: 12px; min-width: 0; padding-bottom: 12px; }
 .pace-comparison__body > p { margin: 0; line-height: 1.5; }
 .pace-comparison label { display: grid; gap: 4px; min-width: 0; font-size: 11px; }
-.pace-comparison input:where(:not([type=range]):not([type=file]):not([type=checkbox])), .pace-comparison select { width: 100%; min-width: 0; min-height: 34px; padding: 6px var(--select-padding-end, 8px) 6px 8px; border: 1px solid #dddcd5; border-radius: 6px; background-color: #fff; color: #283e36; font: inherit; box-sizing: border-box; }
-.pace-comparison button { min-height: 34px; padding: 6px 10px; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; font: inherit; cursor: pointer; }
+.pace-comparison input:where(:not([type=range]):not([type=file]):not([type=checkbox])), .pace-comparison select { width: 100%; min-width: 0; min-height: 34px; padding: 6px var(--select-padding-end, 8px) 6px 8px; border: 1px solid #e3e7e8; border-radius: 6px; background-color: #fff; color: #283e36; font: inherit; box-sizing: border-box; }
+.pace-comparison button { min-height: 34px; padding: 6px 10px; border: 1px solid #e3e7e8; border-radius: 6px; background: #fff; color: #283e36; font: inherit; cursor: pointer; }
 .pace-comparison button:hover:not(:disabled) { background: var(--accent-soft); color: #283e36; }
 .pace-comparison button:disabled { opacity: .5; cursor: default; }
 .pace-comparison__toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 12px; }
@@ -138,13 +138,13 @@
 .pace-map-rider.is-finished .pace-map-rider__label { border-style: dashed; }
 
 .route-playback-controls { display: flex; align-items: center; gap: 6px; width: max-content; }
-.route-playback-controls button { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 1px solid #dddcd5; border-radius: 6px; background: #fff; color: #283e36; cursor: pointer; }
+.route-playback-controls button { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 1px solid #e3e7e8; border-radius: 6px; background: #fff; color: #283e36; cursor: pointer; }
 .route-playback-controls button:hover:not(:disabled) { background: var(--accent-soft); color: #283e36; }
 .route-playback-controls button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .route-playback-controls button[aria-pressed=true]:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
 .route-playback-controls button:disabled { opacity: .5; cursor: default; }
 .route-playback-controls svg { display: block; width: 18px; height: 18px; color: inherit; pointer-events: none; }
-.route-playback-controls__separator { width: 1px; height: 20px; background: #dddcd5; margin: 0 3px; }
+.route-playback-controls__separator { width: 1px; height: 20px; background: #e3e7e8; margin: 0 3px; }
 
 /* Whole-route and viewer-defined comparison distances. */
 .pace-section-picker { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }

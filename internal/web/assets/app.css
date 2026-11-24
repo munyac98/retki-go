@@ -370,7 +370,7 @@ html:has(.delete-modal[open]) { overflow: hidden; }
 }
 
 /* Shared route: one aligned canvas, without site navigation or promotional chrome. */
-.public-route-body { height: 100dvh; min-height: 0; overflow: hidden; background: var(--surface-muted); }
+.public-route-body { height: 100dvh; min-height: 0; overflow: hidden; background: var(--canvas); }
 .public-route-shell { --public-inset: 16px; display: flex; flex-direction: column; gap: 12px; width: 100%; height: 100%; min-height: 0; max-width: none; margin: 0; padding: var(--public-inset); }
 .public-route-topbar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 20px; min-width: 0; }
 .public-route-identity { display: grid; gap: 3px; min-width: 0; }

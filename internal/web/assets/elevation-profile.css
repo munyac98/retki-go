@@ -14,7 +14,7 @@
 .elevation-profile__detail { position: absolute; top: 38px; z-index: 1; padding: 6px 10px; border: 1px solid #dce6df; border-radius: 7px; background: #fff; box-shadow: 0 2px 8px #1432210d; color: #283e36; font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.2; pointer-events: none; display: flex; flex-direction: column; gap: 3px; max-width: calc(100% - 16px); box-sizing: border-box; white-space: normal; }
 .elevation-profile__detail[hidden] { display: none; }
 .elevation-profile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.elevation-profile--public { border-top: 1px solid var(--border, #dddcd5); }
+.elevation-profile--public { border-top: 1px solid var(--border, #e3e7e8); }
 .route-profile-marker { display: block; box-sizing: border-box; width: 14px; height: 14px; min-width: 14px; min-height: 14px; aspect-ratio: 1; border: 2px solid white; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring), 0 2px 6px #14322133; }
 @media(max-width:760px) { .elevation-profile { padding: 6px 10px 4px; grid-template-rows: 20px minmax(0, 1fr); gap: 2px; } .elevation-profile__totals { gap: 12px; } .elevation-profile__detail { top: 28px; padding: 4px 8px; font-size: 10px; } }
 /* Profile tools share the same interaction model in the builder and public view. */

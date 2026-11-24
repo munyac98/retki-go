@@ -4,14 +4,14 @@
 .ride-weather__section--head, .ride-weather__key--head::before { background: #dc6b4a; }
 .ride-weather__section--cross { background: #cfd3cb; }
 .ride-weather__section--tail, .ride-weather__key--tail::before { background: #3f9b74; }
-.ride-weather__legend { display: flex; gap: 14px; margin: 0; font-size: 12px; color: #5d6058; }
+.ride-weather__legend { display: flex; gap: 14px; margin: 0; font-size: 12px; color: #65706b; }
 .ride-weather__key { display: inline-flex; align-items: center; gap: 6px; }
 .ride-weather__key::before { content: ""; width: 10px; height: 10px; border-radius: 2px; }
-.ride-weather__line { margin: 0; font-size: 13px; color: #5d6058; }
+.ride-weather__line { margin: 0; font-size: 13px; color: #65706b; }
 .ride-weather__line strong { color: #16181a; font-weight: 600; font-variant-numeric: tabular-nums; }
 .public-route-weather { padding: 14px 18px; border-top: 1px solid #e3e6e8; }
 .public-route-weather summary { cursor: pointer; font-weight: 600; font-size: 14px; }
-.public-route-weather summary span { margin-left: 8px; font-weight: 400; font-size: 12px; color: #5d6058; }
+.public-route-weather summary span { margin-left: 8px; font-weight: 400; font-size: 12px; color: #65706b; }
 .public-route-weather .ride-weather__result { margin-top: 14px; max-width: 640px; }
-.public-route-weather .control-hint { font-size: 12px; color: #5d6058; margin: 0; }
+.public-route-weather .control-hint { font-size: 12px; color: #65706b; margin: 0; }
 .public-route-weather > .control-hint { margin-top: 8px; }
