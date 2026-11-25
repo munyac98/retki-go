@@ -7,7 +7,7 @@ export function mountWindCompass(map: any, forecasts: readonly WindForecast[]): 
  element.className = 'mapboxgl-ctrl retki-wind-compass';
  element.setAttribute('role', 'img');
  element.setAttribute('aria-label', `${summary.label}, ${summary.speedLabel}`);
- element.title = 'Forecast across the route. The needle points towards the wind’s source.';
+ element.title = 'Forecast across the route. The arrow points the way the wind blows.';
  element.addEventListener('click', event => event.stopPropagation());
  const dial = document.createElement('div');
  dial.className = 'retki-wind-compass__dial';
@@ -32,7 +32,7 @@ export function mountWindCompass(map: any, forecasts: readonly WindForecast[]): 
  const orient = () => {
   const bearing = map.getBearing();
   north.style.transform = `translate(-50%, -50%) rotate(${-bearing}deg) translateY(-17px) rotate(${bearing}deg)`;
-  needle.style.transform = `rotate(${(summary.fromDegrees ?? 0) - bearing}deg)`;
+  needle.style.transform = `rotate(${(summary.fromDegrees ?? 0) + 180 - bearing}deg)`;
  };
  const control = {
   onAdd() {orient(); map.on('rotate', orient); return element;},

@@ -13634,7 +13634,7 @@ function sa(e, t, n) {
 // web/mapper/wind-compass.ts
 function ca(e, t) {
 	let n = na(t), r = document.createElement("div");
-	r.className = "mapboxgl-ctrl retki-wind-compass", r.setAttribute("role", "img"), r.setAttribute("aria-label", `${n.label}, ${n.speedLabel}`), r.title = "Forecast across the route. The needle points towards the wind’s source.", r.addEventListener("click", (e) => e.stopPropagation());
+	r.className = "mapboxgl-ctrl retki-wind-compass", r.setAttribute("role", "img"), r.setAttribute("aria-label", `${n.label}, ${n.speedLabel}`), r.title = "Forecast across the route. The arrow points the way the wind blows.", r.addEventListener("click", (e) => e.stopPropagation());
 	let i = document.createElement("div");
 	i.className = "retki-wind-compass__dial", i.setAttribute("aria-hidden", "true");
 	let a = document.createElement("span");
@@ -13649,7 +13649,7 @@ function ca(e, t) {
 	l.textContent = n.speedLabel, s.append(c, l), r.append(i, s);
 	let u = () => {
 		let t = e.getBearing();
-		a.style.transform = `translate(-50%, -50%) rotate(${-t}deg) translateY(-17px) rotate(${t}deg)`, o.style.transform = `rotate(${(n.fromDegrees ?? 0) - t}deg)`;
+		a.style.transform = `translate(-50%, -50%) rotate(${-t}deg) translateY(-17px) rotate(${t}deg)`, o.style.transform = `rotate(${(n.fromDegrees ?? 0) + 180 - t}deg)`;
 	}, d = {
 		onAdd() {
 			return u(), e.on("rotate", u), r;
